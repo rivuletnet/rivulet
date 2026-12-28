@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-[下载](#下载) · [使用手册](docs/index.md) · [Rivulet 的设计](docs/design.md) · [配置示例](docs/examples/index.md)
+[下载](#下载) · [使用手册](https://rivuletnet.github.io/rivulet/) · [Rivulet 的设计](docs/design.md) · [配置示例](docs/examples/index.md)
 
 Rivulet 是用 Rust 编写的代理内核，有 macOS、Windows、iOS 和 Android 客户端，也可以只用命令行或网页面板。
 

@@ -1,5 +1,6 @@
 """Check local files and heading fragments in the rendered VitePress site."""
 
+import os
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -20,12 +21,12 @@ class Page(HTMLParser):
             self.links.append(attrs["href"])
 
 
-def check_site(root):
+def check_site(root, base="/"):
     pages = {
-        "/" + path.relative_to(root).as_posix(): Page(path.read_text(encoding="utf-8"))
+        base + path.relative_to(root).as_posix(): Page(path.read_text(encoding="utf-8"))
         for path in root.rglob("*.html")
     }
-    if "/index.html" not in pages:
+    if base + "index.html" not in pages:
         raise SystemExit("Build the documentation before checking links.")
 
     broken = set()
@@ -40,7 +41,7 @@ def check_site(root):
             if target not in pages and target + ".html" in pages:
                 target += ".html"
             if target not in pages:
-                if not (root / target.lstrip("/")).is_file():
+                if not (target.startswith(base) and (root / target[len(base):]).is_file()):
                     broken.add((source, href))
             elif url.fragment and unquote(url.fragment) not in pages[target].ids:
                 broken.add((source, href))
@@ -49,4 +50,5 @@ def check_site(root):
 
 
 if __name__ == "__main__":
-    check_site(Path(__file__).resolve().parents[2] / "docs/.vitepress/dist")
+    check_site(Path(__file__).resolve().parents[2] / "docs/.vitepress/dist",
+               os.environ.get("DOCS_BASE", "/"))

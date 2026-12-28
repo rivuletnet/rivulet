@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-[Download](#download) · [Manual](docs/index.md) · [Design](docs/design.md) · [Examples](docs/examples/index.md)
+[Download](#download) · [Manual](https://rivuletnet.github.io/rivulet/) · [Design](docs/design.md) · [Examples](docs/examples/index.md)
 
 Rivulet is a proxy kernel written in Rust. It has apps for macOS, Windows, iOS and Android, and also runs with just a command line or a web panel.
 

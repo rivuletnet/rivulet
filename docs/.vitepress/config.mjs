@@ -44,21 +44,29 @@ function tokenize(text) {
   return Array.from(segmenter.segment(text), part => part.isWordLike ? part.segment : '').filter(Boolean)
 }
 
+// The published site lives below the repository's name; local builds at the root.
+const base = process.env.DOCS_BASE ?? '/'
+
 export default defineConfig({
+  base,
+  cleanUrls: true,
+  sitemap: { hostname: 'https://rivuletnet.github.io/rivulet/' },
   vite: { plugins: [notices()] },
   lang: 'zh-CN',
   title: 'Rivulet',
-  description: '安装、配置和命令参考',
+  description: 'Rivulet 使用手册：安装、配置和命令参考',
   srcDir: '.',
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg', media: '(prefers-color-scheme: light)' }],
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon-dark.svg', media: '(prefers-color-scheme: dark)' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'icon.svg', media: '(prefers-color-scheme: light)' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'icon-dark.svg', media: '(prefers-color-scheme: dark)' }]
   ],
   themeConfig: {
     logo: { light: '/icon.svg', dark: '/icon-dark.svg', alt: '' },
     sidebar: Object.entries(manual).map(([text, items]) => ({ text, items })),
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: false, next: false },
+    socialLinks: [{ icon: 'github', link: 'https://github.com/rivuletnet/rivulet', ariaLabel: 'GitHub' }],
+    notFound: { title: '没有这一页', quote: '地址可能已经变动，可以试试搜索。', linkLabel: '回到手册首页', linkText: '回到手册首页' },
     sidebarMenuLabel: '目录', returnToTopLabel: '回到顶部',
     search: {
       provider: 'local',
