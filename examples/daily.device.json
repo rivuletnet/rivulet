@@ -1,0 +1,35 @@
+{
+  "proxy": {
+    "name": "mixed-in",
+    "port": 7488
+  },
+  "capture": {
+    "tun": true
+  },
+  "tun": {
+    "name": "tun-in",
+    "mtu": 9000,
+    "auto_route": true,
+    "dns_hijack": true,
+    "system_dns": true
+  },
+  "control": {
+    "http": {
+      "listen": "127.0.0.1",
+      "listen_port": 7489
+    },
+    "accounts": [
+      {
+        "username": "admin",
+        "password_hash": "$argon2id$v=19$m=19456,t=2,p=1$HjsrXvkHTD/up63B8SB7tA$k2WF9My4bAhCwsVNSBP+7gwQ1bNb8VThrEEPZNDC9tE",
+        "level": "destructive"
+      }
+    ]
+  },
+  "endpoints": {
+    "家庭网络": {
+      "hostname": "rivulet",
+      "state_directory": "tailscale"
+    }
+  }
+}

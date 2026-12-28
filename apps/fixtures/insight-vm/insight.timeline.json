@@ -1,0 +1,72 @@
+{
+ "entries": [
+  {
+   "at_ms": 1797437192979,
+   "event": {
+    "data": "ads",
+    "kind": "rule_set_updated"
+   },
+   "network_id": "0000000000000001"
+  },
+  {
+   "at_ms": 1797437282420,
+   "event": {
+    "data": {
+     "actor": "rivulet apply",
+     "generation": 2,
+     "source": "apply"
+    },
+    "kind": "config_applied"
+   },
+   "network_id": "0000000000000001"
+  },
+  {
+   "at_ms": 1797437417481,
+   "event": {
+    "data": {
+     "actor": "rivulet apply",
+     "generation": 3,
+     "source": "apply"
+    },
+    "kind": "config_applied"
+   },
+   "network_id": "0000000000000001"
+  },
+  {
+   "at_ms": 1797437417646,
+   "event": {
+    "data": {
+     "error": "Connection refused (os error 61)",
+     "kind": "batch_io_disabled",
+     "operation": "recvmsg_x",
+     "socket": "quic"
+    },
+    "kind": "system_problem"
+   },
+   "network_id": "0000000000000001"
+  },
+  {
+   "at_ms": 1797438594435,
+   "event": {
+    "data": {
+     "evidence": 3,
+     "fact": {
+      "kind": "ipv6_unreachable"
+     },
+     "id": 1,
+     "last_evidence_ms": 1797438594435,
+     "next_shadow_ms": 1797438894434,
+     "path": {
+      "kind": "direct",
+      "network": 0
+     },
+     "started_ms": 1797438594435
+    },
+    "kind": "observation_added"
+   },
+   "network_id": "0000000000000001"
+  }
+ ],
+ "since_ms": 1797436952329,
+ "until_ms": 1797440552330
+}

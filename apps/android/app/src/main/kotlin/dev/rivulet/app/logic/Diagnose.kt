@@ -1,0 +1,368 @@
+package dev.rivulet.app.logic
+
+import dev.rivulet.control.CaptureActual
+import dev.rivulet.control.CaptureSettings
+import dev.rivulet.control.CaptureStatus
+import dev.rivulet.control.DiagnoseAssumption
+import dev.rivulet.control.DiagnoseDnsCache
+import dev.rivulet.control.DiagnoseDnsQuery
+import dev.rivulet.control.DiagnoseEvent
+import dev.rivulet.control.DiagnoseEventKind
+import dev.rivulet.control.DiagnoseFailure
+import dev.rivulet.control.DiagnoseFailureClass
+import dev.rivulet.control.DiagnoseNetwork
+import dev.rivulet.control.Diagnosis
+import dev.rivulet.control.InsightLeg
+import dev.rivulet.control.InsightSiteOutbound
+import dev.rivulet.control.ReasonCode
+import dev.rivulet.control.TextTable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+
+/**
+ * How the diagnose page shows `diagnose.run`, as the Apple apps' `DiagnoseRow`: the kernel runs
+ * the steps; this puts each step's result into a row of words and figures.
+ */
+data class DiagnoseRow(
+    val step: Step,
+    val state: State,
+    /** The key value on the row: `93.184.215.14 · hosts:12`, `#3 example sites → proxy`. */
+    val value: String,
+    val elapsedMs: Long,
+    val elapsedUs: Long?,
+    /** Label and value pairs shown when the row is expanded. */
+    val details: List<Detail>,
+) {
+    enum class Step(val title: String) { Capture("接管"), Dns("DNS"), Route("路由"), Probe("试连"), Events("事件") }
+
+    enum class State { Ok, Warning, Failed, Skipped }
+
+    /** A detail; [help] is the kernel's English when it says more than [value]. */
+    data class Detail(val label: String, val value: String, val help: String? = null)
+
+    /** `1.8 ms`, `412 ms`. */
+    val elapsed: String get() = Format.ms(elapsedUs, elapsedMs)
+
+    companion object {
+        fun rows(d: Diagnosis): List<DiagnoseRow> {
+            val failures = listOf(d.capture.failure, d.dns.failure, d.route.failure, d.probe.failure, d.events.failure)
+            val rows = listOf(capture(d), dns(d), route(d), probe(d), events(d))
+            // A failed step without a result to show leads with why it failed.
+            return rows.mapIndexed { i, r ->
+                val f = failures[i]
+                if (f != null && r.value in setOf("—", Phrase.reason("dns.no_addresses"), "未连上")) r.copy(value = ReasonText.text(f.code, f.params, failureLabel(f.`class`))) else r
+            }
+        }
+
+        private fun state(failure: DiagnoseFailure?, skipped: String?): State = when {
+            failure != null -> State.Failed
+            skipped != null -> State.Skipped
+            else -> State.Ok
+        }
+
+        /** The failure, why the step was skipped (`code` and `params` are the skip's), and the
+         * kernel's assumptions. */
+        private fun common(
+            assumptions: List<String>, details: List<DiagnoseAssumption>?, failure: DiagnoseFailure?, skipped: String?, code: ReasonCode?, params: Map<String, JsonElement>?,
+        ): List<Detail> = buildList {
+            if (failure != null) {
+                add(Detail(failureLabel(failure.`class`), ReasonText.text(failure.code, failure.params, failure.message), ReasonText.help(failure.code, failure.params, failure.message)))
+            }
+            if (skipped != null) {
+                val text = ReasonText.text(code, params, skipped)
+                add(Detail("跳过", text, skipped.takeIf { it != text }))
+            }
+            if (!details.isNullOrEmpty()) {
+                details.forEach {
+                    val text = ReasonText.text(it.code, it.params, it.message)
+                    add(Detail("前提", text, it.message.takeIf { m -> m != text }))
+                }
+            } else {
+                // Kernels older than the coded assumptions only send the English words.
+                assumptions.forEach { add(Detail("前提", it)) }
+            }
+        }
+
+        private fun capture(d: Diagnosis): DiagnoseRow {
+            val s = d.capture
+            val details = mutableListOf<Detail>()
+            var value = "—"
+            var state = state(s.failure, s.skipped)
+            s.result?.let { c ->
+                val desired = CaptureText.label(c.desired)
+                if (c.actual.systemProxy == c.desired.systemProxy && c.actual.tun == c.desired.tun) {
+                    value = desired
+                } else {
+                    value = "$desired · ${CaptureText.tag(c)}"
+                    // A mismatch is worth a look; it does not stop the other steps.
+                    if (state == State.Ok) state = State.Warning
+                }
+                details += Detail("想要", desired + (c.desired.inbound?.let { " · $it" } ?: ""))
+                details += Detail("实际", CaptureText.label(c.actual) ?: "无法读取")
+                c.tun?.let { tun ->
+                    details += Detail("网卡", "${tun.`interface`} · ${if (tun.interfacePresent == true) "在" else "缺失"}")
+                    tun.routesMissing?.takeIf { it.isNotEmpty() }?.let { details += Detail("缺少路由", it.joinToString("、")) }
+                }
+                c.systemProxy?.http?.takeIf { it.enabled }?.let { details += Detail(Phrase.word("capture_way.system_proxy"), "${it.host ?: "—"}:${it.port ?: "—"}") }
+                if (c.code != null || c.reason != null) {
+                    val reason = c.reason.orEmpty()
+                    details += Detail("原因", ReasonText.text(c.code, c.params, reason), ReasonText.help(c.code, c.params, reason))
+                }
+            }
+            details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
+            return DiagnoseRow(Step.Capture, state, value, s.elapsedMs, s.elapsedUs, details)
+        }
+
+        private fun dns(d: Diagnosis): DiagnoseRow {
+            val s = d.dns
+            val details = mutableListOf<Detail>()
+            var value = if (s.skipped == null) "—" else "跳过"
+            s.result?.let { r ->
+                val first = r.addresses.take(2).joinToString("、")
+                val more = if (r.addresses.size > 2) " 等 ${r.addresses.size} 个" else ""
+                val source = r.queries.firstOrNull { it.addresses.isNotEmpty() }?.let(::answerSource)
+                value = if (r.addresses.isEmpty()) Phrase.reason("dns.no_addresses") else first + more + (source?.let { " · $it" } ?: "")
+                for (q in r.queries) {
+                    val parts = mutableListOf<String>()
+                    // A failed query says why at the end instead of `没有地址`.
+                    when {
+                        q.addresses.isNotEmpty() -> parts += q.addresses.joinToString("、")
+                        q.rcode != null -> parts += q.rcode!!
+                        q.failure == null -> parts += Phrase.reason("dns.no_addresses")
+                    }
+                    parts += answerSource(q)
+                    q.cache?.let { parts += cacheLabel(it) }
+                    q.failure?.let { parts += ReasonText.text(it.code, it.params, it.message) }
+                    details += Detail(q.queryType, parts.joinToString(" · "))
+                }
+            }
+            details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
+            return DiagnoseRow(Step.Dns, state(s.failure, s.skipped), value, s.elapsedMs, s.elapsedUs, details)
+        }
+
+        /** Where an answer came from: `hosts:12`, `dns.hosts`, the server (and the member of a
+         * server group that answered). */
+        fun answerSource(q: DiagnoseDnsQuery): String {
+            val h = q.hosts
+            if (h != null && h !is JsonNull) {
+                val obj = h as? JsonObject
+                val lines = (obj?.get("lines") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull?.toLong()?.toString() }
+                if (!lines.isNullOrEmpty()) return "hosts:" + lines.joinToString(",")
+                return (obj?.get("source") as? JsonPrimitive)?.content ?: "hosts"
+            }
+            val server = q.server ?: "—"
+            val answer = q.answerServer
+            return if (answer != null && answer != server) "$server › $answer" else server
+        }
+
+        fun cacheLabel(c: DiagnoseDnsCache): String = when (c) {
+            DiagnoseDnsCache.Hit -> "缓存"
+            DiagnoseDnsCache.Miss -> "查询"
+            DiagnoseDnsCache.Stale -> "过期缓存"
+            DiagnoseDnsCache.Merged -> "合并查询"
+            is DiagnoseDnsCache.Unknown -> c.raw
+        }
+
+        private fun route(d: Diagnosis): DiagnoseRow {
+            val s = d.route
+            val details = mutableListOf<Detail>()
+            var value = "—"
+            s.result?.let { r ->
+                val rule = r.rule?.let { i -> "#${i + 1}" + (r.ruleName?.let { " $it" } ?: "") } ?: "默认"
+                // Worded as the connections page does: the groups, then the node.
+                val chain = r.chain.ifEmpty { listOf(r.outbound ?: "—") }.map(Labels::outbound)
+                val target = if (r.reject != null) "拦截" else chain.joinToString(" → ")
+                value = "$rule → $target"
+                details += Detail(Phrase.rule, rule)
+                if (r.chain.isNotEmpty()) details += Detail("链路", r.chain.map(Labels::outbound).joinToString(" › "))
+                r.outbound?.let { details += Detail("出站", Labels.outbound(it)) }
+                r.reject?.let { details += Detail("拦截", it.raw) }
+            }
+            details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
+            return DiagnoseRow(Step.Route, state(s.failure, s.skipped), value, s.elapsedMs, s.elapsedUs, details)
+        }
+
+        private fun probe(d: Diagnosis): DiagnoseRow {
+            val s = d.probe
+            val details = mutableListOf<Detail>()
+            var value = if (s.skipped == null) "—" else "跳过"
+            s.result?.let { p ->
+                value = if (d.network == DiagnoseNetwork.Udp) {
+                    when (p.udpSupported) {
+                        true -> "支持 UDP"
+                        false -> "不支持 UDP"
+                        null -> "—"
+                    }
+                } else if (p.tcpConnected && s.failure == null) { // reaching it is not much when the handshake then failed
+                    if (p.tlsHandshake) "已连接 · TLS" else "已连接"
+                } else {
+                    "未连上"
+                }
+                p.segments?.let { seg -> LatencyText.segments(seg).forEach { details += Detail(it.label, Format.ms(it.us, it.ms)) } }
+            }
+            details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
+            return DiagnoseRow(Step.Probe, state(s.failure, s.skipped), value, s.elapsedMs, s.elapsedUs, details)
+        }
+
+        private fun events(d: Diagnosis): DiagnoseRow {
+            val s = d.events
+            val list = s.result.orEmpty()
+            val problems = list.count { it.kind == DiagnoseEventKind.ComponentError || it.kind == DiagnoseEventKind.DnsFailed }
+            var state = state(s.failure, s.skipped)
+            if (state == State.Ok && problems > 0) state = State.Warning
+            val value = when {
+                list.isEmpty() -> "无"
+                problems > 0 -> "${list.size} 条 · $problems 条出错"
+                else -> "${list.size} 条"
+            }
+            return DiagnoseRow(Step.Events, state, value, s.elapsedMs, s.elapsedUs, common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params))
+        }
+
+        /** A failure's class in a word or two. */
+        fun failureLabel(c: DiagnoseFailureClass): String = when (c) {
+            DiagnoseFailureClass.CaptureUnknown -> Phrase.reason("capture.read_failed")
+            DiagnoseFailureClass.CaptureMismatch -> "接管不一致"
+            DiagnoseFailureClass.Dns -> Phrase.reason("dns.failed")
+            DiagnoseFailureClass.NoAddresses -> Phrase.reason("dns.no_addresses")
+            DiagnoseFailureClass.Timeout -> Phrase.timeout
+            DiagnoseFailureClass.Rejected -> "被拦截"
+            DiagnoseFailureClass.NoRoute -> Phrase.reason("route.no_route")
+            DiagnoseFailureClass.OutboundUnavailable -> Phrase.bare(Phrase.reason("route.outbound_unavailable"))
+            DiagnoseFailureClass.Unsupported -> Phrase.reason("outbound.unsupported")
+            DiagnoseFailureClass.ConnectNode -> Phrase.reason("diagnose.connect_node")
+            DiagnoseFailureClass.Handshake -> Phrase.reason("diagnose.handshake")
+            DiagnoseFailureClass.ConnectTarget -> Phrase.reason("diagnose.connect_target")
+            is DiagnoseFailureClass.Unknown -> c.raw
+        }
+    }
+}
+
+/** What a test found, in one line: whether the destination opens, how long that took and which
+ * part of the way took the most. [way] is the way it went, with the time of each part. */
+data class DiagnoseVerdict(val state: DiagnoseRow.State, val text: String, val way: InsightSiteOutbound?) {
+    companion object {
+        fun of(d: Diagnosis): DiagnoseVerdict {
+            val probe = d.probe.result
+            val way = probe?.way
+            val failure = d.probe.failure ?: d.route.failure ?: d.dns.failure.takeIf { d.probe.skipped != null }
+            fun said(ok: Boolean, text: String) = DiagnoseVerdict(if (ok) DiagnoseRow.State.Ok else DiagnoseRow.State.Failed, text, way)
+            return when {
+                d.route.result?.reject != null -> said(false, "被拦截")
+                failure != null -> said(false, ReasonText.join(Phrase.word("probe.fails"), ReasonText.text(failure.code, failure.params, DiagnoseRow.failureLabel(failure.`class`))))
+                d.network == DiagnoseNetwork.Udp -> (probe?.udpSupported == true).let { said(it, if (it) "支持 UDP" else "不支持 UDP") }
+                else -> {
+                    val opens = Phrase.word(if (probe?.tlsHandshake == true) "probe.opens" else "probe.connects")
+                    val slowest = way?.slowest?.let { TextTable.fill(Phrase.word("probe.slowest"), mapOf("leg" to it.title)) }
+                    said(true, listOfNotNull(way?.response?.nowMs?.let { opens + " " + Insight.ms(it) } ?: opens, slowest).joinToString("，"))
+                }
+            }
+        }
+    }
+}
+
+/** The part that took the longest, when there is more than one. */
+val InsightSiteOutbound.slowest: InsightLeg?
+    get() = segments?.takeIf { it.size > 1 }?.maxByOrNull { it.nowMs ?: 0.0 }?.leg
+
+/** How a capture status reads, as the Apple apps' `CaptureLook`. */
+object CaptureText {
+    /** The switches that are on: `系统代理`, `TUN`, `系统代理和 TUN`, or `关`. */
+    fun label(systemProxy: Boolean, tun: Boolean): String = when {
+        systemProxy && tun -> "系统代理和 TUN"
+        systemProxy -> Phrase.word("capture_way.system_proxy")
+        tun -> "TUN"
+        else -> Phrase.word("switch.off")
+    }
+
+    fun label(d: CaptureSettings): String = label(d.systemProxy, d.tun)
+
+    /** What the system shows; null when either way could not be read. */
+    fun label(a: CaptureActual): String? {
+        val systemProxy = a.systemProxy ?: return null
+        val tun = a.tun ?: return null
+        return label(systemProxy, tun)
+    }
+
+    /** A short tag when the system does not agree: `外部修改`, `路由缺失`. TUN first. */
+    fun tag(s: CaptureStatus, external: Boolean = false): String {
+        if (s.actual.tun != s.desired.tun) {
+            if (s.actual.tun == null) return "无法读取"
+            if (!s.desired.tun) return "TUN 未撤下"
+            val tun = s.tun ?: return "TUN 未开"
+            return when {
+                tun.interfacePresent == false -> "网卡缺失"
+                !tun.routesMissing.isNullOrEmpty() -> "路由缺失"
+                external -> Phrase.reason("capture.external_change")
+                else -> "不一致"
+            }
+        }
+        if (s.actual.systemProxy != s.desired.systemProxy) {
+            if (s.actual.systemProxy == null) return "无法读取"
+            if (!s.desired.systemProxy) return "代理未撤下"
+            // The proxy settings no longer point at Rivulet: someone else changed them.
+            return if (s.systemProxy?.owned == false || external) Phrase.reason("capture.external_change") else "未生效"
+        }
+        return "不一致"
+    }
+}
+
+/** The timeline's filter: events grouped by what they are about. */
+enum class DiagnoseEventGroup(val title: String) {
+    Network(Phrase.kind("network")), Capture("接管"), Outbound("出站"), Group("组"), Dns("DNS");
+
+    companion object {
+        fun of(k: DiagnoseEventKind): DiagnoseEventGroup = when (k) {
+            DiagnoseEventKind.CaptureChanged -> Capture
+            DiagnoseEventKind.NetworkChanged -> Network
+            DiagnoseEventKind.SelectorChanged, DiagnoseEventKind.GroupSwitched -> Group
+            DiagnoseEventKind.DnsFailed -> Dns
+            else -> Outbound
+        }
+
+        /** `出错`, `重建`, `切换`. */
+        fun label(k: DiagnoseEventKind): String = when (k) {
+            DiagnoseEventKind.CaptureChanged -> Phrase.reason("capture.changed")
+            DiagnoseEventKind.ComponentError -> "出错"
+            DiagnoseEventKind.ComponentRebuilt -> "重建"
+            DiagnoseEventKind.SelectorChanged -> "手动切换"
+            DiagnoseEventKind.GroupSwitched -> "自动切换"
+            DiagnoseEventKind.LatencyTested -> Phrase.test
+            DiagnoseEventKind.DnsFailed -> Phrase.reason("dns.failed")
+            DiagnoseEventKind.NetworkChanged -> "网络变化"
+            is DiagnoseEventKind.Unknown -> k.raw
+        }
+
+        /** Whether an event reads as a problem. */
+        fun isProblem(k: DiagnoseEventKind): Boolean = k == DiagnoseEventKind.ComponentError || k == DiagnoseEventKind.DnsFailed
+
+        /** An event's line: what it is about and the kernel's reason in words. A capture change
+         * reads as the capture switch does: `外部修改 · 想要 TUN · 实际 关`. An event without a
+         * code this version knows shows the kernel's message. */
+        fun message(e: DiagnoseEvent): String {
+            val why = e.code?.let { ReasonText.phrase(it, e.params.orEmpty()) }
+            val subject: String? = when (e.kind) {
+                DiagnoseEventKind.CaptureChanged -> {
+                    val c = e.capture ?: return why ?: e.message
+                    val parts = mutableListOf("想要 ${CaptureText.label(c.desired)}", "实际 ${c.actual?.let(CaptureText::label) ?: "无法读取"}")
+                    if (e.code == ReasonCode.CaptureExternalChange) parts.add(0, Phrase.reason("capture.external_change"))
+                    c.mismatch?.let { m -> ReasonText.phrase(m.code, m.params)?.let { parts += it } }
+                    return parts.joinToString(" · ")
+                }
+                DiagnoseEventKind.DnsFailed -> e.domain ?: e.names.firstOrNull()
+                DiagnoseEventKind.SelectorChanged -> return if (e.names.size == 2) "${e.names[0]} → ${e.names[1]}" else e.message
+                // The group, then the member it left and the one it chose.
+                DiagnoseEventKind.GroupSwitched -> if (e.names.size == 3) "${e.names[0]} · ${e.names[1]} → ${e.names[2]}" else e.names.joinToString(" · ")
+                // No reason of its own: the label says it.
+                DiagnoseEventKind.NetworkChanged -> return why ?: ""
+                // A result rather than a reason: `86 ms`.
+                DiagnoseEventKind.LatencyTested -> if (why == null) return ReasonText.join(e.names.firstOrNull(), e.message) else e.names.joinToString("、").ifEmpty { null }
+                else -> e.names.joinToString("、").ifEmpty { null }
+            }
+            return why?.let { ReasonText.join(subject, it) } ?: e.message
+        }
+    }
+}

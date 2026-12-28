@@ -1,0 +1,22 @@
+{
+  "version": 5,
+  "rules": [
+    {
+      "type": "logical",
+      "mode": "and",
+      "rules": [
+        {"source_port": 1234, "source_port_range": ":128"},
+        {"port": [0, 1], "port_range": "8000:8002", "domain_suffix": ".unit.example", "ip_cidr": "2001:db8::3"},
+        {"domain_keyword": "excluded", "invert": true}
+      ]
+    },
+    {
+      "type": "logical",
+      "mode": "or",
+      "rules": [
+        {"domain_regex": "(?i)^(?:LOGIC)[.]example$"},
+        {"ip_cidr": ["192.0.2.127", "198.51.100.255"]}
+      ]
+    }
+  ]
+}

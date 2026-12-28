@@ -1,0 +1,16 @@
+target/
+*.log
+__pycache__/
+panel/node_modules/
+panel/dist/
+apps/macos/.build/
+apps/macos/.swiftpm/
+apps/macos/build/
+apps/windows/build/
+/node_modules/
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
+.DS_Store
+
+# Restored by scripts/wintun.ps1 in public source exports.
+/third_party/wintun/amd64/wintun.dll

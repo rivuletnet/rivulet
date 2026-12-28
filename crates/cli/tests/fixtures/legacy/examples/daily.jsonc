@@ -1,0 +1,77 @@
+// A day-to-day setup: TUN takes over the system's traffic, rules split it
+// between direct and proxy nodes (Naive for TCP, Snell for UDP), tailnet devices
+// go through Tailscale, DNS is split too, and the web panel listens on this machine.
+//
+// Replace every REPLACE_ME and every example.* host with your own values, then:
+//   rivulet passwd                      # make a password hash for the panel account
+//   rivulet check --config daily.jsonc
+//   sudo rivulet run --config daily.jsonc   # TUN needs root
+//   open http://127.0.0.1:9091/         # the panel (needs a build with --features panel)
+//   sudo rivulet tailscale login        # without an auth_key: prints a link to approve this node
+// If the process is killed, the network comes back by itself; `sudo rivulet cleanup`
+// removes anything left in the change journal.
+{
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "mtu": 9000,
+      "auto_route": true,
+      "dns_hijack": true,
+      "system_dns": true
+    },
+    // Local proxy port for apps that want one (and for testing without TUN).
+    { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 7890 }
+  ],
+
+  "outbounds": [
+    {
+      "type": "naive",
+      "tag": "naive-tokyo",
+      "server": "naive.example.com",
+      "server_port": 443,
+      "username": "REPLACE_ME",
+      "password": "REPLACE_ME"
+    },
+    {
+      "type": "snell",
+      "tag": "snell-hk",
+      "server": "snell.example.net",
+      "server_port": 443,
+      "psk": "REPLACE_ME_AT_LEAST_12",
+      "version": 6
+    },
+    // Switch members with `rivulet select proxy <member>` or from the panel.
+    { "type": "selector", "tag": "proxy", "outbounds": ["naive-tokyo", "direct"], "default": "naive-tokyo" },
+    { "type": "selector", "tag": "udp", "outbounds": ["snell-hk", "direct"], "default": "snell-hk" }
+  ],
+
+  // Joins your tailnet as a node; its control and relay traffic goes through the proxy.
+  "endpoints": [
+    {
+      "type": "tailscale",
+      "tag": "ts",
+      "state_directory": "tailscale",
+      "hostname": "rivulet",
+      "accept_routes": true
+    }
+  ],
+
+  "route": {
+    "rules": [
+      { "name": "global mode", "mode": "global", "outbound": "proxy" },
+      { "name": "china direct", "domain_suffix": ["cn"], "outbound": "direct" },
+      { "name": "udp", "network": ["udp"], "outbound": "udp" }
+    ],
+    "final": "proxy"
+  },
+
+  "control": {
+    "http": { "listen": "127.0.0.1", "listen_port": 9091 },
+    "accounts": [
+      // This hash is for the placeholder password REPLACE_ME: replace it with
+      // the one `rivulet passwd` prints for your own password.
+      { "username": "admin", "password_hash": "$argon2id$v=19$m=19456,t=2,p=1$HjsrXvkHTD/up63B8SB7tA$k2WF9My4bAhCwsVNSBP+7gwQ1bNb8VThrEEPZNDC9tE", "level": "destructive" }
+    ]
+  }
+}

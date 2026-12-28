@@ -1,0 +1,31 @@
+// 将订阅、规则集、节点地址和凭据替换为实际值。首次使用家庭网络时完成 Tailscale 登录。
+{
+  "subscriptions": [
+    { "name": "机场", "type": "remote", "url": "https://provider.example.org/nodes" }
+  ],
+  "nodes": [
+    { "name": "东京", "type": "naive", "server": "web.example.org", "username": "<代理用户名>", "password": "<代理密码>" },
+    { "name": "香港 Snell", "type": "snell", "server": "snell.example.net:443", "version": 6, "psk": "<至少 12 位的密钥>" }
+  ],
+  "groups": [
+    {"name": "日常线路", "members": ["东京", "香港 Snell", {"subscription": "机场"}]},
+    { "name": "游戏线路", "members": ["香港 Snell"] }
+  ],
+  "endpoints": [
+    { "name": "家庭网络", "type": "tailscale", "accept_routes": true }
+  ],
+  "rule_sets": [
+    { "name": "国内域名", "type": "remote", "format": "binary", "url": "https://rules.example.org/cn-domains.srs" },
+    { "name": "国内地址", "type": "remote", "format": "binary", "url": "https://rules.example.org/cn-ips.srs" }
+  ],
+  "rules": [
+    { "mode": "direct", "to": "direct" },
+    { "network": "udp", "protocol": ["quic"], "action": "reject" },
+    { "mode": "global", "network": "udp", "to": "游戏线路" },
+    { "mode": "global", "to": "日常线路" },
+    { "rule_set": "国内域名", "to": "direct" },
+    { "rule_set": "国内地址", "resolve": true, "to": "direct" },
+    { "network": "udp", "to": "游戏线路" }
+  ],
+  "final": "日常线路"
+}

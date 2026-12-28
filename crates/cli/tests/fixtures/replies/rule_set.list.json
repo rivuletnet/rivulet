@@ -1,0 +1,19 @@
+[
+ {
+  "entries": 1,
+  "format": "source",
+  "items": {
+   "domain": 0,
+   "domain_keyword": 0,
+   "domain_regex": 0,
+   "domain_suffix": 2,
+   "ip_cidr": 0,
+   "source_ip_cidr": 0
+  },
+  "name": "ads",
+  "path": "/tmp/rvrec/b/config/ads.json",
+  "source": "ads.json",
+  "type": "local",
+  "updated_at_ms": 1797558718919
+ }
+]

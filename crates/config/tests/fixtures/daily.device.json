@@ -1,0 +1,9 @@
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "name": "local",
+      "listen": "203.0.113.1"
+    }
+  ]
+}

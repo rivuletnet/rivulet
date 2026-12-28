@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind Compose: shown before the first frame and wherever a screen is
+         transparent, as while one fades in going back. The page colour of the palette, so
+         neither shows a different background. -->
+    <style name="Theme.Rivulet" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+</resources>

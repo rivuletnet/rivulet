@@ -1,0 +1,2 @@
+# Private checkouts can build offline. Public archives only contain the fetcher and terms.
+third_party/wintun/amd64/wintun.dll export-ignore

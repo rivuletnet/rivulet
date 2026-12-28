@@ -1,0 +1,12 @@
+Rivulet 内置以下第三方数据。各文件的开头保留了来源和许可声明。全部依赖的许可可以用 `rivulet licenses` 查看。
+
+crates/route/src/data/public_suffix.rs
+  由 Chromium 固定版本中的 Public Suffix List 生成，按 MPL 2.0 授权。
+
+crates/engine/src/data/sites.txt
+  由 `rivulet-conformance sites` 从两份固定版本的公开数据生成：
+  v2fly/domain-list-community（MIT），https://github.com/v2fly/domain-list-community
+  Chrome UX Report（CC BY 4.0，Google），https://developer.chrome.com/docs/crux
+  后者经 https://github.com/zakird/crux-top-lists 取得，只用于判断哪些域名提供网页。
+
+Rivulet includes the third-party data listed above. Each file keeps its source and license notice at the top. Run `rivulet licenses` for the licenses of all dependencies.

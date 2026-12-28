@@ -1,0 +1,160 @@
+{
+ "components": [
+  {
+   "kind": "inbound",
+   "name": "lan-in",
+   "status": "running"
+  },
+  {
+   "kind": "inbound",
+   "name": "mixed-in",
+   "status": "running"
+  },
+  {
+   "kind": "inbound",
+   "name": "tun-in",
+   "status": "running"
+  },
+  {
+   "kind": "outbound",
+   "name": "block",
+   "status": "active"
+  },
+  {
+   "kind": "outbound",
+   "name": "direct",
+   "status": "active"
+  },
+  {
+   "kind": "outbound",
+   "name": "proxy",
+   "status": "active"
+  },
+  {
+   "kind": "outbound",
+   "name": "vm-hy2",
+   "status": "active"
+  },
+  {
+   "kind": "outbound",
+   "name": "vm-naive",
+   "status": "active"
+  },
+  {
+   "kind": "outbound",
+   "name": "vm-naive-b",
+   "status": "active"
+  },
+  {
+   "kind": "dns_server",
+   "name": "cloudflare",
+   "status": "active"
+  },
+  {
+   "kind": "dns_server",
+   "name": "fake",
+   "status": "active"
+  },
+  {
+   "kind": "dns_server",
+   "name": "google",
+   "status": "active"
+  }
+ ],
+ "groups": {
+  "proxy": {
+   "kind": "selector",
+   "manual": true,
+   "members": [
+    "vm-naive",
+    "vm-naive-b",
+    "vm-hy2",
+    "direct"
+   ],
+   "tcp": "vm-naive",
+   "udp": "vm-naive",
+   "in_use": false
+  }
+ },
+ "latency": {
+  "direct": {
+   "cold_ms": 433,
+   "cold_us": 433581,
+   "outbound": "direct",
+   "segments": {
+    "connect_ms": 0,
+    "connect_us": 793,
+    "handshake_ms": 235,
+    "handshake_us": 235117,
+    "request_ms": 197,
+    "request_us": 197646,
+    "resolve_ms": 0,
+    "resolve_us": 25
+   },
+   "status": 204,
+   "tested_at_ms": 1797439844149,
+   "unified_ms": 174,
+   "unified_us": 174144,
+   "url": "https://www.gstatic.com/generate_204"
+  },
+  "vm-hy2": {
+   "error": {
+    "code": "latency.connect",
+    "kind": "connect",
+    "message": "protocol",
+    "params": {}
+   },
+   "outbound": "vm-hy2",
+   "segments": {
+    "resolve_ms": 0,
+    "resolve_us": 0
+   },
+   "tested_at_ms": 1797439843542,
+   "url": "https://www.gstatic.com/generate_204"
+  },
+  "vm-naive": {
+   "cold_ms": 454,
+   "cold_us": 454852,
+   "outbound": "vm-naive",
+   "segments": {
+    "connect_ms": 0,
+    "connect_us": 40,
+    "handshake_ms": 251,
+    "handshake_us": 251754,
+    "request_ms": 203,
+    "request_us": 203057,
+    "resolve_ms": 0,
+    "resolve_us": 0
+   },
+   "status": 204,
+   "tested_at_ms": 1797439844199,
+   "unified_ms": 202,
+   "unified_us": 202612,
+   "url": "https://www.gstatic.com/generate_204"
+  },
+  "vm-naive-b": {
+   "error": {
+    "code": "latency.tls",
+    "kind": "tls",
+    "message": "io (permission denied)",
+    "params": {}
+   },
+   "outbound": "vm-naive-b",
+   "segments": {
+    "connect_ms": 0,
+    "connect_us": 40,
+    "resolve_ms": 0,
+    "resolve_us": 0
+   },
+   "tested_at_ms": 1797439843574,
+   "url": "https://www.gstatic.com/generate_204"
+  }
+ },
+ "mode": "rule",
+ "modes": [
+  "rule"
+ ],
+ "selectors": {
+  "proxy": "vm-naive"
+ }
+}

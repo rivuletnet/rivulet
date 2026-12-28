@@ -1,0 +1,5 @@
+{
+  "capture": { "tun": true },
+  "tun": { "auto_route": true, "dns_hijack": true, "system_dns": true },
+  "endpoints": { "家庭网络": { "hostname": "dns-client", "state_directory": "tailscale" } }
+}

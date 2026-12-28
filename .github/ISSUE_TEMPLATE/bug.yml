@@ -1,0 +1,32 @@
+name: 遇到问题 / Bug
+description: 打不开、变慢、断开、界面不对 / Something fails, is slow or looks wrong
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 做了什么、看到什么、本来应该怎样。截图里的节点名、网站和 Wi-Fi 名会公开。 / Screenshots are public, with the nodes, sites and Wi-Fi names in them.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统 / System
+      placeholder: macOS 27.3、Windows 11 25H2、Android 17（手机型号）……
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rivulet 版本 / Version
+      description: App 的「设置」里，或 `rivulet version` / In Settings, or `rivulet version`
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 诊断报告 / Report
+      description: >-
+        可选。「洞察 › 发现」里的「诊断报告」，或 `rivulet insight report --drop apps,services,nodes`。
+        密码和订阅地址不会写进去，节点名、应用名默认保留，发之前先看一遍。
+        / Optional. It never holds passwords or subscription URLs, but keeps node and app names unless dropped. Read it before attaching.

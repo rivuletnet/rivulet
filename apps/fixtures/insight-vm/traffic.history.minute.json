@@ -1,0 +1,1383 @@
+{
+ "points": [
+  {
+   "downloaded_bytes": 711504,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 13404,
+     "uploaded_bytes": 3852
+    },
+    "vm-naive": {
+     "downloaded_bytes": 678014,
+     "uploaded_bytes": 1179
+    }
+   },
+   "peak_download_rate": 169918,
+   "peak_upload_rate": 4823,
+   "split": {
+    "direct": 17256,
+    "mesh": 0,
+    "proxy": 679193
+   },
+   "time_ms": 1797437160000,
+   "uploaded_bytes": 10032
+  },
+  {
+   "downloaded_bytes": 548985,
+   "interval_ms": 60000,
+   "outbounds": {
+    "vm-naive": {
+     "downloaded_bytes": 548985,
+     "uploaded_bytes": 583
+    }
+   },
+   "peak_download_rate": 273864,
+   "peak_upload_rate": 559,
+   "split": {
+    "direct": 0,
+    "mesh": 0,
+    "proxy": 549568
+   },
+   "time_ms": 1797437220000,
+   "uploaded_bytes": 583
+  },
+  {
+   "downloaded_bytes": 1507896,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1502690,
+     "uploaded_bytes": 5999
+    },
+    "vm-naive": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 653
+    }
+   },
+   "peak_download_rate": 333868,
+   "peak_upload_rate": 7055,
+   "split": {
+    "direct": 1508689,
+    "mesh": 0,
+    "proxy": 653
+   },
+   "time_ms": 1797437280000,
+   "uploaded_bytes": 9578
+  },
+  {
+   "downloaded_bytes": 23619254,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 3520336,
+     "uploaded_bytes": 327
+    },
+    "vm-naive": {
+     "downloaded_bytes": 20098529,
+     "uploaded_bytes": 2877
+    }
+   },
+   "peak_download_rate": 3302424,
+   "peak_upload_rate": 1247,
+   "split": {
+    "direct": 3520663,
+    "mesh": 0,
+    "proxy": 20101406
+   },
+   "time_ms": 1797437340000,
+   "uploaded_bytes": 3398
+  },
+  {
+   "downloaded_bytes": 0,
+   "interval_ms": 60000,
+   "outbounds": {
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_upload_rate": 322,
+   "split": {
+    "direct": 0,
+    "mesh": 0,
+    "proxy": 322
+   },
+   "time_ms": 1797437400000,
+   "uploaded_bytes": 322
+  },
+  {
+   "downloaded_bytes": 21252755,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 21239072,
+     "uploaded_bytes": 293437
+    },
+    "vm-naive": {
+     "downloaded_bytes": 5017,
+     "uploaded_bytes": 488
+    }
+   },
+   "peak_download_rate": 10800614,
+   "peak_upload_rate": 69869,
+   "split": {
+    "direct": 21532509,
+    "mesh": 0,
+    "proxy": 5505
+   },
+   "time_ms": 1797437460000,
+   "uploaded_bytes": 297363
+  },
+  {
+   "downloaded_bytes": 1016934,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1015776,
+     "uploaded_bytes": 2924
+    },
+    "vm-naive": {
+     "downloaded_bytes": 350,
+     "uploaded_bytes": 133
+    }
+   },
+   "peak_download_rate": 40600,
+   "peak_upload_rate": 2909,
+   "split": {
+    "direct": 1018700,
+    "mesh": 0,
+    "proxy": 483
+   },
+   "time_ms": 1797437520000,
+   "uploaded_bytes": 3349
+  },
+  {
+   "downloaded_bytes": 38638916,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 37550866,
+     "uploaded_bytes": 276652
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1080524,
+     "uploaded_bytes": 2322
+    }
+   },
+   "peak_download_rate": 7713706,
+   "peak_upload_rate": 69845,
+   "split": {
+    "direct": 37827518,
+    "mesh": 0,
+    "proxy": 1082846
+   },
+   "time_ms": 1797437580000,
+   "uploaded_bytes": 282477
+  },
+  {
+   "downloaded_bytes": 8968081,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 7109878,
+     "uploaded_bytes": 5116
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1854285,
+     "uploaded_bytes": 4699
+    }
+   },
+   "peak_download_rate": 3283750,
+   "peak_upload_rate": 1522,
+   "split": {
+    "direct": 7114994,
+    "mesh": 0,
+    "proxy": 1858984
+   },
+   "time_ms": 1797437640000,
+   "uploaded_bytes": 11283
+  },
+  {
+   "downloaded_bytes": 5105409,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1530220,
+     "uploaded_bytes": 85264
+    },
+    "vm-naive": {
+     "downloaded_bytes": 3568506,
+     "uploaded_bytes": 7229
+    }
+   },
+   "peak_download_rate": 643831,
+   "peak_upload_rate": 15856,
+   "split": {
+    "direct": 1615484,
+    "mesh": 0,
+    "proxy": 3575735
+   },
+   "time_ms": 1797437700000,
+   "uploaded_bytes": 95529
+  },
+  {
+   "downloaded_bytes": 2527763,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1031446,
+     "uploaded_bytes": 14078
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1470618,
+     "uploaded_bytes": 3830
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 326
+    }
+   },
+   "peak_download_rate": 283136,
+   "peak_upload_rate": 6887,
+   "split": {
+    "direct": 1045524,
+    "mesh": 0,
+    "proxy": 1474774
+   },
+   "time_ms": 1797437760000,
+   "uploaded_bytes": 26757
+  },
+  {
+   "downloaded_bytes": 15840327,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 448606,
+     "uploaded_bytes": 4700
+    },
+    "vm-naive": {
+     "downloaded_bytes": 14862418,
+     "uploaded_bytes": 4010
+    }
+   },
+   "peak_download_rate": 2399891,
+   "peak_upload_rate": 6487,
+   "split": {
+    "direct": 453306,
+    "mesh": 0,
+    "proxy": 14866428
+   },
+   "time_ms": 1797437820000,
+   "uploaded_bytes": 55248
+  },
+  {
+   "downloaded_bytes": 172064320,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 139673311,
+     "uploaded_bytes": 34074653
+    },
+    "vm-naive": {
+     "downloaded_bytes": 32387084,
+     "uploaded_bytes": 4491
+    }
+   },
+   "peak_download_rate": 22504180,
+   "peak_upload_rate": 8297377,
+   "split": {
+    "direct": 173747964,
+    "mesh": 0,
+    "proxy": 32391575
+   },
+   "time_ms": 1797437880000,
+   "uploaded_bytes": 34080868
+  },
+  {
+   "downloaded_bytes": 139485195,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 138929501,
+     "uploaded_bytes": 12648089
+    },
+    "vm-naive": {
+     "downloaded_bytes": 554080,
+     "uploaded_bytes": 1520
+    }
+   },
+   "peak_download_rate": 28066128,
+   "peak_upload_rate": 6267209,
+   "split": {
+    "direct": 151577590,
+    "mesh": 0,
+    "proxy": 555600
+   },
+   "time_ms": 1797437940000,
+   "uploaded_bytes": 12650341
+  },
+  {
+   "downloaded_bytes": 3108923,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1931403,
+     "uploaded_bytes": 7755
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1168796,
+     "uploaded_bytes": 3147
+    }
+   },
+   "peak_download_rate": 1386165,
+   "peak_upload_rate": 5072,
+   "split": {
+    "direct": 1939158,
+    "mesh": 0,
+    "proxy": 1171943
+   },
+   "time_ms": 1797438000000,
+   "uploaded_bytes": 19313
+  },
+  {
+   "downloaded_bytes": 32900741,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 31713563,
+     "uploaded_bytes": 11446
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1181796,
+     "uploaded_bytes": 6517
+    }
+   },
+   "peak_download_rate": 8994679,
+   "peak_upload_rate": 2898,
+   "split": {
+    "direct": 31725009,
+    "mesh": 0,
+    "proxy": 1188313
+   },
+   "time_ms": 1797438060000,
+   "uploaded_bytes": 20195
+  },
+  {
+   "downloaded_bytes": 663539,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 344074,
+     "uploaded_bytes": 3877
+    },
+    "vm-naive": {
+     "downloaded_bytes": 317313,
+     "uploaded_bytes": 3308
+    }
+   },
+   "peak_download_rate": 320633,
+   "peak_upload_rate": 1606,
+   "split": {
+    "direct": 347951,
+    "mesh": 0,
+    "proxy": 320621
+   },
+   "time_ms": 1797438120000,
+   "uploaded_bytes": 8197
+  },
+  {
+   "downloaded_bytes": 5461123,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 450602,
+     "uploaded_bytes": 5973
+    },
+    "vm-naive": {
+     "downloaded_bytes": 5007694,
+     "uploaded_bytes": 5177
+    }
+   },
+   "peak_download_rate": 1359852,
+   "peak_upload_rate": 2408,
+   "split": {
+    "direct": 456575,
+    "mesh": 0,
+    "proxy": 5012871
+   },
+   "time_ms": 1797438180000,
+   "uploaded_bytes": 12156
+  },
+  {
+   "downloaded_bytes": 54371703,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 90892,
+     "uploaded_bytes": 4093
+    },
+    "vm-naive": {
+     "downloaded_bytes": 54278795,
+     "uploaded_bytes": 7313
+    }
+   },
+   "peak_download_rate": 6874355,
+   "peak_upload_rate": 1268,
+   "split": {
+    "direct": 94985,
+    "mesh": 0,
+    "proxy": 54286108
+   },
+   "time_ms": 1797438240000,
+   "uploaded_bytes": 12382
+  },
+  {
+   "downloaded_bytes": 3648723,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1862431,
+     "uploaded_bytes": 9504
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1781807,
+     "uploaded_bytes": 3266
+    }
+   },
+   "peak_download_rate": 500485,
+   "peak_upload_rate": 2631,
+   "split": {
+    "direct": 1871935,
+    "mesh": 0,
+    "proxy": 1785073
+   },
+   "time_ms": 1797438300000,
+   "uploaded_bytes": 14509
+  },
+  {
+   "downloaded_bytes": 867828,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 349468,
+     "uploaded_bytes": 7563
+    },
+    "vm-naive": {
+     "downloaded_bytes": 328006,
+     "uploaded_bytes": 2021
+    }
+   },
+   "peak_download_rate": 101437,
+   "peak_upload_rate": 3166,
+   "split": {
+    "direct": 357031,
+    "mesh": 0,
+    "proxy": 330027
+   },
+   "time_ms": 1797438360000,
+   "uploaded_bytes": 19109
+  },
+  {
+   "downloaded_bytes": 1415696,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 572735,
+     "uploaded_bytes": 8776
+    },
+    "vm-naive": {
+     "downloaded_bytes": 839918,
+     "uploaded_bytes": 1385
+    }
+   },
+   "peak_download_rate": 396986,
+   "peak_upload_rate": 1865,
+   "split": {
+    "direct": 581511,
+    "mesh": 0,
+    "proxy": 841303
+   },
+   "time_ms": 1797438420000,
+   "uploaded_bytes": 11429
+  },
+  {
+   "downloaded_bytes": 43324844,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 41742465,
+     "uploaded_bytes": 5308
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1580139,
+     "uploaded_bytes": 4064
+    }
+   },
+   "peak_download_rate": 6373279,
+   "peak_upload_rate": 1384,
+   "split": {
+    "direct": 41747773,
+    "mesh": 0,
+    "proxy": 1584203
+   },
+   "time_ms": 1797438480000,
+   "uploaded_bytes": 10387
+  },
+  {
+   "downloaded_bytes": 3151746,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 904003,
+     "uploaded_bytes": 12095
+    },
+    "vm-naive": {
+     "downloaded_bytes": 2244564,
+     "uploaded_bytes": 5430
+    }
+   },
+   "peak_download_rate": 654312,
+   "peak_upload_rate": 2622,
+   "split": {
+    "direct": 916098,
+    "mesh": 0,
+    "proxy": 2249994
+   },
+   "time_ms": 1797438540000,
+   "uploaded_bytes": 18648
+  },
+  {
+   "downloaded_bytes": 50672717,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 5481935,
+     "uploaded_bytes": 16898531
+    },
+    "vm-naive": {
+     "downloaded_bytes": 45181031,
+     "uploaded_bytes": 4384
+    }
+   },
+   "peak_download_rate": 6668186,
+   "peak_upload_rate": 6316000,
+   "split": {
+    "direct": 22380466,
+    "mesh": 0,
+    "proxy": 45185415
+   },
+   "time_ms": 1797438600000,
+   "uploaded_bytes": 16912008
+  },
+  {
+   "downloaded_bytes": 268655880,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 267215699,
+     "uploaded_bytes": 42562758
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1436541,
+     "uploaded_bytes": 7820
+    }
+   },
+   "peak_download_rate": 29174347,
+   "peak_upload_rate": 8379017,
+   "split": {
+    "direct": 309778457,
+    "mesh": 0,
+    "proxy": 1444361
+   },
+   "time_ms": 1797438660000,
+   "uploaded_bytes": 42572312
+  },
+  {
+   "downloaded_bytes": 2603784,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 515670,
+     "uploaded_bytes": 3336
+    },
+    "vm-naive": {
+     "downloaded_bytes": 2086971,
+     "uploaded_bytes": 5441
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 326
+    }
+   },
+   "peak_download_rate": 796446,
+   "peak_upload_rate": 1326,
+   "split": {
+    "direct": 519006,
+    "mesh": 0,
+    "proxy": 2092738
+   },
+   "time_ms": 1797438720000,
+   "uploaded_bytes": 9673
+  },
+  {
+   "downloaded_bytes": 2952901,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1892007,
+     "uploaded_bytes": 5733
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1059466,
+     "uploaded_bytes": 3235
+    }
+   },
+   "peak_download_rate": 836692,
+   "peak_upload_rate": 1232,
+   "split": {
+    "direct": 1897740,
+    "mesh": 0,
+    "proxy": 1062701
+   },
+   "time_ms": 1797438780000,
+   "uploaded_bytes": 9593
+  },
+  {
+   "downloaded_bytes": 3370444,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 2075056,
+     "uploaded_bytes": 5339
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1293941,
+     "uploaded_bytes": 4628
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 326
+    }
+   },
+   "peak_download_rate": 1140444,
+   "peak_upload_rate": 1933,
+   "split": {
+    "direct": 2080395,
+    "mesh": 0,
+    "proxy": 1298895
+   },
+   "time_ms": 1797438840000,
+   "uploaded_bytes": 10902
+  },
+  {
+   "downloaded_bytes": 32148021,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 30521403,
+     "uploaded_bytes": 7994
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1624235,
+     "uploaded_bytes": 3351
+    }
+   },
+   "peak_download_rate": 6062036,
+   "peak_upload_rate": 1539,
+   "split": {
+    "direct": 30529397,
+    "mesh": 0,
+    "proxy": 1627586
+   },
+   "time_ms": 1797438900000,
+   "uploaded_bytes": 12502
+  },
+  {
+   "downloaded_bytes": 47193946,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 369137,
+     "uploaded_bytes": 14521
+    },
+    "vm-naive": {
+     "downloaded_bytes": 46822240,
+     "uploaded_bytes": 7839
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 5628929,
+   "peak_upload_rate": 8155,
+   "split": {
+    "direct": 383658,
+    "mesh": 0,
+    "proxy": 46830401
+   },
+   "time_ms": 1797438960000,
+   "uploaded_bytes": 23718
+  },
+  {
+   "downloaded_bytes": 2263179,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 304262,
+     "uploaded_bytes": 3869
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1957598,
+     "uploaded_bytes": 4253
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 1199287,
+   "peak_upload_rate": 2209,
+   "split": {
+    "direct": 308131,
+    "mesh": 0,
+    "proxy": 1962173
+   },
+   "time_ms": 1797439020000,
+   "uploaded_bytes": 9065
+  },
+  {
+   "downloaded_bytes": 2723653,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 568358,
+     "uploaded_bytes": 6275
+    },
+    "vm-naive": {
+     "downloaded_bytes": 2153821,
+     "uploaded_bytes": 5361
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 648
+    }
+   },
+   "peak_download_rate": 1025594,
+   "peak_upload_rate": 1790,
+   "split": {
+    "direct": 574633,
+    "mesh": 0,
+    "proxy": 2159830
+   },
+   "time_ms": 1797439080000,
+   "uploaded_bytes": 12881
+  },
+  {
+   "downloaded_bytes": 4683074,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 646402,
+     "uploaded_bytes": 8522
+    },
+    "vm-naive": {
+     "downloaded_bytes": 4034769,
+     "uploaded_bytes": 5557
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 648
+    }
+   },
+   "peak_download_rate": 930668,
+   "peak_upload_rate": 1841,
+   "split": {
+    "direct": 654924,
+    "mesh": 0,
+    "proxy": 4040974
+   },
+   "time_ms": 1797439140000,
+   "uploaded_bytes": 15734
+  },
+  {
+   "downloaded_bytes": 3493593,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1847060,
+     "uploaded_bytes": 9473
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1640896,
+     "uploaded_bytes": 8220
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 807393,
+   "peak_upload_rate": 6487,
+   "split": {
+    "direct": 1856533,
+    "mesh": 0,
+    "proxy": 1649438
+   },
+   "time_ms": 1797439200000,
+   "uploaded_bytes": 25193
+  },
+  {
+   "downloaded_bytes": 2113525,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 487268,
+     "uploaded_bytes": 4213
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1624774,
+     "uploaded_bytes": 3426
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 648
+    }
+   },
+   "peak_download_rate": 799964,
+   "peak_upload_rate": 1257,
+   "split": {
+    "direct": 491481,
+    "mesh": 0,
+    "proxy": 1628848
+   },
+   "time_ms": 1797439260000,
+   "uploaded_bytes": 8964
+  },
+  {
+   "downloaded_bytes": 80516643,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 22227582,
+     "uploaded_bytes": 4241008
+    },
+    "vm-naive": {
+     "downloaded_bytes": 58286192,
+     "uploaded_bytes": 9359
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 8223512,
+   "peak_upload_rate": 4208684,
+   "split": {
+    "direct": 26468590,
+    "mesh": 0,
+    "proxy": 58295873
+   },
+   "time_ms": 1797439320000,
+   "uploaded_bytes": 4252002
+  },
+  {
+   "downloaded_bytes": 363882480,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 359451219,
+     "uploaded_bytes": 57299433
+    },
+    "vm-naive": {
+     "downloaded_bytes": 4431078,
+     "uploaded_bytes": 4397
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 32219320,
+   "peak_upload_rate": 7867867,
+   "split": {
+    "direct": 416750652,
+    "mesh": 0,
+    "proxy": 4435797
+   },
+   "time_ms": 1797439380000,
+   "uploaded_bytes": 57304252
+  },
+  {
+   "downloaded_bytes": 6112192,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 782910,
+     "uploaded_bytes": 10219
+    },
+    "vm-naive": {
+     "downloaded_bytes": 5326864,
+     "uploaded_bytes": 5075
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 648
+    }
+   },
+   "peak_download_rate": 851955,
+   "peak_upload_rate": 3752,
+   "split": {
+    "direct": 793129,
+    "mesh": 0,
+    "proxy": 5332587
+   },
+   "time_ms": 1797439440000,
+   "uploaded_bytes": 16937
+  },
+  {
+   "downloaded_bytes": 4968661,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 283427,
+     "uploaded_bytes": 3758
+    },
+    "vm-naive": {
+     "downloaded_bytes": 4683069,
+     "uploaded_bytes": 4037
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 723597,
+   "peak_upload_rate": 1214,
+   "split": {
+    "direct": 287185,
+    "mesh": 0,
+    "proxy": 4687428
+   },
+   "time_ms": 1797439500000,
+   "uploaded_bytes": 9051
+  },
+  {
+   "downloaded_bytes": 3505057,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 774089,
+     "uploaded_bytes": 6939
+    },
+    "vm-naive": {
+     "downloaded_bytes": 2729713,
+     "uploaded_bytes": 4651
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 303998,
+   "peak_upload_rate": 2126,
+   "split": {
+    "direct": 781028,
+    "mesh": 0,
+    "proxy": 2734686
+   },
+   "time_ms": 1797439560000,
+   "uploaded_bytes": 12424
+  },
+  {
+   "downloaded_bytes": 4052302,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 606423,
+     "uploaded_bytes": 6074
+    },
+    "vm-naive": {
+     "downloaded_bytes": 3444022,
+     "uploaded_bytes": 5447
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 648
+    }
+   },
+   "peak_download_rate": 445252,
+   "peak_upload_rate": 1464,
+   "split": {
+    "direct": 612497,
+    "mesh": 0,
+    "proxy": 3450117
+   },
+   "time_ms": 1797439620000,
+   "uploaded_bytes": 13134
+  },
+  {
+   "downloaded_bytes": 50801737,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 2219202,
+     "uploaded_bytes": 4640
+    },
+    "vm-naive": {
+     "downloaded_bytes": 48581818,
+     "uploaded_bytes": 12800
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 644
+    }
+   },
+   "peak_download_rate": 6726247,
+   "peak_upload_rate": 2179,
+   "split": {
+    "direct": 2223842,
+    "mesh": 0,
+    "proxy": 48595262
+   },
+   "time_ms": 1797439680000,
+   "uploaded_bytes": 18445
+  },
+  {
+   "downloaded_bytes": 5532753,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 1704713,
+     "uploaded_bytes": 3915
+    },
+    "vm-naive": {
+     "downloaded_bytes": 3826944,
+     "uploaded_bytes": 5051
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 415590,
+   "peak_upload_rate": 1265,
+   "split": {
+    "direct": 1708628,
+    "mesh": 0,
+    "proxy": 3832317
+   },
+   "time_ms": 1797439740000,
+   "uploaded_bytes": 9813
+  },
+  {
+   "downloaded_bytes": 42207191,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 38849589,
+     "uploaded_bytes": 6845
+    },
+    "vm-naive": {
+     "downloaded_bytes": 3355442,
+     "uploaded_bytes": 5420
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 970
+    }
+   },
+   "peak_download_rate": 5957374,
+   "peak_upload_rate": 2083,
+   "split": {
+    "direct": 38856434,
+    "mesh": 0,
+    "proxy": 3361832
+   },
+   "time_ms": 1797439800000,
+   "uploaded_bytes": 14211
+  },
+  {
+   "downloaded_bytes": 2304709,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 547446,
+     "uploaded_bytes": 10810
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1754764,
+     "uploaded_bytes": 3270
+    }
+   },
+   "peak_download_rate": 169958,
+   "peak_upload_rate": 2607,
+   "split": {
+    "direct": 558256,
+    "mesh": 0,
+    "proxy": 1758034
+   },
+   "time_ms": 1797439860000,
+   "uploaded_bytes": 15435
+  },
+  {
+   "downloaded_bytes": 5010698,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 2706642,
+     "uploaded_bytes": 9004
+    },
+    "vm-naive": {
+     "downloaded_bytes": 2302326,
+     "uploaded_bytes": 3858
+    }
+   },
+   "peak_download_rate": 562493,
+   "peak_upload_rate": 2017,
+   "split": {
+    "direct": 2715646,
+    "mesh": 0,
+    "proxy": 2306184
+   },
+   "time_ms": 1797439920000,
+   "uploaded_bytes": 13753
+  },
+  {
+   "downloaded_bytes": 1840944,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 815963,
+     "uploaded_bytes": 5372
+    },
+    "vm-naive": {
+     "downloaded_bytes": 1023152,
+     "uploaded_bytes": 3746
+    }
+   },
+   "peak_download_rate": 557047,
+   "peak_upload_rate": 1816,
+   "split": {
+    "direct": 821335,
+    "mesh": 0,
+    "proxy": 1026898
+   },
+   "time_ms": 1797439980000,
+   "uploaded_bytes": 9927
+  },
+  {
+   "downloaded_bytes": 925485,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 678541,
+     "uploaded_bytes": 11494
+    },
+    "vm-naive": {
+     "downloaded_bytes": 244544,
+     "uploaded_bytes": 4860
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 652
+    }
+   },
+   "peak_download_rate": 149387,
+   "peak_upload_rate": 2722,
+   "split": {
+    "direct": 690035,
+    "mesh": 0,
+    "proxy": 250056
+   },
+   "time_ms": 1797440040000,
+   "uploaded_bytes": 18046
+  },
+  {
+   "downloaded_bytes": 386386089,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 331173067,
+     "uploaded_bytes": 59443922
+    },
+    "vm-naive": {
+     "downloaded_bytes": 55212784,
+     "uploaded_bytes": 3057
+    }
+   },
+   "peak_download_rate": 33073743,
+   "peak_upload_rate": 8379837,
+   "split": {
+    "direct": 390616989,
+    "mesh": 0,
+    "proxy": 55215841
+   },
+   "time_ms": 1797440100000,
+   "uploaded_bytes": 59447089
+  },
+  {
+   "downloaded_bytes": 0,
+   "interval_ms": 60000,
+   "time_ms": 1797440160000,
+   "uploaded_bytes": 0
+  },
+  {
+   "downloaded_bytes": 5008050,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 4568635,
+     "uploaded_bytes": 8597
+    },
+    "vm-naive": {
+     "downloaded_bytes": 434317,
+     "uploaded_bytes": 1477
+    }
+   },
+   "peak_download_rate": 490822,
+   "peak_upload_rate": 9778,
+   "split": {
+    "direct": 4577232,
+    "mesh": 0,
+    "proxy": 435794
+   },
+   "time_ms": 1797440220000,
+   "uploaded_bytes": 13027
+  },
+  {
+   "downloaded_bytes": 11159788,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 3289740,
+     "uploaded_bytes": 2368
+    },
+    "vm-naive": {
+     "downloaded_bytes": 7869407,
+     "uploaded_bytes": 3775
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 644
+    }
+   },
+   "peak_download_rate": 1144031,
+   "peak_upload_rate": 1473,
+   "split": {
+    "direct": 3292108,
+    "mesh": 0,
+    "proxy": 7873826
+   },
+   "time_ms": 1797440280000,
+   "uploaded_bytes": 7087
+  },
+  {
+   "downloaded_bytes": 6378206,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 3087296,
+     "uploaded_bytes": 2294
+    },
+    "vm-naive": {
+     "downloaded_bytes": 3290910,
+     "uploaded_bytes": 2639
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 322
+    }
+   },
+   "peak_download_rate": 685998,
+   "peak_upload_rate": 1497,
+   "split": {
+    "direct": 3089590,
+    "mesh": 0,
+    "proxy": 3293871
+   },
+   "time_ms": 1797440340000,
+   "uploaded_bytes": 5318
+  },
+  {
+   "downloaded_bytes": 9222460,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 3428579,
+     "uploaded_bytes": 2890
+    },
+    "vm-naive": {
+     "downloaded_bytes": 5790011,
+     "uploaded_bytes": 4723
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 644
+    }
+   },
+   "peak_download_rate": 967011,
+   "peak_upload_rate": 2229,
+   "split": {
+    "direct": 3431469,
+    "mesh": 0,
+    "proxy": 5795378
+   },
+   "time_ms": 1797440400000,
+   "uploaded_bytes": 10486
+  },
+  {
+   "downloaded_bytes": 9251228,
+   "interval_ms": 60000,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 3926122,
+     "uploaded_bytes": 5847
+    },
+    "vm-naive": {
+     "downloaded_bytes": 5324401,
+     "uploaded_bytes": 4973
+    },
+    "vm-naive-b": {
+     "downloaded_bytes": 0,
+     "uploaded_bytes": 966
+    }
+   },
+   "peak_download_rate": 1453087,
+   "peak_upload_rate": 2635,
+   "split": {
+    "direct": 3931969,
+    "mesh": 0,
+    "proxy": 5330340
+   },
+   "time_ms": 1797440460000,
+   "uploaded_bytes": 12154
+  },
+  {
+   "downloaded_bytes": 18754239,
+   "interval_ms": 32218,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 11663268,
+     "uploaded_bytes": 832
+    },
+    "vm-naive": {
+     "downloaded_bytes": 7090776,
+     "uploaded_bytes": 910
+    }
+   },
+   "partial": true,
+   "peak_download_rate": 3467676,
+   "peak_upload_rate": 776,
+   "split": {
+    "direct": 11664100,
+    "mesh": 0,
+    "proxy": 7091686
+   },
+   "time_ms": 1797440520000,
+   "uploaded_bytes": 1851
+  }
+ ],
+ "resolution": "minute"
+}

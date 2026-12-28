@@ -1,0 +1,1419 @@
+{
+ "facts": [
+  {
+   "key": "device.inbounds.mixed-in.handshake_timeout_ms",
+   "scope": "device",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 10000
+   }
+  },
+  {
+   "key": "device.inbounds.mixed-in.listen",
+   "scope": "device",
+   "source": {
+    "explicit": {
+     "document": "device",
+     "line": 1,
+     "path": "/inbounds/0/listen"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "127.0.0.1"
+   }
+  },
+  {
+   "key": "device.inbounds.mixed-in.listen_port",
+   "scope": "device",
+   "source": {
+    "explicit": {
+     "document": "device",
+     "line": 1,
+     "path": "/inbounds/0/listen_port"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 17891
+   }
+  },
+  {
+   "key": "device.inbounds.mixed-in.type",
+   "scope": "device",
+   "source": {
+    "explicit": {
+     "document": "device",
+     "line": 1,
+     "path": "/inbounds/0/type"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "mixed"
+   }
+  },
+  {
+   "key": "dns.answer.block",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 13,
+        "path": "/rules"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.dns_block",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "empty"
+   }
+  },
+  {
+   "key": "dns.answer.direct",
+   "scope": "device",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 13,
+        "path": "/rules"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.dns_direct",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "network_dns"
+   }
+  },
+  {
+   "key": "dns.answer.ip_rule",
+   "scope": "device",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 13,
+        "path": "/rules"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.dns_ip_rule",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "fake_ip"
+   }
+  },
+  {
+   "key": "dns.answer.proxy",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 13,
+        "path": "/rules"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.dns_proxy",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "fake_ip"
+   }
+  },
+  {
+   "key": "dns.application_signals",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [],
+     "reason": {
+      "code": "config.dns_application_signals",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "list": [
+     "use-application-dns.net",
+     "mask.icloud.com",
+     "mask-h2.icloud.com"
+    ]
+   }
+  },
+  {
+   "key": "dns.fakeip_range",
+   "scope": "device",
+   "source": {
+    "derived": {
+     "basis": [],
+     "reason": {
+      "code": "config.fakeip_range",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "list": [
+     "198.18.0.0/15",
+     "2001:2::/48"
+    ]
+   }
+  },
+  {
+   "key": "dns.final",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": null
+  },
+  {
+   "key": "dns.lan_resolver",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [],
+     "reason": {
+      "code": "config.lan_resolver",
+      "params": {
+       "first_rules": []
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "system"
+   }
+  },
+  {
+   "key": "dns.negative_confirmation",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "key": "dns.answer.proxy"
+      },
+      {
+       "key": "dns.answer.ip_rule"
+      }
+     ],
+     "reason": {
+      "code": "config.dns_negative_confirmation",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "triggering_outbound"
+   }
+  },
+  {
+   "key": "dns.suppress_https_records",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "flag": true
+   }
+  },
+  {
+   "key": "dns.strategy",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "prefer_ipv4"
+   }
+  },
+  {
+   "key": "dns.system_hosts",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "flag": true
+   }
+  },
+  {
+   "key": "final",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 20,
+     "path": "/final"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "groups.auto.connection_policy",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "preserve"
+   }
+  },
+  {
+   "key": "groups.auto.idle_timeout",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "1800000ms"
+   }
+  },
+  {
+   "key": "groups.auto.interval",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "180000ms"
+   }
+  },
+  {
+   "key": "groups.auto.type",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 10,
+     "path": "/groups/1/type"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "fallback"
+   }
+  },
+  {
+   "key": "groups.auto.udp",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 10,
+        "path": "/groups/1/members"
+       }
+      },
+      {
+       "location": {
+        "document": "config",
+        "line": 10,
+        "path": "/groups/1/subscriptions"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.group_udp_member",
+      "params": {
+       "group": "auto",
+       "member": "relay-socks",
+       "selected": "relay-http"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "relay-socks"
+   }
+  },
+  {
+   "key": "groups.proxy.connection_policy",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "disconnect"
+   }
+  },
+  {
+   "key": "groups.proxy.selected",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 9,
+        "path": "/groups/0/members"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.first_member",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "relay-socks"
+   }
+  },
+  {
+   "key": "groups.proxy.type",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "selector"
+   }
+  },
+  {
+   "key": "groups.proxy.udp",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 9,
+        "path": "/groups/0/members"
+       }
+      },
+      {
+       "key": "groups.proxy.selected"
+      }
+     ],
+     "reason": {
+      "code": "config.group_udp_member",
+      "params": {
+       "group": "proxy",
+       "member": "relay-socks",
+       "selected": "relay-socks"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "relay-socks"
+   }
+  },
+  {
+   "key": "latency_test.timeout",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "5000ms"
+   }
+  },
+  {
+   "key": "latency_test.url",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "https://www.gstatic.com/generate_204"
+   }
+  },
+  {
+   "key": "nodes.air/HK 01.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.air/HK 01.server.port",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 17890
+   }
+  },
+  {
+   "key": "nodes.air/HK 01.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.air/HK 01.type",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "socks"
+   }
+  },
+  {
+   "key": "nodes.air/HK 02.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.air/HK 02.server.port",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 17890
+   }
+  },
+  {
+   "key": "nodes.air/HK 02.tls.enabled",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "flag": false
+   }
+  },
+  {
+   "key": "nodes.air/HK 02.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.air/HK 02.type",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "http"
+   }
+  },
+  {
+   "key": "nodes.air/JP 01 broken.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.air/JP 01 broken.server.port",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 1
+   }
+  },
+  {
+   "key": "nodes.air/JP 01 broken.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.air/JP 01 broken.type",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "socks"
+   }
+  },
+  {
+   "key": "nodes.block.type",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.builtin_outbound",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "block"
+   }
+  },
+  {
+   "key": "nodes.dead-socks.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.dead-socks.server.port",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 5,
+     "path": "/nodes/2/server"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 1
+   }
+  },
+  {
+   "key": "nodes.dead-socks.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 5,
+        "path": "/nodes/2/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.dead-socks.type",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 5,
+     "path": "/nodes/2/type"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "socks"
+   }
+  },
+  {
+   "key": "nodes.direct.type",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.builtin_outbound",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.relay-http.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.relay-http.server.port",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 4,
+     "path": "/nodes/1/server"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "supersedes": {
+    "inference": {
+     "basis": [
+      {
+       "key": "nodes.relay-http.tls.enabled"
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "http_scheme_port"
+      }
+     }
+    },
+    "value": {
+     "number": 80
+    }
+   },
+   "value": {
+    "number": 17890
+   }
+  },
+  {
+   "key": "nodes.relay-http.tls.enabled",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "flag": false
+   }
+  },
+  {
+   "key": "nodes.relay-http.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 4,
+        "path": "/nodes/1/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.relay-http.type",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 4,
+     "path": "/nodes/1/type"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "http"
+   }
+  },
+  {
+   "key": "nodes.relay-socks.detour",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.kernel_node_route",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "nodes.relay-socks.server.port",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 3,
+     "path": "/nodes/0/server"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "number": 17890
+   }
+  },
+  {
+   "key": "nodes.relay-socks.transport_route",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 3,
+        "path": "/nodes/0/type"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.kernel_node_route",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "node"
+   }
+  },
+  {
+   "key": "nodes.relay-socks.type",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 3,
+     "path": "/nodes/0/type"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "socks"
+   }
+  },
+  {
+   "key": "route.lan_direct",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [],
+     "reason": {
+      "code": "config.lan_direct",
+      "params": {
+       "first_rules": []
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "direct"
+   }
+  },
+  {
+   "key": "rules.0.action",
+   "scope": "shared",
+   "source": {
+    "explicit": {
+     "document": "config",
+     "line": 14,
+     "path": "/rules/0/action"
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "reject"
+   }
+  },
+  {
+   "key": "rules.0.method",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "default"
+   }
+  },
+  {
+   "key": "rules.1.action",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "route"
+   }
+  },
+  {
+   "key": "rules.2.action",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "route"
+   }
+  },
+  {
+   "key": "rules.3.action",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "route"
+   }
+  },
+  {
+   "key": "rules.4.action",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "route"
+   }
+  },
+  {
+   "key": "subscriptions.air.connection_policy",
+   "scope": "shared",
+   "source": {
+    "default": {
+     "code": "config.default",
+     "params": {}
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "disconnect"
+   }
+  },
+  {
+   "key": "subscriptions.air.selected",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.first_member",
+      "params": {}
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "air/HK 01"
+   }
+  },
+  {
+   "key": "subscriptions.air.type",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      }
+     ],
+     "reason": {
+      "code": "config.from_inputs",
+      "params": {
+       "operation": "subscription_import"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "selector"
+   }
+  },
+  {
+   "key": "subscriptions.air.udp",
+   "scope": "shared",
+   "source": {
+    "derived": {
+     "basis": [
+      {
+       "location": {
+        "document": "config",
+        "line": 7,
+        "path": "/subscriptions/0/name"
+       }
+      },
+      {
+       "key": "subscriptions.air.selected"
+      }
+     ],
+     "reason": {
+      "code": "config.group_udp_member",
+      "params": {
+       "group": "air",
+       "member": "air/HK 01",
+       "selected": "air/HK 01"
+      }
+     }
+    }
+   },
+   "status": {
+    "active": {}
+   },
+   "value": {
+    "text": "air/HK 01"
+   }
+  }
+ ],
+ "generation": 1
+}

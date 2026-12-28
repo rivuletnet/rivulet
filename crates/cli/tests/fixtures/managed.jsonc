@@ -1,0 +1,8 @@
+// Exercises the managed source object in the schema consistency tests.
+{
+  "managed": {
+    "url": "https://example.test/profile",
+    "user_agent": "rivulet-test",
+    "update_interval": "12h"
+  }
+}

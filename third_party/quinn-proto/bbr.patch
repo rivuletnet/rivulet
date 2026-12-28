@@ -1,0 +1,440 @@
+diff --git a/src/congestion/bbr/bw_estimation.rs b/src/congestion/bbr/bw_estimation.rs
+index 84ea4e68..24488986 100644
+--- a/src/congestion/bbr/bw_estimation.rs
++++ b/src/congestion/bbr/bw_estimation.rs
+@@ -1,69 +1,63 @@
++use std::collections::VecDeque;
+ use std::fmt::{Debug, Display, Formatter};
+ 
+ use super::min_max::MinMax;
+ use crate::{Duration, Instant};
+ 
++/// Estimates the path's bandwidth from how fast it delivers, as in
++/// <https://datatracker.ietf.org/doc/html/draft-cheng-iccrg-delivery-rate-estimation>:
++/// each sample covers what was delivered between the sending of a packet and its acknowledgement,
++/// about a round trip, over which bunched acknowledgements even out.
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct BandwidthEstimation {
+     total_acked: u64,
+-    prev_total_acked: u64,
++    /// When `total_acked` last grew
+     acked_time: Option<Instant>,
+-    prev_acked_time: Option<Instant>,
+-    total_sent: u64,
+-    prev_total_sent: u64,
+-    sent_time: Option<Instant>,
+-    prev_sent_time: Option<Instant>,
++    /// The state at each time packets were sent, oldest first
++    sent: VecDeque<Sent>,
++    /// The state when the latest sent of the packets acknowledged in this batch was sent
++    acked: Option<Sent>,
+     max_filter: MinMax,
+     acked_at_last_window: u64,
+ }
+ 
++/// The state when packets were sent
++#[derive(Clone, Copy, Debug)]
++struct Sent {
++    time: Instant,
++    total_acked: u64,
++    acked_time: Instant,
++    /// When the latest packet acknowledged by then was sent
++    first_time: Instant,
++}
++
+ impl BandwidthEstimation {
+-    pub(crate) fn on_sent(&mut self, now: Instant, bytes: u64) {
+-        self.prev_total_sent = self.total_sent;
+-        self.total_sent += bytes;
+-        self.prev_sent_time = self.sent_time;
+-        self.sent_time = Some(now);
++    pub(crate) fn on_sent(&mut self, now: Instant, in_flight: bool) {
++        if self.sent.back().is_some_and(|last| last.time == now) {
++            return;
++        }
++        // With nothing in flight, time has passed that says nothing about the path.
++        let acked_time = match self.acked_time {
++            Some(time) if in_flight => time,
++            _ => *self.acked_time.insert(now),
++        };
++        let first_time = match self.acked {
++            Some(acked) if in_flight => acked.time,
++            _ => now,
++        };
++        self.sent.push_back(Sent {
++            time: now,
++            total_acked: self.total_acked,
++            acked_time,
++            first_time,
++        });
+     }
+ 
+-    pub(crate) fn on_ack(
+-        &mut self,
+-        now: Instant,
+-        _sent: Instant,
+-        bytes: u64,
+-        round: u64,
+-        app_limited: bool,
+-    ) {
+-        self.prev_total_acked = self.total_acked;
++    pub(crate) fn on_ack(&mut self, now: Instant, sent: Instant, bytes: u64) {
+         self.total_acked += bytes;
+-        self.prev_acked_time = self.acked_time;
+         self.acked_time = Some(now);
+-
+-        let prev_sent_time = match self.prev_sent_time {
+-            Some(prev_sent_time) => prev_sent_time,
+-            None => return,
+-        };
+-
+-        let send_rate = match self.sent_time {
+-            Some(sent_time) if sent_time > prev_sent_time => Self::bw_from_delta(
+-                self.total_sent - self.prev_total_sent,
+-                sent_time - prev_sent_time,
+-            )
+-            .unwrap_or(0),
+-            _ => u64::MAX, // will take the min of send and ack, so this is just a skip
+-        };
+-
+-        let ack_rate = match self.prev_acked_time {
+-            Some(prev_acked_time) => Self::bw_from_delta(
+-                self.total_acked - self.prev_total_acked,
+-                now - prev_acked_time,
+-            )
+-            .unwrap_or(0),
+-            None => 0,
+-        };
+-
+-        let bandwidth = send_rate.min(ack_rate);
+-        if !app_limited && self.max_filter.get() < bandwidth {
+-            self.max_filter.update_max(round, bandwidth);
++        while self.sent.front().is_some_and(|state| state.time <= sent) {
++            self.acked = self.sent.pop_front();
+         }
+     }
+ 
+@@ -71,8 +65,34 @@ impl BandwidthEstimation {
+         self.total_acked - self.acked_at_last_window
+     }
+ 
+-    pub(crate) fn end_acks(&mut self, _current_round: u64, _app_limited: bool) {
++    pub(crate) fn end_acks(
++        &mut self,
++        now: Instant,
++        round: u64,
++        app_limited: bool,
++        min_rtt: Duration,
++    ) {
++        if self.total_acked == self.acked_at_last_window {
++            return;
++        }
+         self.acked_at_last_window = self.total_acked;
++        let Some(sent) = self.acked else {
++            return;
++        };
++        let interval = now
++            .saturating_duration_since(sent.acked_time)
++            .max(sent.time.saturating_duration_since(sent.first_time));
++        // Less than a round trip is too short to be true
++        if interval < min_rtt {
++            return;
++        }
++        let Some(bandwidth) = Self::bw_from_delta(self.total_acked - sent.total_acked, interval)
++        else {
++            return;
++        };
++        if !app_limited || bandwidth >= self.max_filter.get() {
++            self.max_filter.update_max(round, bandwidth);
++        }
+     }
+ 
+     pub(crate) fn get_estimate(&self) -> u64 {
+@@ -84,9 +104,8 @@ impl BandwidthEstimation {
+         if window_duration_ns == 0 {
+             return None;
+         }
+-        let b_ns = bytes * 1_000_000_000;
+-        let bytes_per_second = b_ns / (window_duration_ns as u64);
+-        Some(bytes_per_second)
++        let bytes_per_second = bytes as u128 * 1_000_000_000 / window_duration_ns;
++        Some(bytes_per_second as u64)
+     }
+ }
+ 
+diff --git a/src/congestion/bbr/mod.rs b/src/congestion/bbr/mod.rs
+index c46bc4eb..e015f9b6 100644
+--- a/src/congestion/bbr/mod.rs
++++ b/src/congestion/bbr/mod.rs
+@@ -27,6 +27,8 @@ pub struct Bbr {
+     config: Arc<BbrConfig>,
+     current_mtu: u64,
+     max_bandwidth: BandwidthEstimation,
++    sent_bytes: u64,
++    settled_bytes: u64,
+     acked_bytes: u64,
+     mode: Mode,
+     loss_state: LossState,
+@@ -68,6 +70,8 @@ impl Bbr {
+             config,
+             current_mtu: current_mtu as u64,
+             max_bandwidth: BandwidthEstimation::default(),
++            sent_bytes: 0,
++            settled_bytes: 0,
+             acked_bytes: 0,
+             mode: Mode::Startup,
+             loss_state: Default::default(),
+@@ -214,8 +218,7 @@ impl Bbr {
+         !app_limited
+             && self
+                 .probe_rtt_last_started_at
+-                .map(|last| now.saturating_duration_since(last) > Duration::from_secs(10))
+-                .unwrap_or(true)
++                .is_some_and(|last| now.saturating_duration_since(last) > Duration::from_secs(10))
+     }
+ 
+     fn maybe_enter_or_exit_probe_rtt(
+@@ -324,7 +327,7 @@ impl Bbr {
+         // time.
+         if self.is_at_full_bandwidth {
+             self.cwnd = target_window.min(self.cwnd + bytes_acked);
+-        } else if (self.cwnd_gain < target_window as f32) || (self.acked_bytes < self.init_cwnd) {
++        } else if (self.cwnd < target_window) || (self.acked_bytes < self.init_cwnd) {
+             // If the connection is not yet out of startup phase, do not decrease
+             // the window.
+             self.cwnd += bytes_acked;
+@@ -394,7 +397,9 @@ impl Bbr {
+ impl Controller for Bbr {
+     fn on_sent(&mut self, now: Instant, bytes: u64, last_packet_number: u64) {
+         self.max_sent_packet_number = last_packet_number;
+-        self.max_bandwidth.on_sent(now, bytes);
++        self.sent_bytes += bytes;
++        self.max_bandwidth
++            .on_sent(now, self.sent_bytes - bytes > self.settled_bytes);
+     }
+ 
+     fn on_ack(
+@@ -405,10 +410,14 @@ impl Controller for Bbr {
+         app_limited: bool,
+         rtt: &RttEstimator,
+     ) {
+-        self.max_bandwidth
+-            .on_ack(now, sent, bytes, self.round_count, app_limited);
++        self.max_bandwidth.on_ack(now, sent, bytes);
+         self.acked_bytes += bytes;
+-        if self.is_min_rtt_expired(now, app_limited) || self.min_rtt > rtt.min() {
++        // The first measurement holds until the first probe
++        self.probe_rtt_last_started_at.get_or_insert(now);
++        if self.is_min_rtt_expired(now, app_limited)
++            || self.min_rtt > rtt.min()
++            || self.min_rtt.is_zero()
++        {
+             self.min_rtt = rtt.min();
+         }
+     }
+@@ -427,7 +436,9 @@ impl Controller for Bbr {
+             self.round_count,
+             self.max_bandwidth.get_estimate(),
+         );
+-        self.max_bandwidth.end_acks(self.round_count, app_limited);
++        self.settled_bytes = self.sent_bytes.saturating_sub(in_flight);
++        self.max_bandwidth
++            .end_acks(now, self.round_count, app_limited, self.min_rtt);
+         if let Some(largest_acked_packet) = largest_packet_num_acked {
+             self.max_acked_packet_number = largest_acked_packet;
+         }
+@@ -531,7 +542,7 @@ impl BbrConfig {
+ impl Default for BbrConfig {
+     fn default() -> Self {
+         Self {
+-            initial_window: K_MAX_INITIAL_CONGESTION_WINDOW * BASE_DATAGRAM_SIZE,
++            initial_window: K_INITIAL_CONGESTION_WINDOW * BASE_DATAGRAM_SIZE,
+         }
+     }
+ }
+@@ -644,8 +655,146 @@ const K_PACING_GAIN: [f32; 8] = [1.25, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+ const K_STARTUP_GROWTH_TARGET: f32 = 1.25;
+ const K_ROUND_TRIPS_WITHOUT_GROWTH_BEFORE_EXITING_STARTUP: u8 = 3;
+ 
+-// Do not allow initial congestion window to be greater than 200 packets.
+-const K_MAX_INITIAL_CONGESTION_WINDOW: u64 = 200;
++// The packets to start with, few enough for a slow link not to queue them for long.
++const K_INITIAL_CONGESTION_WINDOW: u64 = 32;
+ 
+ const PROBE_RTT_BASED_ON_BDP: bool = true;
+ const DRAIN_TO_TARGET: bool = true;
++
++#[cfg(test)]
++mod test {
++    use super::*;
++    use std::collections::VecDeque;
++
++    const MTU: u64 = 1200;
++    const RTT: Duration = Duration::from_millis(50);
++
++    /// A sender that always has more to send, over a link with an endless queue
++    struct Link {
++        bbr: Bbr,
++        rtt: RttEstimator,
++        start: Instant,
++        now: Instant,
++        /// Bytes per second
++        rate: u64,
++        idle_at: Instant,
++        tokens: f64,
++        next: u64,
++        in_flight: VecDeque<(u64, Instant, Instant)>,
++        modes: Vec<Mode>,
++    }
++
++    impl Link {
++        fn new(rate: u64) -> Self {
++            let now = Instant::now();
++            Self {
++                bbr: Bbr::new(Arc::new(BbrConfig::default()), MTU as u16),
++                rtt: RttEstimator::new(RTT * 20),
++                start: now,
++                now,
++                rate,
++                idle_at: now,
++                tokens: 0.0,
++                next: 0,
++                in_flight: VecDeque::new(),
++                modes: vec![Mode::Startup],
++            }
++        }
++
++        /// Runs until `seconds` after the start
++        fn run_until(&mut self, seconds: f64) {
++            const STEP: Duration = Duration::from_micros(200);
++            while self.now < self.start + Duration::from_secs_f64(seconds) {
++                self.now += STEP;
++                self.acknowledge();
++                self.send(STEP);
++            }
++        }
++
++        fn acknowledge(&mut self) {
++            let mut largest = None;
++            while let Some(&(number, sent, acked)) = self.in_flight.front() {
++                if acked > self.now {
++                    break;
++                }
++                self.in_flight.pop_front();
++                self.rtt.update(Duration::ZERO, self.now - sent);
++                self.bbr.on_ack(self.now, sent, MTU, false, &self.rtt);
++                largest = Some(number);
++            }
++            if largest.is_some() {
++                self.bbr
++                    .on_end_acks(self.now, self.bytes_in_flight(), false, largest);
++                if self.modes.last() != Some(&self.bbr.mode) {
++                    self.modes.push(self.bbr.mode);
++                }
++            }
++        }
++
++        fn send(&mut self, step: Duration) {
++            let pace = self.bbr.metrics().pacing_rate.unwrap() / 8;
++            self.tokens = match pace {
++                0 => f64::MAX,
++                pace => (self.tokens + pace as f64 * step.as_secs_f64()).min(20.0 * MTU as f64),
++            };
++            while self.tokens >= MTU as f64 && self.bytes_in_flight() + MTU <= self.bbr.window() {
++                self.tokens -= MTU as f64;
++                self.next += 1;
++                self.bbr.on_sent(self.now, MTU, self.next);
++                self.idle_at = self.idle_at.max(self.now)
++                    + Duration::from_secs_f64(MTU as f64 / self.rate as f64);
++                self.in_flight
++                    .push_back((self.next, self.now, self.idle_at + RTT));
++            }
++        }
++
++        fn bytes_in_flight(&self) -> u64 {
++            self.in_flight.len() as u64 * MTU
++        }
++
++        #[track_caller]
++        fn assert_found(&self) {
++            let estimate = self.bbr.max_bandwidth.get_estimate();
++            assert!(
++                (self.rate * 9 / 10..=self.rate * 11 / 10).contains(&estimate),
++                "estimated {estimate} of {} bytes/s",
++                self.rate
++            );
++            assert_eq!(self.bbr.mode, Mode::ProbeBw);
++            // What is in flight beyond the path itself waits in its queue.
++            let path = (self.rate as f64 * RTT.as_secs_f64()) as u64;
++            assert!(
++                self.bytes_in_flight() < path * 3 / 2,
++                "{} bytes in flight on a path of {path}",
++                self.bytes_in_flight()
++            );
++        }
++    }
++
++    #[test]
++    fn finds_the_rate_of_the_link_and_leaves_no_queue() {
++        for rate in [250_000, 12_500_000, 60_000_000] {
++            let mut link = Link::new(rate);
++            link.run_until(4.0);
++            link.assert_found();
++            assert_eq!(
++                link.modes,
++                [Mode::Startup, Mode::Drain, Mode::ProbeBw],
++                "it has no reason to measure the round trip again this early"
++            );
++        }
++    }
++
++    #[test]
++    fn follows_the_link_when_its_rate_changes() {
++        let mut link = Link::new(12_500_000);
++        link.run_until(3.0);
++        link.assert_found();
++        link.rate = 4_000_000;
++        link.run_until(9.0);
++        link.assert_found();
++        link.rate = 12_500_000;
++        link.run_until(18.0);
++        link.assert_found();
++    }
++}
+diff --git a/src/connection/mod.rs b/src/connection/mod.rs
+index 40ba9c96..e78b1da9 100644
+--- a/src/connection/mod.rs
++++ b/src/connection/mod.rs
+@@ -644,7 +644,7 @@ impl Connection {
+                         smoothed_rtt,
+                         bytes_to_send,
+                         self.path.current_mtu(),
+-                        self.path.congestion.window(),
++                        self.path.pacing_window(),
+                         now,
+                     ) {
+                         self.timers.set(Timer::Pacing, delay);
+diff --git a/src/connection/paths.rs b/src/connection/paths.rs
+index 1488575c..605ee90b 100644
+--- a/src/connection/paths.rs
++++ b/src/connection/paths.rs
+@@ -136,6 +136,19 @@ impl PathData {
+         }
+     }
+ 
++    /// The window to pace by, which the pacer spreads over 4/5 of a round trip
++    ///
++    /// A controller that sets a rate gets that rate instead of its window's.
++    pub(super) fn pacing_window(&self) -> u64 {
++        match self.congestion.metrics().pacing_rate {
++            Some(rate) if rate > 0 => {
++                let bytes = rate as u128 / 8 * self.rtt.get().as_nanos() / 1_000_000_000;
++                ((bytes * 4 / 5) as u64).max(1)
++            }
++            _ => self.congestion.window(),
++        }
++    }
++
+     /// Resets RTT, congestion control, pacing and MTU states.
+     ///
+     /// This is useful when it is known the underlying path has changed.

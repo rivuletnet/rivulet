@@ -1,0 +1,2324 @@
+{
+ "activity": [
+  {
+   "domain": "cachefly.cachefly.net",
+   "last_active_ms": 1797440552313,
+   "registrable_domain": "cachefly.net",
+   "reused": true,
+   "routing_ms": 0.061,
+   "state": "active"
+  },
+  {
+   "connect_ms": 0.884,
+   "domain": "speed.cloudflare.com",
+   "last_active_ms": 1797440552307,
+   "registrable_domain": "cloudflare.com",
+   "routing_ms": 0.056,
+   "state": "active"
+  },
+  {
+   "domain": "time.cloudflare.com",
+   "last_active_ms": 1797440548794,
+   "registrable_domain": "cloudflare.com",
+   "state": "active"
+  },
+  {
+   "domain": "time.google.com",
+   "last_active_ms": 1797440548623,
+   "registrable_domain": "google.com",
+   "reused": true,
+   "state": "active"
+  },
+  {
+   "connect_ms": 0.456,
+   "domain": "gsp57-ssl-background.ls.apple.com",
+   "last_active_ms": 1797440520170,
+   "registrable_domain": "apple.com",
+   "routing_ms": 0.037,
+   "state": "closed"
+  },
+  {
+   "domain": "doubleclick.net",
+   "last_active_ms": 1797440518995,
+   "registrable_domain": "doubleclick.net",
+   "state": "rejected"
+  },
+  {
+   "domain": "redirector.googlevideo.com",
+   "last_active_ms": 1797440518982,
+   "registrable_domain": "googlevideo.com",
+   "reused": true,
+   "routing_ms": 0.059,
+   "state": "closed"
+  },
+  {
+   "domain": "telegram.org",
+   "failure": "confirm",
+   "last_active_ms": 1797440518435,
+   "registrable_domain": "telegram.org",
+   "state": "failed"
+  },
+  {
+   "connect_ms": 1.382,
+   "domain": "www.rust-lang.org",
+   "last_active_ms": 1797440518394,
+   "registrable_domain": "rust-lang.org",
+   "routing_ms": 0.242,
+   "state": "closed"
+  },
+  {
+   "domain": "github.com",
+   "last_active_ms": 1797440518022,
+   "registrable_domain": "github.com",
+   "reused": true,
+   "routing_ms": 0.047,
+   "state": "closed"
+  },
+  {
+   "domain": "www.youtube.com",
+   "last_active_ms": 1797440516724,
+   "registrable_domain": "youtube.com",
+   "reused": true,
+   "routing_ms": 0.033,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.775,
+   "domain": "example.com",
+   "last_active_ms": 1797440515235,
+   "registrable_domain": "example.com",
+   "routing_ms": 0.055,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.966,
+   "domain": "api.apple-cloudkit.com",
+   "last_active_ms": 1797440332096,
+   "registrable_domain": "apple-cloudkit.com",
+   "routing_ms": 0.365,
+   "state": "closed"
+  },
+  {
+   "domain": "api.github.com",
+   "last_active_ms": 1797440275687,
+   "registrable_domain": "github.com",
+   "reused": true,
+   "routing_ms": 0.055,
+   "state": "closed"
+  },
+  {
+   "domain": "release-assets.githubusercontent.com",
+   "last_active_ms": 1797440129515,
+   "registrable_domain": "release-assets.githubusercontent.com",
+   "reused": true,
+   "routing_ms": 0.037,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.559,
+   "domain": "edge-1.aaplimg.com",
+   "last_active_ms": 1797440120919,
+   "registrable_domain": "aaplimg.com",
+   "routing_ms": 0.036,
+   "state": "closed"
+  },
+  {
+   "domain": "en.wikipedia.org",
+   "last_active_ms": 1797440109776,
+   "registrable_domain": "wikipedia.org",
+   "reused": true,
+   "routing_ms": 0.109,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.587,
+   "domain": "mensura.cdn-apple.com",
+   "last_active_ms": 1797440100283,
+   "registrable_domain": "cdn-apple.com",
+   "routing_ms": 0.048,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 16.2,
+   "domain": "www.apple.com",
+   "last_active_ms": 1797440099153,
+   "registrable_domain": "apple.com",
+   "routing_ms": 0.06,
+   "state": "closed"
+  },
+  {
+   "domain": "web.telegram.org",
+   "failure": "confirm",
+   "last_active_ms": 1797440099051,
+   "registrable_domain": "telegram.org",
+   "state": "failed"
+  },
+  {
+   "domain": "github.githubassets.com",
+   "last_active_ms": 1797440098230,
+   "registrable_domain": "githubassets.com",
+   "reused": true,
+   "routing_ms": 0.043,
+   "state": "closed"
+  },
+  {
+   "domain": "www.gstatic.com",
+   "last_active_ms": 1797440097069,
+   "registrable_domain": "gstatic.com",
+   "reused": true,
+   "routing_ms": 0.066,
+   "state": "closed"
+  },
+  {
+   "domain": "raw.githubusercontent.com",
+   "last_active_ms": 1797440096630,
+   "registrable_domain": "raw.githubusercontent.com",
+   "reused": true,
+   "routing_ms": 0.054,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.73,
+   "domain": "www.kernel.org",
+   "last_active_ms": 1797440096174,
+   "registrable_domain": "kernel.org",
+   "routing_ms": 0.065,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.828,
+   "domain": "www.zhihu.com",
+   "last_active_ms": 1797440095355,
+   "registrable_domain": "zhihu.com",
+   "routing_ms": 0.031,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.718,
+   "domain": "pypi.org",
+   "last_active_ms": 1797440094926,
+   "registrable_domain": "pypi.org",
+   "routing_ms": 0.045,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 13.668,
+   "domain": "captive.apple.com",
+   "last_active_ms": 1797440078627,
+   "registrable_domain": "apple.com",
+   "routing_ms": 0.037,
+   "state": "closed"
+  },
+  {
+   "domain": "i.scdn.co",
+   "failure": "connect",
+   "last_active_ms": 1797440078556,
+   "registrable_domain": "scdn.co",
+   "state": "failed"
+  },
+  {
+   "connect_ms": 0.8,
+   "domain": "docs.rs",
+   "last_active_ms": 1797440078542,
+   "registrable_domain": "docs.rs",
+   "routing_ms": 0.034,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.864,
+   "domain": "www.python.org",
+   "last_active_ms": 1797440077214,
+   "registrable_domain": "python.org",
+   "routing_ms": 0.054,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.809,
+   "domain": "news.ycombinator.com",
+   "last_active_ms": 1797440076688,
+   "registrable_domain": "ycombinator.com",
+   "routing_ms": 0.044,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.911,
+   "domain": "crates.io",
+   "last_active_ms": 1797440075497,
+   "registrable_domain": "crates.io",
+   "routing_ms": 0.102,
+   "state": "closed"
+  },
+  {
+   "domain": "no-such-host-773.example.org",
+   "failure": "connect",
+   "last_active_ms": 1797440044199,
+   "registrable_domain": "example.org",
+   "state": "failed"
+  },
+  {
+   "domain": "i.ytimg.com",
+   "last_active_ms": 1797440043189,
+   "registrable_domain": "ytimg.com",
+   "reused": true,
+   "routing_ms": 0.043,
+   "state": "closed"
+  },
+  {
+   "domain": "upload.wikimedia.org",
+   "last_active_ms": 1797440042225,
+   "registrable_domain": "wikimedia.org",
+   "reused": true,
+   "routing_ms": 0.069,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.765,
+   "domain": "www.baidu.com",
+   "last_active_ms": 1797440041760,
+   "registrable_domain": "baidu.com",
+   "routing_ms": 0.056,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.989,
+   "domain": "www.bing.com",
+   "last_active_ms": 1797440040512,
+   "registrable_domain": "bing.com",
+   "routing_ms": 0.092,
+   "state": "closed"
+  },
+  {
+   "domain": "no-such-host-573.example.org",
+   "failure": "connect",
+   "last_active_ms": 1797440014696,
+   "registrable_domain": "example.org",
+   "state": "failed"
+  },
+  {
+   "domain": "pagead2.googlesyndication.com",
+   "last_active_ms": 1797440014468,
+   "registrable_domain": "googlesyndication.com",
+   "state": "rejected"
+  },
+  {
+   "connect_ms": 0.823,
+   "domain": "www.debian.org",
+   "last_active_ms": 1797440010287,
+   "registrable_domain": "debian.org",
+   "routing_ms": 0.053,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.83,
+   "domain": "www.qq.com",
+   "last_active_ms": 1797439981864,
+   "registrable_domain": "qq.com",
+   "routing_ms": 0.064,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 1.045,
+   "domain": "www.cloudflare.com",
+   "last_active_ms": 1797439980323,
+   "registrable_domain": "cloudflare.com",
+   "routing_ms": 0.133,
+   "state": "closed"
+  },
+  {
+   "connect_ms": 0.679,
+   "domain": "developer.apple.com",
+   "last_active_ms": 1797439959068,
+   "registrable_domain": "apple.com",
+   "routing_ms": 0.033,
+   "state": "closed"
+  },
+  {
+   "domain": "no-such-host-602.example.org",
+   "failure": "connect",
+   "last_active_ms": 1797439929096,
+   "registrable_domain": "example.org",
+   "state": "failed"
+  },
+  {
+   "domain": "www.unreachable.invalid",
+   "last_active_ms": 1797439904885,
+   "registrable_domain": "unreachable.invalid",
+   "reused": true,
+   "routing_ms": 0.036,
+   "state": "closed"
+  },
+  {
+   "domain": "time.apple.com",
+   "last_active_ms": 1797439890723,
+   "registrable_domain": "apple.com",
+   "state": "closed"
+  },
+  {
+   "domain": "adservice.google.com",
+   "last_active_ms": 1797439883895,
+   "registrable_domain": "google.com",
+   "state": "rejected"
+  },
+  {
+   "domain": "www.google.com",
+   "last_active_ms": 1797439882421,
+   "registrable_domain": "google.com",
+   "reused": true,
+   "routing_ms": 0.058,
+   "state": "closed"
+  },
+  {
+   "domain": "no-such-host-869.example.org",
+   "failure": "connect",
+   "last_active_ms": 1797439878208,
+   "registrable_domain": "example.org",
+   "state": "failed"
+  },
+  {
+   "domain": "ad.doubleclick.net",
+   "last_active_ms": 1797439843523,
+   "registrable_domain": "doubleclick.net",
+   "state": "rejected"
+  },
+  {
+   "connect_ms": 0.842,
+   "domain": "www.mozilla.org",
+   "last_active_ms": 1797439816514,
+   "registrable_domain": "mozilla.org",
+   "routing_ms": 0.139,
+   "state": "closed"
+  }
+ ],
+ "network": "0000000000000001",
+ "rows": [
+  {
+   "counts": {
+    "downloaded_bytes": 331165567,
+    "failed": 0,
+    "flows": 297,
+    "uploaded_bytes": 59441829
+   },
+   "domain": "aaplimg.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "aaplimg.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.5085616438356164,
+     "p90_ms": 0.9154109589041096,
+     "reference": {
+      "median_ms": 0.5337904015670911,
+      "p10_ms": 0.10675808031341821,
+      "p90_ms": 0.960822722820764,
+      "samples": 1090.0
+     },
+     "samples": 297,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 399.1498751186188,
+     "p90_ms": 607.3129389656247,
+     "reference": {
+      "median_ms": 435.1165904824647,
+      "p10_ms": 341.53960919422485,
+      "p90_ms": 1394.5790851335842,
+      "samples": 1090.0
+     },
+     "samples": 297,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 6110,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 2253
+   },
+   "domain": "apple-cloudkit.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "apple-cloudkit.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 1,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 228.07007184392688,
+     "p90_ms": 250.15295191916698,
+     "reference": {},
+     "samples": 1,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 0,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 4638
+   },
+   "domain": "apple-cloudkit.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "apple-cloudkit.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "udp"
+   },
+   "stages": []
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 986384,
+    "failed": 0,
+    "flows": 12,
+    "uploaded_bytes": 15061
+   },
+   "domain": "apple.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "apple.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 1,
+     "stage": "resolve"
+    },
+    {
+     "median_ms": 13.928809012737984,
+     "p90_ms": 18.379173679952558,
+     "reference": {
+      "median_ms": 12.829317774115601,
+      "p10_ms": 0.2972222222222223,
+      "p90_ms": 19.214220768948163,
+      "samples": 107.0
+     },
+     "samples": 12,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 35.91878554589993,
+     "p90_ms": 200.08156604118045,
+     "reference": {
+      "median_ms": 38.46387209881026,
+      "p10_ms": 26.842154530892888,
+      "p90_ms": 307.086227466471,
+      "samples": 107.0
+     },
+     "samples": 12,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 624,
+    "failed": 0,
+    "flows": 13,
+    "uploaded_bytes": 624
+   },
+   "domain": "apple.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "apple.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "udp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 581.3782676842893,
+     "p90_ms": 955.425783333691,
+     "reference": {
+      "median_ms": 577.7729991642022,
+      "p10_ms": 520.0707547331164,
+      "p90_ms": 641.8773513509789,
+      "samples": 74.0
+     },
+     "samples": 13,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 8177,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 585
+   },
+   "domain": "baidu.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "baidu.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 1,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 181.01933598375618,
+     "p90_ms": 198.5465295147181,
+     "reference": {},
+     "samples": 1,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 208964,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 1174
+   },
+   "domain": "bing.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "bing.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 2,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 203.18733465192958,
+     "p90_ms": 244.43945060106665,
+     "reference": {},
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 55497564,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 1526
+   },
+   "domain": "cachefly.net",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "cachefly.net",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 32.0,
+     "p90_ms": 38.496801154627725,
+     "reference": {},
+     "samples": 2,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 101.59366732596479,
+     "p90_ms": 153.9872046185109,
+     "reference": {},
+     "samples": 2,
+     "stage": "site"
+    },
+    {
+     "median_ms": 256.0,
+     "p90_ms": 388.0234410266618,
+     "reference": {},
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 6525,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 1942
+   },
+   "domain": "cdn-apple.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "cdn-apple.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 1,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 456.14014368785365,
+     "p90_ms": 500.30590383833396,
+     "reference": {},
+     "samples": 1,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 42833283,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1740
+   },
+   "domain": "cloudflare.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "cloudflare.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.75,
+     "p90_ms": 1.1755479062836087,
+     "reference": {
+      "median_ms": 0.675,
+      "p10_ms": 0.135,
+      "p90_ms": 1.7013343219017116,
+      "samples": 27.0
+     },
+     "samples": 3,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 191.78330584021526,
+     "p90_ms": 300.94026400860395,
+     "reference": {
+      "median_ms": 191.78330584021526,
+      "p10_ms": 166.9570649299922,
+      "p90_ms": 385.0465043358677,
+      "samples": 27.0
+     },
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 240,
+    "failed": 0,
+    "flows": 5,
+    "uploaded_bytes": 240
+   },
+   "domain": "cloudflare.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "cloudflare.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "udp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 532.1007237283038,
+     "p90_ms": 620.710946208535,
+     "reference": {
+      "median_ms": 569.6161157614014,
+      "p10_ms": 479.29228413624566,
+      "p90_ms": 641.269208203351,
+      "samples": 50.0
+     },
+     "samples": 5,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 25487,
+    "failed": 0,
+    "flows": 7,
+    "uploaded_bytes": 4067
+   },
+   "domain": "crates.io",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "crates.io",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5833333333333334,
+     "p90_ms": 5.40139978467276,
+     "reference": {},
+     "samples": 7,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 184.53846839781522,
+     "p90_ms": 217.7707932034191,
+     "reference": {},
+     "samples": 7,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 43280,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 1182
+   },
+   "domain": "debian.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "debian.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {
+      "median_ms": 0.5882352941176471,
+      "p10_ms": 0.11764705882352941,
+      "p90_ms": 2.5198420997897464,
+      "samples": 20.0
+     },
+     "samples": 2,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 228.07007184392688,
+     "p90_ms": 250.15295191916698,
+     "reference": {
+      "median_ms": 912.2802873757073,
+      "p10_ms": 228.07007184392688,
+      "p90_ms": 2298.8022749375964,
+      "samples": 20.0
+     },
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 80750,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1402
+   },
+   "domain": "docs.rs",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "docs.rs",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 3,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 191.78330584021526,
+     "p90_ms": 379.1609733853605,
+     "reference": {},
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 91255,
+    "failed": 0,
+    "flows": 17,
+    "uploaded_bytes": 10839
+   },
+   "domain": "example.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "example.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.7727272727272727,
+     "p90_ms": 1.4640856959456254,
+     "reference": {
+      "median_ms": 0.72,
+      "p10_ms": 0.14400000000000002,
+      "p90_ms": 1.5333283446696004,
+      "samples": 36.0
+     },
+     "samples": 17,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 207.93661346719634,
+     "p90_ms": 435.54158640683806,
+     "reference": {
+      "median_ms": 198.5465295147181,
+      "p10_ms": 168.1183431524356,
+      "p90_ms": 419.08849639935045,
+      "samples": 36.0
+     },
+     "samples": 17,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 0,
+    "failed": 4,
+    "failures": [
+     {
+      "flows": 4,
+      "stage": "connect"
+     }
+    ],
+    "flows": 4,
+    "uploaded_bytes": 0
+   },
+   "domain": "example.org",
+   "failure_rate": 1.0,
+   "key": {
+    "kind": "domain",
+    "name": "example.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 1.0,
+   "stages": [
+    {
+     "median_ms": 181.01933598375618,
+     "p90_ms": 198.5465295147181,
+     "reference": {
+      "median_ms": 186.32360740380003,
+      "p10_ms": 165.9954629953292,
+      "p90_ms": 256.0,
+      "samples": 20.0
+     },
+     "samples": 4,
+     "stage": "resolve"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 6066990,
+    "failed": 0,
+    "flows": 17,
+    "uploaded_bytes": 9686
+   },
+   "domain": "github.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "github.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 29.627990793193298,
+     "p90_ms": 36.758347359905116,
+     "reference": {
+      "median_ms": 30.48070911245085,
+      "p10_ms": 26.214274284565555,
+      "p90_ms": 38.854236300641496,
+      "samples": 62.0
+     },
+     "samples": 8,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 101.59366732596479,
+     "p90_ms": 147.03338943962046,
+     "reference": {
+      "median_ms": 101.21577316151223,
+      "p10_ms": 84.38558861664309,
+      "p90_ms": 284.04978484936834,
+      "samples": 61.0
+     },
+     "samples": 8,
+     "stage": "site"
+    },
+    {
+     "median_ms": 260.9768047877491,
+     "p90_ms": 871.0831728136761,
+     "reference": {
+      "median_ms": 248.3703601646995,
+      "p10_ms": 211.51309499096666,
+      "p90_ms": 630.3459396325975,
+      "samples": 73.0
+     },
+     "samples": 17,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 283207,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1654
+   },
+   "domain": "githubassets.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "githubassets.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 3,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 120.81591202325679,
+     "p90_ms": 238.85644583342275,
+     "reference": {},
+     "samples": 3,
+     "stage": "site"
+    },
+    {
+     "median_ms": 287.35028436719955,
+     "p90_ms": 477.7128916668454,
+     "reference": {},
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 291511,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1773
+   },
+   "domain": "google.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "google.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {
+      "median_ms": 30.10152567827601,
+      "p10_ms": 26.276227828398294,
+      "p90_ms": 37.50904604221604,
+      "samples": 25.0
+     },
+     "samples": 3,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 95.89165292010763,
+     "p90_ms": 119.42822291671138,
+     "reference": {
+      "median_ms": 96.58652336597908,
+      "p10_ms": 83.59916727372898,
+      "p90_ms": 195.51169675707436,
+      "samples": 25.0
+     },
+     "samples": 3,
+     "stage": "site"
+    },
+    {
+     "median_ms": 241.63182404651357,
+     "p90_ms": 300.94026400860395,
+     "reference": {
+      "median_ms": 242.36753134958184,
+      "p10_ms": 210.48065889424726,
+      "p90_ms": 461.4402368567451,
+      "samples": 29.0
+     },
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 240,
+    "failed": 0,
+    "flows": 5,
+    "uploaded_bytes": 240
+   },
+   "domain": "google.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "google.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "udp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 5,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 574.7005687343991,
+     "p90_ms": 630.3459396325974,
+     "reference": {
+      "median_ms": 582.1250074101889,
+      "p10_ms": 525.3142961700038,
+      "p90_ms": 645.0795775461753,
+      "samples": 20.0
+     },
+     "samples": 5,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 54245,
+    "failed": 0,
+    "flows": 9,
+    "uploaded_bytes": 5490
+   },
+   "domain": "googlevideo.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "googlevideo.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 1,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 114.03503592196344,
+     "p90_ms": 125.07647595958349,
+     "reference": {},
+     "samples": 1,
+     "stage": "site"
+    },
+    {
+     "median_ms": 250.15295191916698,
+     "p90_ms": 831.7464538687848,
+     "reference": {},
+     "samples": 9,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 13020,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1901
+   },
+   "domain": "gstatic.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "gstatic.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 30.203978005814196,
+     "p90_ms": 37.61753300107548,
+     "reference": {},
+     "samples": 3,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 95.89165292010763,
+     "p90_ms": 189.58048669268027,
+     "reference": {},
+     "samples": 3,
+     "stage": "site"
+    },
+    {
+     "median_ms": 241.63182404651357,
+     "p90_ms": 477.7128916668454,
+     "reference": {},
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 102840,
+    "failed": 0,
+    "flows": 4,
+    "uploaded_bytes": 2364
+   },
+   "domain": "kernel.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "kernel.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 4,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 203.18733465192958,
+     "p90_ms": 588.1335577584821,
+     "reference": {},
+     "samples": 4,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 55601,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 593
+   },
+   "domain": "mozilla.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "mozilla.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 1,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 1448.1546878700494,
+     "p90_ms": 1588.3722361177438,
+     "reference": {},
+     "samples": 1,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 359798,
+    "failed": 0,
+    "flows": 4,
+    "uploaded_bytes": 2209
+   },
+   "domain": "pypi.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "pypi.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {
+      "median_ms": 0.5476190476190477,
+      "p10_ms": 0.10952380952380954,
+      "p90_ms": 0.9857142857142857,
+      "samples": 23.0
+     },
+     "samples": 4,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 188.12601501127665,
+     "p90_ms": 233.40095707090353,
+     "reference": {
+      "median_ms": 201.24062676202084,
+      "p10_ms": 168.57212964532715,
+      "p90_ms": 477.7128916668452,
+      "samples": 23.0
+     },
+     "samples": 4,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 175830,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1773
+   },
+   "domain": "python.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "python.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.75,
+     "p90_ms": 3.73213196614723,
+     "reference": {
+      "median_ms": 0.5384615384615384,
+      "p10_ms": 0.1076923076923077,
+      "p90_ms": 0.9692307692307692,
+      "samples": 28.0
+     },
+     "samples": 3,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 191.78330584021526,
+     "p90_ms": 955.4257833336908,
+     "reference": {
+      "median_ms": 200.08156604118045,
+      "p10_ms": 168.37749992886467,
+      "p90_ms": 445.72188840761544,
+      "samples": 28.0
+     },
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 15556,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 1038
+   },
+   "domain": "qq.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "qq.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 1.0,
+     "p90_ms": 1.2030250360821166,
+     "reference": {},
+     "samples": 2,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 161.26989438654374,
+     "p90_ms": 194.011720513331,
+     "reference": {},
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 24545,
+    "failed": 0,
+    "flows": 4,
+    "uploaded_bytes": 2544
+   },
+   "domain": "raw.githubusercontent.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "raw.githubusercontent.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 29.627990793193298,
+     "p90_ms": 36.758347359905116,
+     "reference": {
+      "median_ms": 30.791162780612648,
+      "p10_ms": 26.395539018729686,
+      "p90_ms": 39.008436934543205,
+      "samples": 20.0
+     },
+     "samples": 4,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 101.59366732596479,
+     "p90_ms": 185.2504623923684,
+     "reference": {
+      "median_ms": 99.48200203333886,
+      "p10_ms": 84.09449134459366,
+      "p90_ms": 161.26989438654374,
+      "samples": 20.0
+     },
+     "samples": 4,
+     "stage": "site"
+    },
+    {
+     "median_ms": 256.0,
+     "p90_ms": 370.5009247847368,
+     "reference": {
+      "median_ms": 251.11810244324226,
+      "p10_ms": 211.97903508224272,
+      "p90_ms": 353.7696972717507,
+      "samples": 22.0
+     },
+     "samples": 4,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 15067145,
+    "failed": 0,
+    "flows": 1,
+    "uploaded_bytes": 1372
+   },
+   "domain": "release-assets.githubusercontent.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "release-assets.githubusercontent.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 1,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 2896.309375740099,
+     "p90_ms": 3176.7444722354876,
+     "reference": {},
+     "samples": 1,
+     "stage": "site"
+    },
+    {
+     "median_ms": 5792.618751480198,
+     "p90_ms": 6353.488944470975,
+     "reference": {},
+     "samples": 1,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 46822,
+    "failed": 0,
+    "flows": 9,
+    "uploaded_bytes": 5364
+   },
+   "domain": "rust-lang.org",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "rust-lang.org",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 0.5625,
+     "p90_ms": 1.2893703084395791,
+     "reference": {
+      "median_ms": 0.5576923076923077,
+      "p10_ms": 0.11153846153846156,
+      "p90_ms": 1.0233738919967752,
+      "samples": 29.0
+     },
+     "samples": 9,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 187.09394358077532,
+     "p90_ms": 1320.3151958421295,
+     "reference": {
+      "median_ms": 194.26091500003668,
+      "p10_ms": 167.38622971655414,
+      "p90_ms": 415.87322693439256,
+      "samples": 29.0
+     },
+     "samples": 9,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 0,
+    "failed": 1,
+    "failures": [
+     {
+      "flows": 1,
+      "stage": "connect"
+     }
+    ],
+    "flows": 1,
+    "uploaded_bytes": 0
+   },
+   "domain": "scdn.co",
+   "failure_rate": 1.0,
+   "key": {
+    "kind": "domain",
+    "name": "scdn.co",
+    "network": "0000000000000001",
+    "outbound": "vm-hy2",
+    "transport": "tcp"
+   },
+   "stages": []
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 0,
+    "failed": 13,
+    "failures": [
+     {
+      "flows": 13,
+      "stage": "confirm"
+     }
+    ],
+    "flows": 13,
+    "uploaded_bytes": 4198
+   },
+   "domain": "telegram.org",
+   "failure_rate": 1.0,
+   "key": {
+    "kind": "domain",
+    "name": "telegram.org",
+    "network": "0000000000000001",
+    "outbound": "vm-naive-b",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 1.0,
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 3,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 35.91878554589993,
+     "p90_ms": 39.396621227037315,
+     "reference": {},
+     "samples": 3,
+     "stage": "tls"
+    },
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 3,
+     "stage": "node_rtt"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 0,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 666
+   },
+   "domain": "unreachable.invalid",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "unreachable.invalid",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {},
+     "samples": 2,
+     "stage": "node_rtt"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 49579,
+    "failed": 0,
+    "flows": 2,
+    "uploaded_bytes": 1176
+   },
+   "domain": "wikimedia.org",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "wikimedia.org",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 32.0,
+     "p90_ms": 38.496801154627725,
+     "reference": {},
+     "samples": 2,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 128.0,
+     "p90_ms": 244.43945060106665,
+     "reference": {},
+     "samples": 2,
+     "stage": "site"
+    },
+    {
+     "median_ms": 256.0,
+     "p90_ms": 488.87890120213325,
+     "reference": {},
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 866924,
+    "failed": 0,
+    "flows": 5,
+    "uploaded_bytes": 3979
+   },
+   "domain": "wikipedia.org",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "wikipedia.org",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 29.344129382549482,
+     "p90_ms": 35.91878554589993,
+     "reference": {
+      "median_ms": 30.706585471215295,
+      "p10_ms": 26.03500813455333,
+      "p90_ms": 38.794434138033424,
+      "samples": 25.0
+     },
+     "samples": 5,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 114.03503592196344,
+     "p90_ms": 143.67514218359972,
+     "reference": {
+      "median_ms": 115.3600592141863,
+      "p10_ms": 87.57098004578874,
+      "p90_ms": 211.16431214983749,
+      "samples": 25.0
+     },
+     "samples": 5,
+     "stage": "site"
+    },
+    {
+     "median_ms": 234.75303506039586,
+     "p90_ms": 287.35028436719955,
+     "reference": {
+      "median_ms": 252.32977885188802,
+      "p10_ms": 212.1832064983152,
+      "p90_ms": 438.9089192207732,
+      "samples": 30.0
+     },
+     "samples": 5,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 189322,
+    "failed": 0,
+    "flows": 5,
+    "uploaded_bytes": 2918
+   },
+   "domain": "ycombinator.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "ycombinator.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 181.01933598375618,
+     "p90_ms": 198.5465295147181,
+     "reference": {},
+     "samples": 1,
+     "stage": "resolve"
+    },
+    {
+     "median_ms": 0.625,
+     "p90_ms": 1.122462048309373,
+     "reference": {
+      "median_ms": 0.7,
+      "p10_ms": 0.14,
+      "p90_ms": 1.2526644386241281,
+      "samples": 21.0
+     },
+     "samples": 5,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 195.51169675707436,
+     "p90_ms": 724.0773439350247,
+     "reference": {
+      "median_ms": 228.07007184392688,
+      "p10_ms": 169.287698703685,
+      "p90_ms": 630.3459396325976,
+      "samples": 21.0
+     },
+     "samples": 5,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 8381660,
+    "failed": 0,
+    "flows": 9,
+    "uploaded_bytes": 5337
+   },
+   "domain": "youtube.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "youtube.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 28.50875898049086,
+     "p90_ms": 31.269118989895873,
+     "reference": {
+      "median_ms": 31.354231091501962,
+      "p10_ms": 26.49137791345584,
+      "p90_ms": 38.30667257418152,
+      "samples": 31.0
+     },
+     "samples": 1,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 90.50966799187809,
+     "p90_ms": 99.27326475735904,
+     "reference": {
+      "median_ms": 94.88984653378273,
+      "p10_ms": 83.30337433474762,
+      "p90_ms": 198.54652951471815,
+      "samples": 31.0
+     },
+     "samples": 1,
+     "stage": "site"
+    },
+    {
+     "median_ms": 241.63182404651357,
+     "p90_ms": 4191.739461618789,
+     "reference": {
+      "median_ms": 246.32930224490119,
+      "p10_ms": 211.16431214983749,
+      "p90_ms": 645.0795775461753,
+      "samples": 40.0
+     },
+     "samples": 9,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 231101,
+    "failed": 0,
+    "flows": 6,
+    "uploaded_bytes": 3493
+   },
+   "domain": "ytimg.com",
+   "failure_rate": 0.0,
+   "key": {
+    "kind": "domain",
+    "name": "ytimg.com",
+    "network": "0000000000000001",
+    "outbound": "vm-naive",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 30.203978005814196,
+     "p90_ms": 37.61753300107548,
+     "reference": {
+      "median_ms": 32.0,
+      "p10_ms": 26.599612676569215,
+      "p90_ms": 38.496801154627725,
+      "samples": 34.0
+     },
+     "samples": 6,
+     "stage": "node_rtt"
+    },
+    {
+     "median_ms": 92.6252311961842,
+     "p90_ms": 111.4304721019039,
+     "reference": {
+      "median_ms": 101.59366732596479,
+      "p10_ms": 84.44850628946521,
+      "p90_ms": 217.77079320341915,
+      "samples": 34.0
+     },
+     "samples": 6,
+     "stage": "site"
+    },
+    {
+     "median_ms": 233.40095707090353,
+     "p90_ms": 280.7871948018243,
+     "reference": {
+      "median_ms": 247.68813530211625,
+      "p10_ms": 211.39677008096155,
+      "p90_ms": 452.6406119938517,
+      "samples": 36.0
+     },
+     "samples": 6,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 26672,
+    "failed": 0,
+    "flows": 3,
+    "uploaded_bytes": 1815
+   },
+   "domain": "zhihu.com",
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "domain",
+    "name": "zhihu.com",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "stages": [
+    {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "reference": {},
+     "samples": 3,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 181.01933598375618,
+     "p90_ms": 238.85644583342275,
+     "reference": {},
+     "samples": 3,
+     "stage": "first_download"
+    }
+   ]
+  },
+  {
+   "counts": {
+    "downloaded_bytes": 8538,
+    "failed": 0,
+    "flows": 5,
+    "uploaded_bytes": 2081
+   },
+   "failure_rate": 0.0,
+   "key": {
+    "family": "ipv4",
+    "kind": "no_domain",
+    "network": "0000000000000001",
+    "outbound": "direct",
+    "transport": "tcp"
+   },
+   "reference_failure_rate": 0.0,
+   "stages": [
+    {
+     "median_ms": 1.7817974362806785,
+     "p90_ms": 22.627416997969522,
+     "reference": {
+      "median_ms": 0.5897435897435898,
+      "p10_ms": 0.11794871794871796,
+      "p90_ms": 1.8660659830736144,
+      "samples": 46.0
+     },
+     "samples": 5,
+     "stage": "connect"
+    },
+    {
+     "median_ms": 645.0795775461753,
+     "p90_ms": 1231.897636948088,
+     "reference": {
+      "median_ms": 320.0652461812817,
+      "p10_ms": 267.6946404112525,
+      "p90_ms": 578.0297752607394,
+      "samples": 29.0
+     },
+     "samples": 2,
+     "stage": "first_download"
+    }
+   ]
+  }
+ ],
+ "since_ms": 1797439800000,
+ "sites": [
+  {
+   "hosts": [
+    "gsp57-ssl-background.ls.apple.com",
+    "www.apple.com",
+    "captive.apple.com",
+    "developer.apple.com"
+   ],
+   "icon_domain": "apple.com",
+   "kind": "domain",
+   "name": "apple.com"
+  },
+  {
+   "hosts": [
+    "redirector.googlevideo.com"
+   ],
+   "icon_domain": "googlevideo.com",
+   "kind": "domain",
+   "name": "googlevideo.com"
+  },
+  {
+   "hosts": [
+    "www.rust-lang.org"
+   ],
+   "icon_domain": "rust-lang.org",
+   "kind": "domain",
+   "name": "rust-lang.org"
+  },
+  {
+   "hosts": [
+    "github.com",
+    "api.github.com"
+   ],
+   "icon_domain": "github.com",
+   "kind": "domain",
+   "name": "github.com"
+  },
+  {
+   "hosts": [
+    "www.youtube.com"
+   ],
+   "icon_domain": "youtube.com",
+   "kind": "domain",
+   "name": "youtube.com"
+  },
+  {
+   "hosts": [
+    "example.com"
+   ],
+   "icon_domain": "example.com",
+   "kind": "domain",
+   "name": "example.com"
+  },
+  {
+   "hosts": [
+    "api.apple-cloudkit.com"
+   ],
+   "icon_domain": "apple-cloudkit.com",
+   "kind": "domain",
+   "name": "apple-cloudkit.com"
+  },
+  {
+   "hosts": [
+    "en.wikipedia.org"
+   ],
+   "icon_domain": "wikipedia.org",
+   "kind": "domain",
+   "name": "wikipedia.org"
+  },
+  {
+   "hosts": [
+    "cachefly.cachefly.net"
+   ],
+   "icon_domain": "cachefly.net",
+   "kind": "domain",
+   "name": "cachefly.net"
+  },
+  {
+   "hosts": [
+    "edge-1.aaplimg.com"
+   ],
+   "icon_domain": "aaplimg.com",
+   "kind": "domain",
+   "name": "aaplimg.com"
+  },
+  {
+   "hosts": [
+    "release-assets.githubusercontent.com"
+   ],
+   "icon_domain": "release-assets.githubusercontent.com",
+   "kind": "domain",
+   "name": "release-assets.githubusercontent.com"
+  },
+  {
+   "hosts": [
+    "mensura.cdn-apple.com"
+   ],
+   "icon_domain": "cdn-apple.com",
+   "kind": "domain",
+   "name": "cdn-apple.com"
+  },
+  {
+   "hosts": [
+    "github.githubassets.com"
+   ],
+   "icon_domain": "githubassets.com",
+   "kind": "domain",
+   "name": "githubassets.com"
+  },
+  {
+   "hosts": [
+    "www.gstatic.com"
+   ],
+   "icon_domain": "gstatic.com",
+   "kind": "domain",
+   "name": "gstatic.com"
+  },
+  {
+   "hosts": [
+    "raw.githubusercontent.com"
+   ],
+   "icon_domain": "raw.githubusercontent.com",
+   "kind": "domain",
+   "name": "raw.githubusercontent.com"
+  },
+  {
+   "hosts": [
+    "www.kernel.org"
+   ],
+   "icon_domain": "kernel.org",
+   "kind": "domain",
+   "name": "kernel.org"
+  },
+  {
+   "hosts": [
+    "www.zhihu.com"
+   ],
+   "icon_domain": "zhihu.com",
+   "kind": "domain",
+   "name": "zhihu.com"
+  },
+  {
+   "hosts": [
+    "pypi.org"
+   ],
+   "icon_domain": "pypi.org",
+   "kind": "domain",
+   "name": "pypi.org"
+  },
+  {
+   "hosts": [
+    "docs.rs"
+   ],
+   "icon_domain": "docs.rs",
+   "kind": "domain",
+   "name": "docs.rs"
+  },
+  {
+   "hosts": [
+    "www.python.org"
+   ],
+   "icon_domain": "python.org",
+   "kind": "domain",
+   "name": "python.org"
+  },
+  {
+   "hosts": [
+    "news.ycombinator.com"
+   ],
+   "icon_domain": "ycombinator.com",
+   "kind": "domain",
+   "name": "ycombinator.com"
+  },
+  {
+   "hosts": [
+    "crates.io"
+   ],
+   "icon_domain": "crates.io",
+   "kind": "domain",
+   "name": "crates.io"
+  },
+  {
+   "hosts": [
+    "i.ytimg.com"
+   ],
+   "icon_domain": "ytimg.com",
+   "kind": "domain",
+   "name": "ytimg.com"
+  },
+  {
+   "hosts": [
+    "upload.wikimedia.org"
+   ],
+   "icon_domain": "wikimedia.org",
+   "kind": "domain",
+   "name": "wikimedia.org"
+  },
+  {
+   "hosts": [
+    "www.baidu.com"
+   ],
+   "icon_domain": "baidu.com",
+   "kind": "domain",
+   "name": "baidu.com"
+  },
+  {
+   "hosts": [
+    "www.bing.com"
+   ],
+   "icon_domain": "bing.com",
+   "kind": "domain",
+   "name": "bing.com"
+  },
+  {
+   "hosts": [
+    "www.debian.org"
+   ],
+   "icon_domain": "debian.org",
+   "kind": "domain",
+   "name": "debian.org"
+  },
+  {
+   "hosts": [
+    "www.qq.com"
+   ],
+   "icon_domain": "qq.com",
+   "kind": "domain",
+   "name": "qq.com"
+  },
+  {
+   "hosts": [
+    "www.cloudflare.com",
+    "time.cloudflare.com",
+    "speed.cloudflare.com"
+   ],
+   "icon_domain": "cloudflare.com",
+   "kind": "domain",
+   "name": "cloudflare.com"
+  },
+  {
+   "hosts": [
+    "www.google.com",
+    "time.google.com"
+   ],
+   "icon_domain": "google.com",
+   "kind": "domain",
+   "name": "google.com"
+  },
+  {
+   "hosts": [
+    "www.mozilla.org"
+   ],
+   "icon_domain": "mozilla.org",
+   "kind": "domain",
+   "name": "mozilla.org"
+  },
+  {
+   "hosts": [
+    "telegram.org",
+    "web.telegram.org"
+   ],
+   "kind": "domain",
+   "name": "telegram.org"
+  },
+  {
+   "hosts": [
+    "i.scdn.co"
+   ],
+   "kind": "domain",
+   "name": "scdn.co"
+  },
+  {
+   "hosts": [
+    "no-such-host-773.example.org",
+    "no-such-host-573.example.org",
+    "no-such-host-602.example.org",
+    "no-such-host-869.example.org"
+   ],
+   "kind": "domain",
+   "name": "example.org"
+  },
+  {
+   "hosts": [
+    "www.unreachable.invalid"
+   ],
+   "kind": "domain",
+   "name": "unreachable.invalid"
+  }
+ ],
+ "until_ms": 1797440552317
+}

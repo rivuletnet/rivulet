@@ -1,0 +1,97 @@
+{
+ "at_ms": 1797446624002,
+ "since_ms": 1797360224002,
+ "targets": [
+  {
+   "downloaded_bytes": 874873314,
+   "failed": 59,
+   "failures": [
+    {
+     "flows": 59,
+     "stage": "transfer"
+    }
+   ],
+   "flows": 609,
+   "key": "cloudflare.com",
+   "kind": "domain",
+   "uploaded_bytes": 610938128
+  },
+  {
+   "downloaded_bytes": 111443775,
+   "failed": 0,
+   "flows": 203,
+   "key": "github.com",
+   "kind": "domain",
+   "uploaded_bytes": 386901
+  },
+  {
+   "downloaded_bytes": 105163941,
+   "failed": 0,
+   "flows": 406,
+   "key": "apple.com",
+   "kind": "domain",
+   "uploaded_bytes": 516750
+  },
+  {
+   "downloaded_bytes": 27867884,
+   "failed": 0,
+   "flows": 407,
+   "key": "wikipedia.org",
+   "kind": "domain",
+   "uploaded_bytes": 754035
+  },
+  {
+   "downloaded_bytes": 2030940,
+   "failed": 0,
+   "flows": 203,
+   "key": "githubusercontent.com",
+   "kind": "domain",
+   "uploaded_bytes": 387730
+  },
+  {
+   "downloaded_bytes": 1319014,
+   "failed": 0,
+   "flows": 204,
+   "key": "example.com",
+   "kind": "domain",
+   "uploaded_bytes": 382956
+  },
+  {
+   "downloaded_bytes": 1228165,
+   "failed": 0,
+   "flows": 203,
+   "key": "gstatic.com",
+   "kind": "domain",
+   "uploaded_bytes": 367227
+  },
+  {
+   "downloaded_bytes": 0,
+   "failed": 406,
+   "failures": [
+    {
+     "flows": 406,
+     "stage": "connect"
+    }
+   ],
+   "flows": 406,
+   "key": "example.org",
+   "kind": "domain",
+   "uploaded_bytes": 0
+  },
+  {
+   "downloaded_bytes": 0,
+   "failed": 203,
+   "failures": [
+    {
+     "flows": 203,
+     "stage": "connect"
+    }
+   ],
+   "flows": 203,
+   "key": "no-such-host.invalid",
+   "kind": "domain",
+   "uploaded_bytes": 0
+  }
+ ],
+ "until_ms": 1797446624002
+}

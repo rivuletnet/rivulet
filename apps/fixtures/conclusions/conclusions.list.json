@@ -1,0 +1,368 @@
+[
+ {
+  "key": "node_down:node:company-naive",
+  "scope": "node_instance",
+  "buttons": [
+   "open_group"
+  ],
+  "args": {
+   "outbound": "company-naive",
+   "group": "proxy",
+   "stage": "tls",
+   "failures": "8",
+   "window_ms": "60000"
+  },
+  "text": "conclusion.node_down",
+  "kind": "node_down",
+  "level": "needs_you",
+  "object": {
+   "kind": "node",
+   "name": "company-naive"
+  },
+  "evidence": {
+   "count": 8,
+   "first_ms": 1797560400000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797560400000
+ },
+ {
+  "key": "capture_external:device:system_proxy",
+  "scope": "device",
+  "buttons": [
+   "restore_capture"
+  ],
+  "args": {
+   "which": "system_proxy"
+  },
+  "text": "conclusion.capture_external",
+  "kind": "capture_external",
+  "level": "needs_you",
+  "object": {
+   "kind": "device",
+   "name": "system_proxy"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797560280000,
+   "last_ms": 1797560280000
+  },
+  "since_ms": 1797560280000
+ },
+ {
+  "key": "subscription_expired:subscription:sub-a",
+  "scope": "device",
+  "buttons": [
+   "open_subscription"
+  ],
+  "args": {
+   "subscription": "sub-a",
+   "expire_ms": "1797436800000"
+  },
+  "text": "conclusion.subscription_expired",
+  "kind": "subscription_expired",
+  "level": "needs_you",
+  "object": {
+   "kind": "subscription",
+   "name": "sub-a"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797556800000,
+   "last_ms": 1797556800000
+  },
+  "since_ms": 1797556800000
+ },
+ {
+  "key": "rule_set_empty:rule_set:ads",
+  "scope": "device",
+  "buttons": [
+   "open_rule_set"
+  ],
+  "args": {
+   "rule_set": "ads",
+   "category": "invalid_content",
+   "code": "rule_set.invalid_content"
+  },
+  "text": "conclusion.rule_set_empty",
+  "kind": "rule_set_empty",
+  "level": "needs_you",
+  "object": {
+   "kind": "rule_set",
+   "name": "ads"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797557460000,
+   "last_ms": 1797557460000
+  },
+  "since_ms": 1797557460000
+ },
+ {
+  "key": "tailscale_needs_login:endpoint:ts",
+  "scope": "device",
+  "buttons": [
+   "login"
+  ],
+  "args": {
+   "endpoint": "ts"
+  },
+  "text": "conclusion.tailscale_needs_login",
+  "kind": "tailscale_needs_login",
+  "level": "needs_you",
+  "object": {
+   "kind": "endpoint",
+   "name": "ts"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797557460000,
+   "last_ms": 1797557460000
+  },
+  "since_ms": 1797557460000
+ },
+ {
+  "key": "local_network_slow:network:00000000000000c1",
+  "scope": "carrier",
+  "buttons": [],
+  "args": {
+   "network": "00000000000000c1",
+   "stage": "connect",
+   "median_ms": "380",
+   "reference_median_ms": "30"
+  },
+  "text": "conclusion.local_network_slow",
+  "kind": "local_network_slow",
+  "level": "tells_why",
+  "object": {
+   "kind": "network",
+   "name": "00000000000000c1"
+  },
+  "evidence": {
+   "count": 46,
+   "first_ms": 1797560160000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797560160000
+ },
+ {
+  "key": "node_slow:node:company-naive",
+  "scope": "node_instance",
+  "buttons": [],
+  "args": {
+   "outbound": "company-naive",
+   "group": "proxy",
+   "states": "slower",
+   "stage": "node_rtt",
+   "median_ms": "420",
+   "reference_median_ms": "90"
+  },
+  "text": "conclusion.node_slow",
+  "kind": "node_slow",
+  "level": "tells_why",
+  "object": {
+   "kind": "node",
+   "name": "company-naive"
+  },
+  "evidence": {
+   "count": 31,
+   "first_ms": 1797560040000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797560040000
+ },
+ {
+  "key": "service_down:site:example.com",
+  "scope": "device",
+  "buttons": [],
+  "args": {
+   "service": "example.com",
+   "failure_rate": "0.42",
+   "outbounds": "hk-02, direct"
+  },
+  "text": "conclusion.service_down",
+  "kind": "service_down",
+  "level": "tells_why",
+  "object": {
+   "kind": "site",
+   "name": "example.com"
+  },
+  "evidence": {
+   "count": 2,
+   "first_ms": 1797559800000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797559800000
+ },
+ {
+  "key": "subscription_quota_low:subscription:sub-b",
+  "scope": "device",
+  "buttons": [],
+  "args": {
+   "subscription": "sub-b",
+   "used_bytes": "102005473280",
+   "total_bytes": "107374182400"
+  },
+  "text": "conclusion.subscription_quota_low",
+  "kind": "subscription_quota_low",
+  "level": "tells_why",
+  "object": {
+   "kind": "subscription",
+   "name": "sub-b"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797556800000,
+   "last_ms": 1797556800000
+  },
+  "since_ms": 1797556800000
+ },
+ {
+  "key": "flow_limit:device:flows",
+  "scope": "device",
+  "buttons": [],
+  "args": {
+   "limit": "4096"
+  },
+  "text": "conclusion.flow_limit",
+  "kind": "flow_limit",
+  "level": "tells_why",
+  "object": {
+   "kind": "device",
+   "name": "flows"
+  },
+  "evidence": {
+   "count": 12,
+   "first_ms": 1797560100000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797560100000
+ },
+ {
+  "key": "ipv6_unreachable:network:00000000000000c1",
+  "scope": "carrier",
+  "buttons": [],
+  "args": {},
+  "text": "conclusion.ipv6_unreachable",
+  "kind": "ipv6_unreachable",
+  "level": "handled",
+  "object": {
+   "kind": "network",
+   "name": "00000000000000c1"
+  },
+  "evidence": {
+   "count": 128,
+   "first_ms": 1797559500000,
+   "last_ms": 1797560400000
+  },
+  "since_ms": 1797559500000,
+  "action": "dial_ipv4"
+ },
+ {
+  "key": "mtu_blackhole:network:00000000000000c1",
+  "scope": "access",
+  "buttons": [],
+  "args": {},
+  "text": "conclusion.mtu_blackhole",
+  "kind": "mtu_blackhole",
+  "level": "handled",
+  "object": {
+   "kind": "network",
+   "name": "00000000000000c1"
+  },
+  "evidence": {
+   "count": 2,
+   "first_ms": 1797559500000,
+   "last_ms": 1797560340000
+  },
+  "since_ms": 1797559500000,
+  "action": "clamp_segments"
+ },
+ {
+  "key": "suspect_dns:network:00000000000000c1",
+  "scope": "name",
+  "buttons": [],
+  "args": {
+   "names": "3"
+  },
+  "text": "conclusion.suspect_dns",
+  "kind": "suspect_dns",
+  "level": "handled",
+  "object": {
+   "kind": "network",
+   "name": "00000000000000c1"
+  },
+  "evidence": {
+   "count": 3,
+   "first_ms": 1797559680000,
+   "last_ms": 1797560400000
+  },
+  "since_ms": 1797559680000,
+  "action": "reroute"
+ },
+ {
+  "key": "node_down:node:hk-01",
+  "scope": "node_instance",
+  "buttons": [],
+  "args": {
+   "outbound": "hk-01",
+   "group": "auto",
+   "stage": "connect",
+   "failures": "5",
+   "window_ms": "30000"
+  },
+  "text": "conclusion.node_down",
+  "kind": "node_down",
+  "level": "handled",
+  "object": {
+   "kind": "node",
+   "name": "hk-01"
+  },
+  "evidence": {
+   "count": 5,
+   "first_ms": 1797559920000,
+   "last_ms": 1797559920000
+  },
+  "since_ms": 1797559920000
+ },
+ {
+  "key": "slower:site:example.org",
+  "scope": "device",
+  "buttons": [],
+  "args": {
+   "stage": "site"
+  },
+  "text": "conclusion.slower",
+  "kind": "slower",
+  "level": "record_only",
+  "object": {
+   "kind": "site",
+   "name": "example.org"
+  },
+  "evidence": {
+   "count": 4,
+   "first_ms": 1797559320000,
+   "last_ms": 1797560460000
+  },
+  "since_ms": 1797559320000
+ },
+ {
+  "key": "mtu_blackhole:node:hk-02",
+  "scope": "node_instance",
+  "buttons": [],
+  "args": {},
+  "text": "conclusion.mtu_blackhole",
+  "kind": "mtu_blackhole",
+  "level": "record_only",
+  "object": {
+   "kind": "node",
+   "name": "hk-02"
+  },
+  "evidence": {
+   "count": 1,
+   "first_ms": 1797559860000,
+   "last_ms": 1797559860000
+  },
+  "since_ms": 1797559860000
+ }
+]

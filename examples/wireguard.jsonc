@@ -1,0 +1,18 @@
+// 对端公钥与本机私钥是仅用于校验格式的 Base64 占位值。使用时更换密钥、对端地址和网段。
+{
+  "endpoints": [
+    {
+      "name": "办公室", "type": "wireguard",
+      "peers": [
+        {
+          "address": "wg.example.org", "port": 51820,
+          "public_key": "UkVQTEFDRV9NRV9XSVJFR1VBUkRfUFVCTElDX0tFWV8=",
+          "allowed_ips": ["10.42.0.0/16"],
+          "persistent_keepalive_interval": "25s"
+        }
+      ]
+    }
+  ],
+  "rules": [{ "ip_cidr": "10.42.0.0/16", "to": "办公室" }],
+  "final": "direct"
+}

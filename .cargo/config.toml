@@ -1,0 +1,4 @@
+# The kernel brings the C runtime with it: Windows has none of its own for programs built
+# with Visual Studio, and a computer nobody develops on may lack it.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

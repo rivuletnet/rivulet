@@ -1,0 +1,39 @@
+{
+  "dns": {
+    "final": "local-dns",
+    "servers": [
+      {
+        "name": "local-dns",
+        "type": "system"
+      }
+    ]
+  },
+  "endpoints": [
+    {
+      "detour": "direct",
+      "name": "ts",
+      "type": "tailscale"
+    }
+  ],
+  "final": "proxy",
+  "groups": [
+    {
+      "members": [
+        "test-proxy",
+        "direct"
+      ],
+      "name": "proxy"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "test-proxy",
+      "server": "10.0.2.2:17890",
+      "type": "socks"
+    },
+    {
+      "name": "direct",
+      "type": "direct"
+    }
+  ]
+}

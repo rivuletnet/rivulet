@@ -1,0 +1,2749 @@
+{
+ "flows": [
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440489769,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440518995,
+   "generation": 3,
+   "id": 2462,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53397",
+   "started_ms": 1797440518995,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440489769,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440489770,
+   "generation": 3,
+   "id": 2455,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53385",
+   "started_ms": 1797440489770,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440432656,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440460608,
+   "generation": 3,
+   "id": 2448,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53371",
+   "started_ms": 1797440460608,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440432656,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440432656,
+   "generation": 3,
+   "id": 2438,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53356",
+   "started_ms": 1797440432656,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440373241,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440403670,
+   "generation": 3,
+   "id": 2431,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53342",
+   "started_ms": 1797440403670,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440373241,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440373241,
+   "generation": 3,
+   "id": 2424,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53330",
+   "started_ms": 1797440373241,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440333407,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440333407,
+   "generation": 3,
+   "id": 2417,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53316",
+   "started_ms": 1797440333407,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440294458,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440294458,
+   "generation": 3,
+   "id": 2410,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:53302",
+   "started_ms": 1797440294458,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797440043996,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440043996,
+   "generation": 3,
+   "id": 2071,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52625",
+   "started_ms": 1797440043996,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439985813,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797440014468,
+   "generation": 3,
+   "id": 2061,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52606",
+   "started_ms": 1797440014468,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439985813,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439985815,
+   "generation": 3,
+   "id": 2051,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52586",
+   "started_ms": 1797439985815,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439928867,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439928867,
+   "generation": 3,
+   "id": 2030,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52547",
+   "started_ms": 1797439928867,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "domain": "adservice.google.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439883895,
+   "generation": 3,
+   "id": 1999,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:52513",
+   "started_ms": 1797439883895,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439843522,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439843523,
+   "generation": 3,
+   "id": 1970,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52487",
+   "started_ms": 1797439843523,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439787373,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439787374,
+   "generation": 3,
+   "id": 1934,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52440",
+   "started_ms": 1797439787374,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439693439,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439693440,
+   "generation": 3,
+   "id": 1889,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52371",
+   "started_ms": 1797439693440,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439650863,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439650863,
+   "generation": 3,
+   "id": 1860,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52337",
+   "started_ms": 1797439650863,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439600175,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439600175,
+   "generation": 3,
+   "id": 1842,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52304",
+   "started_ms": 1797439600175,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439573314,
+   "generation": 3,
+   "id": 1834,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:52289",
+   "started_ms": 1797439573314,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439548457,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "adservice.google.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439548458,
+   "generation": 3,
+   "id": 1821,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52265",
+   "started_ms": 1797439548458,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439484032,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439484032,
+   "generation": 3,
+   "id": 1792,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:52222",
+   "started_ms": 1797439484032,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439353865,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439353865,
+   "generation": 3,
+   "id": 1450,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51527",
+   "started_ms": 1797439353865,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "domain": "doubleclick.net",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439266359,
+   "generation": 3,
+   "id": 1408,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:51467",
+   "started_ms": 1797439266359,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439258877,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439258877,
+   "generation": 3,
+   "id": 1393,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51457",
+   "started_ms": 1797439258877,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439142424,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439142425,
+   "generation": 3,
+   "id": 1323,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51358",
+   "started_ms": 1797439142425,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439069029,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439069030,
+   "generation": 3,
+   "id": 1291,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51300",
+   "started_ms": 1797439069030,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797439037400,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797439037401,
+   "generation": 3,
+   "id": 1275,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51279",
+   "started_ms": 1797439037401,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438977308,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438977308,
+   "generation": 3,
+   "id": 1237,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51228",
+   "started_ms": 1797438977308,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438952853,
+   "generation": 3,
+   "id": 1231,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:51217",
+   "started_ms": 1797438952853,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438951613,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438951613,
+   "generation": 3,
+   "id": 1227,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51210",
+   "started_ms": 1797438951613,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438898801,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438898802,
+   "generation": 3,
+   "id": 1200,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51174",
+   "started_ms": 1797438898802,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438866365,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438866365,
+   "generation": 3,
+   "id": 1184,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:51159",
+   "started_ms": 1797438866365,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "domain": "adservice.google.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438635900,
+   "generation": 3,
+   "id": 827,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:50464",
+   "started_ms": 1797438635900,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438597805,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438597805,
+   "generation": 3,
+   "id": 794,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50431",
+   "started_ms": 1797438597805,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438578497,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "adservice.google.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438578497,
+   "generation": 3,
+   "id": 784,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50408",
+   "started_ms": 1797438578497,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438462909,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438494649,
+   "generation": 3,
+   "id": 749,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50356",
+   "started_ms": 1797438494649,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "ad.doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438462909,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "ad.doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438462910,
+   "generation": 3,
+   "id": 735,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50333",
+   "started_ms": 1797438462910,
+   "state": "rejected",
+   "target": {
+    "host": "ad.doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438439958,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "adservice.google.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438439958,
+   "generation": 3,
+   "id": 728,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50320",
+   "started_ms": 1797438439958,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "domain": "doubleclick.net",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438336217,
+   "generation": 3,
+   "id": 676,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:50249",
+   "started_ms": 1797438336217,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438318797,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438318798,
+   "generation": 3,
+   "id": 665,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50237",
+   "started_ms": 1797438318798,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438236193,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438236193,
+   "generation": 3,
+   "id": 626,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50181",
+   "started_ms": 1797438236193,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438209871,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438209871,
+   "generation": 3,
+   "id": 607,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50166",
+   "started_ms": 1797438209871,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797438097352,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438097353,
+   "generation": 3,
+   "id": 565,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:50105",
+   "started_ms": 1797438097353,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797438008765,
+   "generation": 3,
+   "id": 537,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:50050",
+   "started_ms": 1797438008765,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437866115,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437866115,
+   "generation": 3,
+   "id": 240,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49473",
+   "started_ms": 1797437866115,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437791141,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437814323,
+   "generation": 3,
+   "id": 189,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49428",
+   "started_ms": 1797437814323,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437791141,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437791142,
+   "generation": 3,
+   "id": 180,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49410",
+   "started_ms": 1797437791142,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "adservice.google.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437707157,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "adservice.google.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437707157,
+   "generation": 3,
+   "id": 128,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "google.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49340",
+   "started_ms": 1797437707157,
+   "state": "rejected",
+   "target": {
+    "host": "adservice.google.com",
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "pagead2.googlesyndication.com:443",
+   "domain": "pagead2.googlesyndication.com",
+   "domain_source": "request",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437688695,
+   "generation": 3,
+   "id": 120,
+   "inbound": "lan-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "192.168.0.7",
+    "kind": "device"
+   },
+   "registrable_domain": "googlesyndication.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.7:49324",
+   "started_ms": 1797437688695,
+   "state": "rejected",
+   "target": {
+    "host": "pagead2.googlesyndication.com",
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "sb.scorecardresearch.com:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437652903,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "sb.scorecardresearch.com",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437652903,
+   "generation": 3,
+   "id": 104,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "scorecardresearch.com",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49298",
+   "started_ms": 1797437652903,
+   "state": "rejected",
+   "target": {
+    "host": "sb.scorecardresearch.com",
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437619199,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437619200,
+   "generation": 3,
+   "id": 88,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49276",
+   "started_ms": 1797437619200,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "destination": "doubleclick.net:443",
+   "detail": {
+    "dns": {
+     "fakeip": {
+      "queried_ms": 1797437213607,
+      "query_type": "A"
+     }
+    }
+   },
+   "domain": "doubleclick.net",
+   "domain_source": "fakeip",
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "ended_ms": 1797437213608,
+   "generation": 1,
+   "id": 7,
+   "inbound": "tun-in",
+   "network": "tcp",
+   "network_id": "0000000000000001",
+   "origin": {
+    "key": "unknown",
+    "kind": "system"
+   },
+   "registrable_domain": "doubleclick.net",
+   "rejection": {
+    "cause": "rule",
+    "code": "route.rule_rejected",
+    "method": "default",
+    "params": {
+     "rule": 0,
+     "rule_name": "ads"
+    },
+    "reason": "rule 1 (ads)"
+   },
+   "route": {
+    "fact_keys": [
+     "rules.0.method"
+    ],
+    "outbound": "",
+    "reason": "rule 1 (ads)",
+    "selectors": []
+   },
+   "source": "192.168.0.8:49163",
+   "started_ms": 1797437213608,
+   "state": "rejected",
+   "target": {
+    "host": "doubleclick.net",
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  }
+ ],
+ "total": 52
+}

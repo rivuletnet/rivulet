@@ -1,0 +1,12 @@
+{
+ "matches": [
+  {
+   "entry": 0,
+   "field": "domain_suffix",
+   "name": "ads",
+   "other_conditions": false,
+   "value": "ads.example.com"
+  }
+ ],
+ "target": "ads.example.com"
+}

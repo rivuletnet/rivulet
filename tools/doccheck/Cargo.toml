@@ -1,0 +1,27 @@
+[package]
+name = "rivulet-doccheck"
+description = "Mechanical documentation checks (links, indexes, and repository invariants), run by cargo test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-config = { path = "../../crates/config" }
+serde_json.workspace = true
+toml = "1.2.3"
+
+[dev-dependencies]
+clap.workspace = true
+hex.workspace = true
+regex.workspace = true
+rivulet-cli = { path = "../../crates/cli" }
+rivulet-control = { path = "../../crates/control" }
+rivulet-core = { path = "../../crates/core" }
+sha2.workspace = true
+tempfile.workspace = true
+url = "2.5.9"

@@ -1,0 +1,8 @@
+{
+  "proxy": { "port": 7488 },
+  "capture": { "tun": true },
+  "tun": { "auto_route": true, "dns_hijack": true, "system_dns": true },
+  "endpoints": {
+    "家庭网络": { "hostname": "split-client", "state_directory": "tailscale" }
+  }
+}

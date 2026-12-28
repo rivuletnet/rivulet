@@ -1,0 +1,24 @@
+[package]
+name = "rivulet-core"
+description = "Shared vocabulary: addresses, flow metadata, stream and datagram abstractions, buffers, component interfaces, capabilities, errors and generations. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+ipnet.workspace = true
+futures-core.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tokio-util.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

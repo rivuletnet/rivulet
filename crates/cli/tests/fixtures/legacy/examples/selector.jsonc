@@ -1,0 +1,54 @@
+// A selector group, a local and a remote rule set.
+//   rivulet run --config examples/selector.jsonc
+//   rivulet explain example.com --port 443    # which rule matches, and why
+//   rivulet select proxy block                # switch the group's member
+//   rivulet mode global                       # enable the "global" rule
+// All addresses and credentials are placeholders.
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 7890,
+      "users": [{ "username": "REPLACE_ME", "password": "REPLACE_ME" }]
+    },
+    // A plain SOCKS5 port without authentication, for local tools.
+    { "type": "socks", "tag": "socks-in", "listen": "127.0.0.1", "listen_port": 7891 }
+  ],
+  "outbounds": [
+    {
+      // Members are switched at runtime with `rivulet select proxy <member>`;
+      // the choice is saved in the state directory, not in this file.
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": ["direct", "block"],
+      "default": "direct",
+      // Flows on the previous member: "disconnect" (default), "preserve" or "drain".
+      "connection_policy": "disconnect"
+    }
+  ],
+  "route": {
+    "rule_sets": [
+      // Relative paths are resolved against this file's directory.
+      { "tag": "blocked", "type": "local", "format": "source", "path": "rules/blocked.json" },
+      // Downloaded into the cache directory and checked for updates daily
+      // (update_interval); `rivulet rule-set` shows its state.
+      {
+        "tag": "ads",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://rules.example.com/ads.srs",
+        "update_interval": "1d",
+        "download_detour": "proxy"
+      }
+    ],
+    // The first matching rule wins.
+    "rules": [
+      { "name": "blocked list", "rule_set": ["blocked", "ads"], "action": "reject" },
+      { "name": "global mode", "mode": "global", "outbound": "proxy" },
+      { "name": "example sites", "domain_suffix": ["example.com", "example.net"], "outbound": "proxy" }
+    ],
+    "final": "direct"
+  }
+}

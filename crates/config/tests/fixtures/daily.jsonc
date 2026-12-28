@@ -1,0 +1,28 @@
+{
+  // All addresses and authentication fields are placeholders.
+  "nodes": [{"type":"naive","name":"first","server":"203.0.113.10","username":"REPLACE_ME","password":"REPLACE_ME"},
+    {"type":"naive","name":"second","server":"example.com","detour":"first"},
+    {"type":"direct","name":"direct"},
+    {"type":"block","name":"block"}],
+  "groups": [{"name":"group","members":["first","second"],"default":"first"},
+    {"name":"🚀 节点选择","members":["group","direct"]}],
+  "endpoints": [{"type":"test-endpoint","name":"endpoint"}],
+  "rule_sets":[{"name":"local-rules","type":"local","format":"source","path":"rules/example.json"},
+                 {"name":"binary-rules","format":"binary","path":"rules/example.srs"}],
+    "rules":[
+      {"name":"group policy","all":[{"inbound":"local","mode":"work"},
+        {"not":{"any":[{"domain":"example.com"},{"rule_set":["local-rules","binary-rules"]}]}}],
+        "action":"route","to":"group"},
+      {"ip_cidr":"203.0.113.0/24","ip_is_private":false,"port":[80,443],"port_range":"8000:8010","network":["tcp","udp"],"to":"endpoint"},
+      {"domain_suffix":".example.com","domain_regex":"^test","domain_keyword":"test","action":"reject"}
+    ],
+    "final":"🚀 节点选择",
+  "dns":{
+    "servers":[{"type":"doh","name":"secure","server":"example.com","detour":"second"},
+               {"type":"udp","name":"local","server":"203.0.113.53"},
+               {"type":"system","name":"system"}],
+    /* DNS and traffic use the same condition grammar. */
+    "rules":[{"rule_set":"local-rules","server":"system"},{"domain":"example.com","query_type":["A",28],"origin":"route","server":"secure"}],
+    "final":"local","strategy":"prefer_ipv4"
+  }
+}

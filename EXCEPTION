@@ -1,0 +1,15 @@
+Additional permission under GNU GPL version 3 section 7
+
+The copyright holders of Rivulet grant you additional permission to
+combine Rivulet with the following components and to convey the resulting
+combination without providing the source code of those components:
+
+  * Wintun (wintun.dll)
+  * Windows App SDK, including WinUI
+  * Win2D
+  * Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll from
+    Microsoft.Windows.SDK.NET.Ref
+
+This permission applies only to the Rivulet code for which those holders
+can grant it. The components remain under their own terms. You may remove
+this additional permission from your copy, including a modified version.

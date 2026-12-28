@@ -1,0 +1,8 @@
+{
+  "inbounds": [
+    {
+      "name": "lan", "type": "mixed", "listen": "192.168.50.1", "listen_port": 7488,
+      "users": [{ "username": "lan-client", "password": "<局域网代理密码>" }]
+    }
+  ]
+}

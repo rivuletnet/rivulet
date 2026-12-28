@@ -1,0 +1,12 @@
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    app.tasks.register('licenseArtifacts') {
+        doLast {
+            app.configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.each {
+                def id = it.moduleVersion.id
+                if (it.id.componentIdentifier instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier)
+                    println "artifact ${id.group}:${id.name}:${id.version}"
+            }
+        }
+    }
+}

@@ -1,0 +1,85 @@
+[package]
+name = "rivulet-cli"
+description = "The rivulet command: `rivulet run` starts the daemon; other subcommands are control-interface clients."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# The library holds the whole command so that the end-to-end tests can build
+# an identical executable of their own (see e2e/Cargo.toml).
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "rivulet"
+path = "src/main.rs"
+
+[features]
+# Embeds the panel's build output (panel/dist, or RIVULET_PANEL_DIST) and
+# serves it on the control HTTP port.
+panel = []
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+clap = { workspace = true }
+clap_complete = { workspace = true }
+rivulet-config = { path = "../config" }
+rivulet-control = { path = "../control" }
+rivulet-engine = { path = "../engine" }
+rivulet-proto-http = { path = "../protocols/http" }
+rivulet-proto-mixed = { path = "../protocols/mixed" }
+rivulet-proto-naive = { path = "../protocols/naive" }
+rivulet-proto-snell.workspace = true
+rivulet-proto-anytls.workspace = true
+rivulet-proto-vless.workspace = true
+rivulet-proto-tuic.workspace = true
+rivulet-proto-masque.workspace = true
+rivulet-proto-trusttunnel.workspace = true
+rivulet-proto-vmess.workspace = true
+rivulet-proto-trojan.workspace = true
+rivulet-proto-hysteria2.workspace = true
+rivulet-proto-shadowsocks.workspace = true
+rivulet-proto-socks = { path = "../protocols/socks" }
+rivulet-proto-tailscale = { path = "../protocols/tailscale" }
+rivulet-proto-wireguard.workspace = true
+futures-util = { workspace = true }
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+rivulet-share.workspace = true
+rivulet-tun.workspace = true
+libc.workspace = true
+# Draws the pairing code in the terminal; MIT, no dependencies.
+qrcodegen = "1.8.0"
+rustix = { workspace = true, features = ["event", "fs", "net", "process", "stdio", "termios"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+tokio = { workspace = true, features = ["macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+unicode-width.workspace = true
+
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+flate2.workspace = true
+tar = { version = "0.4.46", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+rivulet-windows.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+clap_mangen.workspace = true
+flate2.workspace = true
+jsonschema.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["pty", "termios"] }

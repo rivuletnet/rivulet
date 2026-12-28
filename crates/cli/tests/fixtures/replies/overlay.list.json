@@ -1,0 +1,35 @@
+[
+ {
+  "actor": "rivulet overlay",
+  "created_at_ms": 1797558911889,
+  "id": 1,
+  "ops": [
+   {
+    "op": "set",
+    "section": "final",
+    "value": "proxy"
+   }
+  ],
+  "requires": []
+ },
+ {
+  "actor": "rivulet overlay",
+  "created_at_ms": 1797558916740,
+  "expires_at_ms": 1797566116740,
+  "id": 2,
+  "note": "try the spare relay",
+  "ops": [
+   {
+    "name": "spare-socks",
+    "op": "upsert",
+    "section": "nodes",
+    "value": {
+     "name": "spare-socks",
+     "server": "127.0.0.1:17890",
+     "type": "socks"
+    }
+   }
+  ],
+  "requires": []
+ }
+]

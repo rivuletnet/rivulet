@@ -1,0 +1,165 @@
+# nodes, with headers
+Rivulet · 4 nodes · 2 groups · 1 subscriptions
+named 例子
+connects
+
+# nodes, after a byte order mark
+Rivulet · 4 nodes · 2 groups · 1 subscriptions
+named 127.0.0.1
+connects
+
+# nodes, gzip
+Rivulet · 4 nodes · 2 groups · 1 subscriptions
+named 127.0.0.1
+connects
+
+# links, base64 as text/html
+Rivulet · 16 nodes · 2 groups · 1 subscriptions
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+named 127.0.0.1
+connects
+
+# links, base64 with status lines
+Rivulet · 16 nodes · 2 groups · 1 subscriptions
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+named 127.0.0.1
+connects
+
+# links, plain with status lines
+Rivulet · 16 nodes · 2 groups · 1 subscriptions
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+named 127.0.0.1
+connects
+
+# links, after a byte order mark
+Rivulet · 16 nodes · 2 groups · 1 subscriptions
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+named 127.0.0.1
+connects
+
+# a node with a wrong port and one that is none
+Rivulet · 4 nodes · 2 groups · 1 subscriptions
+  skipped node bad：写法有误 · port
+  skipped node /nodes/5：写法有误 · node
+named 127.0.0.1
+connects
+
+# a port and a password of the other type
+Rivulet · 5 nodes · 2 groups · 1 subscriptions
+named 127.0.0.1
+connects
+
+# nothing
+refused：内容是空的 · 到服务商网站确认订阅还有效
+
+# 204
+refused：内容是空的 · 到服务商网站确认订阅还有效
+
+# 401
+refused：服务器拒绝访问（HTTP 401） · 检查网址是否完整、有没有过期
+
+# 403
+refused：服务器拒绝访问（HTTP 403） · 检查网址是否完整、有没有过期
+
+# 404
+refused：网址不对或已失效（HTTP 404） · 核对或重新获取
+
+# 429
+refused：请求太频繁（HTTP 429） · 过一会儿再试
+
+# 502
+refused：对方服务器出错（HTTP 502） · 过一会儿再试
+
+# a login page
+refused：得到的是网页 · 到服务商网站重新复制订阅地址
+
+# a challenge page
+refused：服务器拒绝访问（HTTP 403） · 检查网址是否完整、有没有过期
+
+# an error in JSON
+refused：认不出的格式 · 支持 Clash、sing-box、Surge 和分享链接
+
+# an error in words
+refused：认不出的格式 · 支持 Clash、sing-box、Surge 和分享链接
+
+# only nodes of another kind
+refused：1 个节点都不支持 · 换一种订阅格式再试
+
+# only such nodes, with rules
+refused：1 个节点都不支持 · 换一种订阅格式再试
+
+# no nodes
+refused：里面没有节点 · 到服务商网站确认订阅还有效
+
+# cut off by the network
+refused：下载不到 · 检查网址和网络，再试一次
+
+# cut off, YAML
+refused：第 5 行起读不下去 · 内容不完整或有误，重新获取一次
+
+# cut off, JSON
+refused：第 18 行起读不下去 · 内容不完整或有误，重新获取一次
+
+# cut off, gzip
+refused：下载不到 · 检查网址和网络，再试一次
+
+# a tab in YAML
+refused：第 2 行起读不下去 · 内容不完整或有误，重新获取一次
+
+# GBK
+refused：文字编码不是 UTF-8 · 转成 UTF-8 再试
+
+# no TLS where it is expected
+refused：下载不到 · 检查网址和网络，再试一次
+
+# nobody there
+refused：下载不到 · 检查网址和网络，再试一次
+
+# elsewhere
+Rivulet · 4 nodes · 2 groups · 1 subscriptions
+named 127.0.0.1
+connects
+
+# by client
+Clash · 11 nodes · 7 groups · 1 subscriptions · 7 rules · 3 rule sets
+  skipped node 🇸🇬 新加坡 02：协议不支持 · ssr
+  rewritten group ♻️ 自动选择：mapped group type or tag; probe and group options adapted or omitted
+  rewritten group 🔮 负载均衡：mapped group type or tag; probe and group options adapted or omitted
+  rewritten group 🔯 故障转移：probe and group options adapted or omitted
+  rewritten group 🛑 广告拦截：mapped group type or tag; member or source tags rewritten
+  rewritten group 🚀 节点选择：mapped group type or tag; member or source tags rewritten
+  rewritten group 🎬 国外媒体：mapped group type or tag
+  rewritten group 🐟 漏网之鱼：mapped group type or tag; member or source tags rewritten
+  skipped rule IN-TYPE,SOCKS5,DIRECT：不支持
+  local dns enhanced-mode
+  local dns fake-ip-filter
+  local dns fake-ip-range
+  skipped dns fallback：不支持
+  skipped dns fallback-filter：不支持
+  local setting allow-lan
+  local setting external-controller
+  local setting geodata-mode
+  local setting log-level
+  local setting mixed-port
+  local setting mode
+  local setting profile
+  local setting sniffer
+  local setting tun
+  local setting unified-delay
+  local setting x-common
+  local setting x-tls
+  rewritten setting geox-url：the database is replaced by a rule set for each category in use
+named 127.0.0.1
+connects
+
+# by client, as another one
+Rivulet · 16 nodes · 2 groups · 1 subscriptions
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+named 127.0.0.1
+connects
+

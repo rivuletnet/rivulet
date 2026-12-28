@@ -1,0 +1,374 @@
+{
+ "cloudflare.com": {
+  "at_ms": 1797446624005,
+  "outbounds": [
+   {
+    "downloaded_bytes": 597339234,
+    "failed": 38,
+    "failures": [
+     {
+      "flows": 38,
+      "stage": "transfer"
+     }
+    ],
+    "flows": 418,
+    "outbound": "relay-http",
+    "stage": {
+     "median_ms": 0.5097560975609756,
+     "p90_ms": 0.917560975609756,
+     "samples": 418
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 418328904
+   },
+   {
+    "downloaded_bytes": 150799932,
+    "failed": 10,
+    "failures": [
+     {
+      "flows": 10,
+      "stage": "transfer"
+     }
+    ],
+    "flows": 98,
+    "outbound": "relay-socks",
+    "stage": {
+     "median_ms": 0.5051546391752577,
+     "p90_ms": 0.9092783505154639,
+     "samples": 98
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 99313254
+   },
+   {
+    "downloaded_bytes": 126734148,
+    "failed": 11,
+    "failures": [
+     {
+      "flows": 11,
+      "stage": "transfer"
+     }
+    ],
+    "flows": 93,
+    "outbound": "spare-socks",
+    "stage": {
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "samples": 93
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 93295970
+   }
+  ],
+  "since_ms": 1797360224005,
+  "targets": [
+   {
+    "downloaded_bytes": 874873314,
+    "failed": 59,
+    "failures": [
+     {
+      "flows": 59,
+      "stage": "transfer"
+     }
+    ],
+    "flows": 609,
+    "key": "cloudflare.com",
+    "kind": "domain",
+    "uploaded_bytes": 610938128
+   }
+  ],
+  "until_ms": 1797446624005
+ },
+ "github.com": {
+  "at_ms": 1797446624006,
+  "outbounds": [
+   {
+    "downloaded_bytes": 111443775,
+    "failed": 0,
+    "flows": 203,
+    "outbound": "relay-socks",
+    "stage": {
+     "median_ms": 0.5231958762886598,
+     "p90_ms": 0.9417525773195877,
+     "samples": 203
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 386901
+   }
+  ],
+  "since_ms": 1797360224006,
+  "targets": [
+   {
+    "downloaded_bytes": 111443775,
+    "failed": 0,
+    "flows": 203,
+    "key": "github.com",
+    "kind": "domain",
+    "uploaded_bytes": 386901
+   }
+  ],
+  "until_ms": 1797446624006
+ },
+ "apple.com": {
+  "at_ms": 1797446624006,
+  "outbounds": [
+   {
+    "downloaded_bytes": 105163941,
+    "failed": 0,
+    "flows": 406,
+    "outbound": "direct",
+    "stage": {
+     "median_ms": 0.5062344139650873,
+     "p90_ms": 0.9112219451371572,
+     "samples": 406
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 516750
+   }
+  ],
+  "since_ms": 1797360224006,
+  "targets": [
+   {
+    "downloaded_bytes": 105163941,
+    "failed": 0,
+    "flows": 406,
+    "key": "apple.com",
+    "kind": "domain",
+    "uploaded_bytes": 516750
+   }
+  ],
+  "until_ms": 1797446624006
+ },
+ "wikipedia.org": {
+  "at_ms": 1797446624006,
+  "outbounds": [
+   {
+    "downloaded_bytes": 27867884,
+    "failed": 0,
+    "flows": 407,
+    "outbound": "relay-socks",
+    "stage": {
+     "median_ms": 0.5151898734177215,
+     "p90_ms": 0.9273417721518987,
+     "samples": 407
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 754035
+   }
+  ],
+  "since_ms": 1797360224006,
+  "targets": [
+   {
+    "downloaded_bytes": 27867884,
+    "failed": 0,
+    "flows": 407,
+    "key": "wikipedia.org",
+    "kind": "domain",
+    "uploaded_bytes": 754035
+   }
+  ],
+  "until_ms": 1797446624006
+ },
+ "githubusercontent.com": {
+  "at_ms": 1797446624007,
+  "outbounds": [
+   {
+    "downloaded_bytes": 2030940,
+    "failed": 0,
+    "flows": 203,
+    "outbound": "relay-socks",
+    "stage": {
+     "median_ms": 0.5126262626262627,
+     "p90_ms": 0.9227272727272728,
+     "samples": 203
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 387730
+   }
+  ],
+  "since_ms": 1797360224007,
+  "targets": [
+   {
+    "downloaded_bytes": 2030940,
+    "failed": 0,
+    "flows": 203,
+    "key": "githubusercontent.com",
+    "kind": "domain",
+    "uploaded_bytes": 387730
+   }
+  ],
+  "until_ms": 1797446624007
+ },
+ "example.com": {
+  "at_ms": 1797446624007,
+  "outbounds": [
+   {
+    "downloaded_bytes": 1319014,
+    "failed": 0,
+    "flows": 204,
+    "outbound": "direct",
+    "stage": {
+     "median_ms": 0.5125628140703518,
+     "p90_ms": 0.9226130653266331,
+     "samples": 204
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 382956
+   }
+  ],
+  "since_ms": 1797360224007,
+  "targets": [
+   {
+    "downloaded_bytes": 1319014,
+    "failed": 0,
+    "flows": 204,
+    "key": "example.com",
+    "kind": "domain",
+    "uploaded_bytes": 382956
+   }
+  ],
+  "until_ms": 1797446624007
+ },
+ "gstatic.com": {
+  "at_ms": 1797446624007,
+  "outbounds": [
+   {
+    "downloaded_bytes": 840959,
+    "failed": 0,
+    "flows": 139,
+    "outbound": "relay-http",
+    "stage": {
+     "median_ms": 0.5265151515151515,
+     "p90_ms": 0.9477272727272728,
+     "samples": 139
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 251451
+   },
+   {
+    "downloaded_bytes": 199656,
+    "failed": 0,
+    "flows": 33,
+    "outbound": "relay-socks",
+    "stage": {
+     "median_ms": 0.55,
+     "p90_ms": 0.99,
+     "samples": 33
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 59697
+   },
+   {
+    "downloaded_bytes": 187550,
+    "failed": 0,
+    "flows": 31,
+    "outbound": "spare-socks",
+    "stage": {
+     "median_ms": 0.5344827586206896,
+     "p90_ms": 0.9620689655172414,
+     "samples": 31
+    },
+    "stage_failed": 0,
+    "stage_failure_rate": 0.0,
+    "uploaded_bytes": 56079
+   }
+  ],
+  "since_ms": 1797360224007,
+  "targets": [
+   {
+    "downloaded_bytes": 1228165,
+    "failed": 0,
+    "flows": 203,
+    "key": "gstatic.com",
+    "kind": "domain",
+    "uploaded_bytes": 367227
+   }
+  ],
+  "until_ms": 1797446624007
+ },
+ "example.org": {
+  "at_ms": 1797446624008,
+  "outbounds": [
+   {
+    "downloaded_bytes": 0,
+    "failed": 406,
+    "failures": [
+     {
+      "flows": 406,
+      "stage": "connect"
+     }
+    ],
+    "flows": 406,
+    "outbound": "dead-socks",
+    "stage_failed": 0,
+    "uploaded_bytes": 0
+   }
+  ],
+  "since_ms": 1797360224008,
+  "targets": [
+   {
+    "downloaded_bytes": 0,
+    "failed": 406,
+    "failures": [
+     {
+      "flows": 406,
+      "stage": "connect"
+     }
+    ],
+    "flows": 406,
+    "key": "example.org",
+    "kind": "domain",
+    "uploaded_bytes": 0
+   }
+  ],
+  "until_ms": 1797446624008
+ },
+ "no-such-host.invalid": {
+  "at_ms": 1797446624008,
+  "outbounds": [
+   {
+    "downloaded_bytes": 0,
+    "failed": 203,
+    "failures": [
+     {
+      "flows": 203,
+      "stage": "connect"
+     }
+    ],
+    "flows": 203,
+    "outbound": "direct",
+    "stage_failed": 203,
+    "stage_failure_rate": 1.0,
+    "uploaded_bytes": 0
+   }
+  ],
+  "since_ms": 1797360224008,
+  "targets": [
+   {
+    "downloaded_bytes": 0,
+    "failed": 203,
+    "failures": [
+     {
+      "flows": 203,
+      "stage": "connect"
+     }
+    ],
+    "flows": 203,
+    "key": "no-such-host.invalid",
+    "kind": "domain",
+    "uploaded_bytes": 0
+   }
+  ],
+  "until_ms": 1797446624008
+ }
+}

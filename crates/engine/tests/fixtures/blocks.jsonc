@@ -1,0 +1,21 @@
+{
+  // where it goes
+  "nodes": [
+    {"type": "fake", "name": "a", "label": "a"},
+    {"type": "fake", "name": "b", "label": "b"},
+  ],
+  "rules": [
+    {"domain": ["ads.test"], "to": "b"}, // ads
+
+    // at home
+    {"domain": ["nas.test"], "to": "a"},
+    {
+      // the printer, too
+      "domain": ["print.test"], "to": "a",
+    },
+    // until here
+
+    {"any": [{"domain": ["video.test"]}, {"port": 8443}], "to": "a"} /* films */,
+  ],
+  "final": "a",
+}

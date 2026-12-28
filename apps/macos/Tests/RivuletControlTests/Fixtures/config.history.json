@@ -1,0 +1,53 @@
+{
+  "id": 111,
+  "jsonrpc": "2.0",
+  "result": [
+    {
+      "generation": 1,
+      "applied_at_ms": 1795821157887,
+      "actor": "startup",
+      "source": "startup",
+      "changes": {
+        "items": [
+          {
+            "kind": "inbound",
+            "change": "added",
+            "count": 1,
+            "names": [
+              "mixed-in"
+            ]
+          },
+          {
+            "kind": "node",
+            "change": "added",
+            "count": 4,
+            "names": [
+              "block",
+              "direct",
+              "naive-dead",
+              "snell-dead"
+            ]
+          },
+          {
+            "kind": "group",
+            "change": "added",
+            "count": 2,
+            "names": [
+              "proxy",
+              "udp"
+            ]
+          }
+        ],
+        "final": "proxy",
+        "rules_moved": false,
+        "control_changed": false,
+        "dns_rules_changed": true,
+        "dns_settings_changed": true,
+        "latency_test_changed": true,
+        "route_rules_changed": true,
+        "route_settings_changed": true,
+        "subscriptions_changed": false
+      }
+    }
+  ]
+}

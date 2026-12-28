@@ -1,0 +1,14 @@
+{
+  "phase": "available",
+  "daily": true,
+  "downloaded": 0,
+  "release": {
+    "version": "1.2.3",
+    "published": 1788372000,
+    "summary": "Fixes",
+    "filename": "release.tar.gz",
+    "size": 7,
+    "sha256": "a4d451ec23463726f72c43d64c710968f6b602cd653b4de8adee1b556240a829",
+    "minimum_os": "glibc 2.28"
+  }
+}

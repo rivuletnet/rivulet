@@ -1,0 +1,42 @@
+{
+ "final": {
+  "hits": 16,
+  "last_hit_ms": 1797558890226
+ },
+ "inferred": {
+  "route.lan_direct": {
+   "hits": 0
+  }
+ },
+ "rules": [
+  {
+   "hits": 3,
+   "index": 0,
+   "last_hit_ms": 1797558878282,
+   "name": "ads"
+  },
+  {
+   "hits": 0,
+   "index": 1,
+   "name": "global"
+  },
+  {
+   "hits": 7,
+   "index": 2,
+   "last_hit_ms": 1797558889873,
+   "name": "wiki"
+  },
+  {
+   "hits": 4,
+   "index": 3,
+   "last_hit_ms": 1797558888293,
+   "name": "cf"
+  },
+  {
+   "hits": 3,
+   "index": 4,
+   "last_hit_ms": 1797558878273,
+   "name": "dead"
+  }
+ ]
+}

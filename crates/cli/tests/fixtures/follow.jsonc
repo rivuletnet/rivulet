@@ -1,0 +1,17 @@
+// The file of a profile that follows another device's: what it follows and
+// what is added here.
+{
+  "follow": {
+    "device": "g4BlrmAk8FnnAqC0bsh5m4zf8HWN_heHoa1wYjhYM_w",
+    "profile": "默认"
+  },
+  "nodes": [
+    { "type": "socks", "name": "mine", "server": "192.0.2.1:1080" }
+  ],
+  "subscriptions": [
+    { "name": "own", "type": "remote", "url": "https://example.org/nodes" }
+  ],
+  "groups": [
+    {"name": "Proxy", "members": ["mine", {"subscription": "own"}]}
+  ]
+}

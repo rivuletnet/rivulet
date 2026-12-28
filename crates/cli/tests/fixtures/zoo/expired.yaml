@@ -1,0 +1,6 @@
+port: 7890
+proxies:
+  - {name: "套餐已到期，请到官网续费", type: ss, server: 127.0.0.1, port: 1, cipher: aes-128-gcm, password: fixture}
+proxy-groups:
+  - {name: Example, type: select, proxies: ["套餐已到期，请到官网续费"]}
+rules: ['MATCH,Example']

@@ -1,0 +1,55 @@
+[package]
+name = "rivulet-transport"
+description = "Shared transport layer: socket dialing under egress policy, the TLS layer and multiplexed session pools."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap.workspace = true
+base64ct = { workspace = true, features = ["alloc"] }
+hex.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+h2.workspace = true
+h3 = { workspace = true, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"] }
+h3-quinn.workspace = true
+http.workspace = true
+httparse.workspace = true
+libc.workspace = true
+qpack.workspace = true
+quinn.workspace = true
+quinn-proto.workspace = true
+quinn-udp.workspace = true
+rustix.workspace = true
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { workspace = true, features = ["net", "pipe"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+rustix = { workspace = true, features = ["event"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+quinn-udp = { workspace = true, features = ["fast-apple-datapath"] }
+
+[target.'cfg(windows)'.dependencies]
+rivulet-windows.workspace = true
+
+[dev-dependencies]
+boring.workspace = true
+quinn = { workspace = true, features = ["rustls-ring"] }
+rustls.workspace = true
+tokio = { workspace = true, features = ["io-util", "test-util"] }

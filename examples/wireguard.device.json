@@ -1,0 +1,9 @@
+{
+  "proxy": { "port": 7488 },
+  "endpoints": {
+    "办公室": {
+      "address": ["10.42.0.2/32"],
+      "private_key": "UkVQTEFDRV9NRV9XSVJFR1VBUkRfUFJJVkFURV9LRVk="
+    }
+  }
+}

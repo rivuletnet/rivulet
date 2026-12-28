@@ -1,0 +1,21 @@
+// Minimal local proxy: one mixed inbound (SOCKS5 and HTTP on the same port)
+// and a direct outbound. Try it with:
+//   rivulet run --config examples/minimal.jsonc
+//   curl --socks5-hostname 127.0.0.1:7890 http://127.0.0.1:8000/
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      // Loopback only: nothing outside this machine can use the proxy.
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+      // To require a username and password (SOCKS5 and HTTP Basic alike):
+      // "users": [{ "username": "REPLACE_ME", "password": "REPLACE_ME" }]
+    }
+  ],
+  "route": {
+    // No rules: every flow goes to the final outbound.
+    "final": "direct"
+  }
+}

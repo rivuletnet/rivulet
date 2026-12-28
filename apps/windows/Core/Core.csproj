@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The control protocol, the store, the pages' logic and the sample kernel: no UI, so it
+       builds and tests on every system. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Rivulet.Core</AssemblyName>
+    <RootNamespace>Rivulet</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rivulet.Tests" />
+    <!-- What the sample kernel answers (apps/fixtures/sample), written by the macOS client. -->
+    <EmbeddedResource Include="../../fixtures/sample/*.json" LinkBase="Sample" LogicalName="sample/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../crates/config/schema/config.json" LinkBase="Sample" LogicalName="sample/schema.json" />
+  </ItemGroup>
+</Project>

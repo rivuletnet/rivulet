@@ -1,0 +1,9 @@
+{
+  "final": "direct",
+  "nodes": [
+    {
+      "name": "direct",
+      "type": "direct"
+    }
+  ]
+}

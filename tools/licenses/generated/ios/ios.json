@@ -1,0 +1,11 @@
+[
+  {
+    "group": "signal-hook-registry",
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 tokio-jsonrpc developers",
+    "source": "https://crates.io/crates/signal-hook-registry/1.4.8",
+    "body": "notice-0.txt"
+  }
+]

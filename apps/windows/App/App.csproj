@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <RootNamespace>Rivulet.App</RootNamespace>
+    <!-- Not Rivulet: the kernel is rivulet.exe, and Windows does not tell the two apart. -->
+    <AssemblyName>RivuletApp</AssemblyName>
+    <AssemblyTitle>Rivulet</AssemblyTitle>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <!-- Plain files in a folder: no package identity, and nothing to install beside it. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Rivulet.ico</ApplicationIcon>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>Rivulet</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The parts of the Windows App SDK the app uses; the whole brings its AI and widget parts along. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Content Include="Assets/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Publishing leaves out the compiled XAML and its index, and the app does not start without them. -->
+  <Target Name="PublishXaml" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <CompiledXaml Include="$(OutDir)*.xbf;$(OutDir)$(AssemblyName).pri" />
+      <ResolvedFileToPublish Include="@(CompiledXaml)" RelativePath="%(Filename)%(Extension)" CopyToPublishDirectory="Always" />
+    </ItemGroup>
+  </Target>
+</Project>

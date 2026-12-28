@@ -1,0 +1,40 @@
+{
+  "id": 103,
+  "jsonrpc": "2.0",
+  "result": [
+    {
+      "cold_ms": 4,
+      "outbound": "direct",
+      "status": 200,
+      "tested_at_ms": 1795821159539,
+      "url": "http://127.0.0.1:17880/"
+    },
+    {
+      "error": {
+        "kind": "connect",
+        "message": "refused (connection refused)"
+      },
+      "outbound": "naive-dead",
+      "tested_at_ms": 1795821159535,
+      "url": "http://127.0.0.1:17880/"
+    },
+    {
+      "error": {
+        "kind": "blocked",
+        "message": "block outbound refuses every connection"
+      },
+      "outbound": "block",
+      "tested_at_ms": 1795821159535,
+      "url": "http://127.0.0.1:17880/"
+    },
+    {
+      "error": {
+        "kind": "connect",
+        "message": "refused (connection refused)"
+      },
+      "outbound": "snell-dead",
+      "tested_at_ms": 1795821159535,
+      "url": "http://127.0.0.1:17880/"
+    }
+  ]
+}

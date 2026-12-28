@@ -1,0 +1,291 @@
+{
+ "capacity": 1000,
+ "entries": [
+  {
+   "event": {
+    "data": {
+     "build": "0.0.0",
+     "config": "/tmp/rvrec/b/config/config.jsonc",
+     "control_socket": "/tmp/rvrec/b/run/control.sock",
+     "generation": 1,
+     "kind": "started"
+    },
+    "kind": "lifecycle"
+   },
+   "level": "info",
+   "message": "rivulet 0.0.0 started: generation 1, config /tmp/rvrec/b/config/config.jsonc, control socket /tmp/rvrec/b/run/control.sock",
+   "seq": 1,
+   "time_ms": 1797558718937
+  },
+  {
+   "event": {
+    "data": {
+     "error": {
+      "code": "latency.connect",
+      "kind": "connect",
+      "message": "refused (connection refused)",
+      "params": {}
+     },
+     "outbound": "air/JP 01 broken",
+     "segments": {
+      "resolve_ms": 0,
+      "resolve_us": 3
+     },
+     "tested_at_ms": 1797558850959,
+     "url": "https://www.gstatic.com/generate_204"
+    },
+    "kind": "latency_tested"
+   },
+   "level": "info",
+   "message": "latency test of air/JP 01 broken failed: refused (connection refused) (https://www.gstatic.com/generate_204)",
+   "seq": 2,
+   "time_ms": 1797558850959
+  },
+  {
+   "event": {
+    "data": {
+     "cold_ms": 483,
+     "cold_us": 483943,
+     "outbound": "relay-socks",
+     "segments": {
+      "connect_ms": 158,
+      "connect_us": 158810,
+      "handshake_ms": 169,
+      "handshake_us": 169985,
+      "request_ms": 155,
+      "request_us": 155143,
+      "resolve_ms": 0,
+      "resolve_us": 4
+     },
+     "status": 204,
+     "tested_at_ms": 1797558851599,
+     "unified_ms": 155,
+     "unified_us": 155752,
+     "url": "https://www.gstatic.com/generate_204"
+    },
+    "kind": "latency_tested"
+   },
+   "level": "info",
+   "message": "latency of relay-socks: 155 ms, new connection 483 ms (https://www.gstatic.com/generate_204)",
+   "seq": 3,
+   "time_ms": 1797558851599
+  },
+  {
+   "event": {
+    "data": {
+     "cold_ms": 484,
+     "cold_us": 484762,
+     "outbound": "air/HK 01",
+     "segments": {
+      "connect_ms": 158,
+      "connect_us": 158809,
+      "handshake_ms": 171,
+      "handshake_us": 171190,
+      "request_ms": 154,
+      "request_us": 154759,
+      "resolve_ms": 0,
+      "resolve_us": 2
+     },
+     "status": 204,
+     "tested_at_ms": 1797558851599,
+     "unified_ms": 154,
+     "unified_us": 154945,
+     "url": "https://www.gstatic.com/generate_204"
+    },
+    "kind": "latency_tested"
+   },
+   "level": "info",
+   "message": "latency of air/HK 01: 154 ms, new connection 484 ms (https://www.gstatic.com/generate_204)",
+   "seq": 4,
+   "time_ms": 1797558851599
+  },
+  {
+   "event": {
+    "data": {
+     "cold_ms": 484,
+     "cold_us": 484431,
+     "outbound": "air/HK 02",
+     "segments": {
+      "connect_ms": 158,
+      "connect_us": 158772,
+      "handshake_ms": 171,
+      "handshake_us": 171183,
+      "request_ms": 154,
+      "request_us": 154472,
+      "resolve_ms": 0,
+      "resolve_us": 3
+     },
+     "status": 204,
+     "tested_at_ms": 1797558851599,
+     "unified_ms": 155,
+     "unified_us": 155207,
+     "url": "https://www.gstatic.com/generate_204"
+    },
+    "kind": "latency_tested"
+   },
+   "level": "info",
+   "message": "latency of air/HK 02: 155 ms, new connection 484 ms (https://www.gstatic.com/generate_204)",
+   "seq": 5,
+   "time_ms": 1797558851599
+  },
+  {
+   "event": {
+    "data": {
+     "cold_ms": 486,
+     "cold_us": 486192,
+     "outbound": "relay-http",
+     "segments": {
+      "connect_ms": 158,
+      "connect_us": 158813,
+      "handshake_ms": 172,
+      "handshake_us": 172064,
+      "request_ms": 155,
+      "request_us": 155310,
+      "resolve_ms": 0,
+      "resolve_us": 4
+     },
+     "status": 204,
+     "tested_at_ms": 1797558851601,
+     "unified_ms": 155,
+     "unified_us": 155529,
+     "url": "https://www.gstatic.com/generate_204"
+    },
+    "kind": "latency_tested"
+   },
+   "level": "info",
+   "message": "latency of relay-http: 155 ms, new connection 486 ms (https://www.gstatic.com/generate_204)",
+   "seq": 6,
+   "time_ms": 1797558851601
+  },
+  {
+   "event": {
+    "data": {
+     "category": "refused (connection refused)",
+     "code": "outbound.connect_refused",
+     "message": "refused (connection refused)",
+     "name": "dead-socks",
+     "params": {},
+     "target": "dead-route.example.org:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "dead-socks: dead-route.example.org:443: refused (connection refused)",
+   "seq": 7,
+   "time_ms": 1797558853107
+  },
+  {
+   "event": {
+    "data": {
+     "category": "dns",
+     "code": "outbound.dns_failed",
+     "message": "dns",
+     "name": "direct",
+     "params": {},
+     "target": "no-such-host.invalid:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "direct: no-such-host.invalid:443: dns",
+   "seq": 8,
+   "time_ms": 1797558853112
+  },
+  {
+   "event": {
+    "data": {
+     "category": "refused (connection refused)",
+     "code": "outbound.connect_refused",
+     "message": "refused (connection refused)",
+     "name": "dead-socks",
+     "params": {},
+     "target": "dead-route.example.org:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "dead-socks: dead-route.example.org:443: refused (connection refused)",
+   "seq": 9,
+   "time_ms": 1797558865701
+  },
+  {
+   "event": {
+    "data": {
+     "category": "dns",
+     "code": "outbound.dns_failed",
+     "message": "dns",
+     "name": "direct",
+     "params": {},
+     "target": "no-such-host.invalid:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "direct: no-such-host.invalid:443: dns",
+   "seq": 10,
+   "time_ms": 1797558865706
+  },
+  {
+   "event": {
+    "data": {
+     "data": {
+      "failures": 3,
+      "outbound": "dead-socks",
+      "stage": "connect",
+      "window_ms": 25166
+     },
+     "buttons": [
+      "open_group"
+     ],
+     "conclusion_level": "needs_you",
+     "key": "node_down:dead-socks",
+     "kind": "node_down",
+     "level": "connectivity",
+     "since_ms": 1797558878273,
+     "text": "conclusion.node_down",
+     "updated_ms": 1797558878273
+    },
+    "kind": "attention_raised"
+   },
+   "level": "info",
+   "message": "attention: node 'dead-socks' fails: 3 failures in 25.1 s, mostly connect",
+   "seq": 11,
+   "time_ms": 1797558878273
+  },
+  {
+   "event": {
+    "data": {
+     "category": "refused (connection refused)",
+     "code": "outbound.connect_refused",
+     "message": "refused (connection refused)",
+     "name": "dead-socks",
+     "params": {},
+     "target": "dead-route.example.org:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "dead-socks: dead-route.example.org:443: refused (connection refused)",
+   "seq": 12,
+   "time_ms": 1797558878273
+  },
+  {
+   "event": {
+    "data": {
+     "category": "dns",
+     "code": "outbound.dns_failed",
+     "message": "dns",
+     "name": "direct",
+     "params": {},
+     "target": "no-such-host.invalid:443"
+    },
+    "kind": "component_error"
+   },
+   "level": "error",
+   "message": "direct: no-such-host.invalid:443: dns",
+   "seq": 13,
+   "time_ms": 1797558878278
+  }
+ ],
+ "level": "info"
+}

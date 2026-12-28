@@ -1,0 +1,3 @@
+/* The Chinese is in project.yml. */
+"NSCameraUsageDescription" = "Scans the QR code of a subscription, a node or another device.";
+"NSLocalNetworkUsageDescription" = "Pairs with devices on your network and shares configurations with them.";

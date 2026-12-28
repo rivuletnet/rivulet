@@ -1,0 +1,2017 @@
+{
+ "by": "target",
+ "groups": [
+  {
+   "active": 2,
+   "download_rate": 1482401,
+   "downloaded_bytes": 73721768,
+   "failed": 0,
+   "flows": 4,
+   "groups": [
+    {
+     "active": 2,
+     "download_rate": 1482401,
+     "downloaded_bytes": 73721768,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440544017,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 35,
+     "uploaded_bytes": 2770
+    }
+   ],
+   "last_ms": 1797440544017,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "cachefly.net",
+    "kind": "domain"
+   },
+   "upload_rate": 35,
+   "uploaded_bytes": 2770
+  },
+  {
+   "active": 4,
+   "download_rate": 1605611,
+   "downloaded_bytes": 73260828,
+   "failed": 0,
+   "flows": 12,
+   "groups": [
+    {
+     "active": 2,
+     "download_rate": 1605611,
+     "downloaded_bytes": 65414027,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797440544017,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2780
+    },
+    {
+     "active": 1,
+     "download_rate": 0,
+     "downloaded_bytes": 2544,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440264381,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2544
+    },
+    {
+     "active": 1,
+     "download_rate": 0,
+     "downloaded_bytes": 7844017,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440263078,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 520
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 240,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797439967499,
+     "origin": {
+      "key": "sntp",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 240
+    }
+   ],
+   "last_ms": 1797440544017,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "cloudflare.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 6084
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 997097,
+   "failed": 0,
+   "flows": 27,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 6596,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440520172,
+     "origin": {
+      "key": "com.apple.geod",
+      "kind": "system"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2385
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 9657,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440099233,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2475
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 19530,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797439964583,
+     "origin": {
+      "key": "nscurl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 7460
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 806461,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797439959069,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2220
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 144,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797439950729,
+     "origin": {
+      "key": "timed",
+      "kind": "system"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 144
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 480,
+     "failed": 0,
+     "flows": 10,
+     "last_ms": 1797439941439,
+     "origin": {
+      "key": "sntp",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 480
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 144140,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439883883,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 521
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 10089,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797437826311,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2222
+    }
+   ],
+   "last_ms": 1797440520172,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "apple.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 17907
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 0,
+   "flows": 27,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 25,
+     "last_ms": 1797440518995,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "rejected": 25,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797439266359,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "rejected": 2,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797440518995,
+   "rejected": 27,
+   "target": {
+    "key": "doubleclick.net",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 54245,
+   "failed": 0,
+   "flows": 9,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 54245,
+     "failed": 0,
+     "flows": 9,
+     "last_ms": 1797440518983,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 5490
+    }
+   ],
+   "last_ms": 1797440518983,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "googlevideo.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 5490
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 13,
+   "flows": 13,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 12,
+     "flows": 12,
+     "last_ms": 1797440518435,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive-b",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 3872
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 1,
+     "flows": 1,
+     "last_ms": 1797439834204,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "outbound": "vm-naive-b",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 326
+    }
+   ],
+   "last_ms": 1797440518435,
+   "outbound": "vm-naive-b",
+   "rejected": 0,
+   "target": {
+    "key": "telegram.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 4198
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 123494,
+   "failed": 0,
+   "flows": 15,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 52035,
+     "failed": 0,
+     "flows": 10,
+     "last_ms": 1797440518395,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 5960
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 29796,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797439787364,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 856
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 41663,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797437825133,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 6606
+    }
+   ],
+   "last_ms": 1797440518395,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "rust-lang.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 13422
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 6082272,
+   "failed": 0,
+   "flows": 18,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 6059822,
+     "failed": 0,
+     "flows": 15,
+     "last_ms": 1797440518023,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 8836
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 7168,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440275688,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 850
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 15282,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797437818937,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2152
+    }
+   ],
+   "last_ms": 1797440518023,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "github.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 11838
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 8593463,
+   "failed": 0,
+   "flows": 14,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 8381660,
+     "failed": 0,
+     "flows": 9,
+     "last_ms": 1797440516726,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 5337
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 211803,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797437830170,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 11460
+    }
+   ],
+   "last_ms": 1797440516726,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "youtube.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 16797
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 96852,
+   "failed": 0,
+   "flows": 24,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 73254,
+     "failed": 0,
+     "flows": 15,
+     "last_ms": 1797440515236,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 8775
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 18001,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440144585,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2064
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 5597,
+     "failed": 0,
+     "flows": 7,
+     "last_ms": 1797439484267,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2186
+    }
+   ],
+   "last_ms": 1797440515236,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "example.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 13025
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 13909,
+   "failed": 0,
+   "flows": 153,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 13909,
+     "failed": 0,
+     "flows": 153,
+     "last_ms": 1797440460106,
+     "origin": {
+      "key": "dns",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 6788
+    }
+   ],
+   "last_ms": 1797440460106,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "203.0.113.19",
+    "kind": "address"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 6788
+  },
+  {
+   "active": 1,
+   "download_rate": 0,
+   "downloaded_bytes": 133355,
+   "failed": 0,
+   "flows": 9,
+   "groups": [
+    {
+     "active": 1,
+     "download_rate": 0,
+     "downloaded_bytes": 133355,
+     "failed": 0,
+     "flows": 6,
+     "last_ms": 1797440452241,
+     "origin": {
+      "key": "dns",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 60469
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797440049425,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 903
+    }
+   ],
+   "last_ms": 1797440452241,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "203.0.113.11",
+    "kind": "address"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 61372
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 6110,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 6110,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440332097,
+     "origin": {
+      "key": "syspolicyd",
+      "kind": "system"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 6891
+    }
+   ],
+   "last_ms": 1797440332097,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "apple-cloudkit.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 6891
+  },
+  {
+   "active": 1,
+   "download_rate": 0,
+   "downloaded_bytes": 294535,
+   "failed": 0,
+   "flows": 20,
+   "groups": [
+    {
+     "active": 1,
+     "download_rate": 0,
+     "downloaded_bytes": 2544,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440263101,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2544
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 97129,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797439883895,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "outbound": "vm-naive",
+     "rejected": 2,
+     "upload_rate": 0,
+     "uploaded_bytes": 591
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 194382,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797439877255,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1182
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 480,
+     "failed": 0,
+     "flows": 10,
+     "last_ms": 1797439831728,
+     "origin": {
+      "key": "sntp",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 480
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797439548458,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "rejected": 4,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797440263101,
+   "outbound": "vm-naive",
+   "rejected": 6,
+   "target": {
+    "key": "google.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 4797
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 1029541,
+   "failed": 0,
+   "flows": 10,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 28724,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797440144584,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2769
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 838200,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440013751,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1210
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 162617,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797437823391,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 11187
+    }
+   ],
+   "last_ms": 1797440144584,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "wikipedia.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 15166
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 331165567,
+   "failed": 0,
+   "flows": 297,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 331144349,
+     "failed": 0,
+     "flows": 293,
+     "last_ms": 1797440132965,
+     "origin": {
+      "key": "networkQuality",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 59435653
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 21218,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440121477,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 6176
+    }
+   ],
+   "last_ms": 1797440132965,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "aaplimg.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 59441829
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 15106725,
+   "failed": 0,
+   "flows": 6,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 15091690,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797440129515,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 3916
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 15035,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797437192976,
+     "origin": {
+      "key": "rule_sets",
+      "kind": "rivulet"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2301
+    }
+   ],
+   "last_ms": 1797440129515,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "githubusercontent.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 6217
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 6525,
+   "failed": 0,
+   "flows": 1,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 6525,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440100283,
+     "origin": {
+      "key": "networkQuality",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1942
+    }
+   ],
+   "last_ms": 1797440100283,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "cdn-apple.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1942
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 283207,
+   "failed": 0,
+   "flows": 3,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 269709,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440098230,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1210
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 13498,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439904873,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 444
+    }
+   ],
+   "last_ms": 1797440098230,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "githubassets.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1654
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 17359,
+   "failed": 0,
+   "flows": 4,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 17359,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440097070,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2542
+    }
+   ],
+   "last_ms": 1797440097070,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "gstatic.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 2542
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 102840,
+   "failed": 0,
+   "flows": 4,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 102840,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440096175,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2364
+    }
+   ],
+   "last_ms": 1797440096175,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "kernel.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 2364
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 26672,
+   "failed": 0,
+   "flows": 3,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 26672,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797440095358,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1815
+    }
+   ],
+   "last_ms": 1797440095358,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "zhihu.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1815
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 359798,
+   "failed": 0,
+   "flows": 4,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 269527,
+     "failed": 0,
+     "flows": 3,
+     "last_ms": 1797440094928,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1779
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 90271,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440043874,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 430
+    }
+   ],
+   "last_ms": 1797440094928,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "pypi.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 2209
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 1,
+   "flows": 1,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 1,
+     "flows": 1,
+     "last_ms": 1797440078556,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-hy2",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797440078556,
+   "outbound": "vm-hy2",
+   "rejected": 0,
+   "target": {
+    "key": "scdn.co",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 80750,
+   "failed": 0,
+   "flows": 3,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 53267,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440078543,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 824
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 27483,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440009746,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 578
+    }
+   ],
+   "last_ms": 1797440078543,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "docs.rs",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1402
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 248012,
+   "failed": 0,
+   "flows": 12,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 234440,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440077216,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2364
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 13572,
+     "failed": 0,
+     "flows": 8,
+     "last_ms": 1797439484418,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 4377
+    }
+   ],
+   "last_ms": 1797440077216,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "python.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 6741
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 189322,
+   "failed": 0,
+   "flows": 5,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 151716,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797440076689,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 2464
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 37606,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439964454,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 454
+    }
+   ],
+   "last_ms": 1797440076689,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "ycombinator.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 2918
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 25487,
+   "failed": 0,
+   "flows": 7,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 21846,
+     "failed": 0,
+     "flows": 6,
+     "last_ms": 1797440075499,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 3486
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 3641,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439882833,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 581
+    }
+   ],
+   "last_ms": 1797440075499,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "crates.io",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 4067
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 4,
+   "flows": 4,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 4,
+     "flows": 4,
+     "last_ms": 1797440044199,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797440044199,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "example.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 231101,
+   "failed": 0,
+   "flows": 6,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 192372,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797440043189,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 3045
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 38729,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439843472,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 448
+    }
+   ],
+   "last_ms": 1797440043189,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "ytimg.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 3493
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 49579,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 45199,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440042226,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 632
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 4380,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439985798,
+     "origin": {
+      "key": "com.apple.python3",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 544
+    }
+   ],
+   "last_ms": 1797440042226,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "wikimedia.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1176
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 8177,
+   "failed": 0,
+   "flows": 1,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 8177,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797440041760,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 585
+    }
+   ],
+   "last_ms": 1797440041760,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "baidu.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 585
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 208964,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 208964,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440040513,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1174
+    }
+   ],
+   "last_ms": 1797440040513,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "bing.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1174
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 0,
+   "flows": 12,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 8,
+     "last_ms": 1797440014468,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "rejected": 8,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    },
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 4,
+     "last_ms": 1797439573314,
+     "origin": {
+      "key": "192.168.0.7",
+      "kind": "device"
+     },
+     "rejected": 4,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797440014468,
+   "rejected": 12,
+   "target": {
+    "key": "googlesyndication.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 43280,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 43280,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440010288,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1182
+    }
+   ],
+   "last_ms": 1797440010288,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "debian.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1182
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 8538,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 8538,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797440007286,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1178
+    }
+   ],
+   "last_ms": 1797440007286,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "httpbin.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1178
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 15556,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 15556,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797439981867,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 1038
+    }
+   ],
+   "last_ms": 1797439981867,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "qq.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 1038
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 0,
+   "flows": 2,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 2,
+     "last_ms": 1797439904916,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "vm-naive",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 666
+    }
+   ],
+   "last_ms": 1797439904916,
+   "outbound": "vm-naive",
+   "rejected": 0,
+   "target": {
+    "key": "unreachable.invalid",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 666
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 55601,
+   "failed": 0,
+   "flows": 1,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 55601,
+     "failed": 0,
+     "flows": 1,
+     "last_ms": 1797439816515,
+     "origin": {
+      "key": "curl",
+      "kind": "app"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 593
+    }
+   ],
+   "last_ms": 1797439816515,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "mozilla.org",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 593
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 0,
+   "failed": 0,
+   "flows": 7,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 0,
+     "failed": 0,
+     "flows": 7,
+     "last_ms": 1797439787374,
+     "origin": {
+      "key": "unknown",
+      "kind": "system"
+     },
+     "rejected": 7,
+     "upload_rate": 0,
+     "uploaded_bytes": 0
+    }
+   ],
+   "last_ms": 1797439787374,
+   "rejected": 7,
+   "target": {
+    "key": "scorecardresearch.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 0
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 13741,
+   "failed": 0,
+   "flows": 5,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 13741,
+     "failed": 0,
+     "flows": 5,
+     "last_ms": 1797439277463,
+     "origin": {
+      "key": "diagnostics",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 19867
+    }
+   ],
+   "last_ms": 1797439277463,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "lan",
+    "kind": "lan"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 19867
+  },
+  {
+   "active": 0,
+   "download_rate": 0,
+   "downloaded_bytes": 269664,
+   "failed": 0,
+   "flows": 9,
+   "groups": [
+    {
+     "active": 0,
+     "download_rate": 0,
+     "downloaded_bytes": 269664,
+     "failed": 0,
+     "flows": 9,
+     "last_ms": 1797438367812,
+     "origin": {
+      "key": "icons",
+      "kind": "rivulet"
+     },
+     "outbound": "direct",
+     "rejected": 0,
+     "upload_rate": 0,
+     "uploaded_bytes": 17879
+    }
+   ],
+   "last_ms": 1797438367812,
+   "outbound": "direct",
+   "rejected": 0,
+   "target": {
+    "key": "bilibili.com",
+    "kind": "domain"
+   },
+   "upload_rate": 0,
+   "uploaded_bytes": 17879
+  }
+ ],
+ "total": 42
+}

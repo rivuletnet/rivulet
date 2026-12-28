@@ -1,0 +1,169 @@
+<Application
+    x:Class="Rivulet.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:Rivulet.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Colors.gen.xaml" />
+                <!-- White on the app's own accent in both themes; the system's palette would have black in the dark. -->
+                <!-- It is merged last, since what is merged comes before this dictionary's own themes. -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light" />
+                        <ResourceDictionary x:Key="Default">
+                            <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="AccentButtonForeground" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="RadioButtonCheckGlyphFill" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="RadioButtonCheckGlyphFillPointerOver" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="RadioButtonCheckGlyphFillPressed" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="{StaticResource TextOnAccentFillColorSelectedText}" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast" />
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </ResourceDictionary.MergedDictionaries>
+
+            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+            <FontFamily x:Key="CodeFont">Consolas, Microsoft YaHei UI</FontFamily>
+
+            <!-- The system's subtle button, except that what it holds colors itself and so fades as a whole when disabled. -->
+            <Style x:Key="QuietButton" TargetType="Button">
+                <Setter Property="Padding" Value="6,0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="FocusVisualMargin" Value="-1" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root" Background="{ThemeResource SubtleFillColorTransparentBrush}" CornerRadius="{TemplateBinding CornerRadius}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Root.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Root.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="Inner.Opacity" Value="0.4" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    x:Name="Inner"
+                                    Padding="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- What it holds is all there is to see. -->
+            <ControlTemplate x:Key="BareButton" TargetType="ButtonBase">
+                <ContentPresenter Content="{TemplateBinding Content}" />
+            </ControlTemplate>
+
+            <DataTemplate x:Key="Choice">
+                <app:ChoiceText Text="{Binding}" />
+            </DataTemplate>
+            <DataTemplate x:Key="LicenseParagraph">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" IsTextSelectionEnabled="True" Margin="0,5"/>
+            </DataTemplate>
+            <DataTemplate x:Key="RowHost">
+                <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False" />
+            </DataTemplate>
+
+            <Style x:Key="RowItem" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+
+            <Style x:Key="TileItem" BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+                <Setter Property="Padding" Value="0" />
+                <!-- The space between tiles is outside of what a pointer or the focus frames. -->
+                <Setter Property="Margin" Value="0,0,9,9" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+
+            <!-- A flyout kept inside the window, which draws its own ground. -->
+            <Style x:Key="InnerFlyout" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MaxWidth" Value="900" />
+                <Setter Property="MaxHeight" Value="620" />
+                <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+                <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
+            </Style>
+
+            <Style x:Key="PlainFlyout" BasedOn="{StaticResource InnerFlyout}" TargetType="FlyoutPresenter">
+                <!-- The flyout itself has the acrylic, which reaches past the window. -->
+                <Setter Property="Background" Value="Transparent" />
+            </Style>
+
+            <Style x:Key="SideItem" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                <!-- The scroll bar opens over the end of a row. -->
+                <Setter Property="Padding" Value="12,0,18,0" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+            <Style x:Key="SideHeading" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                <Setter Property="Padding" Value="12,12,18,4" />
+                <Setter Property="MinHeight" Value="0" />
+            </Style>
+
+            <!-- What a page lies on. -->
+            <Style x:Key="Ground" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+            </Style>
+            <Style x:Key="Tile" BasedOn="{StaticResource Card}" TargetType="Border">
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+            </Style>
+            <Style x:Key="ChosenTile" BasedOn="{StaticResource Tile}" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <!-- What lies over a page's own content. -->
+            <Style x:Key="Floating" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SurfaceStrokeColorFlyoutBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

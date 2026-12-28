@@ -1,0 +1,173 @@
+/* Design tokens: dark, and light when the system asks for it. Every
+   radius, height and font size used by components comes from here. The colors are the color
+   table's (apps/colors.toml, colors.gen.css); the tints, borders and shadows below are
+   those colors at lower opacity. */
+:root {
+  color-scheme: dark;
+
+  --accent-tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-tint-weak: color-mix(in srgb, var(--accent) 8%, transparent);
+  --ok-tint: color-mix(in srgb, var(--ok) 12%, transparent);
+  --temporary-tint: color-mix(in srgb, var(--temporary) 12%, transparent);
+  --reject-tint: color-mix(in srgb, var(--reject) 12%, transparent);
+  --danger-tint: color-mix(in srgb, var(--danger) 12%, transparent);
+  --danger-tint-weak: color-mix(in srgb, var(--danger) 6%, transparent);
+  --danger-tint-strong: color-mix(in srgb, var(--danger) 20%, transparent);
+  --temporary-border: color-mix(in srgb, var(--temporary) 18%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-selection: color-mix(in srgb, var(--accent) 30%, transparent);
+
+  --r-card: 12px;
+  --r-control: 8px;
+  --r-small: 6px;
+
+  --h-small: 24px;
+  --h-button: 28px;
+  --h-button-lg: 30px;
+  --h-row: 40px;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-17: 17px;
+  --fs-20: 20px;
+  --fs-28: 28px;
+  --fs-32: 32px;
+
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --shadow-pop: 0 8px 28px color-mix(in srgb, var(--shadow) 50%, transparent);
+  --shadow-lift: 0 6px 18px color-mix(in srgb, var(--shadow) 40%, transparent);
+  --shadow-knob: 0 1px 2px color-mix(in srgb, var(--shadow) 35%, transparent);
+  --gutter: 28px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+    --accent-tint-weak: color-mix(in srgb, var(--accent) 7%, transparent);
+    --temporary-tint: color-mix(in srgb, var(--watch-fill) 18%, transparent);
+    --reject-tint: color-mix(in srgb, var(--reject) 14%, transparent);
+    --danger-tint: color-mix(in srgb, var(--danger) 9%, transparent);
+    --danger-tint-weak: color-mix(in srgb, var(--danger) 5%, transparent);
+    --danger-tint-strong: color-mix(in srgb, var(--danger) 14%, transparent);
+    --temporary-border: color-mix(in srgb, var(--watch-fill) 30%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent) 40%, transparent);
+    --accent-ring: color-mix(in srgb, var(--accent) 22%, transparent);
+    --accent-selection: color-mix(in srgb, var(--accent) 20%, transparent);
+
+    --shadow-pop: 0 8px 28px color-mix(in srgb, var(--shadow) 16%, transparent);
+    --shadow-lift: 0 6px 18px color-mix(in srgb, var(--shadow) 14%, transparent);
+    --shadow-knob: 0 1px 2px color-mix(in srgb, var(--shadow) 25%, transparent);
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --h-row: 48px;
+    --gutter: 16px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--panel-page);
+  color: var(--t1);
+  font-family: var(--font);
+  font-size: var(--fs-14);
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  min-height: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Numbers keep their width as they change. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+::selection {
+  background: var(--accent-selection);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--panel-scrollbar);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

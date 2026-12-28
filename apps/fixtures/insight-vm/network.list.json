@@ -1,0 +1,9 @@
+[
+ {
+  "gateway": "192.168.0.4",
+  "id": "0000000000000001",
+  "kind": "wired",
+  "name": "Ethernet · 192.168.0.4",
+  "name_source": "derived"
+ }
+]

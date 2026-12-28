@@ -1,0 +1,142 @@
+{
+ "apps": [
+  {
+   "app": "networkQuality",
+   "downloaded_bytes": 1235954671,
+   "failed": 0,
+   "flows": 1088,
+   "uploaded_bytes": 227116956
+  },
+  {
+   "app": "curl",
+   "downloaded_bytes": 674536278,
+   "failed": 62,
+   "failures": [
+    {
+     "flows": 30,
+     "stage": "connect"
+    },
+    {
+     "flows": 32,
+     "stage": "confirm"
+    }
+   ],
+   "flows": 712,
+   "uploaded_bytes": 395219
+  },
+  {
+   "app": "com.apple.SoftwareUpdate",
+   "downloaded_bytes": 40780543,
+   "failed": 0,
+   "flows": 12,
+   "uploaded_bytes": 552336
+  },
+  {
+   "app": "com.apple.python3",
+   "downloaded_bytes": 8399587,
+   "failed": 0,
+   "flows": 99,
+   "uploaded_bytes": 52541
+  },
+  {
+   "app": "nsurlsessiond",
+   "downloaded_bytes": 5345455,
+   "failed": 0,
+   "flows": 2,
+   "uploaded_bytes": 4240
+  },
+  {
+   "app": "git-remote-http",
+   "downloaded_bytes": 1129589,
+   "failed": 0,
+   "flows": 15,
+   "uploaded_bytes": 21200
+  },
+  {
+   "app": "mobileassetd",
+   "downloaded_bytes": 203502,
+   "failed": 0,
+   "flows": 14,
+   "uploaded_bytes": 81837
+  },
+  {
+   "app": "nscurl",
+   "downloaded_bytes": 97673,
+   "failed": 0,
+   "flows": 20,
+   "uploaded_bytes": 37300
+  },
+  {
+   "app": "trustd",
+   "downloaded_bytes": 26589,
+   "failed": 0,
+   "flows": 8,
+   "uploaded_bytes": 8323
+  },
+  {
+   "app": "syspolicyd",
+   "downloaded_bytes": 18335,
+   "failed": 0,
+   "flows": 6,
+   "uploaded_bytes": 16197
+  },
+  {
+   "app": "mDNSResponder",
+   "downloaded_bytes": 17004,
+   "failed": 0,
+   "flows": 4,
+   "uploaded_bytes": 6534
+  },
+  {
+   "app": "com.apple.geod",
+   "downloaded_bytes": 12316,
+   "failed": 0,
+   "flows": 2,
+   "uploaded_bytes": 4770
+  },
+  {
+   "app": "sntp",
+   "downloaded_bytes": 6480,
+   "failed": 0,
+   "flows": 135,
+   "uploaded_bytes": 6480
+  },
+  {
+   "app": "AssetCacheLocatorService",
+   "downloaded_bytes": 8348,
+   "failed": 0,
+   "flows": 1,
+   "uploaded_bytes": 2354
+  },
+  {
+   "app": "timed",
+   "downloaded_bytes": 432,
+   "failed": 0,
+   "flows": 9,
+   "uploaded_bytes": 432
+  },
+  {
+   "app": "nc",
+   "downloaded_bytes": 0,
+   "failed": 0,
+   "flows": 1,
+   "uploaded_bytes": 0
+  }
+ ],
+ "at_ms": 1797440552342,
+ "since_ms": 1797354152342,
+ "supported": true,
+ "unknown": {
+  "downloaded_bytes": 5676751,
+  "failed": 5,
+  "failures": [
+   {
+    "flows": 5,
+    "stage": "confirm"
+   }
+  ],
+  "flows": 53,
+  "uploaded_bytes": 38335
+ },
+ "until_ms": 1797440552342
+}

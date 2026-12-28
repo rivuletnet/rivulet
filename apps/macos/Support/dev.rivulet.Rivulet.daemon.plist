@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The kernel as a system service, registered by the app with SMAppService.daemon.
+  It runs the rivulet in the app bundle as root, with the system directories
+  `rivulet service install` uses on macOS (docs/reference/cli.md), and lets the user logged
+  in at the console use the control socket. The label is the one
+  `rivulet service install` checks for (crates/cli/src/service.rs, APP_LABEL).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>dev.rivulet.Rivulet.daemon</string>
+	<key>BundleProgram</key>
+	<string>Contents/Helpers/rivulet</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>rivulet</string>
+		<string>--config-dir</string>
+		<string>/usr/local/etc/rivulet</string>
+		<string>--state-dir</string>
+		<string>/usr/local/var/lib/rivulet</string>
+		<string>--cache-dir</string>
+		<string>/usr/local/var/cache/rivulet</string>
+		<string>--runtime-dir</string>
+		<string>/var/run/rivulet</string>
+		<string>supervise</string>
+		<string>--config</string>
+		<string>/usr/local/etc/rivulet/config.jsonc</string>
+		<string>--allow-console-user</string>
+	</array>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>dev.rivulet.Rivulet</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ExitTimeOut</key>
+	<integer>20</integer>
+	<!-- What crates/cli/src/block.rs keeps with launchd. -->
+	<key>MachServices</key>
+	<dict>
+		<key>dev.rivulet.Rivulet.daemon.block</key>
+		<true/>
+	</dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>MallocSpaceEfficient</key>
+		<string>1</string>
+		<key>RIVULET_FD_STORE</key>
+		<string>dev.rivulet.Rivulet.daemon.block</string>
+	</dict>
+</dict>
+</plist>

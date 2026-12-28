@@ -1,0 +1,22 @@
+{
+  "inbounds": [
+    {
+      "name": "mixed-in",
+      "type": "mixed",
+      "listen": "127.0.0.1",
+      "listen_port": 7488,
+      "users": [
+        {
+          "username": "<代理用户名>",
+          "password": "<代理密码>"
+        }
+      ]
+    },
+    {
+      "name": "socks-in",
+      "type": "socks",
+      "listen": "127.0.0.1",
+      "listen_port": 7891
+    }
+  ]
+}

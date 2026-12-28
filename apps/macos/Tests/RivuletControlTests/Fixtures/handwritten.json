@@ -1,0 +1,134 @@
+{
+  "_comment": "Hand-written per the schema for what a loopback test kernel cannot produce. Addresses and names are placeholders.",
+  "tailscale.status": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": [
+      {
+        "name": "ts",
+        "state": "running",
+        "home_relay": "tok",
+        "magic_dns_suffix": "example.ts.net",
+        "node": {
+          "name": "mac",
+          "hostname": "mac",
+          "addresses": ["100.64.0.1", "fd7a:115c:a1e0::1"],
+          "user": "user@example.com",
+          "key_expiry_ms": 1800000000000
+        },
+        "peers": [
+          {
+            "id": "nodeid-nas",
+            "name": "nas",
+            "hostname": "nas",
+            "addresses": ["100.64.0.2"],
+            "online": true,
+            "os": "linux",
+            "path": "direct",
+            "direct_address": "192.0.2.10:41641",
+            "subnets": ["192.168.1.0/24"],
+            "subnets_accepted": true,
+            "exit_node": false,
+            "tags": ["tag:server"],
+            "last_seen_ms": null
+          },
+          {
+            "id": "nodeid-phone",
+            "name": "phone",
+            "hostname": "phone",
+            "addresses": ["100.64.0.3"],
+            "online": false,
+            "path": "idle",
+            "subnets_accepted": false,
+            "exit_node": false
+          },
+          {
+            "id": "nodeid-vps",
+            "name": "vps",
+            "hostname": "vps",
+            "addresses": ["100.64.0.4"],
+            "online": true,
+            "path": "relay",
+            "relay": "sfo",
+            "subnets_accepted": false,
+            "exit_node": true,
+            "os": "a-future-os"
+          }
+        ]
+      },
+      {
+        "name": "ts-work",
+        "state": "needs_login",
+        "login_url": "https://login.example.com/a/0123456789",
+        "error": null
+      }
+    ]
+  },
+  "rule_set.list": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": [
+      {
+        "name": "blocked",
+        "type": "local",
+        "format": "source",
+        "source": "rules/blocked.json",
+        "path": "/home/user/.config/rivulet/rules/blocked.json",
+        "entries": 3,
+        "updated_at_ms": 1795800000000
+      },
+      {
+        "name": "ads",
+        "type": "remote",
+        "format": "binary",
+        "source": "https://rules.example.com/ads.srs",
+        "download_detour": "proxy",
+        "entries": 0,
+        "update_interval_ms": 86400000,
+        "checked_at_ms": 1795810000000,
+        "result": "failed",
+        "error": "connect: connection refused",
+        "next_update_ms": 1795810060000
+      }
+    ]
+  },
+  "events": [
+    {
+      "jsonrpc": "2.0",
+      "method": "events.notification",
+      "params": {
+        "event": {
+          "generation": 3,
+          "kind": "routing_problem",
+          "data": { "kind": "flow_limit", "limit": 4096 }
+        }
+      }
+    },
+    { "jsonrpc": "2.0", "method": "events.notification", "params": { "lost": 12 } },
+    {
+      "jsonrpc": "2.0",
+      "method": "events.notification",
+      "params": {
+        "event": {
+          "generation": 3,
+          "kind": "tailscale_status",
+          "data": { "name": "ts", "state": "needs_approval", "peers": [], "removed": ["nodeid-phone"] }
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "events.notification",
+      "params": {
+        "event": { "generation": 3, "kind": "rule_set_updated", "data": "blocked" }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "events.notification",
+      "params": {
+        "event": { "generation": 4, "kind": "a_future_kind", "data": { "anything": [1, 2] } }
+      }
+    }
+  ]
+}

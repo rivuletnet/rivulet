@@ -1,0 +1,227 @@
+[
+  {
+    "group": "core_detect",
+    "name": "core_detect",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017-2020 The Rust Project Developers",
+    "source": "https://crates.io/crates/core_detect/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "cpufeatures",
+    "version": "0.2.17",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2020-2025 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/cpufeatures/0.2.17",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "endi",
+    "name": "endi",
+    "version": "1.1.1",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/endi/1.1.1",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "filetime",
+    "name": "filetime",
+    "version": "0.2.29",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Alex Crichton",
+    "source": "https://crates.io/crates/filetime/0.2.29",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "ordered-stream",
+    "name": "ordered-stream",
+    "version": "0.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/ordered-stream/0.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "proc-macro2",
+    "name": "proc-macro2",
+    "version": "1.0.107",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/proc-macro2/1.0.107",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "quote",
+    "name": "quote",
+    "version": "1.0.47",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/quote/1.0.47",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "syn",
+    "name": "syn",
+    "version": "3.0.10",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/syn/3.0.10",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "tar",
+    "name": "tar",
+    "version": "0.4.46",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/tar/0.4.46",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "unicode-ident",
+    "name": "unicode-ident",
+    "version": "1.0.27",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/unicode-ident/1.0.27",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "unicode-ident",
+    "name": "unicode-ident",
+    "version": "1.0.27",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 1991-2023 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/unicode-ident/1.0.27",
+    "body": "notice-18.txt"
+  },
+  {
+    "group": "winnow",
+    "name": "winnow",
+    "version": "1.0.5",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/winnow/1.0.5",
+    "body": "notice-23.txt"
+  },
+  {
+    "group": "zbus",
+    "name": "zbus",
+    "version": "6.5.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors",
+    "source": "https://crates.io/crates/zbus/6.5.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "zbus",
+    "name": "zbus_utils",
+    "version": "6.1.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors",
+    "source": "https://crates.io/crates/zbus_utils/6.1.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "zcheapstr",
+    "name": "zcheapstr",
+    "version": "1.4.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors",
+    "source": "https://crates.io/crates/zcheapstr/1.4.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "zruntime",
+    "name": "zruntime",
+    "version": "0.2.4",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors",
+    "source": "https://crates.io/crates/zruntime/0.2.4",
+    "body": "notice-24.txt"
+  },
+  {
+    "group": "flume",
+    "name": "flume",
+    "version": "0.12.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/flume/0.12.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "if-addrs",
+    "name": "if-addrs",
+    "version": "0.15.0",
+    "license": "BSD 3-Clause",
+    "copyright": "Copyright 2018 MaidSafe.net limited.\nCopyright 2020 messense",
+    "source": "https://crates.io/crates/if-addrs/0.15.0",
+    "body": "notice-11.txt"
+  },
+  {
+    "group": "lock_api",
+    "name": "lock_api",
+    "version": "0.4.14",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 The Rust Project Developers",
+    "source": "https://crates.io/crates/lock_api/0.4.14",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "mdns-sd",
+    "name": "mdns-sd",
+    "version": "0.23.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021-2022, Han Xu, keepsimple@gmail.com",
+    "source": "https://crates.io/crates/mdns-sd/0.23.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "socket-pktinfo",
+    "name": "socket-pktinfo",
+    "version": "0.4.3",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2025 Pixsper",
+    "source": "https://crates.io/crates/socket-pktinfo/0.4.3",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "spin",
+    "name": "spin",
+    "version": "0.9.9",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2014 Mathijs van de Nes",
+    "source": "https://crates.io/crates/spin/0.9.9",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "linux-raw-sys",
+    "name": "linux-raw-sys",
+    "version": "0.12.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/linux-raw-sys/0.12.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "linux-raw-sys",
+    "name": "linux-raw-sys",
+    "version": "0.12.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/linux-raw-sys/0.12.1",
+    "body": "notice-12.txt"
+  },
+  {
+    "group": "signal-hook-registry",
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 tokio-jsonrpc developers",
+    "source": "https://crates.io/crates/signal-hook-registry/1.4.8",
+    "body": "notice-0.txt"
+  }
+]

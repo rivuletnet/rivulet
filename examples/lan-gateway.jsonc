@@ -1,0 +1,8 @@
+// 将本机监听地址换为真实的局域网地址。局域网客户端和上游代理各自使用独立的凭据。
+{
+  "nodes": [
+    { "name": "公司代理", "type": "http", "server": "gateway.example.org:443",
+      "tls": { "enabled": true }, "username": "<代理用户名>", "password": "<上游代理密码>" }
+  ],
+  "final": "公司代理"
+}

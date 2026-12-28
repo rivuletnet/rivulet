@@ -1,0 +1,203 @@
+// Every kind of object the configuration has, at least once, for the
+// schema consistency test (tests/config_schema.rs). It only needs to parse:
+// nothing here is started, and no file it names is read.
+{
+  "$schema": "../../../config/schema/config.json",
+  "inbounds": [
+    {
+      "type": "socks", "tag": "socks-in", "listen": "127.0.0.1", "listen_port": 1080,
+      "users": [{ "username": "alice", "password": "secret" }], "handshake_timeout_ms": 5000
+    },
+    { "type": "http", "tag": "http-in", "listen": "127.0.0.1", "listen_port": 8080, "users": [{ "username": "bob", "password": "secret" }] },
+    { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 7890, "users": [{ "username": "carol", "password": "secret" }] },
+    { "type": "dns", "tag": "dns-in", "listen": "127.0.0.1", "listen_port": 5353 },
+    {
+      "type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 9000,
+      "auto_route": true, "route_address": ["0.0.0.0/1"], "route_exclude_address": ["10.0.0.0/8"],
+      "dns_hijack": true, "system_dns": true, "strict_route": false, "block_when_down": false
+    }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "direct" },
+    { "type": "block", "tag": "block" },
+    {
+      "type": "naive", "tag": "naive", "server": "proxy.example.com", "server_port": 443,
+      "username": "user", "password": "pass",
+      "tls": { "enabled": true, "server_name": "proxy.example.com", "certificate_path": "ca.pem" },
+      "detour": "direct"
+    },
+    {
+      "type": "snell", "tag": "snell", "server": "snell.example.com", "server_port": 443,
+      "psk": "REPLACE_ME_AT_LEAST_12", "version": 6, "mode": "default", "reuse": true
+    },
+    {
+      "type": "vless", "tag": "vless", "server": "vless.example.com", "server_port": 443,
+      "uuid": "00000000-0000-4000-8000-000000000001", "flow": "", "packet_encoding": "xudp",
+      "tls": { "enabled": true },
+      "transport": { "type": "ws", "path": "/vless", "headers": { "Host": "vless.example.com" } },
+      "multiplex": { "enabled": false },
+    },
+    {
+      "type": "vless", "tag": "vless-upgrade", "server": "vless.example.com", "server_port": 443,
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "transport": { "type": "httpupgrade" },
+    },
+    {
+      "type": "vless", "tag": "vless-reality", "server": "vless.example.com", "server_port": 443,
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "tls": { "enabled": true, "server_name": "target.example.com", "reality": {
+        "enabled": true, "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "short_id": "00",
+      } },
+    },
+    {
+      "type": "hysteria2", "tag": "hy2", "server": "hy2.example.com", "server_port": 443,
+      "server_ports": ["442:443", "8443"], "hop_interval": "30s",
+      "password": "REPLACE_ME", "up_mbps": 50, "down_mbps": 100,
+      "obfs": { "type": "salamander", "password": "REPLACE_ME" },
+      "tls": {
+        "enabled": true, "server_name": "hy2.example.com", "insecure": false, "certificate_path": "ca.pem"
+      }
+    },
+    {
+      "type": "anytls", "tag": "anytls", "server": "anytls.example.com", "server_port": 443,
+      "password": "REPLACE_ME", "idle_session_check_interval": "30s", "idle_session_timeout": "30s",
+      "min_idle_session": 1, "client_metadata": "",
+      "tls": { "enabled": true, "server_name": "anytls.example.com", "certificate_path": "ca.pem" },
+      "detour": "direct"
+    },
+    {
+      "type": "socks", "tag": "socks", "server": "socks.example.com", "server_port": 1080,
+      "version": "5", "username": "user", "password": "pass",
+      "udp_over_tcp": { "enabled": true, "version": 2 }, "detour": "direct"
+    },
+    {
+      "type": "http", "tag": "http", "server": "http.example.com", "server_port": 443,
+      "username": "user", "password": "pass",
+      "tls": { "enabled": true, "server_name": "http.example.com", "certificate_path": "ca.pem" },
+      "detour": "socks"
+    },
+    {
+      "type": "shadowsocks", "tag": "ss", "server": "ss.example.com", "server_port": 8388,
+      "method": "2022-blake3-aes-256-gcm",
+      "password": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+      "multiplex": {
+        "enabled": true, "protocol": "yamux", "max_connections": 4, "min_streams": 4,
+        "max_streams": 0, "padding": true
+      },
+      "detour": "direct"
+    },
+    {
+      "type": "selector", "tag": "proxy", "subscriptions": ["fixture-local"], "include": "HK",
+      "outbounds": ["naive", "snell", "ss", "anytls", "direct"],
+      "default": "naive", "connection_policy": "drain"
+    },
+    {
+      "type": "urltest", "tag": "auto", "outbounds": ["naive", "ss"],
+      "interval": "30s", "tolerance": 50, "idle_timeout": "30m", "connection_policy": "preserve"
+    },
+    {
+      "type": "fallback", "tag": "backup", "outbounds": ["auto", "direct"],
+      "interval": "3m", "idle_timeout": "30m", "connection_policy": "preserve"
+    }
+  ],
+  "endpoints": [
+    {
+      "type": "tailscale", "tag": "ts", "state_directory": "tailscale",
+      "control_url": "https://controlplane.tailscale.com", "hostname": "rivulet",
+      "accept_routes": true, "direct": true, "advertise_routes": ["192.168.1.0/24"],
+      "advertise_tags": ["tag:server"], "udp_timeout": "90s",
+      "tls": { "certificate_path": "ca.pem" }, "detour": "proxy"
+    },
+    {
+      "type": "wireguard", "tag": "wg", "private_key": "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=",
+      "address": ["172.16.0.2/32", "fd01::2/128"], "mtu": 1280, "listen_port": 0, "udp_timeout": "1m",
+      "peers": [
+        {
+          "address": "wg.example.com", "port": 51820, "public_key": "HIgo9xNzJMWLKASShiTqIybxZ0U3wGLiUeJ1PKf8ykw=",
+          "pre_shared_key": "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=", "allowed_ips": ["0.0.0.0/0", "::/0"],
+          "persistent_keepalive_interval": 25, "reserved": [1, 2, 3]
+        }
+      ],
+      "detour": "socks"
+    }
+  ],
+  "subscriptions": [
+    {
+      "type": "local", "tag": "fixture-local", "path": "nodes.yaml",
+      "process": [
+        { "include": "^Test" },
+        { "exclude": "Disabled$" },
+        { "rename": [{ "pattern": "^Test (.*)$", "replace": "$1" }] },
+        { "dedupe": true },
+        { "sort": "name" }
+      ]
+    },
+    { "type": "remote", "tag": "fixture-remote", "url": "https://example.test/nodes?token=REPLACE_ME",
+      "update_interval": "12h", "download_detour": "direct", "user_agent": "fixture client" }
+  ],
+  "route": {
+    "rule_sets": [
+      { "tag": "local", "type": "local", "format": "source", "path": "rules.json" },
+      {
+        "tag": "remote", "type": "remote", "format": "binary", "url": "https://rules.example.com/a.srs",
+        "update_interval": "12h", "download_detour": "proxy"
+      }
+    ],
+    "rules": [
+      {
+        "name": "nested", "disabled": false, "resolve": true, "domain_suffix": ["cn"],
+        "any": [{ "ip_cidr": ["10.0.0.0/8"] }, { "all": [{ "port": 443 }] }],
+        "not": { "rule_set": ["remote"] },
+        "action": "route", "outbound": "direct"
+      },
+      { "name": "blocked", "rule_set": "local", "action": "reject", "method": "drop" }
+    ],
+    "final": "proxy"
+  },
+  "dns": {
+    "servers": [
+      { "type": "udp", "tag": "lan", "server": "192.168.1.1", "port": 53, "timeout": "2s" },
+      { "type": "tcp", "tag": "tcp-dns", "server": "dns.example.net", "bootstrap": ["192.0.2.53"] },
+      { "type": "dot", "tag": "dot-dns", "server": "dns.example.net", "bootstrap": "lan", "tls": { "server_name": "dns.example.net" } },
+      {
+        "type": "doh", "tag": "doh-dns", "server": "dns.example.org", "path": "/dns-query",
+        "tls": { "server_name": "dns.example.org" }, "client_subnet": "198.51.100.0/24",
+        "cache": { "enabled": true, "min_ttl": 10, "max_ttl": 3600, "serve_stale": true, "max_stale": "24h" },
+        "detour": "proxy"
+      },
+      { "type": "system", "tag": "system-dns" },
+      {
+        "type": "group", "tag": "group-dns", "servers": ["lan", "system-dns"], "otherwise": "doh-dns",
+        "accept": { "all_ips": { "not": { "any": [{ "ip_is_private": true }, { "all": [{ "ip_cidr": "10.0.0.0/8" }] }] } } },
+        "speculative": true, "fail_on_nxdomain": false
+      },
+      { "type": "fakeip", "tag": "fake", "inet4_range": "198.18.0.0/15", "ttl": 30 },
+      { "type": "tailscale", "tag": "magic", "endpoint": "ts", "accept_search_domain": true }
+    ],
+    "rules": [
+      {
+        "name": "fake", "query_type": ["A", 28], "origin": "hijack",
+        "any": [{ "domain_suffix": "example.com" }, { "all": [{ "domain": "a.test" }] }],
+        "not": { "preferred_by": "magic" }, "server": "fake"
+      },
+      { "domain_keyword": "ads", "action": "reject", "method": "refused" }
+    ],
+    "final": "lan",
+    "strategy": "prefer_ipv4",
+    "reject_https": true
+  },
+  "control": {
+    "unix_users": ["alice", 501],
+    "http": {
+      "listen": "127.0.0.1", "listen_port": 9091, "session_ttl_s": 3600,
+      "tls": { "certificate_path": "panel.crt", "key_path": "panel.key" }
+    },
+    "accounts": [
+      {
+        "username": "admin", "level": "destructive",
+        "password_hash": "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+      }
+    ]
+  },
+  "latency_test": { "url": "https://www.gstatic.com/generate_204", "timeout": "5s" }
+}

@@ -1,0 +1,38 @@
+[package]
+name = "rivulet-conformance"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+boring.workspace = true
+hex.workspace = true
+httlib-hpack = "0.1.3"
+rivulet-tls.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "net", "io-util", "process", "time"] }
+rivulet-config = { path = "../../crates/config" }
+rivulet-core = { path = "../../crates/core" }
+rivulet-route = { path = "../../crates/route" }
+rivulet-proto-naive = { path = "../../crates/protocols/naive" }
+rivulet-proto-snell.workspace = true
+rivulet-proto-anytls.workspace = true
+rivulet-proto-vless.workspace = true
+rivulet-proto-trojan.workspace = true
+rivulet-proto-tuic.workspace = true
+rivulet-proto-masque.workspace = true
+rivulet-proto-trusttunnel.workspace = true
+rivulet-proto-vmess.workspace = true
+rivulet-proto-hysteria2.workspace = true
+tokio-boring.workspace = true
+rivulet-proto-shadowsocks.workspace = true
+miniz_oxide.workspace = true
+regex.workspace = true
+serde.workspace = true
+rivulet-transport = { path = "../../crates/transport" }

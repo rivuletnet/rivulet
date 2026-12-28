@@ -1,0 +1,483 @@
+{
+  "conclusions.list" : [
+
+  ],
+  "daemon.info" : {
+    "build" : "",
+    "features" : [
+      "tun",
+      "tailscale"
+    ],
+    "generation" : 52,
+    "listeners" : [
+
+    ],
+    "network" : {
+      "gateway" : "192.168.31.1",
+      "id" : "n-home",
+      "kind" : "wifi",
+      "name" : "家里",
+      "name_source" : "user",
+      "wifi_name" : "home-5g"
+    },
+    "overlays" : {
+      "count" : 1,
+      "next_expiry_ms" : 1797563580000
+    },
+    "pid" : 0,
+    "standby" : false,
+    "started_at_ms" : 1797560340000,
+    "version" : "0.0.0"
+  },
+  "insight.findings" : {
+    "at_ms" : 1797560460000,
+    "findings" : [
+
+    ]
+  },
+  "insight.outbounds" : {
+    "at_ms" : 1797560460000,
+    "network" : "n-home",
+    "outbounds" : [
+      {
+        "connect" : {
+          "median_ms" : 150,
+          "p90_ms" : 255,
+          "samples" : 120
+        },
+        "ended" : 12,
+        "failed" : 0,
+        "node_rtt" : {
+          "median_ms" : 75,
+          "p90_ms" : 127.5,
+          "samples" : 120
+        },
+        "outbound" : "tokyo-naive",
+        "reference_failure_rate" : 0.01,
+        "routes" : [
+          {
+            "group" : "proxy",
+            "tcp" : {
+              "down_bytes" : 31457280,
+              "flows" : 18,
+              "open" : 6,
+              "up_bytes" : 2097152
+            },
+            "udp" : {
+              "down_bytes" : 0,
+              "flows" : 0,
+              "open" : 0,
+              "up_bytes" : 0
+            }
+          }
+        ],
+        "rtt_source" : "connect",
+        "tcp" : {
+          "down_bytes" : 31457280,
+          "flows" : 18,
+          "open" : 6,
+          "up_bytes" : 2097152
+        },
+        "udp" : {
+          "down_bytes" : 0,
+          "flows" : 0,
+          "open" : 0,
+          "up_bytes" : 0
+        }
+      },
+      {
+        "connect" : {
+          "median_ms" : 17,
+          "p90_ms" : 28.9,
+          "samples" : 120
+        },
+        "ended" : 28,
+        "failed" : 0,
+        "outbound" : "direct",
+        "reference_failure_rate" : 0.01,
+        "routes" : [
+          {
+            "tcp" : {
+              "down_bytes" : 12582912,
+              "flows" : 40,
+              "open" : 12,
+              "up_bytes" : 1048576
+            },
+            "udp" : {
+              "down_bytes" : 0,
+              "flows" : 0,
+              "open" : 0,
+              "up_bytes" : 0
+            }
+          }
+        ],
+        "tcp" : {
+          "down_bytes" : 12582912,
+          "flows" : 40,
+          "open" : 12,
+          "up_bytes" : 1048576
+        },
+        "udp" : {
+          "down_bytes" : 0,
+          "flows" : 0,
+          "open" : 0,
+          "up_bytes" : 0
+        }
+      }
+    ]
+  },
+  "insight.services" : {
+    "network" : "n-home",
+    "rows" : [
+      {
+        "counts" : {
+          "downloaded_bytes" : 37748736,
+          "failed" : 0,
+          "flows" : 12,
+          "uploaded_bytes" : 3145728
+        },
+        "domain" : "youtube.com",
+        "failure_rate" : 0,
+        "key" : {
+          "family" : "ipv4",
+          "kind" : "domain",
+          "name" : "youtube.com",
+          "network" : "n-home",
+          "outbound" : "tokyo-naive",
+          "transport" : "tcp"
+        },
+        "reference_failure_rate" : 0.01,
+        "stages" : [
+          {
+            "median_ms" : 150,
+            "p90_ms" : 255,
+            "samples" : 12,
+            "stage" : "connect"
+          },
+          {
+            "median_ms" : 75,
+            "p90_ms" : 127.5,
+            "samples" : 12,
+            "stage" : "node_rtt"
+          },
+          {
+            "median_ms" : 12,
+            "p90_ms" : 20.4,
+            "samples" : 12,
+            "stage" : "site"
+          },
+          {
+            "median_ms" : 172,
+            "p90_ms" : 292.4,
+            "samples" : 12,
+            "stage" : "first_download"
+          }
+        ]
+      },
+      {
+        "counts" : {
+          "downloaded_bytes" : 28311552,
+          "failed" : 0,
+          "flows" : 9,
+          "uploaded_bytes" : 2359296
+        },
+        "domain" : "apple.com",
+        "failure_rate" : 0,
+        "key" : {
+          "family" : "ipv4",
+          "kind" : "domain",
+          "name" : "apple.com",
+          "network" : "n-home",
+          "outbound" : "direct",
+          "transport" : "tcp"
+        },
+        "reference_failure_rate" : 0.01,
+        "stages" : [
+          {
+            "median_ms" : 17,
+            "p90_ms" : 28.9,
+            "samples" : 9,
+            "stage" : "connect"
+          },
+          {
+            "median_ms" : 22,
+            "p90_ms" : 37.4,
+            "samples" : 9,
+            "stage" : "tls"
+          },
+          {
+            "median_ms" : 66,
+            "p90_ms" : 112.2,
+            "samples" : 9,
+            "stage" : "first_download"
+          }
+        ]
+      },
+      {
+        "counts" : {
+          "downloaded_bytes" : 18874368,
+          "failed" : 0,
+          "flows" : 6,
+          "uploaded_bytes" : 1572864
+        },
+        "failure_rate" : 0,
+        "key" : {
+          "family" : "ipv4",
+          "kind" : "domain",
+          "name" : "bilibili.com",
+          "network" : "n-home",
+          "outbound" : "direct",
+          "transport" : "tcp"
+        },
+        "reference_failure_rate" : 0.01,
+        "stages" : [
+          {
+            "median_ms" : 16,
+            "p90_ms" : 27.2,
+            "samples" : 6,
+            "stage" : "connect"
+          },
+          {
+            "median_ms" : 20,
+            "p90_ms" : 34,
+            "samples" : 6,
+            "stage" : "tls"
+          },
+          {
+            "median_ms" : 90,
+            "p90_ms" : 153,
+            "samples" : 6,
+            "stage" : "first_download"
+          }
+        ]
+      }
+    ],
+    "since_ms" : 1797559560000,
+    "until_ms" : 1797560460000
+  },
+  "insight.timeline" : {
+    "entries" : [
+      {
+        "at_ms" : 1797560340000,
+        "event" : {
+          "data" : {
+            "change" : "started",
+            "network" : {
+              "gateway" : "192.168.31.1",
+              "id" : "n-home",
+              "kind" : "wifi",
+              "name" : "家里",
+              "name_source" : "user",
+              "wifi_name" : "home-5g"
+            }
+          },
+          "kind" : "network_changed"
+        },
+        "level" : "passing",
+        "network_id" : "n-home"
+      }
+    ],
+    "since_ms" : 1797556860000,
+    "until_ms" : 1797560460000
+  },
+  "state.get" : {
+    "components" : [
+      {
+        "kind" : "endpoint",
+        "name" : "wg",
+        "status" : "unavailable"
+      }
+    ],
+    "groups" : {
+      "airport" : {
+        "in_use" : true,
+        "kind" : "selector",
+        "manual" : true,
+        "members" : [
+          "airport/HK 01",
+          "airport/HK 02",
+          "airport/JP 01",
+          "airport/SG 01",
+          "airport/US 01"
+        ],
+        "tcp" : "airport/HK 01"
+      },
+      "auto" : {
+        "in_use" : true,
+        "kind" : "urltest",
+        "last_probe_ms" : 1797560400000,
+        "manual" : false,
+        "members" : [
+          "hk-naive",
+          "sg-naive"
+        ],
+        "tcp" : "hk-naive",
+        "udp" : "hk-naive"
+      },
+      "proxy" : {
+        "in_use" : true,
+        "kind" : "selector",
+        "manual" : true,
+        "members" : [
+          "tokyo-naive",
+          "hk-naive"
+        ],
+        "tcp" : "tokyo-naive",
+        "udp" : "tokyo-naive"
+      },
+      "udp" : {
+        "in_use" : true,
+        "kind" : "selector",
+        "manual" : true,
+        "members" : [
+          "tokyo-snell6",
+          "direct"
+        ],
+        "tcp" : "tokyo-snell6"
+      }
+    },
+    "latency" : {
+      "direct" : {
+        "cold_ms" : 16,
+        "cold_us" : 16372,
+        "outbound" : "direct",
+        "segments" : {
+          "connect_ms" : 8,
+          "connect_us" : 8372,
+          "handshake_ms" : 0,
+          "handshake_us" : 0,
+          "request_ms" : 4,
+          "request_us" : 4372,
+          "resolve_ms" : 4,
+          "resolve_us" : 4372
+        },
+        "status" : 204,
+        "tested_at_ms" : 1797560340000,
+        "unified_ms" : 4,
+        "unified_us" : 4372,
+        "url" : "http://www.gstatic.com/generate_204"
+      },
+      "hk-naive" : {
+        "cold_ms" : 856,
+        "cold_us" : 856372,
+        "outbound" : "hk-naive",
+        "segments" : {
+          "connect_ms" : 568,
+          "connect_us" : 568372,
+          "handshake_ms" : 0,
+          "handshake_us" : 0,
+          "request_ms" : 284,
+          "request_us" : 284372,
+          "resolve_ms" : 4,
+          "resolve_us" : 4372
+        },
+        "status" : 204,
+        "tested_at_ms" : 1797560340000,
+        "unified_ms" : 284,
+        "unified_us" : 284372,
+        "url" : "http://www.gstatic.com/generate_204"
+      },
+      "sg-naive" : {
+        "cold_ms" : 940,
+        "outbound" : "sg-naive",
+        "segments" : {
+          "connect_ms" : 624,
+          "handshake_ms" : 0,
+          "request_ms" : 312,
+          "resolve_ms" : 4
+        },
+        "status" : 204,
+        "tested_at_ms" : 1797560340000,
+        "unified_ms" : 312,
+        "url" : "http://www.gstatic.com/generate_204"
+      },
+      "tokyo-naive" : {
+        "cold_ms" : 262,
+        "cold_us" : 262372,
+        "outbound" : "tokyo-naive",
+        "segments" : {
+          "connect_ms" : 172,
+          "connect_us" : 172372,
+          "handshake_ms" : 0,
+          "handshake_us" : 0,
+          "request_ms" : 86,
+          "request_us" : 86372,
+          "resolve_ms" : 4,
+          "resolve_us" : 4372
+        },
+        "status" : 204,
+        "tested_at_ms" : 1797560340000,
+        "unified_ms" : 86,
+        "unified_us" : 86372,
+        "url" : "http://www.gstatic.com/generate_204"
+      },
+      "tokyo-snell6" : {
+        "cold_ms" : 217,
+        "cold_us" : 217372,
+        "outbound" : "tokyo-snell6",
+        "segments" : {
+          "connect_ms" : 142,
+          "connect_us" : 142372,
+          "handshake_ms" : 0,
+          "handshake_us" : 0,
+          "request_ms" : 71,
+          "request_us" : 71372,
+          "resolve_ms" : 4,
+          "resolve_us" : 4372
+        },
+        "status" : 204,
+        "tested_at_ms" : 1797560340000,
+        "unified_ms" : 71,
+        "unified_us" : 71372,
+        "url" : "http://www.gstatic.com/generate_204"
+      },
+      "us-naive" : {
+        "error" : {
+          "code" : "latency.timeout",
+          "kind" : "timeout",
+          "message" : "connect timed out after 5s",
+          "params" : {
+            "stage" : "connect",
+            "timeout_ms" : 5000
+          }
+        },
+        "outbound" : "us-naive",
+        "tested_at_ms" : 1797560340000,
+        "url" : "http://www.gstatic.com/generate_204"
+      }
+    },
+    "mode" : "rule",
+    "modes" : [
+
+    ],
+    "selectors" : {
+      "airport" : "airport/HK 01",
+      "proxy" : "tokyo-naive",
+      "udp" : "tokyo-snell6"
+    },
+    "subscriptions" : {
+      "airport" : [
+        {
+          "name" : "airport/HK 01",
+          "protocol" : "trojan"
+        },
+        {
+          "name" : "airport/HK 02",
+          "protocol" : "trojan"
+        },
+        {
+          "name" : "airport/JP 01",
+          "protocol" : "trojan"
+        },
+        {
+          "name" : "airport/SG 01",
+          "protocol" : "trojan"
+        },
+        {
+          "name" : "airport/US 01",
+          "protocol" : "trojan"
+        }
+      ]
+    }
+  }
+}

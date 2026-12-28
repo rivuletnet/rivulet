@@ -1,0 +1,115 @@
+{
+  "capture": {
+    "tun": true
+  },
+  "control": {
+    "accounts": [
+      {
+        "level": "destructive",
+        "password_hash": "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "username": "admin"
+      }
+    ],
+    "http": {
+      "listen": "127.0.0.1",
+      "listen_port": 9091,
+      "session_ttl": "3600s",
+      "tls": {
+        "certificate_path": "panel.crt",
+        "key_path": "panel.key"
+      }
+    },
+    "unix_users": [
+      "alice",
+      501
+    ]
+  },
+  "endpoints": {
+    "ts": {
+      "advertise_routes": [
+        "192.168.1.0/24"
+      ],
+      "advertise_tags": [
+        "tag:server"
+      ],
+      "hostname": "rivulet",
+      "state_directory": "tailscale"
+    },
+    "wg": {
+      "address": [
+        "172.16.0.2/32",
+        "fd01::2/128"
+      ],
+      "listen_port": 0,
+      "peers": {
+        "HIgo9xNzJMWLKASShiTqIybxZ0U3wGLiUeJ1PKf8ykw=": {
+          "pre_shared_key": "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk="
+        }
+      },
+      "private_key": "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk="
+    }
+  },
+  "inbounds": [
+    {
+      "handshake_timeout": "5000ms",
+      "listen": "127.0.0.1",
+      "listen_port": 1080,
+      "name": "socks-in",
+      "type": "socks",
+      "users": [
+        {
+          "password": "secret",
+          "username": "alice"
+        }
+      ]
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 8080,
+      "name": "http-in",
+      "type": "http",
+      "users": [
+        {
+          "password": "secret",
+          "username": "bob"
+        }
+      ]
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 7890,
+      "name": "mixed-in",
+      "type": "mixed",
+      "users": [
+        {
+          "password": "secret",
+          "username": "carol"
+        }
+      ]
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 5353,
+      "name": "dns-in",
+      "type": "dns"
+    }
+  ],
+  "tun": {
+    "address": [
+      "172.19.0.1/30"
+    ],
+    "auto_route": true,
+    "block_when_down": false,
+    "dns_hijack": true,
+    "mtu": 9000,
+    "name": "tun-in",
+    "route_address": [
+      "0.0.0.0/1"
+    ],
+    "route_exclude_address": [
+      "10.0.0.0/8"
+    ],
+    "strict_route": false,
+    "system_dns": true
+  }
+}

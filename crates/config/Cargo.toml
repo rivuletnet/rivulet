@@ -1,0 +1,27 @@
+[package]
+name = "rivulet-config"
+description = "Configuration structure, cross-component validation and per-component diffs for plan/apply. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+aho-corasick = "1"
+rivulet-core = { path = "../core" }
+serde.workspace = true
+serde_json = { workspace = true, features = ["arbitrary_precision"] }
+jsonc-parser.workspace = true
+base64ct = { workspace = true, features = ["alloc"] }
+ipnet.workspace = true
+regex-syntax.workspace = true
+regex.workspace = true
+serde-saphyr = { version = "2.2", default-features = false, features = ["deserialize"] }
+url = "2.5.9"
+percent-encoding = "2.3.2"
+schemars.workspace = true
+uuid.workspace = true

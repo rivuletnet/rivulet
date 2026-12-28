@@ -1,0 +1,92 @@
+# clash.yaml
+Clash · 11 nodes · 7 groups · 1 subscriptions · 7 rules · 3 rule sets
+  skipped node 🇸🇬 新加坡 02：协议不支持 · ssr
+  rewritten group ♻️ 自动选择：mapped group type or tag; probe and group options adapted or omitted
+  rewritten group 🔮 负载均衡：mapped group type or tag; probe and group options adapted or omitted
+  rewritten group 🔯 故障转移：probe and group options adapted or omitted
+  rewritten group 🛑 广告拦截：mapped group type or tag; member or source tags rewritten
+  rewritten group 🚀 节点选择：mapped group type or tag; member or source tags rewritten
+  rewritten group 🎬 国外媒体：mapped group type or tag
+  rewritten group 🐟 漏网之鱼：mapped group type or tag; member or source tags rewritten
+  skipped rule IN-TYPE,SOCKS5,DIRECT：不支持
+  local dns enhanced-mode
+  local dns fake-ip-filter
+  local dns fake-ip-range
+  skipped dns fallback：不支持
+  skipped dns fallback-filter：不支持
+  local setting allow-lan
+  local setting external-controller
+  local setting geodata-mode
+  local setting log-level
+  local setting mixed-port
+  local setting mode
+  local setting profile
+  local setting sniffer
+  local setting tun
+  local setting unified-delay
+  local setting x-common
+  local setting x-tls
+  rewritten setting geox-url：the database is replaced by a rule set for each category in use
+connects
+
+# nodes.yaml
+Rivulet · 4 nodes · 2 groups
+connects
+
+# sing-box-new.json
+SingBox · 7 nodes · 2 groups · 3 rules · 1 rule sets
+  rewritten group 自动选择：probe and group options adapted or omitted
+  rewritten group 节点选择：probe and group options adapted or omitted
+  local rule /route/rules/0
+  local rule /route/rules/1
+  local setting auto_detect_interface
+  local setting default_domain_resolver
+  local setting inbounds
+  local setting log
+connects
+
+# sing-box-old.json
+SingBox · 3 nodes · 1 groups · 2 rules · 3 rule sets
+  local node dns-out
+  rewritten group Proxy：probe and group options adapted or omitted
+  local rule /route/rules/0
+  local setting auto_detect_interface
+  skipped dns_server block：不支持
+  skipped dns_rule /dns/rules/1：引用的内容没有导入
+  rewritten setting geoip：the database is replaced by a rule set for each category in use
+  local setting inbounds
+connects
+
+# links.txt
+Rivulet · 16 nodes · 2 groups
+  skipped node 台湾 01：协议不支持 · ssr
+  skipped node 台湾 02：协议不支持 · hysteria
+connects
+
+# sip008.json
+Rivulet · 3 nodes · 2 groups
+  skipped node 美国 01：选项不支持 · plugin
+does not connect: connect: HTTP/1.1 502 Bad Gateway
+
+# surge.conf
+Surge · 9 nodes · 3 groups · 4 rules · 2 rule sets
+  local setting hide-apple-request
+  skipped node 🇸🇬 新加坡 02：协议不支持 · wireguard
+  local setting line 44
+  local setting hostname
+  rewritten group ♻️ 自动选择：mapped group type or tag; probe and group options adapted or omitted
+  rewritten group 智能：mapped group type or tag
+  rewritten group 🚀 节点选择：mapped group type or tag; unavailable members or sources omitted; probe and group options adapted or omitted
+  skipped rule RULE-SET,SYSTEM,DIRECT：不支持
+  skipped rule USER-AGENT,Fixture*,DIRECT：不支持
+  local setting loglevel
+  local setting skip-proxy
+  local setting internet-test-url
+connects
+
+# expired.yaml
+Clash · 1 nodes · 1 groups
+  rewritten group Example：mapped group type or tag
+  local setting port
+does not connect: connect: HTTP/1.1 502 Bad Gateway
+

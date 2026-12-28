@@ -1,0 +1,30 @@
+{
+  "tag": "v154.0.8037.49-5",
+  "commit": "d04efe1ea4477c2db24a7d0e2f068b3bee931e45",
+  "sources": [
+    "net/http/http_network_transaction.cc",
+    "net/http/http_request_headers.cc",
+    "net/url_request/url_request_http_job.cc",
+    "net/websockets/websocket_basic_handshake_stream.cc",
+    "net/websockets/websocket_stream.cc"
+  ],
+  "headers": [
+    ["Host", "{host}"],
+    ["Connection", "Upgrade"],
+    ["Pragma", "no-cache"],
+    ["Cache-Control", "no-cache"],
+    ["User-Agent", "{user_agent}"],
+    ["Upgrade", "websocket"],
+    ["Origin", "{origin}"],
+    ["Sec-WebSocket-Version", "13"],
+    ["Accept-Encoding", "{accept_encoding}"],
+    ["Accept-Language", "{accept_language}"],
+    ["Sec-WebSocket-Key", "{key}"],
+    ["Sec-WebSocket-Extensions", "permessage-deflate; client_max_window_bits"]
+  ],
+  "accept_encoding": {
+    "secure_or_localhost": "gzip, deflate, br, zstd",
+    "plain": "gzip, deflate"
+  },
+  "verified_with": "Google Chrome 158.0.8127.37 on macOS, headless, 2026-11-28"
+}

@@ -1,0 +1,119 @@
+[
+  {
+    "group": "anstyle",
+    "name": "anstyle-wincon",
+    "version": "3.0.11",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anstyle-wincon/3.0.11",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "once_cell_polyfill",
+    "name": "once_cell_polyfill",
+    "version": "1.70.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/once_cell_polyfill/1.70.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "windows-rs",
+    "name": "windows-link",
+    "version": "0.2.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/windows-link/0.2.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "windows-rs",
+    "name": "windows-sys",
+    "version": "0.61.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/windows-sys/0.61.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Wintun",
+    "name": "Wintun",
+    "version": "0.14.1",
+    "license": "Wintun",
+    "copyright": "Copyright WireGuard LLC",
+    "source": "https://www.wintun.net/builds/wintun-0.14.1.zip",
+    "body": "notice-30.txt"
+  },
+  {
+    "group": "core_detect",
+    "name": "core_detect",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017-2020 The Rust Project Developers",
+    "source": "https://crates.io/crates/core_detect/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "cpufeatures",
+    "version": "0.2.17",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2020-2025 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/cpufeatures/0.2.17",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "flume",
+    "name": "flume",
+    "version": "0.12.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/flume/0.12.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "if-addrs",
+    "name": "if-addrs",
+    "version": "0.15.0",
+    "license": "BSD 3-Clause",
+    "copyright": "Copyright 2018 MaidSafe.net limited.\nCopyright 2020 messense",
+    "source": "https://crates.io/crates/if-addrs/0.15.0",
+    "body": "notice-11.txt"
+  },
+  {
+    "group": "lock_api",
+    "name": "lock_api",
+    "version": "0.4.14",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 The Rust Project Developers",
+    "source": "https://crates.io/crates/lock_api/0.4.14",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "mdns-sd",
+    "name": "mdns-sd",
+    "version": "0.23.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021-2022, Han Xu, keepsimple@gmail.com",
+    "source": "https://crates.io/crates/mdns-sd/0.23.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "socket-pktinfo",
+    "name": "socket-pktinfo",
+    "version": "0.4.3",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2025 Pixsper",
+    "source": "https://crates.io/crates/socket-pktinfo/0.4.3",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "spin",
+    "name": "spin",
+    "version": "0.9.9",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2014 Mathijs van de Nes",
+    "source": "https://crates.io/crates/spin/0.9.9",
+    "body": "notice-5.txt"
+  }
+]

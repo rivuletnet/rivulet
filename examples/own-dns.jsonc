@@ -1,0 +1,31 @@
+// 替换东京节点、国内域名表及两台加密 DNS 的地址。国内 DoH 的 IP 和证书名称必须配套。
+{
+  "nodes": [
+    { "name": "日常线路", "type": "socks", "server": "proxy.example.org:1080", "username": "<代理用户名>", "password": "<代理密码>" }
+  ],
+  "endpoints": [
+    { "name": "家庭网络", "type": "tailscale" }
+  ],
+  "rule_sets": [
+    { "name": "国内域名", "type": "remote", "format": "binary", "url": "https://rules.example.org/cn-domains.srs" }
+  ],
+  "dns": {
+    "servers": [
+      { "name": "当前网络", "type": "system" },
+      { "name": "家庭 DNS", "type": "tailscale", "endpoint": "家庭网络" },
+      { "name": "国内 DoH", "type": "doh", "server": "192.0.2.53", "tls": { "server_name": "cn-doh.example.org" }, "detour": "direct" },
+      { "name": "境外 DoT", "type": "dot", "server": "dot.example.net", "detour": "日常线路" }
+    ],
+    "rules": [
+      { "origin": "outbound", "server": "国内 DoH" },
+      { "preferred_by": "家庭网络", "server": "家庭 DNS" },
+      { "domain_suffix": ["lan", "local", "home.arpa"], "server": "当前网络" },
+      { "rule_set": "国内域名", "server": "国内 DoH" }
+    ],
+    "final": "境外 DoT"
+  },
+  "rules": [
+    { "rule_set": "国内域名", "to": "direct" }
+  ],
+  "final": "日常线路"
+}

@@ -1,0 +1,27 @@
+{
+  "id": 119,
+  "jsonrpc": "2.0",
+  "result": [
+    {
+      "created_at_ms": 1795821162211,
+      "expires_at_ms": 1795824762211,
+      "id": 1,
+      "note": "test",
+      "ops": [
+        {
+          "before": 0,
+          "op": "insert_rule",
+          "section": "rules",
+          "value": {
+            "domain_suffix": [
+              "example.com"
+            ],
+            "name": "tmp",
+            "to": "direct"
+          }
+        }
+      ],
+      "requires": []
+    }
+  ]
+}

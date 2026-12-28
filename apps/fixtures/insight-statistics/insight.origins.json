@@ -1,0 +1,61 @@
+{
+ "at_ms": 1797446624002,
+ "origins": [
+  {
+   "downloaded_bytes": 1013922662,
+   "failed": 0,
+   "flows": 1017,
+   "key": "curl",
+   "kind": "app",
+   "uploaded_bytes": 1916784
+  },
+  {
+   "downloaded_bytes": 57424658,
+   "failed": 59,
+   "failures": [
+    {
+     "flows": 59,
+     "stage": "transfer"
+    }
+   ],
+   "flows": 1015,
+   "key": "python3.13",
+   "kind": "app",
+   "uploaded_bytes": 611661692
+  },
+  {
+   "downloaded_bytes": 52579713,
+   "failed": 0,
+   "flows": 203,
+   "key": "wget",
+   "kind": "app",
+   "uploaded_bytes": 155251
+  },
+  {
+   "downloaded_bytes": 0,
+   "failed": 609,
+   "failing_more": [
+    {
+     "failed": 609,
+     "flows": 609,
+     "network": "0000000000000001",
+     "others_failed": 59,
+     "others_flows": 2235
+    }
+   ],
+   "failures": [
+    {
+     "flows": 609,
+     "stage": "connect"
+    }
+   ],
+   "flows": 609,
+   "key": "unknown",
+   "kind": "system",
+   "uploaded_bytes": 0
+  }
+ ],
+ "since_ms": 1797360224002,
+ "supported": true,
+ "until_ms": 1797446624002
+}

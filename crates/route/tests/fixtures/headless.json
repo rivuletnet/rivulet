@@ -1,0 +1,13 @@
+{
+  "version": 5,
+  "rules": [
+    {"domain": ["exact.example", "Unreachable.example"], "domain_suffix": ["unit.example", ".child.example"], "ip_cidr": ["192.0.2.64/26", "2001:db8::/126"], "port": [0, 443], "port_range": ["8000:8002"]},
+    {"domain_regex": "^r[0-9]+\\.example$", "domain_keyword": "fragment", "source_port_range": [":1024"]},
+    {"type": "logical", "mode": "and", "rules": [
+      {"type": "logical", "mode": "or", "rules": [{"domain": "logic.example"}, {"ip_cidr": "198.51.100.255"}]},
+      {"domain_keyword": "excluded", "invert": true}
+    ]},
+    {"query_type": ["A", 65], "domain_suffix": "dns.example"},
+    {"network": "udp", "source_ip_cidr": "203.0.113.0/24", "source_port": 1234, "port_range": "65534:"}
+  ]
+}

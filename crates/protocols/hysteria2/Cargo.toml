@@ -1,0 +1,25 @@
+[package]
+name = "rivulet-proto-hysteria2"
+description = "Hysteria2 outbound over the shared QUIC transport."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+futures-util.workspace = true
+http.workspace = true
+quinn.workspace = true
+quinn-proto.workspace = true
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "rt", "sync", "time"] }
+zeroize.workspace = true

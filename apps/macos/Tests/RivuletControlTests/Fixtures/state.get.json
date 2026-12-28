@@ -1,0 +1,109 @@
+{
+  "id": 105,
+  "jsonrpc": "2.0",
+  "result": {
+    "components": [
+      {
+        "kind": "inbound",
+        "status": "running",
+        "name": "mixed-in"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "block"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "direct"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "naive-dead"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "proxy"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "snell-dead"
+      },
+      {
+        "kind": "outbound",
+        "status": "active",
+        "name": "udp"
+      }
+    ],
+    "groups": {
+      "proxy": {
+        "kind": "selector",
+        "manual": true,
+        "members": [
+          "direct",
+          "naive-dead",
+          "block"
+        ],
+        "tcp": "direct",
+        "udp": "direct",
+        "in_use": false
+      },
+      "udp": {
+        "kind": "selector",
+        "manual": true,
+        "members": [
+          "direct",
+          "snell-dead"
+        ],
+        "tcp": "direct",
+        "udp": "direct",
+        "in_use": false
+      }
+    },
+    "latency": {
+      "block": {
+        "error": {
+          "kind": "blocked",
+          "message": "block outbound refuses every connection"
+        },
+        "outbound": "block",
+        "tested_at_ms": 1795821159535,
+        "url": "http://127.0.0.1:17880/"
+      },
+      "direct": {
+        "cold_ms": 4,
+        "outbound": "direct",
+        "status": 200,
+        "tested_at_ms": 1795821159539,
+        "url": "http://127.0.0.1:17880/"
+      },
+      "naive-dead": {
+        "error": {
+          "kind": "connect",
+          "message": "refused (connection refused)"
+        },
+        "outbound": "naive-dead",
+        "tested_at_ms": 1795821159535,
+        "url": "http://127.0.0.1:17880/"
+      },
+      "snell-dead": {
+        "error": {
+          "kind": "connect",
+          "message": "refused (connection refused)"
+        },
+        "outbound": "snell-dead",
+        "tested_at_ms": 1795821159535,
+        "url": "http://127.0.0.1:17880/"
+      }
+    },
+    "mode": "rule",
+    "selectors": {
+      "proxy": "direct",
+      "udp": "direct"
+    }
+  }
+}

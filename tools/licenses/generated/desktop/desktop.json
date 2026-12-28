@@ -1,0 +1,164 @@
+[
+  {
+    "group": "anstyle",
+    "name": "anstream",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anstream/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "anstyle",
+    "name": "anstyle-parse",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anstyle-parse/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "anstyle",
+    "name": "anstyle-query",
+    "version": "1.1.5",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anstyle-query/1.1.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "clap",
+    "name": "clap",
+    "version": "4.6.10",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/clap/4.6.10",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "clap",
+    "name": "clap_builder",
+    "version": "4.6.10",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/clap_builder/4.6.10",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "clap",
+    "name": "clap_complete",
+    "version": "4.6.12",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/clap_complete/4.6.12",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "clap",
+    "name": "clap_lex",
+    "version": "1.1.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/clap_lex/1.1.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "anstyle",
+    "name": "colorchoice",
+    "version": "1.0.5",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/colorchoice/1.0.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "is_executable",
+    "name": "is_executable",
+    "version": "1.0.6",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The Rust Project Developers",
+    "source": "https://crates.io/crates/is_executable/1.0.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "is_terminal_polyfill",
+    "name": "is_terminal_polyfill",
+    "version": "1.70.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/is_terminal_polyfill/1.70.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "lazy_static",
+    "name": "lazy_static",
+    "version": "1.5.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/lazy_static/1.5.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "qrcodegen",
+    "name": "qrcodegen",
+    "version": "1.8.0",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/qrcodegen/1.8.0",
+    "body": "notice-13.txt"
+  },
+  {
+    "group": "sharded-slab",
+    "name": "sharded-slab",
+    "version": "0.1.7",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019 Eliza Weisman",
+    "source": "https://crates.io/crates/sharded-slab/0.1.7",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "shlex",
+    "name": "shlex",
+    "version": "2.0.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 Nicholas Allegra (comex).",
+    "source": "https://crates.io/crates/shlex/2.0.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "strsim",
+    "name": "strsim",
+    "version": "0.11.1",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Danny Guo\nCopyright (c) 2016 Titus Wormer <tituswormer@gmail.com>\nCopyright (c) 2018 Akash Kurdekar",
+    "source": "https://crates.io/crates/strsim/0.11.1",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "thread_local",
+    "name": "thread_local",
+    "version": "1.1.10",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 The Rust Project Developers",
+    "source": "https://crates.io/crates/thread_local/1.1.10",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "tracing",
+    "name": "tracing-subscriber",
+    "version": "0.3.23",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019 Tokio Contributors",
+    "source": "https://crates.io/crates/tracing-subscriber/0.3.23",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "utf8parse",
+    "name": "utf8parse",
+    "version": "0.2.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Joe Wilm",
+    "source": "https://crates.io/crates/utf8parse/0.2.2",
+    "body": "notice-0.txt"
+  }
+]

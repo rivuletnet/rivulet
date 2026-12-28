@@ -1,0 +1,25 @@
+[package]
+name = "rivulet-proto-vless"
+description = "VLESS outbound with shared TLS, transport, and multiplexing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "time"] }
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "time"] }

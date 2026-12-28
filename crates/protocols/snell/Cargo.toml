@@ -1,0 +1,22 @@
+[package]
+name = "rivulet-proto-snell"
+description = "Snell client (v4/v5 and v6 in all three modes): records, requests, UDP over TCP and connection reuse."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }

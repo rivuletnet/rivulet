@@ -1,0 +1,178 @@
+{
+ "at_ms": 1797440552321,
+ "network": "0000000000000001",
+ "outbounds": [
+  {
+   "connect": {
+    "median_ms": 0.53954802259887,
+    "p90_ms": 0.9711864406779661,
+    "reference": {
+     "median_ms": 0.5726324237560193,
+     "p10_ms": 0.11452648475120386,
+     "p90_ms": 1.3913357332019318,
+     "samples": 1427.0
+    },
+    "samples": 382
+   },
+   "ended": 405,
+   "failed": 4,
+   "outbound": "direct",
+   "reference_failure_rate": 0.012730744748567792,
+   "routes": [
+    {
+     "tcp": {
+      "down_bytes": 406861522,
+      "flows": 389,
+      "open": 3,
+      "up_bytes": 59503789
+     },
+     "udp": {
+      "down_bytes": 3408,
+      "flows": 20,
+      "open": 1,
+      "up_bytes": 8046
+     }
+    }
+   ],
+   "tcp": {
+    "down_bytes": 406861522,
+    "flows": 389,
+    "open": 3,
+    "up_bytes": 59503789
+   },
+   "udp": {
+    "down_bytes": 3408,
+    "flows": 20,
+    "open": 1,
+    "up_bytes": 8046
+   }
+  },
+  {
+   "ended": 71,
+   "failed": 0,
+   "node_rtt": {
+    "median_ms": 29.321233138988863,
+    "p90_ms": 35.82669267805487,
+    "reference": {
+     "median_ms": 30.832432553536265,
+     "p10_ms": 26.317873435232926,
+     "p90_ms": 38.5323961994053,
+     "samples": 197.0
+    },
+    "samples": 46
+   },
+   "outbound": "vm-naive",
+   "reference_failure_rate": 0.0,
+   "routes": [
+    {
+     "group": "proxy",
+     "tcp": {
+      "down_bytes": 105051695,
+      "flows": 68,
+      "open": 2,
+      "up_bytes": 41841
+     },
+     "udp": {
+      "down_bytes": 2784,
+      "flows": 6,
+      "open": 1,
+      "up_bytes": 2784
+     }
+    }
+   ],
+   "rtt_source": "session",
+   "tcp": {
+    "down_bytes": 105051695,
+    "flows": 68,
+    "open": 2,
+    "up_bytes": 41841
+   },
+   "udp": {
+    "down_bytes": 2784,
+    "flows": 6,
+    "open": 1,
+    "up_bytes": 2784
+   }
+  },
+  {
+   "connect": {
+    "median_ms": 28.50875898049086,
+    "p90_ms": 31.269118989895873,
+    "reference": {},
+    "samples": 3
+   },
+   "ended": 13,
+   "failed": 13,
+   "node_rtt": {
+    "median_ms": 28.50875898049086,
+    "p90_ms": 31.269118989895873,
+    "reference": {},
+    "samples": 3
+   },
+   "outbound": "vm-naive-b",
+   "reference_failure_rate": 1.0,
+   "routes": [
+    {
+     "tcp": {
+      "down_bytes": 0,
+      "flows": 13,
+      "open": 0,
+      "up_bytes": 4198
+     },
+     "udp": {
+      "down_bytes": 0,
+      "flows": 0,
+      "open": 0,
+      "up_bytes": 0
+     }
+    }
+   ],
+   "rtt_source": "connect",
+   "tcp": {
+    "down_bytes": 0,
+    "flows": 13,
+    "open": 0,
+    "up_bytes": 4198
+   },
+   "udp": {
+    "down_bytes": 0,
+    "flows": 0,
+    "open": 0,
+    "up_bytes": 0
+   }
+  },
+  {
+   "ended": 1,
+   "failed": 1,
+   "outbound": "vm-hy2",
+   "routes": [
+    {
+     "tcp": {
+      "down_bytes": 0,
+      "flows": 1,
+      "open": 0,
+      "up_bytes": 0
+     },
+     "udp": {
+      "down_bytes": 0,
+      "flows": 0,
+      "open": 0,
+      "up_bytes": 0
+     }
+    }
+   ],
+   "tcp": {
+    "down_bytes": 0,
+    "flows": 1,
+    "open": 0,
+    "up_bytes": 0
+   },
+   "udp": {
+    "down_bytes": 0,
+    "flows": 0,
+    "open": 0,
+    "up_bytes": 0
+   }
+  }
+ ]
+}

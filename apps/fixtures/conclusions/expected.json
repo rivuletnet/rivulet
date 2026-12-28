@@ -1,0 +1,162 @@
+[
+ {
+  "key": "node_down:node:company-naive",
+  "places": [
+   "card"
+  ],
+  "tone": "orange",
+  "notify": true
+ },
+ {
+  "key": "capture_external:device:system_proxy",
+  "places": [
+   "card"
+  ],
+  "tone": "orange",
+  "notify": true
+ },
+ {
+  "key": "subscription_expired:subscription:sub-a",
+  "places": [
+   "card"
+  ],
+  "tone": "orange",
+  "notify": true
+ },
+ {
+  "key": "rule_set_empty:rule_set:ads",
+  "places": [
+   "card"
+  ],
+  "tone": "orange",
+  "notify": true
+ },
+ {
+  "key": "tailscale_needs_login:endpoint:ts",
+  "places": [
+   "card"
+  ],
+  "tone": "orange",
+  "notify": true
+ },
+ {
+  "key": "local_network_slow:network:00000000000000c1",
+  "places": [
+   "network",
+   "recent"
+  ],
+  "tone": "orange",
+  "notify": false
+ },
+ {
+  "key": "node_slow:node:company-naive",
+  "places": [
+   "node",
+   "recent"
+  ],
+  "tone": "orange",
+  "notify": false
+ },
+ {
+  "key": "service_down:site:example.com",
+  "places": [
+   "service",
+   "recent"
+  ],
+  "tone": "orange",
+  "notify": false
+ },
+ {
+  "key": "subscription_quota_low:subscription:sub-b",
+  "places": [
+   "below_card",
+   "recent"
+  ],
+  "tone": "orange",
+  "notify": false
+ },
+ {
+  "key": "flow_limit:device:flows",
+  "places": [
+   "below_card",
+   "recent"
+  ],
+  "tone": "orange",
+  "notify": false
+ },
+ {
+  "key": "ipv6_unreachable:network:00000000000000c1",
+  "places": [
+   "network",
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false
+ },
+ {
+  "key": "mtu_blackhole:network:00000000000000c1",
+  "places": [
+   "network",
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false
+ },
+ {
+  "key": "suspect_dns:network:00000000000000c1",
+  "places": [
+   "network",
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false
+ },
+ {
+  "key": "node_down:node:hk-01",
+  "places": [
+   "node",
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false
+ },
+ {
+  "key": "slower:site:example.org",
+  "places": [],
+  "tone": "none",
+  "notify": false
+ },
+ {
+  "key": "mtu_blackhole:node:hk-02",
+  "places": [],
+  "tone": "none",
+  "notify": false
+ },
+ {
+  "key": "service_down:site:tencent-cloud.net",
+  "places": [
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false,
+  "ended": true
+ },
+ {
+  "key": "quic_unreachable:network:00000000000000c1",
+  "places": [
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false,
+  "ended": true
+ },
+ {
+  "key": "node_down:node:jp-01",
+  "places": [
+   "recent"
+  ],
+  "tone": "gray",
+  "notify": false,
+  "ended": true
+ }
+]

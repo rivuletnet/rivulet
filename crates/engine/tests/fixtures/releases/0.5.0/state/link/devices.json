@@ -1,0 +1,17 @@
+{
+  "port": 27843,
+  "devices": [
+    {
+      "id": "dwMNRo_lpUjk2zyqpr4OMJENoog0pWvlsEXx_asAauo",
+      "own_name": "Sample",
+      "platform": "linux",
+      "role": "guest",
+      "paired_at_ms": 1798379853229,
+      "left": "idle",
+      "last_seen_ms": 1798379853229,
+      "access": true,
+      "manage": true,
+      "may_follow": false
+    }
+  ]
+}

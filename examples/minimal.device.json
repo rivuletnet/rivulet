@@ -1,0 +1,6 @@
+{
+  "proxy": {
+    "name": "mixed-in",
+    "port": 7488
+  }
+}

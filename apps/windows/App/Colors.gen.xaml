@@ -1,0 +1,85 @@
+<!-- Generated from apps/colors.toml; do not edit. apps/colors.toml says how to regenerate. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="LineBrush" Color="#14000000" />
+            <SolidColorBrush x:Key="FillBrush" Color="#0d000000" />
+            <SolidColorBrush x:Key="T1Brush" Color="#ff1d1d1f" />
+            <SolidColorBrush x:Key="T2Brush" Color="#ff3c3c43" />
+            <SolidColorBrush x:Key="T3Brush" Color="#ff6e6e73" />
+            <SolidColorBrush x:Key="T4Brush" Color="#ff8e8e93" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="CodePaperBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="CodeInkBrush" Color="#ff000000" />
+            <SolidColorBrush x:Key="IconPlateBrush" Color="#fff4f4f6" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#ff007aff" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#ff0066cc" />
+            <SolidColorBrush x:Key="DownBrush" Color="#ff1a9fd6" />
+            <SolidColorBrush x:Key="UpBrush" Color="#ff9b5de5" />
+            <SolidColorBrush x:Key="DownTextBrush" Color="#ff2367b7" />
+            <SolidColorBrush x:Key="UpTextBrush" Color="#ff7351b2" />
+            <SolidColorBrush x:Key="DownBarBrush" Color="#ff498ce0" />
+            <SolidColorBrush x:Key="UpBarBrush" Color="#ff9878cf" />
+            <SolidColorBrush x:Key="WashTopBrush" Color="#1f007aff" />
+            <SolidColorBrush x:Key="PresetBlueBrush" Color="#ff007aff" />
+            <SolidColorBrush x:Key="PresetTealBrush" Color="#ff29b5a8" />
+            <SolidColorBrush x:Key="PresetAmberBrush" Color="#ffe7a13c" />
+            <SolidColorBrush x:Key="PresetRoseBrush" Color="#ffe36c87" />
+            <SolidColorBrush x:Key="PresetVioletBrush" Color="#ff9973df" />
+            <SolidColorBrush x:Key="PresetGraphiteBrush" Color="#ff868686" />
+            <SolidColorBrush x:Key="OkBrush" Color="#ff28b04f" />
+            <SolidColorBrush x:Key="TemporaryBrush" Color="#ff946400" />
+            <SolidColorBrush x:Key="RejectBrush" Color="#fff08c00" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#ffe5372c" />
+            <SolidColorBrush x:Key="LegLocalBrush" Color="#ff4a8a80" />
+            <SolidColorBrush x:Key="LegNodeBrush" Color="#ff5876ad" />
+            <SolidColorBrush x:Key="LegSiteBrush" Color="#ff93699a" />
+            <SolidColorBrush x:Key="CodeKeyBrush" Color="#ff007aff" />
+            <SolidColorBrush x:Key="CodeStringBrush" Color="#ff34c759" />
+            <SolidColorBrush x:Key="CodeNumberBrush" Color="#ffff9500" />
+            <SolidColorBrush x:Key="CodeCommentBrush" Color="#ff8e8e93" />
+            <SolidColorBrush x:Key="CodeGutterBrush" Color="#ffaeaeb2" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="LineBrush" Color="#14ffffff" />
+            <SolidColorBrush x:Key="FillBrush" Color="#0fffffff" />
+            <SolidColorBrush x:Key="T1Brush" Color="#fff2f2f4" />
+            <SolidColorBrush x:Key="T2Brush" Color="#ffc7c7cc" />
+            <SolidColorBrush x:Key="T3Brush" Color="#ffa1a1a8" />
+            <SolidColorBrush x:Key="T4Brush" Color="#ff8a8a91" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="CodePaperBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="CodeInkBrush" Color="#ff000000" />
+            <SolidColorBrush x:Key="IconPlateBrush" Color="#ffdcdce0" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#ff0a84ff" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#ff7cbcff" />
+            <SolidColorBrush x:Key="DownBrush" Color="#ff64d2ff" />
+            <SolidColorBrush x:Key="UpBrush" Color="#ffbf9cff" />
+            <SolidColorBrush x:Key="DownTextBrush" Color="#ff89bfff" />
+            <SolidColorBrush x:Key="UpTextBrush" Color="#ffc2a7ff" />
+            <SolidColorBrush x:Key="DownBarBrush" Color="#ff75aff5" />
+            <SolidColorBrush x:Key="UpBarBrush" Color="#ffb697ef" />
+            <SolidColorBrush x:Key="WashTopBrush" Color="#330a84ff" />
+            <SolidColorBrush x:Key="PresetBlueBrush" Color="#ff007aff" />
+            <SolidColorBrush x:Key="PresetTealBrush" Color="#ff29b5a8" />
+            <SolidColorBrush x:Key="PresetAmberBrush" Color="#ffe7a13c" />
+            <SolidColorBrush x:Key="PresetRoseBrush" Color="#ffe36c87" />
+            <SolidColorBrush x:Key="PresetVioletBrush" Color="#ff9973df" />
+            <SolidColorBrush x:Key="PresetGraphiteBrush" Color="#ff868686" />
+            <SolidColorBrush x:Key="OkBrush" Color="#ff30d158" />
+            <SolidColorBrush x:Key="TemporaryBrush" Color="#ffffd60a" />
+            <SolidColorBrush x:Key="RejectBrush" Color="#ffff9f0a" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#ffff6961" />
+            <SolidColorBrush x:Key="LegLocalBrush" Color="#ff7db3aa" />
+            <SolidColorBrush x:Key="LegNodeBrush" Color="#ff91a4cf" />
+            <SolidColorBrush x:Key="LegSiteBrush" Color="#ffc09dc6" />
+            <SolidColorBrush x:Key="CodeKeyBrush" Color="#ff0a84ff" />
+            <SolidColorBrush x:Key="CodeStringBrush" Color="#ff30d158" />
+            <SolidColorBrush x:Key="CodeNumberBrush" Color="#ffff9f0a" />
+            <SolidColorBrush x:Key="CodeCommentBrush" Color="#ff6f6f78" />
+            <SolidColorBrush x:Key="CodeGutterBrush" Color="#ff55555c" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

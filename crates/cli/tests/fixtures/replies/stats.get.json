@@ -1,0 +1,65 @@
+{
+ "active_flows": 0,
+ "buffer_pool": {
+  "idle_bytes": 245264,
+  "used_bytes": 0
+ },
+ "downloaded_bytes": 27175954,
+ "dropped_flows": 0,
+ "outbounds": [
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 0,
+   "name": "air/HK 01",
+   "uploaded_bytes": 0
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 0,
+   "name": "air/HK 02",
+   "uploaded_bytes": 0
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 0,
+   "name": "air/JP 01 broken",
+   "uploaded_bytes": 0
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 0,
+   "name": "dead-socks",
+   "uploaded_bytes": 0
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 924490,
+   "name": "direct",
+   "uploaded_bytes": 19038
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 24198564,
+   "name": "relay-http",
+   "uploaded_bytes": 7581
+  },
+  {
+   "active_flows": 0,
+   "downloaded_bytes": 2026490,
+   "name": "relay-socks",
+   "uploaded_bytes": 13244
+  }
+ ],
+ "process_lookup_batches": 27,
+ "process_lookup_failures": 4,
+ "process_lookups": 30,
+ "quic_udp_batch_fallbacks": 0,
+ "reclaimed_flows": 0,
+ "rejected_flows": 3,
+ "resident_bytes": 71397376,
+ "retried_flows": 0,
+ "tasks": 19,
+ "unsupported_flows": 0,
+ "uploaded_bytes": 49541,
+ "utun_batch_fallbacks": 0
+}

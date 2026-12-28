@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark for the status bar and the quick-settings tile (only its shape is used). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M2.67,6.67 C5.13,5.04 7.04,7.69 9.53,7.69 C12.27,7.69 14,5.2 16.8,5.2 C18.49,5.2 20,5.97 21.33,6.67 M2.67,12 C5.13,10.37 7.04,13.03 9.53,13.03 C12.27,13.03 14,10.53 16.8,10.53 C18.49,10.53 20,11.31 21.33,12 M2.67,17.33 C5.13,15.71 7.04,18.36 9.53,18.36 C12.27,18.36 14,15.87 16.8,15.87 C18.49,15.87 20,16.64 21.33,17.33"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeColor="@color/template_ink" />
+</vector>

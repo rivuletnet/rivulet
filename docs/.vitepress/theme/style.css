@@ -1,0 +1,15 @@
+/* The sidebar stays the same on every page: only its first level shows, and
+   marks where the page belongs. */
+.VPSidebarItem.level-1 > .items { display: none; }
+/* Close enough that all of it fits a window 800 px high. */
+@media (min-width: 960px) {
+  .VPSidebarItem .text { padding: 2px 0 !important; line-height: 22px !important; }
+  .VPSidebarItem.level-0 { padding-bottom: 10px !important; }
+  .VPSidebar .group + .group { padding-top: 8px !important; }
+}
+.VPSidebarItem.level-1.has-active > .item .text,
+.VPSidebarItem.level-1.is-active > .item .text { color: var(--vp-c-brand-1) !important; }
+
+/* A field: its name, then its type and default in small print, then what it does. */
+.vp-doc :is(h3, h4, h5):has(> code) + p { margin: 8px 0; font-size: 14px; color: var(--vp-c-text-2); }
+.vp-doc :is(h3, h4, h5):has(> code) + p + p { margin-top: 8px; }

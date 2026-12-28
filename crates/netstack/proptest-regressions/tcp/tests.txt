@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 58a71ecf0d3e93a8c0c7d37b9675d4a2d0ed0b95ad3c3c37b0b08b317f11176d # shrinks to actions = [Seg { port: 0, seq: 0, ack: 0, flags: 0, window: 0, len: 0, mss: None, wscale: None, sack_permitted: false, ts: None, sack: [(0, 0), (0, 0), (0, 0)] }]
+cc ab66d65e00c0378541636f7e121f62d6a392868e6b4509ef0281976b666844b0 # shrinks to actions = [Seg { port: 0, seq: 0, ack: 0, flags: 0, window: 0, len: 0, mss: None, wscale: Some(0), sack_permitted: true, ts: None, sack: [(0, 0), (0, 0)] }]

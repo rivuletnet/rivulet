@@ -1,0 +1,28 @@
+[package]
+name = "rivulet-share"
+description = "Handing a configuration to someone: sealed under a passphrase for any other app to carry, or straight to a device nearby."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+miniz_oxide.workspace = true
+rivulet-config.workspace = true
+rivulet-tls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+socket2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc.workspace = true
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+mdns-sd = { version = "0.23.1", default-features = false, features = ["async"] }

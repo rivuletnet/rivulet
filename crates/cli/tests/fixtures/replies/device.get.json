@@ -1,0 +1,13 @@
+{
+ "generation": 1,
+ "settings": {
+  "inbounds": [
+   {
+    "listen": "127.0.0.1",
+    "listen_port": 17891,
+    "name": "mixed-in",
+    "type": "mixed"
+   }
+  ]
+ }
+}

@@ -1,0 +1,91 @@
+[
+  {
+    "id": 4,
+    "actor": "iPhone",
+    "from_device": "q83vASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4k",
+    "viewer": "rivulet config edit",
+    "since_ms": 1766300000000,
+    "at_ms": 1766300000000,
+    "from_generation": 41,
+    "generation": 42,
+    "undoable": true,
+    "confirming_until_ms": 1766300030000,
+    "file": true,
+    "sections": [
+      {
+        "section": "rules",
+        "changed": 1
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "actor": "书房的电脑",
+    "from_device": "AJ0370RSQzWb9lEBWiRI6uEMzWnLnYROv8EYfNyJmoo",
+    "viewer": "rivulet groups select",
+    "since_ms": 1766299940000,
+    "at_ms": 1766299940000,
+    "from_generation": 40,
+    "generation": 40,
+    "undoable": false,
+    "taken_back": {
+      "code": "link.change_unconfirmed",
+      "params": {
+        "device": "书房的电脑"
+      }
+    },
+    "selections": [
+      {
+        "group": "Proxy",
+        "member": "Tokyo 01"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "actor": "书房的电脑",
+    "from_device": "AJ0370RSQzWb9lEBWiRI6uEMzWnLnYROv8EYfNyJmoo",
+    "since_ms": 1766299930000,
+    "at_ms": 1766299930000,
+    "from_generation": 38,
+    "generation": 39,
+    "undoable": false,
+    "taken_back": {
+      "code": "change.undone",
+      "params": {}
+    },
+    "temporary": [
+      {
+        "section": "rules",
+        "changed": 1
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "actor": "claude-code",
+    "since_ms": 1766299100000,
+    "at_ms": 1766299400000,
+    "from_generation": 38,
+    "generation": 40,
+    "undoable": false,
+    "file": true,
+    "sections": [
+      {
+        "section": "nodes",
+        "changed": 2
+      },
+      {
+        "section": "rules",
+        "changed": 3
+      }
+    ],
+    "temporary": [
+      {
+        "section": "dns",
+        "changed": 1
+      }
+    ],
+    "mode": "global"
+  }
+]

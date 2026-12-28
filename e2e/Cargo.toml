@@ -1,0 +1,41 @@
+[package]
+name = "rivulet-e2e"
+description = "End-to-end tests: the rivulet executable driven over loopback with temporary directories."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# A separate package cannot ask Cargo to build another package's binary for
+# its tests, so this package links the same command into an executable of its
+# own; `CARGO_BIN_EXE_rivulet-e2e` then always points at a fresh build.
+[[bin]]
+name = "rivulet-e2e"
+path = "src/main.rs"
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-cli = { path = "../crates/cli" }
+
+[dev-dependencies]
+hickory-proto.workspace = true
+boring.workspace = true
+bytes.workspace = true
+# A local HTTP/2 CONNECT proxy for the Naive outbound in the TUN tests.
+h2.workspace = true
+http.workspace = true
+rivulet-tls.workspace = true
+libc.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "time"] }
+rivulet-config = { path = "../crates/config" }
+rivulet-control = { path = "../crates/control" }
+jsonschema.workspace = true
+tungstenite = { workspace = true, features = ["handshake"] }
+rustix = { workspace = true, features = ["mount", "process", "thread"] }
+serde_json.workspace = true
+tempfile.workspace = true

@@ -1,0 +1,929 @@
+[
+  {
+    "group": "combine",
+    "name": "combine",
+    "version": "4.6.9",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Markus Westerlind",
+    "source": "https://crates.io/crates/combine/4.6.9",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "jni",
+    "name": "jni",
+    "version": "0.22.4",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/jni/0.22.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "jni-sys",
+    "name": "jni-sys",
+    "version": "0.4.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The rust-jni-sys Developers",
+    "source": "https://crates.io/crates/jni-sys/0.4.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "simd_cesu8",
+    "name": "simd_cesu8",
+    "version": "1.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/simd_cesu8/1.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "libffi",
+    "name": "libffi",
+    "version": "JNA 5.19.1",
+    "license": "MIT",
+    "copyright": "libffi - Copyright (c) 1996-2026  Anthony Green, Red Hat, Inc and others.\nSee source files for details.",
+    "source": "https://github.com/libffi/libffi",
+    "body": "notice-31.txt"
+  },
+  {
+    "group": "AndroidLiquidGlass",
+    "name": "LiquidBottomTabs",
+    "version": "28df770f",
+    "license": "Apache 2.0",
+    "copyright": "Copyright 2025 Kyant · Modified by Rivulet contributors",
+    "source": "https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.activity:activity-compose",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.activity:activity-compose:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.activity:activity-ktx",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.activity:activity-ktx:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.activity:activity",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.activity:activity:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.annotation:annotation-experimental",
+    "version": "1.4.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.annotation:annotation-experimental:1.4.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.annotation:annotation-jvm",
+    "version": "1.10.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.annotation:annotation-jvm:1.10.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.arch.core:core-common",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.arch.core:core-common:2.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.arch.core:core-runtime",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.arch.core:core-runtime:2.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.autofill:autofill",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.autofill:autofill:1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.collection:collection-jvm",
+    "version": "1.6.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.collection:collection-jvm:1.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.collection:collection-ktx",
+    "version": "1.6.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.collection:collection-ktx:1.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.animation:animation-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.animation:animation-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.animation:animation-core-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.animation:animation-core-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.foundation:foundation-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.foundation:foundation-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.foundation:foundation-layout-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.foundation:foundation-layout-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.material3:material3-android",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.material3:material3-android:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.material3:material3-ripple-android",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.material3:material3-ripple-android:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.material:material-icons-core-android",
+    "version": "1.7.8",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.material:material-icons-core-android:1.7.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.material:material-icons-extended-android",
+    "version": "1.7.8",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.material:material-icons-extended-android:1.7.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.material:material-ripple-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.material:material-ripple-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.runtime:runtime-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.runtime:runtime-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.runtime:runtime-annotation-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.runtime:runtime-annotation-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.runtime:runtime-retain-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.runtime:runtime-retain-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.runtime:runtime-saveable-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.runtime:runtime-saveable-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-geometry-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-geometry-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-graphics-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-graphics-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-text-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-text-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-tooling-preview-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-tooling-preview-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-unit-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-unit-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Jetpack Compose",
+    "name": "androidx.compose.ui:ui-util-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.compose.ui:ui-util-android:1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.concurrent:concurrent-futures",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.concurrent:concurrent-futures:1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.core:core-ktx",
+    "version": "1.19.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.core:core-ktx:1.19.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.core:core-viewtree",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.core:core-viewtree:1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.core:core",
+    "version": "1.19.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.core:core:1.19.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.customview:customview-poolingcontainer",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.customview:customview-poolingcontainer:1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.emoji2:emoji2",
+    "version": "1.7.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.emoji2:emoji2:1.7.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.graphics:graphics-path",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.graphics:graphics-path:1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.graphics:graphics-shapes-android",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.graphics:graphics-shapes-android:1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.interpolator:interpolator",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.interpolator:interpolator:1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-common-java8",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-common-java8:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-common-jvm",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-common-jvm:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-livedata-core",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-livedata-core:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-process",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-process:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-runtime-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-runtime-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-runtime-compose-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-runtime-compose-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-viewmodel-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-viewmodel-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+    "version": "2.11.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.navigation:navigation-common-android",
+    "version": "2.10.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.navigation:navigation-common-android:2.10.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.navigation:navigation-compose-android",
+    "version": "2.10.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.navigation:navigation-compose-android:2.10.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.navigation:navigation-runtime-android",
+    "version": "2.10.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.navigation:navigation-runtime-android:2.10.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.navigationevent:navigationevent-android",
+    "version": "1.1.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.navigationevent:navigationevent-android:1.1.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.navigationevent:navigationevent-compose-android",
+    "version": "1.1.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.navigationevent:navigationevent-compose-android:1.1.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.profileinstaller:profileinstaller",
+    "version": "1.4.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.profileinstaller:profileinstaller:1.4.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.savedstate:savedstate-android",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.savedstate:savedstate-android:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.savedstate:savedstate-compose-android",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.savedstate:savedstate-compose-android:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.savedstate:savedstate-ktx",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.savedstate:savedstate-ktx:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.startup:startup-runtime",
+    "version": "1.1.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.startup:startup-runtime:1.1.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.tracing:tracing",
+    "version": "1.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.tracing:tracing:1.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.versionedparcelable:versionedparcelable",
+    "version": "1.1.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.versionedparcelable:versionedparcelable:1.1.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.window:window-core-android",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.window:window-core-android:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidX",
+    "name": "androidx.window:window",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://maven.google.com/web/index.html#androidx.window:window:1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "listenablefuture",
+    "name": "com.google.guava:listenablefuture",
+    "version": "1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/com.google.guava/listenablefuture/1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "core",
+    "name": "com.google.zxing:core",
+    "version": "3.6.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/com.google.zxing/core/3.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidLiquidGlass",
+    "name": "io.github.kyant0:backdrop-android",
+    "version": "2.0.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/io.github.kyant0/backdrop-android/2.0.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "AndroidLiquidGlass",
+    "name": "io.github.kyant0:shapes-android",
+    "version": "1.2.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/io.github.kyant0/shapes-android/1.2.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "jna",
+    "name": "net.java.dev.jna:jna",
+    "version": "5.19.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/net.java.dev.jna/jna/5.19.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.animation:animation-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.animation/animation-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.animation:animation-core-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.animation/animation-core-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.foundation:foundation-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.foundation/foundation-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.foundation:foundation-layout-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.foundation/foundation-layout-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.runtime:runtime-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.runtime/runtime-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.runtime:runtime-saveable-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.runtime/runtime-saveable-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-geometry-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-geometry-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-graphics-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-graphics-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-text-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-text-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-unit-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-unit-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Compose Multiplatform",
+    "name": "org.jetbrains.compose.ui:ui-util-android",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.compose.ui/ui-util-android/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "kotlin-stdlib",
+    "name": "org.jetbrains.kotlin:kotlin-stdlib",
+    "version": "2.4.21",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.kotlin/kotlin-stdlib/2.4.21",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Kotlin Coroutines",
+    "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+    "version": "1.11.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.11.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Kotlin Coroutines",
+    "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+    "version": "1.11.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.11.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Kotlin Serialization",
+    "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Kotlin Serialization",
+    "name": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm",
+    "version": "1.13.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-serialization-json-jvm/1.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "annotations",
+    "name": "org.jetbrains:annotations",
+    "version": "26.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains/annotations/26.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "jspecify",
+    "name": "org.jspecify:jspecify",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://central.sonatype.com/artifact/org.jspecify/jspecify/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "flume",
+    "name": "flume",
+    "version": "0.12.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/flume/0.12.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "if-addrs",
+    "name": "if-addrs",
+    "version": "0.15.0",
+    "license": "BSD 3-Clause",
+    "copyright": "Copyright 2018 MaidSafe.net limited.\nCopyright 2020 messense",
+    "source": "https://crates.io/crates/if-addrs/0.15.0",
+    "body": "notice-11.txt"
+  },
+  {
+    "group": "lock_api",
+    "name": "lock_api",
+    "version": "0.4.14",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 The Rust Project Developers",
+    "source": "https://crates.io/crates/lock_api/0.4.14",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "mdns-sd",
+    "name": "mdns-sd",
+    "version": "0.23.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021-2022, Han Xu, keepsimple@gmail.com",
+    "source": "https://crates.io/crates/mdns-sd/0.23.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "socket-pktinfo",
+    "name": "socket-pktinfo",
+    "version": "0.4.3",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2025 Pixsper",
+    "source": "https://crates.io/crates/socket-pktinfo/0.4.3",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "spin",
+    "name": "spin",
+    "version": "0.9.9",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2014 Mathijs van de Nes",
+    "source": "https://crates.io/crates/spin/0.9.9",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "linux-raw-sys",
+    "name": "linux-raw-sys",
+    "version": "0.12.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/linux-raw-sys/0.12.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "linux-raw-sys",
+    "name": "linux-raw-sys",
+    "version": "0.12.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/linux-raw-sys/0.12.1",
+    "body": "notice-12.txt"
+  },
+  {
+    "group": "signal-hook-registry",
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 tokio-jsonrpc developers",
+    "source": "https://crates.io/crates/signal-hook-registry/1.4.8",
+    "body": "notice-0.txt"
+  }
+]

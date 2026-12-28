@@ -1,0 +1,83 @@
+[package]
+name = "rivulet-engine"
+description = "Protocol registry, plan/apply reconciliation, flow dispatch, flow table, runtime state, selectors, events and statistics."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+tempfile.workspace = true
+arc-swap.workspace = true
+base64ct = { workspace = true, features = ["alloc"] }
+# Rule-set downloads and latency tests: HTTP/2 when negotiated, HTTP/1.1
+# otherwise.
+bytes.workspace = true
+# Downloads from servers that compress without being asked to.
+flate2.workspace = true
+# The Stream trait, for a resolver's address batches before DNS is ready.
+futures-core.workspace = true
+futures-util = { workspace = true, features = ["channel"] }
+h2.workspace = true
+http.workspace = true
+httparse.workspace = true
+# Bounded favicon discovery and decoding, without browser or system libraries.
+html5gum = { version = "0.9", default-features = false }
+image = { version = "0.25", default-features = false, features = ["ico", "png", "jpeg", "webp"] }
+ipnet = { workspace = true, features = ["serde"] }
+# The resident-size system queries of `stats.get`.
+libc.workspace = true
+# The records of the insight hour and day files, compressed.
+miniz_oxide.workspace = true
+rivulet-config = { path = "../config" }
+rivulet-control = { path = "../control" }
+rivulet-core.workspace = true
+rivulet-dns = { path = "../dns" }
+rivulet-netstack = { path = "../netstack" }
+rivulet-route = { path = "../route" }
+rivulet-tls.workspace = true
+rivulet-transport = { path = "../transport" }
+rivulet-tun.workspace = true
+# Descriptors passed to a new process on an upgrade (SCM_RIGHTS), and the
+# packets of old flows passed between the two.
+# Following files (kqueue, inotify) and the wall clock (timerfd) too.
+rustix = { workspace = true, features = ["event", "fs", "net", "process", "system"] }
+serde = { workspace = true, features = ["rc"] }
+serde_json.workspace = true
+# The peer address of a direct connection that an MTU rescue dials again.
+socket2.workspace = true
+tokio = { workspace = true, features = ["fs", "macros", "net", "rt", "signal", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+rivulet-windows.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Sleep notifications: logind's PrepareForSleep signal and delay lock.
+zbus.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Reads application bundle identifiers for the attribution of flows.
+core-foundation = "0.10.1"
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+# The clocks that stop and keep running during suspend, and the timer the
+# kernel cancels when the wall clock is set.
+rustix = { workspace = true, features = ["time"] }
+
+[dev-dependencies]
+stats_alloc.workspace = true
+# Test certificates for the HTTPS latency tests and rule-set server.
+boring.workspace = true
+# End-to-end tests drive real inbounds through the engine.
+rivulet-proto-http = { path = "../protocols/http" }
+rivulet-proto-mixed = { path = "../protocols/mixed" }
+rivulet-proto-socks = { path = "../protocols/socks" }
+tokio = { workspace = true, features = ["rt-multi-thread", "test-util"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rivulet-proto-vless.workspace = true
+tokio-boring.workspace = true

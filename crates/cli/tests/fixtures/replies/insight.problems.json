@@ -1,0 +1,209 @@
+{
+ "at_ms": 1797440552341,
+ "problems": [
+  {
+   "id": 14,
+   "kind": "failing",
+   "level": "needs_you",
+   "object": {
+    "kind": "site",
+    "name": "a-rather-long-site-name.example.org"
+   },
+   "site": {
+    "key": "a-rather-long-site-name.example.org"
+   },
+   "network_id": "0000000000000001",
+   "started_ms": 1797438332341,
+   "last_ms": 1797440372341,
+   "outbounds": [
+    {
+     "outbound": "vm-naive",
+     "flows": 14,
+     "failed": 12
+    },
+    {
+     "outbound": "direct",
+     "flows": 6,
+     "failed": 6
+    }
+   ],
+   "sites_total": 1,
+   "uploaded_bytes": 12000,
+   "downloaded_bytes": 0
+  },
+  {
+   "id": 13,
+   "kind": "slow",
+   "level": "record_only",
+   "object": {
+    "kind": "site",
+    "name": "apple.com"
+   },
+   "site": {
+    "key": "apple.com"
+   },
+   "network_id": "0000000000000001",
+   "started_ms": 1797411720000,
+   "last_ms": 1797413220000,
+   "ended_ms": 1797413220000,
+   "end": "recovered",
+   "slow_in": "site",
+   "measures": [
+    {
+     "leg": "site",
+     "outbound": "direct",
+     "slow": true,
+     "samples": 26,
+     "enough": true,
+     "now_ms": 310.0,
+     "usual_ms": 60.0,
+     "usual_low_ms": 40.0,
+     "usual_high_ms": 110.0
+    }
+   ],
+   "sites_total": 1,
+   "uploaded_bytes": 120000,
+   "downloaded_bytes": 9000000
+  },
+  {
+   "id": 12,
+   "kind": "slow",
+   "level": "tells_why",
+   "object": {
+    "kind": "node",
+    "name": "vm-naive"
+   },
+   "network_id": "0000000000000001",
+   "started_ms": 1797393720000,
+   "last_ms": 1797396240000,
+   "ended_ms": 1797396240000,
+   "end": "recovered",
+   "slow_in": "node",
+   "measures": [
+    {
+     "leg": "router",
+     "samples": 8,
+     "enough": true,
+     "now_ms": 2.1,
+     "usual_ms": 1.9,
+     "usual_low_ms": 1.5,
+     "usual_high_ms": 3.2
+    },
+    {
+     "leg": "site",
+     "outbound": "direct",
+     "samples": 31,
+     "enough": true,
+     "now_ms": 24.0,
+     "usual_ms": 22.0,
+     "usual_low_ms": 15.0,
+     "usual_high_ms": 40.0
+    },
+    {
+     "leg": "node",
+     "outbound": "vm-naive",
+     "slow": true,
+     "samples": 120,
+     "enough": true,
+     "now_ms": 412.0,
+     "usual_ms": 58.0,
+     "usual_low_ms": 44.0,
+     "usual_high_ms": 90.0
+    },
+    {
+     "leg": "node",
+     "outbound": "vm-naive-b",
+     "samples": 22,
+     "enough": true,
+     "now_ms": 61.0,
+     "usual_ms": 57.0,
+     "usual_low_ms": 43.0,
+     "usual_high_ms": 88.0
+    }
+   ],
+   "sites": [
+    {
+     "site": {
+      "key": "youtube.com",
+      "name": "YouTube"
+     },
+     "condition": "slow",
+     "flows": 88,
+     "failed": 4,
+     "response": {
+      "samples": 80,
+      "enough": true,
+      "now_ms": 1240.0,
+      "usual_ms": 210.0,
+      "usual_low_ms": 150.0,
+      "usual_high_ms": 380.0
+     }
+    },
+    {
+     "site": {
+      "key": "github.com"
+     },
+     "condition": "slow",
+     "flows": 31,
+     "failed": 0,
+     "response": {
+      "samples": 31,
+      "enough": true,
+      "now_ms": 980.0,
+      "usual_ms": 190.0,
+      "usual_low_ms": 140.0,
+      "usual_high_ms": 300.0
+     }
+    }
+   ],
+   "sites_total": 11,
+   "apps": [
+    {
+     "kind": "app",
+     "key": "com.google.Chrome",
+     "name": "Google Chrome",
+     "flows": 0,
+     "uploaded_bytes": 9000000,
+     "downloaded_bytes": 812000000
+    }
+   ],
+   "uploaded_bytes": 21000000,
+   "downloaded_bytes": 934000000,
+   "switch": {
+    "group": "auto",
+    "from": "vm-naive",
+    "to": "vm-naive-b",
+    "reason": "group.failure",
+    "failures": 3
+   },
+   "parts": [
+    {
+     "kind": "slow",
+     "object": {
+      "kind": "site",
+      "name": "youtube.com"
+     },
+     "started_ms": 1797393960000
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "kind": "ipv6_unreachable",
+   "level": "handled",
+   "object": {
+    "kind": "network",
+    "name": "0000000000000001"
+   },
+   "network_id": "0000000000000001",
+   "started_ms": 1797364800000,
+   "last_ms": 1797390000000,
+   "ended_ms": 1797390000000,
+   "end": "expired",
+   "action": "dial_ipv4",
+   "sites_total": 0,
+   "uploaded_bytes": 0,
+   "downloaded_bytes": 0
+  }
+ ]
+}

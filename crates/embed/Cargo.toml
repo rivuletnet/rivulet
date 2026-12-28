@@ -1,0 +1,87 @@
+[package]
+name = "rivulet-embed"
+description = "The engine as a library for apps that run it inside the platform's VPN service (Android, iOS), with UniFFI bindings."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# `cdylib` is the Android library (`librivulet_embed.so`); the iOS static
+# library is built with `cargo rustc --crate-type staticlib`
+# (scripts/build-ios.sh), so other builds do not pay for it.
+crate-type = ["lib", "cdylib"]
+
+# Generates the Kotlin and Swift bindings from a built library
+# (scripts/build-android.sh). Not built unless asked for.
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Protocols are compiled in by feature, so an app can leave out what it does
+# not use; the default has every one the `rivulet` command has.
+default = ["socks", "http", "mixed", "naive", "snell", "shadowsocks", "anytls", "trojan", "vmess", "tuic", "masque", "trusttunnel", "vless", "hysteria2", "tailscale", "wireguard"]
+socks = ["dep:rivulet-proto-socks"]
+http = ["dep:rivulet-proto-http"]
+mixed = ["dep:rivulet-proto-mixed", "socks", "http"]
+naive = ["dep:rivulet-proto-naive"]
+snell = ["dep:rivulet-proto-snell"]
+shadowsocks = ["dep:rivulet-proto-shadowsocks"]
+anytls = ["dep:rivulet-proto-anytls"]
+trojan = ["dep:rivulet-proto-trojan"]
+vmess = ["dep:rivulet-proto-vmess"]
+tuic = ["dep:rivulet-proto-tuic"]
+masque = ["dep:rivulet-proto-masque"]
+trusttunnel = ["dep:rivulet-proto-trusttunnel"]
+vless = ["dep:rivulet-proto-vless"]
+hysteria2 = ["dep:rivulet-proto-hysteria2"]
+tailscale = ["dep:rivulet-proto-tailscale"]
+wireguard = ["dep:rivulet-proto-wireguard"]
+bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-config = { path = "../config" }
+ipnet.workspace = true
+rivulet-control = { path = "../control" }
+rivulet-dns = { path = "../dns" }
+rivulet-core.workspace = true
+rivulet-engine = { path = "../engine" }
+rivulet-netstack = { path = "../netstack" }
+rivulet-transport = { path = "../transport" }
+rivulet-share.workspace = true
+rivulet-tun.workspace = true
+rivulet-proto-anytls = { workspace = true, optional = true }
+rivulet-proto-trojan = { workspace = true, optional = true }
+rivulet-proto-vmess = { workspace = true, optional = true }
+rivulet-proto-tuic = { workspace = true, optional = true }
+rivulet-proto-masque = { workspace = true, optional = true }
+rivulet-proto-trusttunnel = { workspace = true, optional = true }
+rivulet-proto-vless = { workspace = true, optional = true }
+rivulet-proto-hysteria2 = { workspace = true, optional = true }
+rivulet-proto-http = { path = "../protocols/http", optional = true }
+rivulet-proto-mixed = { path = "../protocols/mixed", optional = true }
+rivulet-proto-naive = { path = "../protocols/naive", optional = true }
+rivulet-proto-shadowsocks = { workspace = true, optional = true }
+rivulet-proto-snell = { workspace = true, optional = true }
+rivulet-proto-socks = { path = "../protocols/socks", optional = true }
+rivulet-proto-tailscale = { path = "../protocols/tailscale", optional = true }
+rivulet-proto-wireguard = { workspace = true, optional = true }
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
+uniffi.workspace = true
+
+[dev-dependencies]
+futures-util.workspace = true
+libc.workspace = true
+# The registry here must offer what the `rivulet` command's does.
+rivulet-cli = { path = "../cli" }
+socket2.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }

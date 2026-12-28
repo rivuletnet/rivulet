@@ -1,0 +1,14 @@
+// The test proxy for e2e/app.jsonc, run on the machine that runs the emulator:
+//   rivulet run --config e2e/proxy.jsonc --state-dir … --cache-dir … --runtime-dir …
+// It listens on loopback only; the emulator reaches it as 10.0.2.2.
+{
+  "inbounds": [
+    { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 17890 }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "final": "direct"
+  }
+}

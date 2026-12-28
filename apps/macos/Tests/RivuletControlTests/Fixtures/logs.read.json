@@ -1,0 +1,40 @@
+{
+  "id": 115,
+  "jsonrpc": "2.0",
+  "result": {
+    "capacity": 1000,
+    "entries": [
+      {
+        "level": "info",
+        "message": "latency test of block failed: block outbound refuses every connection (http://127.0.0.1:17880/)",
+        "seq": 2,
+        "time_ms": 1795821159543
+      },
+      {
+        "level": "info",
+        "message": "latency test of naive-dead failed: refused (connection refused) (http://127.0.0.1:17880/)",
+        "seq": 3,
+        "time_ms": 1795821159547
+      },
+      {
+        "level": "info",
+        "message": "latency test of snell-dead failed: refused (connection refused) (http://127.0.0.1:17880/)",
+        "seq": 4,
+        "time_ms": 1795821159551
+      },
+      {
+        "level": "info",
+        "message": "latency of direct: 4 ms (http://127.0.0.1:17880/)",
+        "seq": 5,
+        "time_ms": 1795821159556
+      },
+      {
+        "level": "info",
+        "message": "selector proxy selects direct",
+        "seq": 6,
+        "time_ms": 1795821159571
+      }
+    ],
+    "level": "info"
+  }
+}

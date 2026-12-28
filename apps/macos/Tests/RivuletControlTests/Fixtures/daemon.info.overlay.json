@@ -1,0 +1,51 @@
+{
+  "id": 120,
+  "jsonrpc": "2.0",
+  "result": {
+    "features": [
+      "daemon.info",
+      "config.get",
+      "config.history",
+      "config.plan",
+      "config.apply",
+      "config.rollback",
+      "config.write",
+      "overlay.add",
+      "overlay.list",
+      "overlay.remove",
+      "state.get",
+      "selector.select",
+      "outbounds.test",
+      "mode.set",
+      "flows.list",
+      "flows.close",
+      "route.explain",
+      "dns.query",
+      "stats.get",
+      "traffic.history",
+      "logs.read",
+      "logs.set_level",
+      "events.subscribe",
+      "tailscale.status",
+      "tailscale.login",
+      "rule_set.list",
+      "rule_set.update"
+    ],
+    "generation": 2,
+    "listeners": [
+      {
+        "addresses": [
+          "127.0.0.1:17890"
+        ],
+        "kind": "inbound",
+        "protocol": "mixed",
+        "name": "mixed-in"
+      }
+    ],
+    "overlays": {
+      "count": 1,
+      "next_expiry_ms": 1795824762211
+    },
+    "version": "0.0.0"
+  }
+}

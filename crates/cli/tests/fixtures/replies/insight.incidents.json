@@ -1,0 +1,17 @@
+{
+  "as_of_ms": 1797818407622,
+  "routing_loops": [
+    {
+      "action": "dropped",
+      "alerts": 2,
+      "first_ms": 1797818260000,
+      "inbound": "tun-in",
+      "last_ms": 1797818261300,
+      "network_id": "0000000000000001",
+      "recovery": "unconfirmed",
+      "transport": "tcp"
+    }
+  ],
+  "since_ms": 1797213607622,
+  "truncated": false
+}

@@ -1,0 +1,26 @@
+// Groups with a subscription's nodes in place among their members.
+{
+  "$schema": "../../../config/schema/config.json",
+  "subscriptions": [
+    {
+      "name": "airport",
+      "type": "remote",
+      "url": "https://provider.example/nodes",
+      "create_group": false,
+      "prefix": false
+    }
+  ],
+  "groups": [
+    {
+      "name": "pick",
+      "members": [
+        "auto",
+        { "subscription": "airport", "include": "HK", "exclude": "x2", "sort": "name" },
+        "direct"
+      ]
+    },
+    { "name": "auto", "type": "urltest", "members": [{ "subscription": "airport" }] },
+    { "name": "backup", "type": "fallback", "members": [{ "subscription": "airport" }, "direct"] }
+  ],
+  "final": "pick"
+}

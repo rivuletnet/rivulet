@@ -1,0 +1,28 @@
+// 按规则集拦截广告，其余连接按模式和域名选择。配套本机设置包含两个回环代理端口。
+{
+  "groups": [
+    {
+      "name": "日常线路",
+      "members": ["direct", "block"],
+      "connection_policy": "disconnect"
+    }
+  ],
+
+  "rule_sets": [
+    { "name": "本地拦截", "type": "local", "format": "source", "path": "rules/blocked.json" },
+    {
+      "name": "广告列表",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://rules.example.com/ads.srs",
+      "download_detour": "日常线路",
+      "update_interval": "1d"
+    }
+  ],
+  "rules": [
+    { "name": "拦截广告", "rule_set": ["本地拦截", "广告列表"], "action": "reject" },
+    { "name": "全局模式", "mode": "global", "to": "日常线路" },
+    { "name": "指定站点", "domain_suffix": ["example.com", "example.net"], "to": "日常线路" }
+  ],
+  "final": "direct"
+}

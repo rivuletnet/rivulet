@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Only the configuration's directory is ever lent out, and the whole text of one that
+         follows another device. -->
+    <files-path name="config" path="config/" />
+    <cache-path name="shared" path="shared/" />
+</paths>

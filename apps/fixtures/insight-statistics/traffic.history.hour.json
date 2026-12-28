@@ -1,0 +1,43 @@
+{
+ "points": [
+  {
+   "downloaded_bytes": 0,
+   "interval_ms": 3600000,
+   "time_ms": 1797440400000,
+   "uploaded_bytes": 0
+  },
+  {
+   "downloaded_bytes": 1123927033,
+   "interval_ms": 2580943,
+   "outbounds": {
+    "direct": {
+     "downloaded_bytes": 106482955,
+     "uploaded_bytes": 899706
+    },
+    "relay-http": {
+     "downloaded_bytes": 598180193,
+     "uploaded_bytes": 418580355
+    },
+    "relay-socks": {
+     "downloaded_bytes": 292342187,
+     "uploaded_bytes": 100901617
+    },
+    "spare-socks": {
+     "downloaded_bytes": 126921698,
+     "uploaded_bytes": 93352049
+    }
+   },
+   "partial": true,
+   "peak_download_rate": 10027597,
+   "peak_upload_rate": 3011315,
+   "split": {
+    "direct": 107382661,
+    "mesh": 0,
+    "proxy": 1630278099
+   },
+   "time_ms": 1797444000000,
+   "uploaded_bytes": 613733727
+  }
+ ],
+ "resolution": "hour"
+}

@@ -1,0 +1,33 @@
+{
+  "id": 107,
+  "jsonrpc": "2.0",
+  "result": {
+    "points": [
+      {
+        "downloaded_bytes": 0,
+        "interval_ms": 1000,
+        "time_ms": 1795821157894,
+        "uploaded_bytes": 0
+      },
+      {
+        "downloaded_bytes": 183,
+        "interval_ms": 1000,
+        "outbounds": {
+          "direct": {
+            "downloaded_bytes": 183,
+            "uploaded_bytes": 78
+          }
+        },
+        "time_ms": 1795821158896,
+        "uploaded_bytes": 78
+      },
+      {
+        "downloaded_bytes": 0,
+        "interval_ms": 1000,
+        "time_ms": 1795821159895,
+        "uploaded_bytes": 0
+      }
+    ],
+    "resolution": "second"
+  }
+}

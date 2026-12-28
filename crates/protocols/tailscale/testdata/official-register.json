@@ -1,0 +1,82 @@
+{
+ "needs_login": {
+  "User": {
+   "ID": 0,
+   "DisplayName": ""
+  },
+  "Login": {
+   "ID": 0,
+   "Provider": "",
+   "LoginName": "",
+   "DisplayName": ""
+  },
+  "NodeKeyExpired": false,
+  "MachineAuthorized": false,
+  "AuthURL": "https://login.tailscale.com/a/1a2b3c4d5e6f70",
+  "NodeKeySignature": null,
+  "Error": ""
+ },
+ "logged_in": {
+  "User": {
+   "ID": 2000000000000004,
+   "DisplayName": "Some One",
+   "ProfilePicURL": "https://avatars.example/u/1",
+   "Created": "2026-01-01T00:00:00Z"
+  },
+  "Login": {
+   "ID": 2000000000000001,
+   "Provider": "github",
+   "LoginName": "someone@github",
+   "DisplayName": "Some One",
+   "ProfilePicURL": "https://avatars.example/u/1"
+  },
+  "NodeKeyExpired": false,
+  "MachineAuthorized": true,
+  "AuthURL": "",
+  "NodeKeySignature": null,
+  "Error": ""
+ },
+ "needs_approval": {
+  "User": {
+   "ID": 2000000000000004,
+   "DisplayName": "Some One"
+  },
+  "Login": {
+   "ID": 2000000000000001,
+   "Provider": "github",
+   "LoginName": "someone@github",
+   "DisplayName": "Some One"
+  },
+  "NodeKeyExpired": false,
+  "MachineAuthorized": false,
+  "AuthURL": "",
+  "NodeKeySignature": null,
+  "Error": ""
+ },
+ "key_expired": {
+  "User": null,
+  "Login": null,
+  "NodeKeyExpired": true,
+  "MachineAuthorized": false,
+  "AuthURL": "",
+  "NodeKeySignature": null,
+  "Error": ""
+ },
+ "refused": {
+  "User": {
+   "ID": 0,
+   "DisplayName": ""
+  },
+  "Login": {
+   "ID": 0,
+   "Provider": "",
+   "LoginName": "",
+   "DisplayName": ""
+  },
+  "NodeKeyExpired": false,
+  "MachineAuthorized": false,
+  "AuthURL": "",
+  "NodeKeySignature": null,
+  "Error": "invalid key: unable to validate API key"
+ }
+}

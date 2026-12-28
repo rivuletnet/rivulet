@@ -1,0 +1,38 @@
+[
+  {
+    "group": "core-foundation",
+    "name": "core-foundation",
+    "version": "0.10.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2012-2013 Mozilla Foundation",
+    "source": "https://crates.io/crates/core-foundation/0.10.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "core-foundation",
+    "name": "core-foundation-sys",
+    "version": "0.8.7",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2012-2013 Mozilla Foundation",
+    "source": "https://crates.io/crates/core-foundation-sys/0.8.7",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "system-configuration-sys",
+    "name": "system-configuration-sys",
+    "version": "0.6.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2024 Mullvad VPN AB",
+    "source": "https://crates.io/crates/system-configuration-sys/0.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "signal-hook-registry",
+    "name": "signal-hook-registry",
+    "version": "1.4.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 tokio-jsonrpc developers",
+    "source": "https://crates.io/crates/signal-hook-registry/1.4.8",
+    "body": "notice-0.txt"
+  }
+]

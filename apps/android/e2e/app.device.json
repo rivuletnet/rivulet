@@ -1,0 +1,13 @@
+{
+  "capture": {
+    "tun": true
+  },
+  "tun": {
+    "address": [
+      "172.19.0.1/30"
+    ],
+    "auto_route": true,
+    "mtu": 1500,
+    "name": "tun-in"
+  }
+}

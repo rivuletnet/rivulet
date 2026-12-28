@@ -1,0 +1,28 @@
+[package]
+name = "rivulet-route"
+description = "Rule compilation, first-match routing and route explanations. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+aho-corasick.workspace = true
+ipnet.workspace = true
+arc-swap.workspace = true
+rivulet-config = { path = "../config" }
+rivulet-core = { path = "../core" }
+miniz_oxide.workspace = true
+regex.workspace = true
+ruzstd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde-saphyr = { version = "2.2", default-features = false, features = ["deserialize"] }
+twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash64"] }
+
+[dev-dependencies]
+stats_alloc.workspace = true

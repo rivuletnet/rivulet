@@ -1,0 +1,38 @@
+[package]
+name = "rivulet-ruler"
+description = "Black-box performance ruler: drives proxy clients over SOCKS5 and compares them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+base64ct = { workspace = true, features = ["alloc"] }
+clap.workspace = true
+hex.workspace = true
+miniz_oxide.workspace = true
+# Socket buffers of the redirecting relay (`net`).
+rivulet-tls.workspace = true
+rustix = { workspace = true, features = ["process", "thread", "param", "time", "fs", "net"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "io-util", "time", "macros", "sync", "signal", "process"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+rivulet-transport.workspace = true
+rustix = { workspace = true, features = ["pipe"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

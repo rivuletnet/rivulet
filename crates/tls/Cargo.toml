@@ -1,0 +1,33 @@
+[package]
+name = "rivulet-tls"
+description = "Safe BoringSSL wrappers: TLS with Chrome fingerprint profiles, tokio integration, certificate verification, and the AEAD, hash, X25519, BLAKE2s, BLAKE3, nacl box, Argon2id and random primitives."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+argon2.workspace = true
+blake2.workspace = true
+blake3.workspace = true
+boring = { workspace = true, features = ["mlkem"] }
+boring-sys.workspace = true
+brotli-decompressor.workspace = true
+crypto_secretbox.workspace = true
+foreign-types.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+salsa20.workspace = true
+shake.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tokio-boring.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "io-util", "net", "time"] }

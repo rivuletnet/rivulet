@@ -1,0 +1,7 @@
+[bindings.kotlin]
+package_name = "dev.rivulet.embed"
+cdylib_name = "rivulet_embed"
+
+[bindings.swift]
+module_name = "RivuletEmbed"
+ffi_module_name = "RivuletEmbedFFI"

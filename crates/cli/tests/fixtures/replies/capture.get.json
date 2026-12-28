@@ -1,0 +1,16 @@
+{
+ "actual": {
+  "system_proxy": false,
+  "tun": false
+ },
+ "desired": {
+  "system_proxy": false,
+  "tun": false
+ },
+ "device_name": "sandbox-linux",
+ "platform_controlled": false,
+ "reason": null,
+ "standby": false,
+ "system_proxy": null,
+ "tun": null
+}

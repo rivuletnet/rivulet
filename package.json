@@ -1,0 +1,12 @@
+{
+  "name": "rivulet-docs",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs && python3 tools/doccheck/site-links.py",
+    "docs:fields": "node tools/doccheck/config-fields.mjs --write"
+  },
+  "devDependencies": { "vitepress": "1.6.4" },
+  "overrides": { "vitepress": { "vite": "6.4.6" } }
+}

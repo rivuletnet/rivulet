@@ -1,0 +1,285 @@
+# The Xcode project of the iOS app, generated with XcodeGen (`xcodegen` in this directory);
+# the .xcodeproj is not kept in the repository.
+name: Rivulet
+options:
+  # The kernel's version is the app's; Config/Base.xcconfig includes the file.
+  preGenCommand: echo "MARKETING_VERSION = $(../../scripts/version.sh)" > Config/Version.xcconfig
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  # The control client and the data and logic shared with the macOS app.
+  RivuletShared:
+    path: ../macos
+targets:
+  # The shared Swift package has an executable target named Rivulet. A distinct
+  # target name lets XCTest resolve the iOS bundle instead of that executable.
+  RivuletApp:
+    productName: Rivulet
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: ../../tools/licenses/generated/common
+        type: folder
+        group: Licenses
+        buildPhase: resources
+      - path: ../../tools/licenses/generated/ios
+        type: folder
+        group: Licenses
+        buildPhase: resources
+      - path: ../../tools/licenses/generated/mobile
+        type: folder
+        group: Licenses
+        buildPhase: resources
+      - Embed
+      - Shared
+      # The kernel's Swift bindings: the app checks configurations with the kernel
+      # (`tunPlan`) and shows its version, as on Android.
+      - path: ../../target/ios/swift/RivuletEmbed.swift
+        group: Generated
+      # The Mac's icon is the phone's too.
+      - path: ../macos/Support/Rivulet.icon
+        type: file
+        buildPhase: resources
+    dependencies:
+      - package: RivuletShared
+        product: RivuletKit
+      - package: RivuletShared
+        product: RivuletViews
+      - framework: ../../target/ios/RivuletEmbedFFI.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: libiconv.tbd
+      - target: RivuletTunnel
+      - target: RivuletShare
+      - target: RivuletControls
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID)
+        PRODUCT_NAME: Rivulet
+        ASSETCATALOG_COMPILER_APPICON_NAME: Rivulet
+        GENERATE_INFOPLIST_FILE: NO
+        # The app is one more client of the shared package, as the Mac's views are: it sees
+        # its `package` declarations.
+        SWIFT_PACKAGE_NAME: macos
+    info:
+      path: Support/App-Info.plist
+      properties:
+        CFBundleDisplayName: Rivulet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: "1"
+        RivuletAppGroup: $(RIVULET_APP_GROUP)
+        # In English in App/en.lproj.
+        NSCameraUsageDescription: 扫描订阅、节点或另一台设备的二维码。
+        NSLocalNetworkUsageDescription: 和局域网里的设备配对，互相分享配置。
+        NSBonjourServices:
+          - _rivulet-share._tcp
+        # A pairing code the system's camera reads opens here.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER).pair
+            CFBundleURLSchemes:
+              - rivulet
+        # Received Taildrop files show in Files under 我的 iPhone › Rivulet.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        # Configuration files other apps, AirDrop and Files open with Rivulet.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Rivulet 配置
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.json
+              - dev.rivulet.jsonc
+          - CFBundleTypeName: Rivulet 分享的配置
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - dev.rivulet.share
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.rivulet.share
+            UTTypeDescription: Rivulet 分享的配置
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - rivulet
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: dev.rivulet.jsonc
+            UTTypeDescription: JSON with comments
+            UTTypeConformsTo:
+              - public.plain-text
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - jsonc
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: Support/Rivulet.entitlements
+      properties:
+        com.apple.developer.networking.networkextension:
+          - packet-tunnel-provider
+        # The Wi-Fi name (NEHotspotNetwork.fetchCurrent); an app with a VPN configuration
+        # needs no location permission for it.
+        com.apple.developer.networking.wifi-info: true
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.security.application-groups:
+          - $(RIVULET_APP_GROUP)
+  RivuletTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Tunnel
+      - Embed
+      - Shared
+      # The kernel's Swift bindings, from scripts/build-ios.sh.
+      - path: ../../target/ios/swift/RivuletEmbed.swift
+        group: Generated
+    dependencies:
+      # The kernel as a static library (scripts/build-ios.sh); BoringSSL needs libc++.
+      - framework: ../../target/ios/RivuletEmbedFFI.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: libiconv.tbd
+      - sdk: NetworkExtension.framework
+      # The notifications of attention items: the Mac's notifier and words, without the
+      # rest of the shared code, as the extension's memory is tight.
+      - package: RivuletShared
+        product: RivuletNotify
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID).tunnel
+        PRODUCT_NAME: RivuletTunnel
+        GENERATE_INFOPLIST_FILE: NO
+        # The generated bindings predate strict concurrency checking.
+        SWIFT_STRICT_CONCURRENCY: minimal
+    info:
+      path: Support/Tunnel-Info.plist
+      properties:
+        CFBundleDisplayName: Rivulet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: "1"
+        RivuletAppGroup: $(RIVULET_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    entitlements:
+      path: Support/RivuletTunnel.entitlements
+      properties:
+        com.apple.developer.networking.networkextension:
+          - packet-tunnel-provider
+        # The Wi-Fi name that identifies the network (NetworkWatcher).
+        com.apple.developer.networking.wifi-info: true
+        com.apple.security.application-groups:
+          - $(RIVULET_APP_GROUP)
+  RivuletShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - Shared
+    dependencies:
+      - package: RivuletShared
+        product: RivuletKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID).share
+        PRODUCT_NAME: RivuletShare
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Support/Share-Info.plist
+      properties:
+        # The name the share sheet shows.
+        CFBundleDisplayName: 用 Rivulet 发给…
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: "1"
+        RivuletAppGroup: $(RIVULET_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 20
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsMovieWithMaxCount: 20
+    entitlements:
+      path: Support/RivuletShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(RIVULET_APP_GROUP)
+  RivuletControls:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Controls
+      - Shared
+      # The color table's colors, without the views package the extension does not link.
+      - path: ../macos/Sources/RivuletViews/Colors.gen.swift
+      # The text table's words, likewise.
+      - path: ../macos/Sources/RivuletControlBase/Text.gen.swift
+      - path: ../macos/Sources/RivuletControlBase/TextWords.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID).controls
+        PRODUCT_NAME: RivuletControls
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Support/Controls-Info.plist
+      properties:
+        CFBundleDisplayName: Rivulet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: "1"
+        RivuletAppGroup: $(RIVULET_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Support/RivuletControls.entitlements
+      properties:
+        # Starting and stopping the app's VPN configuration.
+        com.apple.developer.networking.networkextension:
+          - packet-tunnel-provider
+        com.apple.security.application-groups:
+          - $(RIVULET_APP_GROUP)
+  RivuletUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+      # Tested here directly: what the VPN's configuration becomes for each choice.
+      - Shared/ApplePush.swift
+    dependencies:
+      - target: RivuletApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Rivulet:
+    build:
+      targets:
+        RivuletApp: all
+        RivuletTunnel: all
+        RivuletShare: all
+        RivuletControls: all
+    test:
+      targets: [RivuletUITests]
+    run:
+      config: Debug
+    archive:
+      config: Release

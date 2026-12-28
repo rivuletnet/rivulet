@@ -1,0 +1,27 @@
+{
+  "groups": [
+    {
+      "name": "proxy",
+      "members": ["direct", "block"],
+      "connection_policy": "disconnect"
+    }
+  ],
+
+  "rule_sets": [
+    { "name": "blocked", "type": "local", "format": "source", "path": "rules/blocked.json" },
+    {
+      "name": "ads",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://rules.example.com/ads.srs",
+      "download_detour": "proxy",
+      "update_interval": "1d"
+    }
+  ],
+  "rules": [
+    { "name": "blocked list", "rule_set": ["blocked", "ads"], "action": "reject" },
+    { "name": "global mode", "mode": "global", "to": "proxy" },
+    { "name": "example sites", "domain_suffix": ["example.com", "example.net"], "to": "proxy" }
+  ],
+  "final": "direct"
+}

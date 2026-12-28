@@ -1,0 +1,34 @@
+// Portable profile of the test office.
+{
+  /* Notes for the whole file. */
+
+  "groups" /* gateways */: [
+    // The first selectable group.
+    { /* manual selection */ "name": "office", "members": /* member order */ ["edge", "direct"]},
+    // Reserve group.
+    {"name": "spare", "members": ["direct"]},
+    /* End of the outbound list. */
+  ],
+  "nodes": [
+    // The office gateway.
+    {
+      "name" /* node identity */: "edge",
+      "type": "naive",
+      // Connect to the TLS service.
+      // Port allocated by operations.
+      "server": "office.example:9443",
+      "username": "demo", /* credential */ "password": "example"
+    },
+  ],
+  "endpoints": [
+    {"type": "tailscale", "name": "mesh",
+      /* Shared policy. */ "accept_routes": true}
+  ],
+  /* routing policy */
+  "rules": [
+    // Office traffic uses the office group.
+    {"name": "office rule", "domain_suffix": ["example"], "to" /* rule destination */: "office"},
+  ],
+  "final": "direct"
+}
+// End of profile.

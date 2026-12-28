@@ -1,0 +1,27 @@
+[package]
+name = "rivulet-proto-naive"
+description = "Naive client and server: HTTP/2, HTTP/3, padding and probe resistance."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+boring.workspace = true
+http.workspace = true
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+futures-util.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }
+# A configuration directory holding a CA file.
+tempfile.workspace = true

@@ -1,0 +1,56 @@
+[
+  {
+    "group": "anyhow",
+    "name": "anyhow",
+    "version": "1.0.105",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anyhow/1.0.105",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "heck",
+    "name": "heck",
+    "version": "0.5.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The Rust Project Developers",
+    "source": "https://crates.io/crates/heck/0.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "static_assertions",
+    "name": "static_assertions",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 Nikolai Vazquez",
+    "source": "https://crates.io/crates/static_assertions/1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "UniFFI",
+    "name": "uniffi",
+    "version": "0.33.0",
+    "license": "MPL 2.0",
+    "copyright": "",
+    "source": "https://crates.io/api/v1/crates/uniffi/0.33.0/download",
+    "body": "notice-20.txt"
+  },
+  {
+    "group": "UniFFI",
+    "name": "uniffi_core",
+    "version": "0.33.0",
+    "license": "MPL 2.0",
+    "copyright": "",
+    "source": "https://crates.io/api/v1/crates/uniffi_core/0.33.0/download",
+    "body": "notice-20.txt"
+  },
+  {
+    "group": "UniFFI",
+    "name": "uniffi_pipeline",
+    "version": "0.33.0",
+    "license": "MPL 2.0",
+    "copyright": "",
+    "source": "https://crates.io/api/v1/crates/uniffi_pipeline/0.33.0/download",
+    "body": "notice-20.txt"
+  }
+]

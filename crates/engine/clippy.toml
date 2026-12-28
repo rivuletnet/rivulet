@@ -1,0 +1,3 @@
+disallowed-methods = [
+    { path = "tokio::net::lookup_host", reason = "a runtime waits for it to end; use crate::os::addresses" },
+]

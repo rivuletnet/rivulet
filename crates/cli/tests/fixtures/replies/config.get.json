@@ -1,0 +1,191 @@
+{
+ "config": {
+  "final": "direct",
+  "groups": [
+   {
+    "members": [
+     "relay-socks",
+     "relay-http",
+     "direct"
+    ],
+    "name": "proxy"
+   },
+   {
+    "members": [
+     "relay-http",
+     "relay-socks",
+     {
+      "subscription": "air"
+     }
+    ],
+    "name": "auto",
+    "type": "fallback"
+   }
+  ],
+  "nodes": [
+   {
+    "name": "relay-socks",
+    "server": "127.0.0.1:17890",
+    "type": "socks"
+   },
+   {
+    "name": "relay-http",
+    "server": "127.0.0.1:17890",
+    "type": "http"
+   },
+   {
+    "name": "dead-socks",
+    "server": "127.0.0.1:1",
+    "type": "socks"
+   }
+  ],
+  "rule_sets": [
+   {
+    "format": "source",
+    "name": "ads",
+    "path": "ads.json",
+    "type": "local"
+   }
+  ],
+  "rules": [
+   {
+    "action": "reject",
+    "name": "ads",
+    "rule_set": "ads"
+   },
+   {
+    "mode": "global",
+    "name": "global",
+    "to": "proxy"
+   },
+   {
+    "domain_suffix": [
+     "wikipedia.org",
+     "github.com",
+     "githubusercontent.com"
+    ],
+    "name": "wiki",
+    "to": "proxy"
+   },
+   {
+    "domain_suffix": [
+     "cloudflare.com"
+    ],
+    "name": "cf",
+    "to": "auto"
+   },
+   {
+    "domain_suffix": [
+     "dead-route.example.org"
+    ],
+    "name": "dead",
+    "to": "dead-socks"
+   }
+  ],
+  "subscriptions": [
+   {
+    "name": "air",
+    "path": "nodes.json",
+    "type": "local"
+   }
+  ]
+ },
+ "file": {
+  "config": {
+   "final": "direct",
+   "groups": [
+    {
+     "members": [
+      "relay-socks",
+      "relay-http",
+      "direct"
+     ],
+     "name": "proxy"
+    },
+    {
+     "members": [
+      "relay-http",
+      "relay-socks",
+      {
+       "subscription": "air"
+      }
+     ],
+     "name": "auto",
+     "type": "fallback"
+    }
+   ],
+   "nodes": [
+    {
+     "name": "relay-socks",
+     "server": "127.0.0.1:17890",
+     "type": "socks"
+    },
+    {
+     "name": "relay-http",
+     "server": "127.0.0.1:17890",
+     "type": "http"
+    },
+    {
+     "name": "dead-socks",
+     "server": "127.0.0.1:1",
+     "type": "socks"
+    }
+   ],
+   "rule_sets": [
+    {
+     "format": "source",
+     "name": "ads",
+     "path": "ads.json",
+     "type": "local"
+    }
+   ],
+   "rules": [
+    {
+     "action": "reject",
+     "name": "ads",
+     "rule_set": "ads"
+    },
+    {
+     "mode": "global",
+     "name": "global",
+     "to": "proxy"
+    },
+    {
+     "domain_suffix": [
+      "wikipedia.org",
+      "github.com",
+      "githubusercontent.com"
+     ],
+     "name": "wiki",
+     "to": "proxy"
+    },
+    {
+     "domain_suffix": [
+      "cloudflare.com"
+     ],
+     "name": "cf",
+     "to": "auto"
+    },
+    {
+     "domain_suffix": [
+      "dead-route.example.org"
+     ],
+     "name": "dead",
+     "to": "dead-socks"
+    }
+   ],
+   "subscriptions": [
+    {
+     "name": "air",
+     "path": "nodes.json",
+     "type": "local"
+    }
+   ]
+  },
+  "from_file": true,
+  "path": "/tmp/rvrec/b/config/config.jsonc",
+  "text": "{\n  \"nodes\": [\n    {\"name\":\"relay-socks\",\"type\":\"socks\",\"server\":\"127.0.0.1:17890\"},\n    {\"name\":\"relay-http\",\"type\":\"http\",\"server\":\"127.0.0.1:17890\"},\n    {\"name\":\"dead-socks\",\"type\":\"socks\",\"server\":\"127.0.0.1:1\"}\n  ],\n  \"subscriptions\": [{\"type\":\"local\",\"name\":\"air\",\"path\":\"nodes.json\"}],\n  \"groups\": [\n    {\"name\":\"proxy\",\"members\":[\"relay-socks\",\"relay-http\",\"direct\"]},\n    {\"type\":\"fallback\",\"name\":\"auto\",\"members\":[\"relay-http\",\"relay-socks\",{\"subscription\":\"air\"}]}\n  ],\n  \"rule_sets\": [{\"name\":\"ads\",\"type\":\"local\",\"format\":\"source\",\"path\":\"ads.json\"}],\n  \"rules\": [\n    {\"name\":\"ads\",\"rule_set\":\"ads\",\"action\":\"reject\"},\n    {\"name\":\"global\",\"mode\":\"global\",\"to\":\"proxy\"},\n    {\"name\":\"wiki\",\"domain_suffix\":[\"wikipedia.org\",\"github.com\",\"githubusercontent.com\"],\"to\":\"proxy\"},\n    {\"name\":\"cf\",\"domain_suffix\":[\"cloudflare.com\"],\"to\":\"auto\"},\n    {\"name\":\"dead\",\"domain_suffix\":[\"dead-route.example.org\"],\"to\":\"dead-socks\"}\n  ],\n  \"final\":\"direct\"\n}\n"
+ },
+ "generation": 1,
+ "overlays": []
+}

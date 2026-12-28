@@ -1,0 +1,106 @@
+{
+ "at_ms": 1797440552341,
+ "since_ms": 1797357600000,
+ "until_ms": 1797444000000,
+ "sites": [
+  {
+   "site": {
+    "key": "a-rather-long-site-name.example.org"
+   },
+   "condition": "failing",
+   "flows": 20,
+   "failed": 18,
+   "uploaded_bytes": 12000,
+   "downloaded_bytes": 0,
+   "failures": [
+    {
+     "stage": "confirm",
+     "flows": 18
+    }
+   ],
+   "outbound": "vm-naive",
+   "response": {
+    "samples": 2,
+    "enough": false
+   },
+   "problem": 14
+  },
+  {
+   "site": {
+    "key": "youtube.com",
+    "name": "YouTube"
+   },
+   "condition": "fine",
+   "flows": 609,
+   "failed": 4,
+   "uploaded_bytes": 61093812,
+   "downloaded_bytes": 874873314,
+   "failures": [
+    {
+     "stage": "transfer",
+     "flows": 4
+    }
+   ],
+   "outbound": "vm-naive",
+   "response": {
+    "samples": 310,
+    "enough": true,
+    "now_ms": 232.0,
+    "usual_ms": 210.0,
+    "usual_low_ms": 150.0,
+    "usual_high_ms": 380.0
+   }
+  },
+  {
+   "site": {
+    "key": "github.com"
+   },
+   "condition": "fine",
+   "flows": 203,
+   "failed": 0,
+   "uploaded_bytes": 386901,
+   "downloaded_bytes": 111443775,
+   "outbound": "vm-naive",
+   "response": {
+    "samples": 120,
+    "enough": true,
+    "now_ms": 201.0,
+    "usual_ms": 190.0,
+    "usual_low_ms": 140.0,
+    "usual_high_ms": 300.0
+   }
+  },
+  {
+   "site": {
+    "key": "apple.com"
+   },
+   "condition": "fine",
+   "flows": 406,
+   "failed": 0,
+   "uploaded_bytes": 516750,
+   "downloaded_bytes": 105163941,
+   "outbound": "direct",
+   "response": {
+    "samples": 400,
+    "enough": true,
+    "now_ms": 48.0,
+    "usual_ms": 51.0,
+    "usual_low_ms": 30.0,
+    "usual_high_ms": 90.0
+   }
+  }
+ ],
+ "total": 214,
+ "other": {
+  "flows": 8996,
+  "failed": 12,
+  "uploaded_bytes": 9000000,
+  "downloaded_bytes": 310000000,
+  "failures": [
+   {
+    "stage": "transfer",
+    "flows": 12
+   }
+  ]
+ }
+}

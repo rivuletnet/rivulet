@@ -1,0 +1,14 @@
+{
+  "rules": [
+    { "domain": "a" },
+    { "domain": "b" },
+
+    // 上面的
+    // 两行
+    { "domain": "c" },
+    // 下面的
+
+    { "domain": "d" },
+    { "domain": "e" }
+  ]
+}

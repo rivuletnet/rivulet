@@ -1,0 +1,40 @@
+{
+  "name": "日常",
+  "state": "refused",
+  "source": {
+    "device": "b3JpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "device_name": "书房的 Mac",
+    "profile": "日常"
+  },
+  "version": {
+    "id": "v1",
+    "modified_at_ms": 1766492800000,
+    "received_at_ms": 1766492900000
+  },
+  "checked_at_ms": 1766500000000,
+  "problem": {
+    "error": "invalid configuration (1 diagnostics)",
+    "code": "follow.invalid",
+    "params": {
+      "error": "/groups/0/members/1"
+    }
+  },
+  "refused": {
+    "id": "v2",
+    "modified_at_ms": 1766499940000,
+    "received_at_ms": 1766499950000
+  },
+  "left_out": [
+    {
+      "kind": "node",
+      "name": "临时节点",
+      "cause": "name_taken"
+    },
+    {
+      "kind": "subscription",
+      "name": "试用",
+      "group": "工作线路",
+      "cause": "group_gone"
+    }
+  ]
+}

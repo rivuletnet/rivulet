@@ -1,0 +1,25 @@
+[package]
+name = "rivulet-proto-anytls"
+description = "AnyTLS client: Chrome-fingerprinted TLS, the session layer with serial session reuse, padding schemes and UDP over TCP (version 2)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+boring.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }
+tempfile.workspace = true

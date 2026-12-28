@@ -1,0 +1,58 @@
+[
+ {
+  "actor": "startup",
+  "applied_at_ms": 1797558718936,
+  "changes": {
+   "control_changed": false,
+   "dns_rules_changed": true,
+   "dns_settings_changed": true,
+   "items": [
+    {
+     "change": "added",
+     "count": 1,
+     "kind": "inbound",
+     "names": [
+      "mixed-in"
+     ]
+    },
+    {
+     "change": "added",
+     "count": 5,
+     "kind": "node",
+     "names": [
+      "block",
+      "dead-socks",
+      "direct",
+      "relay-http",
+      "relay-socks"
+     ]
+    },
+    {
+     "change": "added",
+     "count": 3,
+     "kind": "group",
+     "names": [
+      "air",
+      "auto",
+      "proxy"
+     ]
+    },
+    {
+     "change": "added",
+     "count": 1,
+     "kind": "rule_set",
+     "names": [
+      "ads"
+     ]
+    }
+   ],
+   "latency_test_changed": false,
+   "route_rules_changed": true,
+   "route_settings_changed": true,
+   "rules_moved": false,
+   "subscriptions_changed": true
+  },
+  "generation": 1,
+  "source": "startup"
+ }
+]

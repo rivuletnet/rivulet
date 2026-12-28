@@ -1,0 +1,21 @@
+[package]
+name = "rivulet-proto-socks"
+description = "SOCKS5 inbound and outbound."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+rivulet-transport = { path = "../../transport" }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "sync"] }

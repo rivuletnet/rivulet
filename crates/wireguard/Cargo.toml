@@ -1,0 +1,25 @@
+[package]
+name = "rivulet-wireguard"
+description = "WireGuard without I/O (Noise handshakes, sessions, timers), the bridge between it and a userspace network stack, and software segmentation offload between them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+ipnet.workspace = true
+rivulet-core.workspace = true
+rivulet-netstack = { path = "../netstack" }
+rivulet-tls.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }

@@ -1,0 +1,1865 @@
+[
+  {
+    "group": "adler2",
+    "name": "adler2",
+    "version": "2.0.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/adler2/2.0.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "aead",
+    "version": "0.5.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019 The RustCrypto Project Developers\nCopyright (c) 2019 MobileCoin, LLC",
+    "source": "https://crates.io/crates/aead/0.5.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "aho-corasick",
+    "name": "aho-corasick",
+    "version": "1.1.5",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Andrew Gallant",
+    "source": "https://crates.io/crates/aho-corasick/1.1.5",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "rust-alloc-no-stdlib",
+    "name": "alloc-no-stdlib",
+    "version": "3.0.0",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://crates.io/crates/alloc-no-stdlib/3.0.0",
+    "body": "notice-2.txt"
+  },
+  {
+    "group": "rust-alloc-no-stdlib",
+    "name": "alloc-stdlib",
+    "version": "0.3.0",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://crates.io/crates/alloc-stdlib/0.3.0",
+    "body": "notice-2.txt"
+  },
+  {
+    "group": "annotate-snippets",
+    "name": "annotate-snippets",
+    "version": "0.12.18",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/annotate-snippets/0.12.18",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "anstyle",
+    "name": "anstyle",
+    "version": "1.0.14",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/anstyle/1.0.14",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "antidote",
+    "name": "antidote",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The rust-antidote Developers",
+    "source": "https://crates.io/crates/antidote/1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "arc-swap",
+    "name": "arc-swap",
+    "version": "1.9.5",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 arc-swap developers",
+    "source": "https://crates.io/crates/arc-swap/1.9.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "argon2",
+    "version": "0.6.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/argon2/0.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "arraydeque",
+    "name": "arraydeque",
+    "version": "0.5.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/arraydeque/0.5.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "arrayvec",
+    "name": "arrayvec",
+    "version": "0.7.8",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/arrayvec/0.7.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "atomic-waker",
+    "name": "atomic-waker",
+    "version": "1.1.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/atomic-waker/1.1.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "atomic-waker",
+    "name": "atomic-waker",
+    "version": "1.1.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/atomic-waker/1.1.2",
+    "body": "notice-3.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "base64ct",
+    "version": "1.8.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Steve \"Sc00bz\" Thomas (steve at tobtu dot com)\nCopyright (c) 2021-2025 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/base64ct/1.8.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "bitflags",
+    "name": "bitflags",
+    "version": "2.13.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/bitflags/2.13.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "blake2",
+    "version": "0.11.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017-2026 The RustCrypto Project Developers\nCopyright (c) 2017 Artyom Pavlov\nCopyright (c) 2015-2016 The blake2-rfc Developers, Cesar Barros",
+    "source": "https://crates.io/crates/blake2/0.11.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "blake3",
+    "name": "blake3",
+    "version": "1.8.8",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/blake3/1.8.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "block-buffer",
+    "version": "0.12.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2025 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/block-buffer/0.12.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "boring",
+    "name": "boring",
+    "version": "5.6.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/boring/5.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "boring",
+    "name": "boring-sys",
+    "version": "5.6.0",
+    "license": "MIT",
+    "copyright": "Modified by Rivulet contributors\nCopyright (c) 2014 Alex Crichton\nCopyright (c) 2020 Ivan Nikulin <ifaaan@gmail.com>",
+    "source": "https://crates.io/crates/boring-sys/5.6.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "brotli-decompressor",
+    "name": "brotli-decompressor",
+    "version": "6.4.0",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://crates.io/crates/brotli-decompressor/6.4.0",
+    "body": "notice-2.txt"
+  },
+  {
+    "group": "bytemuck",
+    "name": "bytemuck",
+    "version": "1.25.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019 Daniel \"Lokathor\" Gee.",
+    "source": "https://crates.io/crates/bytemuck/1.25.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "byteorder-lite",
+    "name": "byteorder-lite",
+    "version": "0.1.0",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Andrew Gallant",
+    "source": "https://crates.io/crates/byteorder-lite/0.1.0",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "bytes",
+    "name": "bytes",
+    "version": "1.12.2",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2018 Carl Lerche",
+    "source": "https://crates.io/crates/bytes/1.12.2",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "cfg-if",
+    "name": "cfg-if",
+    "version": "1.0.5",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Alex Crichton",
+    "source": "https://crates.io/crates/cfg-if/1.0.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "chacha20",
+    "version": "0.10.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/chacha20/0.10.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "cipher",
+    "version": "0.4.4",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016-2020 RustCrypto Developers",
+    "source": "https://crates.io/crates/cipher/0.4.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "cmov",
+    "version": "0.5.4",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2022-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/cmov/0.5.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "const-oid",
+    "version": "0.10.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2020-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/const-oid/0.10.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "constant_time_eq",
+    "name": "constant_time_eq",
+    "version": "0.6.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/constant_time_eq/0.6.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "cpufeatures",
+    "version": "0.3.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2020-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/cpufeatures/0.3.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "crc32fast",
+    "name": "crc32fast",
+    "version": "1.5.6",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors",
+    "source": "https://crates.io/crates/crc32fast/1.5.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "critical-section",
+    "name": "critical-section",
+    "version": "1.2.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2022 The critical-section authors",
+    "source": "https://crates.io/crates/critical-section/1.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "crypto-common",
+    "version": "0.1.7",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021 RustCrypto Developers",
+    "source": "https://crates.io/crates/crypto-common/0.1.7",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "crypto-common",
+    "version": "0.2.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2021-2026 RustCrypto Developers",
+    "source": "https://crates.io/crates/crypto-common/0.2.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "crypto_secretbox",
+    "version": "0.1.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019-2023 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/crypto_secretbox/0.1.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "ctutils",
+    "version": "0.4.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2025-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/ctutils/0.4.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "data-encoding",
+    "name": "data-encoding",
+    "version": "2.11.1",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015-2020 Julien Cretin\nCopyright (c) 2017-2020 Google Inc.",
+    "source": "https://crates.io/crates/data-encoding/2.11.1",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "digest",
+    "version": "0.11.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017-2025 RustCrypto Developers\nCopyright (c) 2017 Artyom Pavlov",
+    "source": "https://crates.io/crates/digest/0.11.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "dyn-clone",
+    "name": "dyn-clone",
+    "version": "1.0.20",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/dyn-clone/1.0.20",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "encoding_rs",
+    "name": "encoding_rs",
+    "version": "0.8.44",
+    "license": "MIT",
+    "copyright": "Copyright Mozilla Foundation",
+    "source": "https://crates.io/crates/encoding_rs/0.8.44",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "encoding_rs",
+    "name": "encoding_rs",
+    "version": "0.8.44",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/encoding_rs/0.8.44",
+    "body": "notice-6.txt"
+  },
+  {
+    "group": "encoding_rs",
+    "name": "encoding_rs",
+    "version": "0.8.44",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://crates.io/crates/encoding_rs/0.8.44",
+    "body": "notice-7.txt"
+  },
+  {
+    "group": "encoding_rs_io",
+    "name": "encoding_rs_io",
+    "version": "0.1.8",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 Andrew Gallant",
+    "source": "https://crates.io/crates/encoding_rs_io/0.1.8",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "equivalent",
+    "name": "equivalent",
+    "version": "1.0.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016--2023",
+    "source": "https://crates.io/crates/equivalent/1.0.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "errno",
+    "name": "errno",
+    "version": "0.3.15",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Chris Wong",
+    "source": "https://crates.io/crates/errno/0.3.15",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "fastrand",
+    "name": "fastrand",
+    "version": "2.5.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/fastrand/2.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "fdeflate",
+    "name": "fdeflate",
+    "version": "0.3.7",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/fdeflate/0.3.7",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "flate2",
+    "name": "flate2",
+    "version": "1.1.11",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014-2026 Alex Crichton",
+    "source": "https://crates.io/crates/flate2/1.1.11",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "fnv",
+    "name": "fnv",
+    "version": "1.0.7",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 Contributors",
+    "source": "https://crates.io/crates/fnv/1.0.7",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "foreign-types",
+    "name": "foreign-types",
+    "version": "0.5.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 The foreign-types Developers",
+    "source": "https://crates.io/crates/foreign-types/0.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "foreign-types",
+    "name": "foreign-types-shared",
+    "version": "0.3.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 The foreign-types Developers",
+    "source": "https://crates.io/crates/foreign-types-shared/0.3.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rust-url",
+    "name": "form_urlencoded",
+    "version": "1.2.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2013-2016 The rust-url developers",
+    "source": "https://crates.io/crates/form_urlencoded/1.2.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-channel",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-channel/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-core",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-core/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-executor",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-executor/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-io",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-io/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-sink",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-sink/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-task",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-task/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "futures-rs",
+    "name": "futures-util",
+    "version": "0.3.34",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Alex Crichton\nCopyright (c) 2017 The Tokio Authors",
+    "source": "https://crates.io/crates/futures-util/0.3.34",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "generic-array",
+    "name": "generic-array",
+    "version": "0.14.7",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Bartłomiej Kamiński",
+    "source": "https://crates.io/crates/generic-array/0.14.7",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "getrandom",
+    "name": "getrandom",
+    "version": "0.4.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2026 The rust-random Project Developers\nCopyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/getrandom/0.4.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "granit-parser",
+    "name": "granit-parser",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/granit-parser/2.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "granit-parser",
+    "name": "granit-parser",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Chen Yuheng",
+    "source": "https://crates.io/crates/granit-parser/2.2.0",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "granit-parser",
+    "name": "granit-parser",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2023 Ethiraric",
+    "source": "https://crates.io/crates/granit-parser/2.2.0",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "granit-parser",
+    "name": "granit-parser",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/granit-parser/2.2.0",
+    "body": "notice-8.txt"
+  },
+  {
+    "group": "h2",
+    "name": "h2",
+    "version": "0.4.21",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2017 h2 authors",
+    "source": "https://crates.io/crates/h2/0.4.21",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "h3",
+    "name": "h3",
+    "version": "0.0.8",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2020 h3 authors",
+    "source": "https://crates.io/crates/h3/0.0.8",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "h3",
+    "name": "h3-quinn",
+    "version": "0.0.10",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2020 h3 authors",
+    "source": "https://crates.io/crates/h3-quinn/0.0.10",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "hashbrown",
+    "name": "hashbrown",
+    "version": "0.17.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Amanieu d'Antras",
+    "source": "https://crates.io/crates/hashbrown/0.17.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "hex",
+    "name": "hex",
+    "version": "0.4.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2013-2014 The Rust Project Developers.\nCopyright (c) 2015-2020 The rust-hex Developers",
+    "source": "https://crates.io/crates/hex/0.4.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "hickory-proto",
+    "name": "hickory-proto",
+    "version": "0.26.4",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The Hickory DNS Developers\nCopyright (c) 2017 Google LLC.",
+    "source": "https://crates.io/crates/hickory-proto/0.26.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "hkdf",
+    "version": "0.13.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015-2018 Vlad Filippov\nCopyright (c) 2018-2021 RustCrypto Developers",
+    "source": "https://crates.io/crates/hkdf/0.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "hmac",
+    "version": "0.13.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 Artyom Pavlov",
+    "source": "https://crates.io/crates/hmac/0.13.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "html5gum",
+    "name": "html5gum",
+    "version": "0.9.2",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2021 Markus Unterwaditzer",
+    "source": "https://crates.io/crates/html5gum/0.9.2",
+    "body": "notice-9.txt"
+  },
+  {
+    "group": "http",
+    "name": "http",
+    "version": "1.5.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 http-rs authors",
+    "source": "https://crates.io/crates/http/1.5.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "http-body",
+    "name": "http-body",
+    "version": "1.1.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors",
+    "source": "https://crates.io/crates/http-body/1.1.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "http-body",
+    "name": "http-body-util",
+    "version": "0.1.5",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors",
+    "source": "https://crates.io/crates/http-body-util/0.1.5",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "httparse",
+    "name": "httparse",
+    "version": "1.10.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015-2025 Sean McArthur",
+    "source": "https://crates.io/crates/httparse/1.10.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "httpdate",
+    "name": "httpdate",
+    "version": "1.0.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Pyfisch",
+    "source": "https://crates.io/crates/httpdate/1.0.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "hybrid-array",
+    "version": "0.4.15",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2022-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/hybrid-array/0.4.15",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "hyper",
+    "name": "hyper",
+    "version": "1.13.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2014-2026 Sean McArthur",
+    "source": "https://crates.io/crates/hyper/1.13.0",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "hyper-util",
+    "name": "hyper-util",
+    "version": "0.1.21",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2023-2025 Sean McArthur",
+    "source": "https://crates.io/crates/hyper-util/0.1.21",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_collections",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_collections/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_locale_core",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_locale_core/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_normalizer",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_normalizer/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_normalizer_data",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_normalizer_data/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_properties",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_properties/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_properties_data",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_properties_data/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "icu_provider",
+    "version": "2.4.0",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/icu_provider/2.4.0",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "rust-url",
+    "name": "idna",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2013-2025 The rust-url developers",
+    "source": "https://crates.io/crates/idna/1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "idna_adapter",
+    "name": "idna_adapter",
+    "version": "1.2.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/idna_adapter/1.2.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "image",
+    "name": "image",
+    "version": "0.25.10",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/image/0.25.10",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "image-webp",
+    "name": "image-webp",
+    "version": "0.2.5",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/image-webp/0.2.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "indexmap",
+    "name": "indexmap",
+    "version": "2.14.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016--2017",
+    "source": "https://crates.io/crates/indexmap/2.14.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "inout",
+    "version": "0.1.4",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2022 The RustCrypto Project Developers\nCopyright (c) 2022 Artyom Pavlov",
+    "source": "https://crates.io/crates/inout/0.1.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "ipnet",
+    "name": "ipnet",
+    "version": "2.12.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright 2017 Juniper Networks, Inc.",
+    "source": "https://crates.io/crates/ipnet/2.12.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "itoa",
+    "name": "itoa",
+    "version": "1.0.19",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/itoa/1.0.19",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "jsonc-parser",
+    "name": "jsonc-parser",
+    "version": "0.34.0",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2020 David Sherret",
+    "source": "https://crates.io/crates/jsonc-parser/0.34.0",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "keccak",
+    "version": "0.2.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/keccak/0.2.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "libc",
+    "name": "libc",
+    "version": "0.2.191",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/libc/0.2.191",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "linked-hash-map",
+    "name": "linked-hash-map",
+    "version": "0.5.6",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The Rust Project Developers",
+    "source": "https://crates.io/crates/linked-hash-map/0.5.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "linked_hash_set",
+    "name": "linked_hash_set",
+    "version": "0.1.6",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/linked_hash_set/0.1.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "litemap",
+    "version": "0.8.3",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/litemap/0.8.3",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "log",
+    "name": "log",
+    "version": "0.4.35",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/log/0.4.35",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "lru-slab",
+    "name": "lru-slab",
+    "version": "0.1.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2024 The lru-slab Developers",
+    "source": "https://crates.io/crates/lru-slab/0.1.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "memchr",
+    "name": "memchr",
+    "version": "2.8.3",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Andrew Gallant",
+    "source": "https://crates.io/crates/memchr/2.8.3",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "miniz_oxide",
+    "name": "miniz_oxide",
+    "version": "0.8.9",
+    "license": "Apache 2.0",
+    "copyright": "Copyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln",
+    "source": "https://crates.io/crates/miniz_oxide/0.8.9",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "miniz_oxide",
+    "name": "miniz_oxide",
+    "version": "0.9.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln",
+    "source": "https://crates.io/crates/miniz_oxide/0.9.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "mio",
+    "name": "mio",
+    "version": "1.2.5",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2014 Carl Lerche and other MIO contributors",
+    "source": "https://crates.io/crates/mio/1.2.5",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "moxcms",
+    "name": "moxcms",
+    "version": "0.8.2",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/moxcms/0.8.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "num-traits",
+    "name": "num-traits",
+    "version": "0.2.19",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/num-traits/0.2.19",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "once_cell",
+    "name": "once_cell",
+    "version": "1.21.4",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/once_cell/1.21.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "opaque-debug",
+    "version": "0.3.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2024 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/opaque-debug/0.3.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rust-url",
+    "name": "percent-encoding",
+    "version": "2.3.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2013-2025 The rust-url developers",
+    "source": "https://crates.io/crates/percent-encoding/2.3.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "pin-project-lite",
+    "name": "pin-project-lite",
+    "version": "0.2.18",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/pin-project-lite/0.2.18",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "png",
+    "name": "png",
+    "version": "0.18.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 nwin",
+    "source": "https://crates.io/crates/png/0.18.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "poly1305",
+    "version": "0.8.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015-2019 RustCrypto Developers",
+    "source": "https://crates.io/crates/poly1305/0.8.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "portable-atomic",
+    "name": "portable-atomic",
+    "version": "1.15.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/portable-atomic/1.15.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "potential_utf",
+    "version": "0.1.6",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/potential_utf/0.1.6",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "pxfm",
+    "name": "pxfm",
+    "version": "0.2.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/pxfm/0.2.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "qpack",
+    "name": "qpack",
+    "version": "0.1.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2020 h3 authors",
+    "source": "https://crates.io/crates/qpack/0.1.0",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "quick-error",
+    "name": "quick-error",
+    "version": "2.0.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The quick-error Developers",
+    "source": "https://crates.io/crates/quick-error/2.0.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "quinn",
+    "name": "quinn",
+    "version": "0.11.12",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018 The quinn Developers",
+    "source": "https://crates.io/crates/quinn/0.11.12",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "quinn",
+    "name": "quinn-proto",
+    "version": "0.11.19",
+    "license": "Apache 2.0",
+    "copyright": "Modified by Rivulet contributors\nCopyright (c) 2018 The quinn Developers",
+    "source": "https://crates.io/crates/quinn-proto/0.11.19",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "quinn",
+    "name": "quinn-udp",
+    "version": "0.5.16",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018 The quinn Developers",
+    "source": "https://crates.io/crates/quinn-udp/0.5.16",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "quinn",
+    "name": "quinn-udp",
+    "version": "0.6.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018 The quinn Developers",
+    "source": "https://crates.io/crates/quinn-udp/0.6.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rand",
+    "name": "rand",
+    "version": "0.10.4",
+    "license": "Apache 2.0",
+    "copyright": "Copyright 2018 Developers of the Rand project\nCopyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/rand/0.10.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rand",
+    "name": "rand",
+    "version": "0.10.4",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rand/0.10.4",
+    "body": "notice-14.txt"
+  },
+  {
+    "group": "rand_core",
+    "name": "rand_core",
+    "version": "0.10.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2026 The Rand Project Developers",
+    "source": "https://crates.io/crates/rand_core/0.10.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rand_core",
+    "name": "rand_core",
+    "version": "0.10.1",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rand_core/0.10.1",
+    "body": "notice-15.txt"
+  },
+  {
+    "group": "rand_pcg",
+    "name": "rand_pcg",
+    "version": "0.10.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014-2017 Melissa O'Neill and PCG Project contributors\nCopyright 2018 Developers of the Rand project",
+    "source": "https://crates.io/crates/rand_pcg/0.10.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rand_pcg",
+    "name": "rand_pcg",
+    "version": "0.10.3",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rand_pcg/0.10.3",
+    "body": "notice-14.txt"
+  },
+  {
+    "group": "ref-cast",
+    "name": "ref-cast",
+    "version": "1.0.27",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/ref-cast/1.0.27",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "regex",
+    "name": "regex",
+    "version": "1.13.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/regex/1.13.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "regex",
+    "name": "regex-automata",
+    "version": "0.4.19",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/regex-automata/0.4.19",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "regex",
+    "name": "regex-syntax",
+    "version": "0.8.12",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers",
+    "source": "https://crates.io/crates/regex-syntax/0.8.12",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rustc-hash",
+    "name": "rustc-hash",
+    "version": "2.1.3",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rustc-hash/2.1.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rustix",
+    "name": "rustix",
+    "version": "1.1.6",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rustix/1.1.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rustix",
+    "name": "rustix",
+    "version": "1.1.6",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/rustix/1.1.6",
+    "body": "notice-16.txt"
+  },
+  {
+    "group": "ruzstd",
+    "name": "ruzstd",
+    "version": "0.9.1",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2019 Moritz Borcherding",
+    "source": "https://crates.io/crates/ruzstd/0.9.1",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "salsa20",
+    "version": "0.10.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019 Eric McCorkle",
+    "source": "https://crates.io/crates/salsa20/0.10.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "schemars",
+    "name": "schemars",
+    "version": "1.2.3",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2019 Graham Esau",
+    "source": "https://crates.io/crates/schemars/1.2.3",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "scopeguard",
+    "name": "scopeguard",
+    "version": "1.2.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016-2019 Ulrik Sverdrup \"bluss\" and scopeguard developers",
+    "source": "https://crates.io/crates/scopeguard/1.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "serde",
+    "name": "serde",
+    "version": "1.0.229",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/serde/1.0.229",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "serde-saphyr",
+    "name": "serde-saphyr",
+    "version": "2.2.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/serde-saphyr/2.2.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "serde",
+    "name": "serde_core",
+    "version": "1.0.229",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/serde_core/1.0.229",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "serde_json",
+    "name": "serde_json",
+    "version": "1.0.157",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/serde_json/1.0.157",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "serde_path_to_error",
+    "name": "serde_path_to_error",
+    "version": "0.1.20",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/serde_path_to_error/0.1.20",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "sha1",
+    "version": "0.11.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016-2026 The RustCrypto Project Developers\nCopyright (c) 2016 Artyom Pavlov\nCopyright (c) 2009-2013 Mozilla Foundation\nCopyright (c) 2006-2009 Graydon Hoare",
+    "source": "https://crates.io/crates/sha1/0.11.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "shake",
+    "version": "0.1.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/shake/0.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "simd-adler32",
+    "name": "simd-adler32",
+    "version": "0.3.10",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) [2021] [Marvin Countryman]",
+    "source": "https://crates.io/crates/simd-adler32/0.3.10",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "simdutf8",
+    "name": "simdutf8",
+    "version": "0.1.5",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/simdutf8/0.1.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "slab",
+    "name": "slab",
+    "version": "0.4.12",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019 Carl Lerche",
+    "source": "https://crates.io/crates/slab/0.4.12",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "smallvec",
+    "name": "smallvec",
+    "version": "1.16.6",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018 The Servo Project Developers",
+    "source": "https://crates.io/crates/smallvec/1.16.6",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "socket2",
+    "name": "socket2",
+    "version": "0.6.5",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Alex Crichton",
+    "source": "https://crates.io/crates/socket2/0.6.5",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "sponge-cursor",
+    "version": "0.1.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/sponge-cursor/0.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "stable_deref_trait",
+    "name": "stable_deref_trait",
+    "version": "1.2.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 Robert Grosse",
+    "source": "https://crates.io/crates/stable_deref_trait/1.2.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "subtle",
+    "name": "subtle",
+    "version": "2.6.1",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://crates.io/crates/subtle/2.6.1",
+    "body": "notice-17.txt"
+  },
+  {
+    "group": "tempfile",
+    "name": "tempfile",
+    "version": "3.27.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 Steven Allen",
+    "source": "https://crates.io/crates/tempfile/3.27.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "thiserror",
+    "name": "thiserror",
+    "version": "2.0.21",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/thiserror/2.0.21",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "tinystr",
+    "version": "0.8.5",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/tinystr/0.8.5",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "tinyvec",
+    "name": "tinyvec",
+    "version": "1.13.3",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/tinyvec/1.13.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "tokio",
+    "name": "tokio",
+    "version": "1.54.1",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) Tokio Contributors",
+    "source": "https://crates.io/crates/tokio/1.54.1",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "boring",
+    "name": "tokio-boring",
+    "version": "5.6.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2016 Tokio contributors\nCopyright (c) 2020 Ivan Nikulin <ifaaan@gmail.com>",
+    "source": "https://crates.io/crates/tokio-boring/5.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "tokio-tungstenite",
+    "name": "tokio-tungstenite",
+    "version": "0.30.0",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2017 Daniel Abramov\nCopyright (c) 2017 Alexey Galakhov",
+    "source": "https://crates.io/crates/tokio-tungstenite/0.30.0",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "tokio",
+    "name": "tokio-util",
+    "version": "0.7.20",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) Tokio Contributors",
+    "source": "https://crates.io/crates/tokio-util/0.7.20",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "tracing",
+    "name": "tracing",
+    "version": "0.1.44",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019 Tokio Contributors",
+    "source": "https://crates.io/crates/tracing/0.1.44",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "tracing",
+    "name": "tracing-core",
+    "version": "0.1.36",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2019 Tokio Contributors",
+    "source": "https://crates.io/crates/tracing-core/0.1.36",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "try-lock",
+    "name": "try-lock",
+    "version": "0.2.5",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2018-2023 Sean McArthur\nCopyright (c) 2016 Alex Crichton",
+    "source": "https://crates.io/crates/try-lock/0.2.5",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "tungstenite",
+    "name": "tungstenite",
+    "version": "0.30.0",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2017 Alexey Galakhov\nCopyright (c) 2016 Jason Housley",
+    "source": "https://crates.io/crates/tungstenite/0.30.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "twox-hash",
+    "name": "twox-hash",
+    "version": "2.1.5",
+    "license": "MIT",
+    "copyright": "The MIT License (MIT)\n\nCopyright (c) 2015 Jake Goulding",
+    "source": "https://crates.io/crates/twox-hash/2.1.5",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "typenum",
+    "name": "typenum",
+    "version": "1.20.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 Paho Lurie-Gregg",
+    "source": "https://crates.io/crates/typenum/1.20.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "unicode-width",
+    "name": "unicode-width",
+    "version": "0.2.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2015 The Rust Project Developers",
+    "source": "https://crates.io/crates/unicode-width/0.2.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "unicode-width",
+    "name": "unicode-width",
+    "version": "0.2.3",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/unicode-width/0.2.3",
+    "body": "notice-19.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "universal-hash",
+    "version": "0.5.1",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2019-2020 RustCrypto Developers",
+    "source": "https://crates.io/crates/universal-hash/0.5.1",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "rust-url",
+    "name": "url",
+    "version": "2.5.9",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2013-2025 The rust-url developers",
+    "source": "https://crates.io/crates/url/2.5.9",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "utf8_iter",
+    "name": "utf8_iter",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/utf8_iter/1.1.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "utf8_iter",
+    "name": "utf8_iter",
+    "version": "1.1.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/utf8_iter/1.1.0",
+    "body": "notice-21.txt"
+  },
+  {
+    "group": "utf_types",
+    "name": "utf_types",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/utf_types/1.0.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "utf_types",
+    "name": "utf_types",
+    "version": "1.0.0",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/utf_types/1.0.0",
+    "body": "notice-22.txt"
+  },
+  {
+    "group": "uuid",
+    "name": "uuid",
+    "version": "1.29.3",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2014 The Rust Project Developers\nCopyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon",
+    "source": "https://crates.io/crates/uuid/1.29.3",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "want",
+    "name": "want",
+    "version": "0.3.2",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2018-2019 Sean McArthur",
+    "source": "https://crates.io/crates/want/0.3.2",
+    "body": "notice-1.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "writeable",
+    "version": "0.6.4",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/writeable/0.6.4",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "yoke",
+    "version": "0.8.4",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/yoke/0.8.4",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "zerofrom",
+    "version": "0.1.8",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/zerofrom/0.1.8",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "RustCrypto",
+    "name": "zeroize",
+    "version": "1.9.2",
+    "license": "Apache 2.0",
+    "copyright": "Copyright (c) 2018-2026 The RustCrypto Project Developers",
+    "source": "https://crates.io/crates/zeroize/1.9.2",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "zerotrie",
+    "version": "0.2.5",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/zerotrie/0.2.5",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "icu4x",
+    "name": "zerovec",
+    "version": "0.11.9",
+    "license": "Unicode 3.0",
+    "copyright": "UNICODE LICENSE V3\n\nCOPYRIGHT AND PERMISSION NOTICE\n\nCopyright © 2020-2024 Unicode, Inc.\n\nNOTICE TO USER: Carefully read the following legal agreement. BY\nDOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR\nSOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE\nTERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT\nDOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.",
+    "source": "https://crates.io/crates/zerovec/0.11.9",
+    "body": "notice-10.txt"
+  },
+  {
+    "group": "zmij",
+    "name": "zmij",
+    "version": "1.0.23",
+    "license": "MIT",
+    "copyright": "",
+    "source": "https://crates.io/crates/zmij/1.0.23",
+    "body": "notice-4.txt"
+  },
+  {
+    "group": "zune-core",
+    "name": "zune-core",
+    "version": "0.5.4",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/zune-core/0.5.4",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "zune-jpeg",
+    "name": "zune-jpeg",
+    "version": "0.5.15",
+    "license": "Apache 2.0",
+    "copyright": "",
+    "source": "https://crates.io/crates/zune-jpeg/0.5.15",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Rivulet",
+    "name": "Rivulet",
+    "version": "0.6.0",
+    "license": "GPL-3.0-or-later",
+    "copyright": "Copyright (c) 2026 Rivulet contributors",
+    "source": "https://github.com/rivuletnet/rivulet",
+    "body": "LICENSE.txt"
+  },
+  {
+    "group": "Rivulet",
+    "name": "EXCEPTION",
+    "version": "0.6.0",
+    "license": "GPL-3.0-or-later",
+    "copyright": "",
+    "source": "",
+    "body": "EXCEPTION.txt"
+  },
+  {
+    "group": "Rivulet",
+    "name": "BRANDING",
+    "version": "0.6.0",
+    "license": "GPL-3.0-or-later",
+    "copyright": "",
+    "source": "",
+    "body": "BRANDING.txt"
+  },
+  {
+    "group": "Rust",
+    "name": "Rust",
+    "version": "1.100.0",
+    "license": "Apache 2.0",
+    "copyright": "The Rust Project Contributors",
+    "source": "https://github.com/rust-lang/rust/tree/1.100.0/library",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "BoringSSL",
+    "name": "BoringSSL",
+    "version": "boring-sys 5.6.0",
+    "license": "Apache 2.0",
+    "copyright": "Modified by Rivulet contributors",
+    "source": "https://crates.io/crates/boring-sys/5.6.0",
+    "body": "notice-0.txt"
+  },
+  {
+    "group": "Google BBR min/max",
+    "name": "Google BBR min/max",
+    "version": "2017",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://groups.google.com/g/bbr-dev/c/3RTgkzi5ZD8",
+    "body": "notice-25.txt"
+  },
+  {
+    "group": "blake3",
+    "name": "BLAKE3 reference",
+    "version": "1.8.8",
+    "license": "CC0",
+    "copyright": "Modified by Rivulet contributors",
+    "source": "https://github.com/BLAKE3-team/BLAKE3/tree/1.8.8",
+    "body": "notice-26.txt"
+  },
+  {
+    "group": "Tailscale",
+    "name": "Tailscale",
+    "version": "Taildrop",
+    "license": "BSD 3-Clause",
+    "copyright": "",
+    "source": "https://github.com/tailscale/tailscale",
+    "body": "notice-27.txt"
+  },
+  {
+    "group": "wireguard-go",
+    "name": "wireguard-go",
+    "version": "2017–2023",
+    "license": "MIT",
+    "copyright": "Copyright (C) 2017-2023 WireGuard LLC",
+    "source": "https://git.zx2c4.com/wireguard-go/",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "Public Suffix List",
+    "name": "Public Suffix List",
+    "version": "v154.0.8037.49-5",
+    "license": "MPL 2.0",
+    "copyright": "Chromium / naiveproxy · Rivulet · crates/route/src/data/public_suffix.rs",
+    "source": "https://github.com/klzgrad/naiveproxy/blob/v154.0.8037.49-5/src/net/base/registry_controlled_domains/effective_tld_names.dat",
+    "body": "notice-20.txt"
+  },
+  {
+    "group": "Chromium",
+    "name": "Chromium",
+    "version": "v154.0.8037.49-5",
+    "license": "BSD 3-Clause",
+    "copyright": "Root store and blocklist",
+    "source": "https://github.com/klzgrad/naiveproxy/tree/v154.0.8037.49-5",
+    "body": "notice-28.txt"
+  },
+  {
+    "group": "domain-list-community",
+    "name": "domain-list-community",
+    "version": "2bf8665122",
+    "license": "MIT",
+    "copyright": "MIT License\n\nCopyright (c) 2018-2019 V2Ray",
+    "source": "https://github.com/v2fly/domain-list-community/tree/2bf8665122405d576138a21d3c7d98858850b3ef",
+    "body": "notice-5.txt"
+  },
+  {
+    "group": "Chrome UX Report",
+    "name": "Chrome UX Report",
+    "version": "202611",
+    "license": "CC BY 4.0",
+    "copyright": "Google · Filtered and combined by Rivulet contributors.",
+    "source": "https://github.com/zakird/crux-top-lists/tree/a0a59c5ec8d35e19975f04c456719b14769698d7",
+    "body": "notice-29.txt"
+  }
+]

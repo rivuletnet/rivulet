@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bytes_used": 274877906944,
+  "bytes_remaining": 824633720832,
+  "servers": [
+    {"id": "27b8a625-4f4b-4428-9f0f-8a2317db7c79", "remarks": "香港 01", "server": "127.0.0.1", "server_port": 9, "password": "fixture", "method": "chacha20-ietf-poly1305"},
+    {"id": "7842c068-c667-41f2-8f7d-04feece3cb67", "remarks": "日本 01", "server": "127.0.0.1", "server_port": 9, "password": "fixture", "method": "aes-256-gcm", "plugin": "", "plugin_opts": ""},
+    {"id": "d61a3a30-04c2-4e3a-b8ec-3a5a1a1d5a4e", "remarks": "日本 02", "server": "127.0.0.1", "server_port": 9, "password": "fixture", "method": "aes-256-gcm", "plugin": "obfs-local", "plugin_opts": "obfs=http;obfs-host=cdn.example"},
+    {"id": "e0b5f9f6-0c0f-45f1-a3a2-9a2c2b2f0d11", "remarks": "美国 01", "server": "127.0.0.1", "server_port": 9, "password": "fixture", "method": "aes-256-gcm", "plugin": "kcptun", "plugin_opts": "mode=fast"}
+  ]
+}

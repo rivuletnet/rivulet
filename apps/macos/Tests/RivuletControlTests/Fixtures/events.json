@@ -1,0 +1,445 @@
+[
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "error": {
+            "kind": "blocked",
+            "message": "block outbound refuses every connection"
+          },
+          "outbound": "block",
+          "tested_at_ms": 1795821159535,
+          "url": "http://127.0.0.1:17880/"
+        },
+        "generation": 1,
+        "kind": "latency_tested"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "latency test of block failed: block outbound refuses every connection (http://127.0.0.1:17880/)",
+          "seq": 2,
+          "time_ms": 1795821159543
+        },
+        "generation": 1,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "error": {
+            "kind": "connect",
+            "message": "refused (connection refused)"
+          },
+          "outbound": "naive-dead",
+          "tested_at_ms": 1795821159535,
+          "url": "http://127.0.0.1:17880/"
+        },
+        "generation": 1,
+        "kind": "latency_tested"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "latency test of naive-dead failed: refused (connection refused) (http://127.0.0.1:17880/)",
+          "seq": 3,
+          "time_ms": 1795821159547
+        },
+        "generation": 1,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "error": {
+            "kind": "connect",
+            "message": "refused (connection refused)"
+          },
+          "outbound": "snell-dead",
+          "tested_at_ms": 1795821159535,
+          "url": "http://127.0.0.1:17880/"
+        },
+        "generation": 1,
+        "kind": "latency_tested"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "latency test of snell-dead failed: refused (connection refused) (http://127.0.0.1:17880/)",
+          "seq": 4,
+          "time_ms": 1795821159551
+        },
+        "generation": 1,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "cold_ms": 4,
+          "outbound": "direct",
+          "status": 200,
+          "tested_at_ms": 1795821159539,
+          "url": "http://127.0.0.1:17880/"
+        },
+        "generation": 1,
+        "kind": "latency_tested"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "latency of direct: 4 ms (http://127.0.0.1:17880/)",
+          "seq": 5,
+          "time_ms": 1795821159556
+        },
+        "generation": 1,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "group": "proxy",
+          "member": "direct"
+        },
+        "generation": 1,
+        "kind": "selector_changed"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "selector proxy selects direct",
+          "seq": 6,
+          "time_ms": 1795821159571
+        },
+        "generation": 1,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "destination": "127.0.0.1:17880",
+          "download_rate": 0,
+          "downloaded_bytes": 0,
+          "generation": 1,
+          "id": 4,
+          "inbound": "mixed-in",
+          "network": "tcp",
+          "route": {
+            "outbound": "direct",
+            "reason": "final, proxy selects direct",
+            "selectors": [
+              {
+                "group": "proxy",
+                "member": "direct"
+              }
+            ]
+          },
+          "source": "127.0.0.1:52625",
+          "started_ms": 1795821159614,
+          "state": "established",
+          "upload_rate": 0,
+          "uploaded_bytes": 0
+        },
+        "generation": 1,
+        "kind": "flow_opened"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "downloaded_bytes": 183,
+          "id": 4,
+          "reason": "completed",
+          "route": {
+            "outbound": "direct",
+            "reason": "final, proxy selects direct",
+            "selectors": [
+              {
+                "group": "proxy",
+                "member": "direct"
+              }
+            ]
+          },
+          "uploaded_bytes": 78
+        },
+        "generation": 1,
+        "kind": "flow_closed"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "flows": [],
+          "point": {
+            "downloaded_bytes": 183,
+            "interval_ms": 1000,
+            "outbounds": {
+              "direct": {
+                "downloaded_bytes": 183,
+                "uploaded_bytes": 78
+              }
+            },
+            "time_ms": 1795821158896,
+            "uploaded_bytes": 78
+          }
+        },
+        "generation": 1,
+        "kind": "traffic"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "flows": [],
+          "point": {
+            "downloaded_bytes": 0,
+            "interval_ms": 1000,
+            "time_ms": 1795821159895,
+            "uploaded_bytes": 0
+          }
+        },
+        "generation": 1,
+        "kind": "traffic"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "flows": [],
+          "point": {
+            "downloaded_bytes": 0,
+            "interval_ms": 1000,
+            "time_ms": 1795821160895,
+            "uploaded_bytes": 0
+          }
+        },
+        "generation": 1,
+        "kind": "traffic"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "generation": 2
+        },
+        "generation": 2,
+        "kind": "config_applied"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "configuration generation 2 applied",
+          "seq": 7,
+          "time_ms": 1795821162219
+        },
+        "generation": 2,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "created_at_ms": 1795821162211,
+          "expires_at_ms": 1795824762211,
+          "id": 1,
+          "note": "test",
+          "ops": [
+            {
+              "before": 0,
+              "op": "insert_rule",
+              "section": "rules",
+              "value": {
+                "domain_suffix": [
+                  "example.com"
+                ],
+                "name": "tmp",
+                "to": "direct"
+              }
+            }
+          ],
+          "requires": []
+        },
+        "generation": 2,
+        "kind": "overlay_added"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "temporary modification 1 added",
+          "seq": 8,
+          "time_ms": 1795821162219
+        },
+        "generation": 2,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "generation": 3
+        },
+        "generation": 3,
+        "kind": "config_applied"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "configuration generation 3 applied",
+          "seq": 9,
+          "time_ms": 1795821162314
+        },
+        "generation": 3,
+        "kind": "log"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "created_at_ms": 1795821162211,
+          "expires_at_ms": 1795824762211,
+          "id": 1,
+          "note": "test",
+          "ops": [
+            {
+              "before": 0,
+              "op": "insert_rule",
+              "section": "rules",
+              "value": {
+                "domain_suffix": [
+                  "example.com"
+                ],
+                "name": "tmp",
+                "to": "direct"
+              }
+            }
+          ],
+          "requires": []
+        },
+        "generation": 3,
+        "kind": "overlay_removed"
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "method": "events.notification",
+    "params": {
+      "event": {
+        "data": {
+          "level": "info",
+          "message": "temporary modification 1 removed",
+          "seq": 10,
+          "time_ms": 1795821162314
+        },
+        "generation": 3,
+        "kind": "log"
+      }
+    }
+  }
+]

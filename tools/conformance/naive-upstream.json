@@ -1,0 +1,24 @@
+{
+  "tag": "v154.0.8037.49-5",
+  "commit": "d04efe1ea4477c2db24a7d0e2f068b3bee931e45",
+  "chrome": "154.0.8037.49",
+  "boringssl": "ac39ea6853833c1f18fd23614091d11855e71752",
+  "build_run": 39821354290,
+  "platforms": {
+    "linux-arm64": {
+      "asset": "naiveproxy-v154.0.8037.49-5-linux-arm64.tar.xz",
+      "sha256": "8f4d917fa39a5d8cf1c17fc12ffd99ba84c015b62b43461d09cc074ca4114d8d",
+      "executable_sha256": "b841c7632aa06d3cdc76fafa55d4bedcd2a6cc60a8f2a89f93b22603d4e3a809"
+    },
+    "linux-x64": {
+      "asset": "naiveproxy-v154.0.8037.49-5-linux-x64.tar.xz",
+      "sha256": "80214dfea1767f6ecf63a3a79dc9f48b203460f51abc609357fff48dd5844c7d",
+      "executable_sha256": "f86c52be454eebc9134aad476f3fe91fcf90df7200c3df262a4d0a3d2de85464"
+    },
+    "mac-arm64": {
+      "asset": "naiveproxy-v154.0.8037.49-5-mac-arm64-arm64.tar.xz",
+      "sha256": "8b330140e0fed15fae71732cefee16f052325c30352ae3e5638a1e9f9d54d542",
+      "executable_sha256": "ce84ae3d93533ba0bdcc962e88a52ce6887b779b84822bd686287cc7d5b6948f"
+    }
+  }
+}

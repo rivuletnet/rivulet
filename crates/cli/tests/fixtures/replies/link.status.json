@@ -1,0 +1,38 @@
+{
+  "id": "b3JpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "listener": {
+    "port": 27843
+  },
+  "devices": [
+    {
+      "id": "cGhvBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "name": "iPhone",
+      "platform": "ios",
+      "role": "guest",
+      "paired_at_ms": 1766413600000,
+      "state": "connected",
+      "last_seen_ms": 1766500000000,
+      "via": "lan",
+      "follows": "日常",
+      "access": {
+        "viewed_at_ms": 1766499900000,
+        "manage": true
+      },
+      "lets_look": false,
+      "may_follow": true
+    },
+    {
+      "id": "dGFiCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "name": "阳台上的旧平板电脑",
+      "platform": "android",
+      "role": "guest",
+      "paired_at_ms": 1765636000000,
+      "state": "asleep",
+      "last_seen_ms": 1766492800000,
+      "via": "tailnet",
+      "lets_look": true,
+      "lets_manage": true,
+      "may_follow": false
+    }
+  ]
+}

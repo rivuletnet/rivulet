@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "rules": [
+    { "domain_suffix": ["ads.example.org"] },
+    { "ip_cidr": ["192.0.2.0/24", "198.51.100.0/24"] }
+  ]
+}

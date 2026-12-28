@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../config/schema/config.json",
+  "nodes": [
+    {
+      "type": "masque",
+      "name": "ip",
+      "server": "proxy.example.org",
+      "username": "example",
+      "password": "test-password",
+      "http_version": "h2",
+      "detour": "datagrams",
+      "mtu": 1280
+    },
+    {
+      "type": "trusttunnel",
+      "name": "streams",
+      "server": "proxy.example.org",
+      "username": "example",
+      "password": "test-password",
+      "http_version": "h3"
+    },
+    {
+      "type": "vless",
+      "name": "split",
+      "server": "proxy.example.org",
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "tls": { "enabled": true },
+      "transport": { "type": "xhttp", "path": "/example", "mode": "stream-up" }
+    },
+    {
+      "type": "trojan",
+      "name": "rpc",
+      "server": "proxy.example.org",
+      "password": "test-password",
+      "transport": { "type": "grpc", "service_name": "Echo" }
+    },
+    {
+      "type": "vmess",
+      "name": "http2",
+      "server": "proxy.example.org",
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "tls": { "enabled": true },
+      "transport": { "type": "http", "path": "/example" }
+    },
+    {
+      "type": "tuic",
+      "name": "datagrams",
+      "server": "proxy.example.org",
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "password": "test-password"
+    }
+  ],
+  "final": "block"
+}

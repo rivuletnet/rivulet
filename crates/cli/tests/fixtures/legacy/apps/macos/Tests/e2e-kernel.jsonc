@@ -1,0 +1,25 @@
+// Kernel for the macOS app's end-to-end test (Tests/RivuletUITests/EndToEndTests.swift):
+// loopback only, no TUN. naive-dead and snell-dead point at closed ports on purpose;
+// the latency test URL is a plain HTTP server on 127.0.0.1:17880.
+{
+  "inbounds": [
+    { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 17890 }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "direct" },
+    { "type": "block", "tag": "block" },
+    { "type": "naive", "tag": "naive-dead", "server": "127.0.0.1", "server_port": 17999, "username": "u", "password": "p" },
+    { "type": "snell", "tag": "snell-dead", "server": "127.0.0.1", "server_port": 17998, "psk": "REPLACE_ME_123456", "version": 6 },
+    { "type": "selector", "tag": "proxy", "outbounds": ["direct", "naive-dead", "block"], "default": "direct" },
+    { "type": "selector", "tag": "udp", "outbounds": ["direct", "snell-dead"], "default": "direct" }
+  ],
+  "route": {
+    "rules": [
+      { "name": "global mode", "mode": "global", "outbound": "proxy" },
+      { "name": "direct mode", "mode": "direct", "outbound": "direct" },
+      { "name": "udp", "network": "udp", "outbound": "udp" }
+    ],
+    "final": "proxy"
+  },
+  "latency_test": { "url": "http://127.0.0.1:17880/", "timeout": "2s" }
+}

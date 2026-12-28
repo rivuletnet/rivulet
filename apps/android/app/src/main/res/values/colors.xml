@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from apps/colors.toml; do not edit. apps/colors.toml says how to regenerate. -->
+<resources>
+    <color name="page">#FFF3F3F6</color>
+    <color name="template_ink">#FF000000</color>
+    <color name="app_icon">#FFFFFFFF</color>
+    <color name="app_icon_ink">#FF090909</color>
+</resources>

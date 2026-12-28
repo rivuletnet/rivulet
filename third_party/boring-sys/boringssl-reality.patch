@@ -1,0 +1,162 @@
+diff --git a/include/openssl/ssl.h b/include/openssl/ssl.h
+index 67b6537..b697bba 100644
+--- a/include/openssl/ssl.h
++++ b/include/openssl/ssl.h
+@@ -3247,6 +3247,39 @@ OPENSSL_EXPORT int SSL_CTX_set_verify_algorithm_prefs(SSL_CTX *ctx,
+ // ECDSA). BoringSSL will accept those algorithms if and only if those versions
+ // are used. To disable them, set the minimum version to TLS 1.2 (default) or
+ // higher.
++// SSL_set1_extra_verify_algorithms configures `ssl` to additionally accept
++// the signature algorithms in `prefs` from the peer, without advertising them
++// in the signature_algorithms extension. It returns one on success and zero
++// on error. (Rivulet patch.)
++OPENSSL_EXPORT int SSL_set1_extra_verify_algorithms(SSL *ssl,
++                                                    const uint16_t *prefs,
++                                                    size_t num_prefs);
++
++// SSL_client_hello_session_id_cb_func is called by a client after the
++// ClientHello has been fully serialized, but before it is added to the
++// transcript or written. `client_hello` is the complete handshake message
++// (including the four-byte header) with the legacy_session_id bytes zeroed.
++// The callback writes `session_id_len` bytes to `session_id`; they replace the
++// session ID both in the message and in the value later compared against the
++// ServerHello echo. It returns one on success and zero to abort the handshake.
++// During the callback, `SSL_client_hello_x25519_shared_secret` may be used.
++// (Rivulet patch.)
++typedef int (*SSL_client_hello_session_id_cb_func)(
++    SSL *ssl, const uint8_t *client_hello, size_t client_hello_len,
++    uint8_t *session_id, size_t session_id_len);
++
++// SSL_set_client_hello_session_id_cb sets the callback described above.
++// (Rivulet patch.)
++OPENSSL_EXPORT void SSL_set_client_hello_session_id_cb(
++    SSL *ssl, SSL_client_hello_session_id_cb_func cb);
++
++// SSL_client_hello_x25519_shared_secret computes X25519 between the private
++// key of the client's standalone X25519 key share and `peer_public`, writing
++// 32 bytes to `out`. It returns one on success and zero if the handshake has
++// no such key share. (Rivulet patch.)
++OPENSSL_EXPORT int SSL_client_hello_x25519_shared_secret(
++    const SSL *ssl, uint8_t out[32], const uint8_t peer_public[32]);
++
+ OPENSSL_EXPORT int SSL_set_verify_algorithm_prefs(SSL *ssl,
+                                                   const uint16_t *prefs,
+                                                   size_t num_prefs);
+diff --git a/ssl/extensions.cc b/ssl/extensions.cc
+index 2df6fbc..3180885 100644
+--- a/ssl/extensions.cc
++++ b/ssl/extensions.cc
+@@ -375,7 +375,9 @@ bool tls12_check_peer_sigalg(const SSL_HANDSHAKE *hs, uint8_t *out_alert,
+   // The peer must have selected an algorithm that is consistent with its public
+   // key, the TLS version, and what we advertised.
+   Span<const uint16_t> sigalgs = tls12_get_verify_sigalgs(hs);
+-  if (std::find(sigalgs.begin(), sigalgs.end(), sigalg) == sigalgs.end() ||
++  Span<const uint16_t> extra = hs->config->extra_verify_sigalgs;
++  if ((std::find(sigalgs.begin(), sigalgs.end(), sigalg) == sigalgs.end() &&
++       std::find(extra.begin(), extra.end(), sigalg) == extra.end()) ||
+       !ssl_pkey_supports_algorithm(hs->ssl, pkey, sigalg, /*is_verify=*/true)) {
+     OPENSSL_PUT_ERROR(SSL, SSL_R_WRONG_SIGNATURE_TYPE);
+     *out_alert = SSL_AD_ILLEGAL_PARAMETER;
+diff --git a/ssl/handshake_client.cc b/ssl/handshake_client.cc
+index 3d57f34..bfac499 100644
+--- a/ssl/handshake_client.cc
++++ b/ssl/handshake_client.cc
+@@ -197,6 +197,28 @@ bool ssl_add_client_hello(SSL_HANDSHAKE *hs) {
+     return false;
+   }
+ 
++  // Rivulet patch: let the caller rewrite the session ID now that the rest of
++  // the message is final. The layout up to the session ID is fixed: the 4-byte
++  // handshake header, the 2-byte version, the 32-byte random and the 1-byte
++  // session ID length.
++  if (hs->config->client_hello_session_id_cb != nullptr) {
++    constexpr size_t kSessionIdOffset = 4 + 2 + SSL3_RANDOM_SIZE + 1;
++    size_t len = hs->session_id.size();
++    if (SSL_is_dtls(ssl) || ssl->s3->initial_handshake_complete || len == 0 ||
++        msg.size() < kSessionIdOffset + len ||
++        msg[kSessionIdOffset - 1] != len) {
++      OPENSSL_PUT_ERROR(SSL, ERR_R_INTERNAL_ERROR);
++      return false;
++    }
++    OPENSSL_memset(msg.data() + kSessionIdOffset, 0, len);
++    if (!hs->config->client_hello_session_id_cb(ssl, msg.data(), msg.size(),
++                                                hs->session_id.data(), len)) {
++      OPENSSL_PUT_ERROR(SSL, SSL_R_HANDSHAKE_FAILURE_ON_CLIENT_HELLO);
++      return false;
++    }
++    OPENSSL_memcpy(msg.data() + kSessionIdOffset, hs->session_id.data(), len);
++  }
++
+   return ssl->method->add_message(ssl, std::move(msg));
+ }
+ 
+diff --git a/ssl/internal.h b/ssl/internal.h
+index 0872532..44a0488 100644
+--- a/ssl/internal.h
++++ b/ssl/internal.h
+@@ -3504,6 +3504,14 @@ struct SSL_CONFIG {
+   // accepted from the peer in decreasing order of preference.
+   Array<uint16_t> verify_sigalgs;
+ 
++  // extra_verify_sigalgs are accepted from the peer but never advertised.
++  // (Rivulet patch.)
++  Array<uint16_t> extra_verify_sigalgs;
++
++  // client_hello_session_id_cb, if set, rewrites the ClientHello session ID.
++  // (Rivulet patch.)
++  SSL_client_hello_session_id_cb_func client_hello_session_id_cb = nullptr;
++
+   // srtp_profiles is the list of configured SRTP protection profiles for
+   // DTLS-SRTP.
+   UniquePtr<STACK_OF(SRTP_PROTECTION_PROFILE)> srtp_profiles;
+diff --git a/ssl/ssl_lib.cc b/ssl/ssl_lib.cc
+index 78b8778..578f18e 100644
+--- a/ssl/ssl_lib.cc
++++ b/ssl/ssl_lib.cc
+@@ -2177,6 +2177,46 @@ int SSL_get_negotiated_group(const SSL *ssl) {
+   return ssl_group_id_to_nid(group_id);
+ }
+ 
++void SSL_set_client_hello_session_id_cb(
++    SSL *ssl, SSL_client_hello_session_id_cb_func cb) {
++  auto *ssl_impl = FromOpaque(ssl);
++  if (ssl_impl->config) {
++    ssl_impl->config->client_hello_session_id_cb = cb;
++  }
++}
++
++int SSL_client_hello_x25519_shared_secret(const SSL *ssl, uint8_t out[32],
++                                          const uint8_t peer_public[32]) {
++  const auto *ssl_impl = FromOpaque(ssl);
++  const SSL_HANDSHAKE *hs = ssl_impl->s3->hs.get();
++  if (hs == nullptr) {
++    return 0;
++  }
++  for (const auto &key_share : hs->key_shares) {
++    if (key_share->GroupID() != SSL_GROUP_X25519) {
++      continue;
++    }
++    Array<uint8_t> secret;
++    uint8_t alert;
++    if (!key_share->Decap(&secret, &alert, Span(peer_public, 32)) ||
++        secret.size() != 32) {
++      return 0;
++    }
++    OPENSSL_memcpy(out, secret.data(), 32);
++    return 1;
++  }
++  return 0;
++}
++
++int SSL_set1_extra_verify_algorithms(SSL *ssl, const uint16_t *prefs,
++                                     size_t num_prefs) {
++  auto *ssl_impl = FromOpaque(ssl);
++  if (!ssl_impl->config) {
++    return 0;
++  }
++  return ssl_impl->config->extra_verify_sigalgs.CopyFrom(Span(prefs, num_prefs));
++}
++
+ int SSL_set1_client_key_shares(SSL *ssl, const uint16_t *group_ids,
+                                size_t num_group_ids) {
+   auto *ssl_impl = FromOpaque(ssl);

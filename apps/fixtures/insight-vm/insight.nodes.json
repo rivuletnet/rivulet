@@ -1,0 +1,50 @@
+{
+ "at_ms": 1797440552341,
+ "nodes": [
+  {
+   "connect": {
+    "median_ms": 29.250114567415686,
+    "p90_ms": 35.50622310617104,
+    "samples": 11
+   },
+   "flows": {
+    "attempts": 37,
+    "succeeded": 37
+   },
+   "node_rtt": {
+    "median_ms": 29.250114567415686,
+    "p90_ms": 35.50622310617104,
+    "samples": 11
+   },
+   "outbound": "vm-naive-b",
+   "tests": {
+    "attempts": 4,
+    "succeeded": 0
+   }
+  },
+  {
+   "flows": {
+    "attempts": 15,
+    "succeeded": 15
+   },
+   "outbound": "vm-naive",
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "flows": {
+    "attempts": 10,
+    "succeeded": 0
+   },
+   "outbound": "vm-hy2",
+   "tests": {
+    "attempts": 4,
+    "succeeded": 0
+   }
+  }
+ ],
+ "since_day": "2026-12-11",
+ "until_day": "2026-12-17"
+}

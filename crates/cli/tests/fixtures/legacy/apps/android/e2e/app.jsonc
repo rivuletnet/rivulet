@@ -1,0 +1,26 @@
+// The app's configuration for the emulator test: everything into the VPN, then through
+// a SOCKS proxy on the machine running the emulator (10.0.2.2 is its loopback, see
+// e2e/proxy.jsonc). Placeholders only; no real nodes.
+{
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": ["172.19.0.1/30"],
+      "mtu": 1500,
+      "auto_route": true
+    }
+  ],
+  "outbounds": [
+    { "type": "socks", "tag": "test-proxy", "server": "10.0.2.2", "server_port": 17890 },
+    { "type": "direct", "tag": "direct" },
+    { "type": "selector", "tag": "proxy", "outbounds": ["test-proxy", "direct"] }
+  ],
+  "dns": {
+    "servers": [{ "type": "system", "tag": "local-dns" }],
+    "final": "local-dns"
+  },
+  "route": {
+    "final": "proxy"
+  }
+}

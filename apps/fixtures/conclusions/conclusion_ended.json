@@ -1,0 +1,78 @@
+[
+ {
+  "key": "service_down:site:tencent-cloud.net",
+  "scope": "device",
+  "buttons": [],
+  "args": {
+   "service": "tencent-cloud.net",
+   "failure_rate": "0.35",
+   "outbounds": "hk-01, hk-02, direct"
+  },
+  "text": "conclusion.service_down",
+  "kind": "service_down",
+  "level": "tells_why",
+  "object": {
+   "kind": "site",
+   "name": "tencent-cloud.net"
+  },
+  "evidence": {
+   "count": 3,
+   "first_ms": 1797558000000,
+   "last_ms": 1797559020000
+  },
+  "since_ms": 1797558000000,
+  "ended": "recovered",
+  "ended_ms": 1797559080000
+ },
+ {
+  "key": "quic_unreachable:network:00000000000000c1",
+  "scope": "carrier",
+  "buttons": [],
+  "args": {},
+  "text": "conclusion.quic_unreachable",
+  "kind": "quic_unreachable",
+  "level": "handled",
+  "object": {
+   "kind": "network",
+   "name": "00000000000000c1"
+  },
+  "evidence": {
+   "count": 6,
+   "first_ms": 1797558600000,
+   "last_ms": 1797558900000
+  },
+  "since_ms": 1797558600000,
+  "action": "refuse_quic",
+  "ended": "overturned",
+  "ended_ms": 1797559260000
+ },
+ {
+  "key": "node_down:node:jp-01",
+  "scope": "node_instance",
+  "buttons": [
+   "open_group"
+  ],
+  "args": {
+   "outbound": "jp-01",
+   "group": "proxy",
+   "stage": "connect",
+   "failures": "4",
+   "window_ms": "40000"
+  },
+  "text": "conclusion.node_down",
+  "kind": "node_down",
+  "level": "needs_you",
+  "object": {
+   "kind": "node",
+   "name": "jp-01"
+  },
+  "evidence": {
+   "count": 4,
+   "first_ms": 1797557460000,
+   "last_ms": 1797557520000
+  },
+  "since_ms": 1797557460000,
+  "ended": "recovered",
+  "ended_ms": 1797557700000
+ }
+]

@@ -1,0 +1,37 @@
+{
+  "log": {"level": "info"},
+  "dns": {
+    "servers": [
+      {"type": "https", "tag": "remote", "server": "192.0.2.53", "detour": "节点选择"},
+      {"type": "udp", "tag": "local", "server": "192.0.2.54"},
+      {"type": "fakeip", "tag": "fakeip", "inet4_range": "198.18.0.0/15"}
+    ],
+    "rules": [{"query_type": ["A", "AAAA"], "server": "fakeip"}],
+    "final": "local"
+  },
+  "inbounds": [{"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "auto_route": true}],
+  "outbounds": [
+    {"type": "selector", "tag": "节点选择", "outbounds": ["自动选择", "能连", "香港 01", "日本 01", "美国 01", "新加坡 01", "台湾 01"], "default": "能连"},
+    {"type": "urltest", "tag": "自动选择", "outbounds": ["能连", "香港 01", "日本 01"], "url": "http://cp.example/generate_204", "interval": "5m"},
+    {"type": "http", "tag": "能连", "server": "127.0.0.1", "server_port": @PROXY@},
+    {"type": "shadowsocks", "tag": "香港 01", "server": "hk1.node.example", "server_port": 8388, "method": "aes-256-gcm", "password": "fixture"},
+    {"type": "vless", "tag": "日本 01", "server": "jp1.node.example", "server_port": 443, "uuid": "123e4567-e89b-12d3-a456-426614174000", "flow": "xtls-rprx-vision", "packet_encoding": "xudp", "tls": {"enabled": true, "server_name": "www.example.org", "utls": {"enabled": true, "fingerprint": "firefox"}, "reality": {"enabled": true, "public_key": "hSDwCYkwp1R0i33LQ-daDb86DSY4GvTrSpjqqbTmagI", "short_id": "0012"}}},
+    {"type": "hysteria2", "tag": "美国 01", "server": "us1.node.example", "server_port": 443, "up_mbps": 50, "down_mbps": 200, "password": "fixture", "tls": {"enabled": true, "server_name": "us1.node.example", "alpn": ["h3"]}},
+    {"type": "anytls", "tag": "新加坡 01", "server": "sg1.node.example", "server_port": 443, "password": "fixture", "tls": {"enabled": true, "server_name": "sg1.node.example", "alpn": ["h2", "http/1.1"], "utls": {"enabled": true, "fingerprint": "chrome"}}},
+    {"type": "trojan", "tag": "台湾 01", "server": "tw1.node.example", "server_port": 443, "password": "fixture", "domain_resolver": "local", "tls": {"enabled": true, "server_name": "tw1.node.example", "utls": {"enabled": true, "fingerprint": "chrome"}}},
+    {"type": "direct", "tag": "直连", "domain_resolver": {"server": "local"}}
+  ],
+  "route": {
+    "default_domain_resolver": "local",
+    "auto_detect_interface": true,
+    "rules": [
+      {"action": "sniff"},
+      {"protocol": "dns", "action": "hijack-dns"},
+      {"ip_is_private": true, "outbound": "直连"},
+      {"domain_suffix": ["ads.example"], "action": "reject"},
+      {"rule_set": "sites", "outbound": "直连"}
+    ],
+    "rule_set": [{"type": "remote", "tag": "sites", "format": "binary", "url": "@HERE@/sites.srs", "download_detour": "节点选择"}],
+    "final": "节点选择"
+  }
+}

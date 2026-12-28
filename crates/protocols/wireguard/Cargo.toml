@@ -1,0 +1,34 @@
+[package]
+name = "rivulet-proto-wireguard"
+description = "The WireGuard endpoint: WireGuard peers reached over UDP (directly or through a detour), flows through a userspace network stack."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+ipnet.workspace = true
+rivulet-core.workspace = true
+rivulet-netstack = { path = "../../netstack" }
+rivulet-transport.workspace = true
+rivulet-wireguard.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# Checks that the endpoint's status matches the control protocol's type.
+rivulet-control = { path = "../../control" }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "sync", "time", "test-util"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The kernel interop test enters a network namespace (`setns`).
+rustix = { workspace = true, features = ["fs", "net", "thread"] }

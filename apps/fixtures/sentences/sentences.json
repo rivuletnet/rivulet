@@ -1,0 +1,401 @@
+{
+ "events": [
+  {
+   "event": {
+    "kind": "attention_raised",
+    "data": {
+     "key": "node_slow:hk",
+     "level": "diagnosis",
+     "conclusion_level": "tells_why",
+     "since_ms": 1797558000000,
+     "updated_ms": 1797558000000,
+     "text": "conclusion.node_slow/lossy",
+     "kind": "node_slow",
+     "data": {
+      "network": "n1",
+      "outbound": "hk",
+      "group": "proxy",
+      "states": [
+       "lossy"
+      ],
+      "loss_rate": 0.18
+     }
+    }
+   },
+   "zh": "hk 丢包",
+   "en": "hk losing packets"
+  },
+  {
+   "event": {
+    "kind": "attention_updated",
+    "data": {
+     "key": "node_slow:hk",
+     "level": "diagnosis",
+     "conclusion_level": "tells_why",
+     "since_ms": 1797558000000,
+     "updated_ms": 1797558000000,
+     "text": "conclusion.node_slow/failing_more",
+     "kind": "node_slow",
+     "data": {
+      "network": "n1",
+      "outbound": "hk",
+      "group": "proxy",
+      "states": [
+       "failing_more"
+      ],
+      "failure_rate": 0.4
+     }
+    }
+   },
+   "zh": "hk 失败变多",
+   "en": "hk failing more"
+  },
+  {
+   "event": {
+    "kind": "attention_raised",
+    "data": {
+     "key": "node_slow:hk",
+     "level": "diagnosis",
+     "conclusion_level": "tells_why",
+     "since_ms": 1797558000000,
+     "updated_ms": 1797558000000,
+     "text": "conclusion.node_slow/unsure",
+     "kind": "node_slow",
+     "data": {
+      "network": "n1",
+      "outbound": "hk",
+      "group": "proxy",
+      "states": [
+       "slower"
+      ],
+      "stage": "node_rtt",
+      "median_ms": 420,
+      "reference_median_ms": 90,
+      "unsure": true
+     }
+    }
+   },
+   "zh": "hk 或本地网络变慢",
+   "en": "hk or the local network slower"
+  },
+  {
+   "event": {
+    "kind": "attention_raised",
+    "data": {
+     "key": "local_network_slow:n1",
+     "level": "diagnosis",
+     "conclusion_level": "tells_why",
+     "since_ms": 1797558000000,
+     "updated_ms": 1797558000000,
+     "text": "conclusion.local_network_slow/lossy",
+     "kind": "local_network_slow",
+     "data": {
+      "network": "n1",
+      "loss_rate": 0.12
+     }
+    }
+   },
+   "zh": "n1 丢包",
+   "en": "n1 losing packets"
+  },
+  {
+   "event": {
+    "kind": "attention_resolved",
+    "data": {
+     "key": "node_slow:hk",
+     "since_ms": 1797558000000,
+     "ended": "recovered",
+     "ended_ms": 1797558120000,
+     "text": "conclusion.node_slow/lossy",
+     "kind": "node_slow",
+     "data": {
+      "network": "n1",
+      "outbound": "hk",
+      "group": "proxy",
+      "states": [
+       "lossy"
+      ],
+      "loss_rate": 0.18
+     }
+    }
+   },
+   "zh": "hk 丢包",
+   "en": "hk losing packets"
+  },
+  {
+   "event": {
+    "kind": "attention_resolved",
+    "data": {
+     "key": "node_slow:hk",
+     "since_ms": 1797558000000,
+     "ended": "recovered",
+     "ended_ms": 1797558120000,
+     "text": "conclusion.node_slow/unsure",
+     "kind": "node_slow",
+     "data": {
+      "network": "n1",
+      "outbound": "hk",
+      "group": "proxy",
+      "states": [
+       "slower"
+      ],
+      "stage": "node_rtt",
+      "median_ms": 420,
+      "reference_median_ms": 90,
+      "unsure": true
+     }
+    }
+   },
+   "zh": "hk 或本地网络变慢",
+   "en": "hk or the local network slower"
+  },
+  {
+   "event": {
+    "kind": "insight_finding_started",
+    "data": {
+     "network": "n1",
+     "states": [
+      "slower"
+     ],
+     "cause": {
+      "kind": "outbound",
+      "outbound": "hk",
+      "unsure": true,
+      "text": "word.insight_cause.outbound_or_local"
+     },
+     "since_ms": 1797558000000,
+     "window_start_ms": 1797558000000,
+     "window_end_ms": 1797558060000,
+     "slower_stages": [
+      "node_rtt"
+     ],
+     "evidence": [
+      {
+       "key": {
+        "network": "n1",
+        "kind": "domain",
+        "name": "example.com",
+        "outbound": "hk",
+        "family": "ipv4",
+        "transport": "tcp"
+       },
+       "states": [
+        "slower"
+       ],
+       "since_ms": 1797558000000,
+       "flows": 20,
+       "failure_rate": 0.0,
+       "lossy": 0
+      }
+     ]
+    }
+   },
+   "zh": "hk 或本地网络 变慢",
+   "en": "hk' or the local network"
+  },
+  {
+   "event": {
+    "kind": "insight_finding_ended",
+    "data": {
+     "network": "n1",
+     "states": [
+      "lossy"
+     ],
+     "cause": {
+      "kind": "outbound",
+      "outbound": "hk",
+      "unsure": true,
+      "text": "word.insight_cause.outbound_or_local"
+     },
+     "since_ms": 1797558000000,
+     "window_start_ms": 1797558000000,
+     "window_end_ms": 1797558060000,
+     "ended": "recovered",
+     "evidence": [
+      {
+       "key": {
+        "network": "n1",
+        "kind": "domain",
+        "name": "example.com",
+        "outbound": "hk",
+        "family": "ipv4",
+        "transport": "tcp"
+       },
+       "states": [
+        "lossy"
+       ],
+       "since_ms": 1797558000000,
+       "flows": 20,
+       "failure_rate": 0.0,
+       "lossy": 9,
+       "loss_rate": 0.18
+      }
+     ]
+    }
+   },
+   "zh": "hk 或本地网络",
+   "en": "hk' or the local network"
+  },
+  {
+   "event": {
+    "kind": "attention_raised",
+    "data": {
+     "key": "service_down:youtube.com",
+     "level": "diagnosis",
+     "conclusion_level": "tells_why",
+     "since_ms": 1797558000000,
+     "updated_ms": 1797558000000,
+     "text": "conclusion.service_down",
+     "kind": "service_down",
+     "data": {
+      "network": "n1",
+      "service": "youtube.com",
+      "site_name": "YouTube",
+      "outbounds": [
+       "hk"
+      ],
+      "failure_rate": 0.4
+     }
+    }
+   },
+   "zh": "YouTube 失败变多",
+   "en": "YouTube failing more"
+  },
+  {
+   "event": {
+    "kind": "conclusion_started",
+    "data": {
+     "key": "service_down:site:youtube.com",
+     "kind": "service_down",
+     "object": {
+      "kind": "site",
+      "name": "youtube.com"
+     },
+     "level": "tells_why",
+     "scope": "device",
+     "evidence": {
+      "count": 20,
+      "first_ms": 1797558000000,
+      "last_ms": 1797558000000
+     },
+     "text": "conclusion.service_down",
+     "args": {
+      "network": "n1",
+      "service": "youtube.com",
+      "site_name": "YouTube",
+      "outbounds": "hk",
+      "failure_rate": "0.4"
+     },
+     "since_ms": 1797558000000
+    }
+   },
+   "zh": "YouTube 失败变多",
+   "en": "YouTube failing more"
+  },
+  {
+   "event": {
+    "kind": "insight_finding_started",
+    "data": {
+     "network": "n1",
+     "states": [
+      "slower"
+     ],
+     "cause": {
+      "kind": "service",
+      "service": "youtube.com",
+      "site_name": "YouTube"
+     },
+     "since_ms": 1797558000000,
+     "window_start_ms": 1797558000000,
+     "window_end_ms": 1797558060000,
+     "slower_stages": [
+      "node_rtt"
+     ],
+     "evidence": [
+      {
+       "key": {
+        "network": "n1",
+        "kind": "domain",
+        "name": "youtube.com",
+        "outbound": "hk",
+        "family": "ipv4",
+        "transport": "tcp"
+       },
+       "states": [
+        "slower"
+       ],
+       "since_ms": 1797558000000,
+       "flows": 20,
+       "failure_rate": 0.0,
+       "lossy": 0
+      }
+     ]
+    }
+   },
+   "zh": "YouTube 变慢",
+   "en": "to YouTube"
+  }
+ ],
+ "problems": [
+  {
+   "problem": {
+    "id": 1,
+    "kind": "slow",
+    "text": "problem.slow/lossy",
+    "level": "tells_why",
+    "object": {
+     "kind": "node",
+     "name": "hk"
+    },
+    "network_id": "n1",
+    "started_ms": 1797558000000,
+    "last_ms": 1797558120000,
+    "sites_total": 0,
+    "uploaded_bytes": 0,
+    "downloaded_bytes": 0
+   },
+   "zh": "hk 丢包",
+   "en": "hk losing packets"
+  },
+  {
+   "problem": {
+    "id": 2,
+    "kind": "failing",
+    "text": "problem.failing/failing_more",
+    "level": "tells_why",
+    "object": {
+     "kind": "node",
+     "name": "hk"
+    },
+    "network_id": "n1",
+    "started_ms": 1797558000000,
+    "last_ms": 1797558120000,
+    "sites_total": 0,
+    "uploaded_bytes": 0,
+    "downloaded_bytes": 0
+   },
+   "zh": "hk 失败变多",
+   "en": "hk failing more"
+  },
+  {
+   "problem": {
+    "id": 3,
+    "kind": "slow",
+    "text": "problem.slow/unsure",
+    "level": "tells_why",
+    "object": {
+     "kind": "node",
+     "name": "hk"
+    },
+    "network_id": "n1",
+    "started_ms": 1797558000000,
+    "last_ms": 1797558120000,
+    "sites_total": 0,
+    "uploaded_bytes": 0,
+    "downloaded_bytes": 0
+   },
+   "zh": "hk 或本地网络变慢",
+   "en": "hk or the local network slower"
+  }
+ ]
+}

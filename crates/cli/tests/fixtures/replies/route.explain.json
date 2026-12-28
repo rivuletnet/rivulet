@@ -1,0 +1,114 @@
+{
+ "by_protocol": [
+  {
+   "decision": {
+    "action": {
+     "reject": "default"
+    },
+    "candidates_disagreed": false,
+    "rule": 4,
+    "sniff": null
+   },
+   "network": "udp",
+   "pending": null,
+   "protocol": "quic",
+   "route": null
+  },
+  {
+   "decision": {
+    "action": {
+     "route": "proxy"
+    },
+    "candidates_disagreed": false,
+    "rule": 5,
+    "sniff": null
+   },
+   "network": "tcp",
+   "pending": null,
+   "protocol": "bittorrent",
+   "route": {
+    "chain": [
+     "proxy",
+     "automatic",
+     "A node with quite a long name in the first region, the one people pick"
+    ],
+    "outbound": "A node with quite a long name in the first region, the one people pick",
+    "selectors": []
+   }
+  },
+  {
+   "decision": null,
+   "network": "tcp",
+   "pending": "resolve",
+   "protocol": "stun",
+   "route": null
+  }
+ ],
+ "destination": "apple.com:443",
+ "generation": 3,
+ "inbound": null,
+ "mode": "rule",
+ "network": "tcp",
+ "pending": null,
+ "resolution": null,
+ "route": {
+  "chain": [
+   "proxy",
+   "relay-socks"
+  ],
+  "outbound": "relay-socks",
+  "selectors": [
+   {
+    "group": "proxy",
+    "member": "relay-socks"
+   }
+  ]
+ },
+ "trace": {
+  "decision": {
+   "action": {
+    "route": "proxy"
+   },
+   "candidates_disagreed": false,
+   "rule": null,
+   "sniff": null
+  },
+  "events": [
+   {
+    "event": "rule",
+    "name": "ads",
+    "reason": "domain/domain_suffix",
+    "result": "missed",
+    "rule": 0
+   },
+   {
+    "event": "rule",
+    "name": "global",
+    "reason": "mode",
+    "result": "missed",
+    "rule": 1
+   },
+   {
+    "event": "rule",
+    "name": "wiki",
+    "reason": "domain_suffix",
+    "result": "missed",
+    "rule": 2
+   },
+   {
+    "event": "rule",
+    "name": "cf",
+    "reason": "domain_suffix",
+    "result": "missed",
+    "rule": 3
+   },
+   {
+    "event": "rule",
+    "name": "dead",
+    "reason": "domain_suffix",
+    "result": "missed",
+    "rule": 4
+   }
+  ]
+ }
+}

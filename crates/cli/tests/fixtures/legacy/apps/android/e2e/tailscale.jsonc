@@ -1,0 +1,30 @@
+// app.jsonc with a Tailscale endpoint that has never logged in: the Tailscale page shows
+// "需要登录" with the control server's login link. Its control traffic goes out directly
+// (the test proxy's network cannot reach the control server). No auth key; nothing joins a
+// tailnet unless someone opens the link.
+{
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": ["172.19.0.1/30"],
+      "mtu": 1500,
+      "auto_route": true
+    }
+  ],
+  "outbounds": [
+    { "type": "socks", "tag": "test-proxy", "server": "10.0.2.2", "server_port": 17890 },
+    { "type": "direct", "tag": "direct" },
+    { "type": "selector", "tag": "proxy", "outbounds": ["test-proxy", "direct"] }
+  ],
+  "endpoints": [
+    { "type": "tailscale", "tag": "ts", "state_directory": "tailscale", "hostname": "rivulet-emulator", "detour": "direct" }
+  ],
+  "dns": {
+    "servers": [{ "type": "system", "tag": "local-dns" }],
+    "final": "local-dns"
+  },
+  "route": {
+    "final": "proxy"
+  }
+}

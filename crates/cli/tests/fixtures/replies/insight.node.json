@@ -1,0 +1,398 @@
+{
+ "at_ms": 1797558902445,
+ "days": [
+  {
+   "day": "2026-12-12",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "day": "2026-12-13",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "day": "2026-12-14",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "day": "2026-12-15",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "day": "2026-12-16",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "day": "2026-12-17",
+   "flows": {
+    "attempts": 0,
+    "succeeded": 0
+   },
+   "tests": {
+    "attempts": 0,
+    "succeeded": 0
+   }
+  },
+  {
+   "connect": {
+    "median_ms": 0.5,
+    "p90_ms": 0.9,
+    "samples": 7
+   },
+   "day": "2026-12-18",
+   "flows": {
+    "attempts": 7,
+    "succeeded": 7
+   },
+   "node_rtt": {
+    "median_ms": 0.5,
+    "p90_ms": 0.9,
+    "samples": 7
+   },
+   "test_latency": {
+    "median_ms": 143.67514218359972,
+    "p90_ms": 157.58648490814926,
+    "samples": 1
+   },
+   "tests": {
+    "attempts": 1,
+    "succeeded": 1
+   }
+  }
+ ],
+ "hour_stage": "node_rtt",
+ "hours": [
+  {
+   "hour": 0,
+   "samples": 0
+  },
+  {
+   "hour": 1,
+   "samples": 0
+  },
+  {
+   "hour": 2,
+   "samples": 0
+  },
+  {
+   "hour": 3,
+   "samples": 0
+  },
+  {
+   "hour": 4,
+   "samples": 0
+  },
+  {
+   "hour": 5,
+   "samples": 0
+  },
+  {
+   "hour": 6,
+   "samples": 0
+  },
+  {
+   "hour": 7,
+   "samples": 0
+  },
+  {
+   "hour": 8,
+   "samples": 0
+  },
+  {
+   "hour": 9,
+   "median_ms": 0.5,
+   "p90_ms": 0.9,
+   "samples": 7
+  },
+  {
+   "hour": 10,
+   "samples": 0
+  },
+  {
+   "hour": 11,
+   "samples": 0
+  },
+  {
+   "hour": 12,
+   "samples": 0
+  },
+  {
+   "hour": 13,
+   "samples": 0
+  },
+  {
+   "hour": 14,
+   "samples": 0
+  },
+  {
+   "hour": 15,
+   "samples": 0
+  },
+  {
+   "hour": 16,
+   "samples": 0
+  },
+  {
+   "hour": 17,
+   "samples": 0
+  },
+  {
+   "hour": 18,
+   "samples": 0
+  },
+  {
+   "hour": 19,
+   "samples": 0
+  },
+  {
+   "hour": 20,
+   "samples": 0
+  },
+  {
+   "hour": 21,
+   "samples": 0
+  },
+  {
+   "hour": 22,
+   "samples": 0
+  },
+  {
+   "hour": 23,
+   "samples": 0
+  }
+ ],
+ "networks": [
+  {
+   "days": [
+    {
+     "day": "2026-12-12",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "day": "2026-12-13",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "day": "2026-12-14",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "day": "2026-12-15",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "day": "2026-12-16",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "day": "2026-12-17",
+     "flows": {
+      "attempts": 0,
+      "succeeded": 0
+     },
+     "tests": {
+      "attempts": 0,
+      "succeeded": 0
+     }
+    },
+    {
+     "connect": {
+      "median_ms": 0.5,
+      "p90_ms": 0.9,
+      "samples": 7
+     },
+     "day": "2026-12-18",
+     "flows": {
+      "attempts": 7,
+      "succeeded": 7
+     },
+     "node_rtt": {
+      "median_ms": 0.5,
+      "p90_ms": 0.9,
+      "samples": 7
+     },
+     "test_latency": {
+      "median_ms": 143.67514218359972,
+      "p90_ms": 157.58648490814926,
+      "samples": 1
+     },
+     "tests": {
+      "attempts": 1,
+      "succeeded": 1
+     }
+    }
+   ],
+   "hours": [
+    {
+     "hour": 0,
+     "samples": 0
+    },
+    {
+     "hour": 1,
+     "samples": 0
+    },
+    {
+     "hour": 2,
+     "samples": 0
+    },
+    {
+     "hour": 3,
+     "samples": 0
+    },
+    {
+     "hour": 4,
+     "samples": 0
+    },
+    {
+     "hour": 5,
+     "samples": 0
+    },
+    {
+     "hour": 6,
+     "samples": 0
+    },
+    {
+     "hour": 7,
+     "samples": 0
+    },
+    {
+     "hour": 8,
+     "samples": 0
+    },
+    {
+     "hour": 9,
+     "median_ms": 0.5,
+     "p90_ms": 0.9,
+     "samples": 7
+    },
+    {
+     "hour": 10,
+     "samples": 0
+    },
+    {
+     "hour": 11,
+     "samples": 0
+    },
+    {
+     "hour": 12,
+     "samples": 0
+    },
+    {
+     "hour": 13,
+     "samples": 0
+    },
+    {
+     "hour": 14,
+     "samples": 0
+    },
+    {
+     "hour": 15,
+     "samples": 0
+    },
+    {
+     "hour": 16,
+     "samples": 0
+    },
+    {
+     "hour": 17,
+     "samples": 0
+    },
+    {
+     "hour": 18,
+     "samples": 0
+    },
+    {
+     "hour": 19,
+     "samples": 0
+    },
+    {
+     "hour": 20,
+     "samples": 0
+    },
+    {
+     "hour": 21,
+     "samples": 0
+    },
+    {
+     "hour": 22,
+     "samples": 0
+    },
+    {
+     "hour": 23,
+     "samples": 0
+    }
+   ],
+   "network": "0000000000000001"
+  }
+ ],
+ "outbound": "relay-socks"
+}

@@ -1,0 +1,67 @@
+{
+  "final": "proxy",
+  "groups": [
+    {
+      "default": "direct",
+      "members": [
+        "direct",
+        "naive-dead",
+        "block"
+      ],
+      "name": "proxy"
+    },
+    {
+      "default": "direct",
+      "members": [
+        "direct",
+        "snell-dead"
+      ],
+      "name": "udp"
+    }
+  ],
+  "latency_test": {
+    "timeout": "2s",
+    "url": "http://127.0.0.1:17880/"
+  },
+  "nodes": [
+    {
+      "name": "direct",
+      "type": "direct"
+    },
+    {
+      "name": "block",
+      "type": "block"
+    },
+    {
+      "name": "naive-dead",
+      "password": "p",
+      "server": "127.0.0.1:17999",
+      "type": "naive",
+      "username": "u"
+    },
+    {
+      "name": "snell-dead",
+      "psk": "REPLACE_ME_123456",
+      "server": "127.0.0.1:17998",
+      "type": "snell",
+      "version": 6
+    }
+  ],
+  "rules": [
+    {
+      "mode": "global",
+      "name": "global mode",
+      "to": "proxy"
+    },
+    {
+      "mode": "direct",
+      "name": "direct mode",
+      "to": "direct"
+    },
+    {
+      "name": "udp",
+      "network": "udp",
+      "to": "udp"
+    }
+  ]
+}

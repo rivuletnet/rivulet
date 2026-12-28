@@ -1,0 +1,38 @@
+[package]
+name = "rivulet-dns"
+description = "DNS clients (DoH, DoT, UDP, TCP, system), the hijack server, caching and rule-based server selection."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+h2.workspace = true
+hickory-proto.workspace = true
+http.workspace = true
+ipnet.workspace = true
+rivulet-config.workspace = true
+rivulet-core.workspace = true
+rivulet-route.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+rivulet-windows.workspace = true
+
+[dev-dependencies]
+stats_alloc.workspace = true
+socket2.workspace = true
+boring.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util", "rt-multi-thread"] }

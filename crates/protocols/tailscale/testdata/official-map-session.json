@@ -1,0 +1,546 @@
+[
+ {
+  "Node": {
+   "ID": 1000000000000006,
+   "StableID": "nExampleSelfCNTRL",
+   "Name": "rivulet.tail1234.ts.net.",
+   "User": 2000000000000004,
+   "Key": "nodekey:1111111111111111111111111111111111111111111111111111111111111111",
+   "KeyExpiry": "2099-01-02T00:00:00Z",
+   "DiscoKey": "discokey:0000000000000000000000000000000000000000000000000000000000000000",
+   "Addresses": [
+    "100.64.0.6/32",
+    "fd7a:115c:a1e0::6/128"
+   ],
+   "AllowedIPs": [
+    "100.64.0.6/32",
+    "fd7a:115c:a1e0::6/128"
+   ],
+   "Hostinfo": {
+    "IPNVersion": "0.0.0",
+    "OS": "macOS",
+    "Hostname": "rivulet",
+    "App": "rivulet"
+   },
+   "Created": "2026-01-05T00:00:00.123456789Z",
+   "Cap": 138,
+   "Tags": null,
+   "PrimaryRoutes": null,
+   "MachineAuthorized": true,
+   "CapMap": {
+    "https://tailscale.com/cap/file-sharing": null,
+    "https://tailscale.com/cap/is-admin": null,
+    "https://tailscale.com/cap/ssh": null,
+    "probe-udp-lifetime": null,
+    "store-appc-routes": null
+   }
+  },
+  "DERPMap": {
+   "HomeParams": {
+    "RegionScore": {
+     "1": 1.5
+    }
+   },
+   "Regions": {
+    "1": {
+     "RegionID": 1,
+     "RegionCode": "nyc",
+     "RegionName": "New York City",
+     "Latitude": 40.7128,
+     "Longitude": -74.006,
+     "Nodes": [
+      {
+       "Name": "1f",
+       "RegionID": 1,
+       "HostName": "derp1f.tailscale.com",
+       "IPv4": "192.0.2.11",
+       "IPv6": "2001:db8:1::f",
+       "CanPort80": true
+      },
+      {
+       "Name": "1i",
+       "RegionID": 1,
+       "HostName": "derp1i.tailscale.com",
+       "IPv4": "192.0.2.12",
+       "IPv6": "2001:db8:1::12",
+       "STUNOnly": true,
+       "CanPort80": true
+      }
+     ]
+    },
+    "2": {
+     "RegionID": 2,
+     "RegionCode": "sfo",
+     "RegionName": "San Francisco",
+     "Latitude": 37.7749,
+     "Longitude": -122.4194,
+     "Nodes": [
+      {
+       "Name": "2d",
+       "RegionID": 2,
+       "HostName": "derp2d.tailscale.com",
+       "IPv4": "192.0.2.21",
+       "IPv6": "2001:db8:2::d",
+       "CanPort80": true
+      }
+     ]
+    },
+    "9": {
+     "RegionID": 9,
+     "RegionCode": "dfw",
+     "RegionName": "Dallas",
+     "Avoid": true,
+     "Nodes": [
+      {
+       "Name": "9d",
+       "RegionID": 9,
+       "HostName": "derp9d.tailscale.com",
+       "IPv4": "192.0.2.91",
+       "STUNPort": 3478,
+       "DERPPort": 443
+      }
+     ]
+    },
+    "21": {
+     "RegionID": 21,
+     "RegionCode": "tor",
+     "RegionName": "Toronto",
+     "NoMeasureNoHome": true,
+     "Nodes": null
+    },
+    "900": null
+   }
+  },
+  "PeersChanged": [
+   {
+    "ID": 1000000000000001,
+    "StableID": "n77108CNTRL",
+    "Name": "laptop.tail1234.ts.net.",
+    "User": 2000000000000004,
+    "Key": "nodekey:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "KeyExpiry": "2099-01-01T00:00:00Z",
+    "DiscoKey": "discokey:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "Addresses": [
+     "100.64.0.1/32",
+     "fd7a:115c:a1e0::1/128"
+    ],
+    "AllowedIPs": null,
+    "Endpoints": [
+     "198.51.100.10:41641",
+     "[2001:db8:a::10]:41641",
+     "[fe80::1%en0]:41641"
+    ],
+    "HomeDERP": 1,
+    "DERP": "127.3.3.40:12",
+    "Hostinfo": {
+     "OS": "linux",
+     "Hostname": "laptop",
+     "Services": [
+      {
+       "Proto": "peerapi4",
+       "Port": 36297
+      },
+      {
+       "Proto": "peerapi6",
+       "Port": 40008
+      }
+     ],
+     "sshHostKeys": null,
+     "NetInfo": null
+    },
+    "Created": "2026-01-02T00:00:01.123456789Z",
+    "Cap": 130,
+    "Tags": null,
+    "Online": true,
+    "CapMap": null
+   },
+   {
+    "ID": 1000000000000002,
+    "StableID": "n12999CNTRL",
+    "Name": "router.tail1234.ts.net.",
+    "User": 2000000000000002,
+    "Key": "nodekey:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "KeyExpiry": "2099-01-01T00:00:00Z",
+    "DiscoKey": "discokey:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "Addresses": [
+     "100.64.0.2/32",
+     "fd7a:115c:a1e0::2/128"
+    ],
+    "AllowedIPs": [
+     "100.64.0.2/32",
+     "fd7a:115c:a1e0::2/128",
+     "192.168.1.0/24",
+     "0.0.0.0/0",
+     "::/0"
+    ],
+    "PrimaryRoutes": [
+     "192.168.1.0/24"
+    ],
+    "Endpoints": [
+     "198.51.100.20:41641"
+    ],
+    "HomeDERP": 2,
+    "Hostinfo": {
+     "OS": "linux",
+     "Hostname": "router",
+     "RoutableIPs": [
+      "192.168.1.0/24",
+      "0.0.0.0/0",
+      "::/0"
+     ],
+     "RequestTags": [
+      "tag:router"
+     ],
+     "sshHostKeys": null
+    },
+    "Created": "2026-01-02T00:00:00.123456789Z",
+    "Cap": 127,
+    "Tags": [
+     "tag:router"
+    ],
+    "Online": true
+   },
+   {
+    "ID": 1000000000000003,
+    "StableID": "n37635CNTRL",
+    "Name": "nas.tail1234.ts.net.",
+    "User": 2000000000000004,
+    "Key": "nodekey:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "KeyExpiry": "2099-01-01T00:00:00Z",
+    "DiscoKey": "discokey:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "Addresses": [
+     "100.64.0.4/32",
+     "fd7a:115c:a1e0::3/128"
+    ],
+    "AllowedIPs": null,
+    "Endpoints": null,
+    "DERP": "127.3.3.40:9",
+    "Hostinfo": null,
+    "Created": "2026-01-03T00:00:00.012345678Z",
+    "Cap": 117,
+    "Tags": null,
+    "LastSeen": "2026-01-04T00:00:00.1Z",
+    "Online": false
+   },
+   {
+    "ID": 1000000000000004,
+    "StableID": "n39002CNTRL",
+    "Name": "old.tail1234.ts.net.",
+    "User": 2000000000000004,
+    "Key": "nodekey:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "KeyExpiry": "2026-01-01T00:00:00Z",
+    "DiscoKey": "discokey:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "Addresses": [
+     "100.64.0.3/32"
+    ],
+    "AllowedIPs": null,
+    "Expired": true,
+    "HomeDERP": 1,
+    "Hostinfo": {
+     "Hostname": "old"
+    },
+    "Online": false
+   },
+   {
+    "ID": 1000000000000005,
+    "StableID": "n9784CNTRL",
+    "Name": "phone.other-tail.ts.net.",
+    "User": 2000000000000002,
+    "Key": "nodekey:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "KeyExpiry": "2099-01-01T00:00:00Z",
+    "DiscoKey": "discokey:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "Addresses": [
+     "100.110.1.2/32"
+    ],
+    "AllowedIPs": null,
+    "HomeDERP": 2,
+    "Sharer": 2000000000000002,
+    "Hostinfo": {
+     "OS": "iOS",
+     "Hostname": "phone",
+     "ShareeNode": true
+    },
+    "Online": true
+   }
+  ],
+  "DNSConfig": {
+   "Resolvers": [
+    {
+     "Addr": "https://dns.nextdns.io/abc123"
+    }
+   ],
+   "Routes": {
+    "tail1234.ts.net.": null,
+    "100.100.in-addr.arpa.": null,
+    "corp.example.": [
+     {
+      "Addr": "10.0.0.53"
+     }
+    ]
+   },
+   "FallbackResolvers": null,
+   "Domains": [
+    "tail1234.ts.net"
+   ],
+   "Proxied": true,
+   "Nameservers": null,
+   "CertDomains": [
+    "rivulet.tail1234.ts.net"
+   ],
+   "ExtraRecords": [
+    {
+     "Name": "db.tail1234.ts.net.",
+     "Value": "100.101.102.103"
+    }
+   ],
+   "ExitNodeFilteredSet": [
+    ".ts.net",
+    ".tailscale.net"
+   ]
+  },
+  "Domain": "example.github",
+  "CollectServices": "true",
+  "PacketFilter": [
+   {
+    "SrcIPs": [
+     "100.64.0.1",
+     "fd7a:115c:a1e0::1"
+    ],
+    "CapGrant": [
+     {
+      "Dsts": [
+       "100.64.0.6/32"
+      ],
+      "CapMap": {
+       "tailscale.com/cap/drive": [
+        {
+         "access": "rw",
+         "shares": [
+          "*"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "SrcIPs": [
+     "100.64.0.1",
+     "fd7a:115c:a1e0::1"
+    ],
+    "DstPorts": [
+     {
+      "IP": "100.64.0.6",
+      "Ports": {
+       "First": 0,
+       "Last": 65535
+      }
+     },
+     {
+      "IP": "fd7a:115c:a1e0::6",
+      "Ports": {
+       "First": 0,
+       "Last": 65535
+      }
+     }
+    ]
+   },
+   {
+    "SrcIPs": [
+     "100.64.0.2"
+    ],
+    "DstPorts": [
+     {
+      "IP": "*",
+      "Ports": {
+       "First": 8080,
+       "Last": 8080
+      }
+     }
+    ],
+    "IPProto": [
+     6
+    ]
+   }
+  ],
+  "UserProfiles": [
+   {
+    "ID": 2000000000000004,
+    "LoginName": "someone@github",
+    "DisplayName": "Some One",
+    "ProfilePicURL": "https://avatars.example/u/1"
+   },
+   {
+    "ID": 2000000000000002,
+    "LoginName": "other@github",
+    "DisplayName": "Other",
+    "ProfilePicURL": "",
+    "Groups": null
+   }
+  ],
+  "Health": null,
+  "SSHPolicy": {
+   "rules": null
+  },
+  "ControlDialPlan": {
+   "Candidates": [
+    {
+     "IP": "192.0.2.114",
+     "DialTimeoutSec": 10,
+     "Priority": 5
+    }
+   ]
+  },
+  "ClientVersion": {
+   "RunningLatest": true
+  },
+  "DefaultAutoUpdate": true,
+  "Debug": null,
+  "ControlTime": "2026-01-06T00:00:00.012345678Z"
+ },
+ {
+  "KeepAlive": true
+ },
+ {
+  "PeersChangedPatch": [
+   {
+    "NodeID": 1000000000000001,
+    "DERPRegion": 2,
+    "Endpoints": [
+     "198.51.100.11:41641"
+    ]
+   },
+   {
+    "NodeID": 999,
+    "Online": true
+   }
+  ],
+  "OnlineChange": {
+   "1000000000000003": true
+  },
+  "PeerSeenChange": {
+   "1000000000000001": true
+  },
+  "PingRequest": {
+   "URL": "https://unused.example/ping",
+   "Log": true,
+   "Types": "TSMP"
+  },
+  "ControlTime": "2026-01-06T00:01:00Z"
+ },
+ {
+  "PeersRemoved": [
+   1000000000000005
+  ],
+  "PeersChanged": [
+   {
+    "ID": 1000000000000007,
+    "StableID": "n1234CNTRL",
+    "Name": "desk.tail1234.ts.net.",
+    "User": 2000000000000003,
+    "Key": "nodekey:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "KeyExpiry": "2099-01-01T00:00:00Z",
+    "DiscoKey": "discokey:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "Addresses": [
+     "100.70.1.2/32",
+     "fd7a:115c:a1e0::4601:102/128"
+    ],
+    "AllowedIPs": null,
+    "HomeDERP": 1,
+    "Hostinfo": {
+     "OS": "windows",
+     "Hostname": "desk"
+    },
+    "Online": true,
+    "Tags": null
+   }
+  ],
+  "UserProfiles": [
+   {
+    "ID": 2000000000000003,
+    "LoginName": "third@github",
+    "DisplayName": "Third"
+   }
+  ]
+ },
+ {
+  "DERPMap": {
+   "HomeParams": {
+    "RegionScore": {
+     "2": 0.8
+    }
+   }
+  }
+ },
+ {
+  "PacketFilters": {
+   "*": null,
+   "base": [
+    {
+     "SrcIPs": [
+      "*"
+     ],
+     "DstPorts": [
+      {
+       "IP": "*",
+       "Ports": {
+        "First": 22,
+        "Last": 22
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "DNSConfig": {
+   "Domains": [
+    "tail1234.ts.net"
+   ],
+   "Routes": {
+    "tail1234.ts.net.": null
+   },
+   "ExtraRecords": null
+  }
+ },
+ {
+  "Node": {
+   "ID": 1000000000000006,
+   "StableID": "nExampleSelfCNTRL",
+   "Name": "rivulet.tail1234.ts.net.",
+   "User": 2000000000000004,
+   "Key": "nodekey:1111111111111111111111111111111111111111111111111111111111111111",
+   "KeyExpiry": "2099-01-02T00:00:00Z",
+   "DiscoKey": "discokey:0000000000000000000000000000000000000000000000000000000000000000",
+   "Addresses": [
+    "100.64.0.6/32",
+    "fd7a:115c:a1e0::6/128"
+   ],
+   "AllowedIPs": [
+    "100.64.0.6/32",
+    "fd7a:115c:a1e0::6/128"
+   ],
+   "Hostinfo": {
+    "Hostname": "rivulet",
+    "NetInfo": {
+     "PreferredDERP": 2,
+     "DERPLatency": null
+    }
+   },
+   "Created": "2026-01-05T00:00:00.123456789Z",
+   "Cap": 138,
+   "Tags": null,
+   "PrimaryRoutes": null,
+   "MachineAuthorized": true,
+   "CapMap": {
+    "https://tailscale.com/cap/file-sharing": null,
+    "https://tailscale.com/cap/is-admin": null,
+    "https://tailscale.com/cap/ssh": null,
+    "probe-udp-lifetime": null,
+    "store-appc-routes": null
+   }
+  }
+ }
+]

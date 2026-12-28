@@ -1,0 +1,32 @@
+{
+  "id": 106,
+  "jsonrpc": "2.0",
+  "result": {
+    "active_flows": 0,
+    "downloaded_bytes": 183,
+    "dropped_flows": 0,
+    "outbounds": [
+      {
+        "active_flows": 0,
+        "downloaded_bytes": 183,
+        "name": "direct",
+        "uploaded_bytes": 78
+      },
+      {
+        "active_flows": 0,
+        "downloaded_bytes": 0,
+        "name": "naive-dead",
+        "uploaded_bytes": 0
+      },
+      {
+        "active_flows": 0,
+        "downloaded_bytes": 0,
+        "name": "snell-dead",
+        "uploaded_bytes": 0
+      }
+    ],
+    "rejected_flows": 0,
+    "resident_bytes": 17088512,
+    "uploaded_bytes": 78
+  }
+}

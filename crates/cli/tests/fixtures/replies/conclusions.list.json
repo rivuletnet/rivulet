@@ -1,0 +1,152 @@
+[
+ {
+  "key": "group_down:group:proxy",
+  "kind": "group_down",
+  "object": {
+   "kind": "group",
+   "name": "proxy"
+  },
+  "level": "needs_you",
+  "scope": "device",
+  "evidence": {
+   "count": 3,
+   "first_ms": 1796999700000,
+   "last_ms": 1796999760000
+  },
+  "buttons": [
+   "open_group"
+  ],
+  "text": "conclusion.group_down",
+  "args": {
+   "group": "proxy",
+   "members": "3",
+   "failed_members": "3"
+  },
+  "since_ms": 1796999700000,
+  "remembered": false,
+  "recheck": false,
+  "quiet": false
+ },
+ {
+  "key": "local_network_slow:network:0000000000000001",
+  "kind": "local_network_slow",
+  "object": {
+   "kind": "network",
+   "name": "0000000000000001"
+  },
+  "level": "tells_why",
+  "scope": "local_network",
+  "evidence": {
+   "count": 1,
+   "first_ms": 1796999100000,
+   "last_ms": 1796999160000
+  },
+  "buttons": [],
+  "text": "conclusion.local_network_slow",
+  "args": {
+   "network": "0000000000000001",
+   "stage": "tls",
+   "median_ms": "310",
+   "reference_median_ms": "85"
+  },
+  "since_ms": 1796999100000,
+  "remembered": false,
+  "recheck": false,
+  "quiet": false
+ },
+ {
+  "key": "service_down:site:apple.com",
+  "kind": "service_down",
+  "object": {
+   "kind": "site",
+   "name": "apple.com"
+  },
+  "level": "tells_why",
+  "scope": "local_network",
+  "evidence": {
+   "count": 2,
+   "first_ms": 1796999400000,
+   "last_ms": 1796999460000
+  },
+  "buttons": [],
+  "text": "conclusion.service_down",
+  "args": {
+   "network": "0000000000000001",
+   "service": "apple.com",
+   "outbounds": "relay-socks, direct",
+   "failure_rate": "0.4"
+  },
+  "since_ms": 1796999400000,
+  "remembered": false,
+  "recheck": false,
+  "quiet": false
+ },
+ {
+  "key": "ipv6_unreachable:network:0000000000000001",
+  "kind": "ipv6_unreachable",
+  "object": {
+   "kind": "network",
+   "name": "0000000000000001"
+  },
+  "level": "handled",
+  "scope": "local_network",
+  "evidence": {
+   "count": 4,
+   "first_ms": 1796992800000,
+   "last_ms": 1796992860000
+  },
+  "action": "dial_ipv4",
+  "buttons": [],
+  "text": "conclusion.ipv6_unreachable",
+  "args": {},
+  "since_ms": 1796992800000,
+  "remembered": true,
+  "recheck": false,
+  "quiet": false
+ },
+ {
+  "key": "quic_unreachable:node:relay-socks",
+  "kind": "quic_unreachable",
+  "object": {
+   "kind": "node",
+   "name": "relay-socks"
+  },
+  "level": "handled",
+  "scope": "node_instance",
+  "evidence": {
+   "count": 3,
+   "first_ms": 1796998200000,
+   "last_ms": 1796998260000
+  },
+  "action": "refuse_quic",
+  "buttons": [],
+  "text": "conclusion.quic_unreachable",
+  "args": {},
+  "since_ms": 1796998200000,
+  "remembered": false,
+  "recheck": false,
+  "quiet": false
+ },
+ {
+  "key": "mtu_blackhole:node:vm-naive",
+  "kind": "mtu_blackhole",
+  "object": {
+   "kind": "node",
+   "name": "vm-naive"
+  },
+  "level": "record_only",
+  "scope": "node_instance",
+  "evidence": {
+   "count": 2,
+   "first_ms": 1796997600000,
+   "last_ms": 1796997660000
+  },
+  "buttons": [],
+  "text": "conclusion.mtu_blackhole",
+  "args": {},
+  "since_ms": 1796997600000,
+  "remembered": false,
+  "recheck": false,
+  "quiet": false
+ }
+]

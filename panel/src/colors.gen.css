@@ -1,0 +1,101 @@
+/* Generated from apps/colors.toml by `cargo run -p rivulet-doccheck --bin colors`; do not edit. */
+/* What each color means: apps/colors.toml. Dark unless the system asks for light. */
+:root {
+  --line: rgba(255, 255, 255, 0.08);
+  --fill: rgba(255, 255, 255, 0.06);
+  --t1: #f2f2f4;
+  --t2: #c7c7cc;
+  --t3: #a1a1a8;
+  --t4: #8a8a91;
+  --on-accent: #ffffff;
+  --shadow: #000000;
+  --icon-plate: #dcdce0;
+  --panel-page: #141416;
+  --panel-sidebar: #1b1b1e;
+  --panel-card: #1e1e21;
+  --panel-raised: #222226;
+  --panel-raised2: #2a2a2f;
+  --panel-selected: #3a3a40;
+  --panel-bar: rgba(27, 27, 30, 0.94);
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --panel-line-faint: rgba(255, 255, 255, 0.045);
+  --panel-line-strong: rgba(255, 255, 255, 0.1);
+  --panel-line-hover: rgba(255, 255, 255, 0.14);
+  --panel-hover: rgba(255, 255, 255, 0.035);
+  --panel-fill-strong: rgba(255, 255, 255, 0.16);
+  --panel-scrollbar: rgba(255, 255, 255, 0.12);
+  --panel-scrim: rgba(0, 0, 0, 0.5);
+  --accent: #0a84ff;
+  --accent-text: #7cbcff;
+  --down: #64d2ff;
+  --up: #bf9cff;
+  --down-text: #89bfff;
+  --up-text: #c2a7ff;
+  --down-bar: #75aff5;
+  --up-bar: #b697ef;
+  --ok: #30d158;
+  --temporary: #ffd60a;
+  --watch-fill: #ffbf0a;
+  --reject: #ff9f0a;
+  --danger: #ff6961;
+  --danger-text: #ffb3ae;
+  --leg-local: #7db3aa;
+  --leg-node: #91a4cf;
+  --leg-site: #c09dc6;
+  --code-key: #0a84ff;
+  --code-string: #30d158;
+  --code-number: #ff9f0a;
+  --code-comment: #6f6f78;
+  --code-gutter: #55555c;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --line: rgba(0, 0, 0, 0.08);
+    --fill: rgba(0, 0, 0, 0.05);
+    --t1: #1d1d1f;
+    --t2: #3c3c43;
+    --t3: #6e6e73;
+    --t4: #8e8e93;
+    --on-accent: #ffffff;
+    --shadow: #000000;
+    --icon-plate: #f4f4f6;
+    --panel-page: #f5f5f7;
+    --panel-sidebar: #ececef;
+    --panel-card: #ffffff;
+    --panel-raised: #f4f4f6;
+    --panel-raised2: #ebebef;
+    --panel-selected: #dcdce2;
+    --panel-bar: rgba(246, 246, 248, 0.94);
+    --panel-border: rgba(0, 0, 0, 0.1);
+    --panel-line-faint: rgba(0, 0, 0, 0.05);
+    --panel-line-strong: rgba(0, 0, 0, 0.12);
+    --panel-line-hover: rgba(0, 0, 0, 0.2);
+    --panel-hover: rgba(0, 0, 0, 0.035);
+    --panel-fill-strong: rgba(0, 0, 0, 0.16);
+    --panel-scrollbar: rgba(0, 0, 0, 0.18);
+    --panel-scrim: rgba(0, 0, 0, 0.25);
+    --accent: #007aff;
+    --accent-text: #0066cc;
+    --down: #1a9fd6;
+    --up: #9b5de5;
+    --down-text: #2367b7;
+    --up-text: #7351b2;
+    --down-bar: #498ce0;
+    --up-bar: #9878cf;
+    --ok: #28b04f;
+    --temporary: #946400;
+    --watch-fill: #e9b000;
+    --reject: #f08c00;
+    --danger: #e5372c;
+    --danger-text: #b3261e;
+    --leg-local: #4a8a80;
+    --leg-node: #5876ad;
+    --leg-site: #93699a;
+    --code-key: #007aff;
+    --code-string: #34c759;
+    --code-number: #ff9500;
+    --code-comment: #8e8e93;
+    --code-gutter: #aeaeb2;
+  }
+}

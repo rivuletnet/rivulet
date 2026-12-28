@@ -1,0 +1,37 @@
+{
+  "id": 114,
+  "jsonrpc": "2.0",
+  "result": {
+    "flows": [
+      {
+        "destination": "127.0.0.1:17880",
+        "download_rate": 0,
+        "downloaded_bytes": 183,
+        "end": {
+          "reason": "completed"
+        },
+        "ended_ms": 1795821159615,
+        "generation": 1,
+        "id": 4,
+        "inbound": "mixed-in",
+        "network": "tcp",
+        "route": {
+          "outbound": "direct",
+          "reason": "final, proxy selects direct",
+          "selectors": [
+            {
+              "group": "proxy",
+              "member": "direct"
+            }
+          ]
+        },
+        "source": "127.0.0.1:52625",
+        "started_ms": 1795821159614,
+        "state": "closed",
+        "upload_rate": 0,
+        "uploaded_bytes": 78
+      }
+    ],
+    "total": 1
+  }
+}

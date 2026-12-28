@@ -1,0 +1,258 @@
+package dev.rivulet.app.logic
+
+import dev.rivulet.control.TextTable
+import dev.rivulet.control.LatencyErrorKind
+import dev.rivulet.control.LatencyResult
+import dev.rivulet.control.LatencySegments
+import dev.rivulet.control.TailscaleState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.roundToLong
+
+/**
+ * Number formatting shared with the panel, the command line and the macOS App: decimal
+ * units (1 MB = 1,000,000 bytes) and three significant digits.
+ */
+object Format {
+    private val units = listOf("B", "KB", "MB", "GB", "TB", "PB")
+
+    /** `18.4 GB`, `512 B`. */
+    fun bytes(value: Double): String = split(value).let { "${it.first} ${it.second}" }
+
+    fun bytes(value: Long): String = bytes(value.toDouble())
+
+    /** Traffic of a provider's plan, `200 GB`: the panels it is compared with count in steps of
+     * 1024 and write GB all the same. */
+    fun plan(bytes: Long): String = split(bytes.toDouble(), step = 1024).let { "${it.first} ${it.second}" }
+
+    /** `4.21 MB/s`. */
+    fun rate(bytesPerSecond: Double): String = split(bytesPerSecond).let { "${it.first} ${it.second}/s" }
+
+    /** The number and unit apart, for layouts that set the unit smaller. */
+    fun split(value: Double, step: Int = 1000): Pair<String, String> {
+        if (!value.isFinite() || value <= 0) return "0" to "B"
+        var v = value
+        var i = 0
+        // What would round to a whole step is one of the next unit.
+        while (v >= step - 0.5 && i < units.size - 1) {
+            v /= step
+            i += 1
+        }
+        return significant(v, bytes = i == 0) to units[i]
+    }
+
+    private fun significant(v: Double, bytes: Boolean): String = when {
+        bytes -> v.roundToLong().toString()
+        v >= 99.95 -> String.format(Locale.ROOT, "%.0f", v)
+        v >= 9.995 -> String.format(Locale.ROOT, "%.1f", v)
+        else -> String.format(Locale.ROOT, "%.2f", v)
+    }
+
+    /** `8 分钟前`, `刚刚`. */
+    fun ago(ms: Long, nowMs: Long): String {
+        val seconds = max(0.0, (nowMs - ms) / 1000.0)
+        return when {
+            seconds < 45 -> "刚刚"
+            seconds < 3600 -> "${(seconds / 60).roundToLong()} 分钟前"
+            seconds < 86400 -> "${(seconds / 3600).toLong()} 小时前"
+            else -> "${(seconds / 86400).toLong()} 天前"
+        }
+    }
+
+    /** `52 分钟后`, `2 小时后`. */
+    fun until(ms: Long, nowMs: Long): String = remaining(ms, nowMs) + "后"
+
+    /** The same where there is little room: `52 分钟`. */
+    fun remaining(ms: Long, nowMs: Long): String {
+        val seconds = max(0.0, (ms - nowMs) / 1000.0)
+        return when {
+            seconds < 60 -> "不到 1 分钟"
+            seconds < 3600 -> "${kotlin.math.ceil(seconds / 60).toLong()} 分钟"
+            else -> "${(seconds / 3600).toLong()} 小时"
+        }
+    }
+
+    /** The time between two checks: `6 小时`, `1 天`, `90 分钟`. */
+    fun interval(ms: Long): String {
+        val minutes = max(1L, ms / 60_000)
+        return when {
+            minutes % 1440 == 0L -> "${minutes / 1440} 天"
+            minutes % 60 == 0L -> "${minutes / 60} 小时"
+            else -> "$minutes 分钟"
+        }
+    }
+
+    /** How long since `ms`: `12 秒`, `3 分钟`, `2 小时 5 分`. */
+    fun elapsed(fromMs: Long, nowMs: Long): String {
+        val s = max(0L, (nowMs - fromMs) / 1000)
+        return when {
+            s < 60 -> "$s 秒"
+            s < 3600 -> "${s / 60} 分钟"
+            else -> "${s / 3600} 小时 ${s % 3600 / 60} 分"
+        }
+    }
+
+    fun date(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(ms))
+
+    fun clock(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(ms))
+
+    /**
+     * A line of parts joined by ` · ` that breaks only between parts: inside a part, spaces do
+     * not break and word joiners keep the characters together, so a line never leaves one or
+     * two characters of a part on the next.
+     */
+    fun keepParts(text: String): String {
+        if (text.isEmpty()) return text
+        // The dot stays with the part before it; the line breaks after it.
+        return text.split(" · ").joinToString("\u00a0· ") { part ->
+            val b = StringBuilder(part.length * 2)
+            var i = 0
+            while (i < part.length) {
+                val c = part.codePointAt(i)
+                if (i > 0) b.append('\u2060')
+                b.appendCodePoint(if (c == ' '.code) 0x00A0 else c)
+                i += Character.charCount(c)
+            }
+            b.toString()
+        }
+    }
+
+    /** `10:16`, local time. */
+    fun hourMinute(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+
+    /** A duration the kernel reports twice: in microseconds when it can (`8.4 ms`, `42 ms`), else
+     * in whole milliseconds as they are (`8 ms`, `<1 ms`). As the Apple apps' `Format.ms(us:ms:)`. */
+    fun ms(us: Long?, ms: Long): String = msFigure(us, ms) + " ms"
+
+    /** The same without the unit: `8.4`, `42`, `<1`. */
+    fun msFigure(us: Long?, ms: Long): String {
+        if (us == null) return if (ms < 1) "<1" else "$ms"
+        // A stage that did not happen (no TLS to shake hands for) took no time at all.
+        if (us == 0L) return "0"
+        val value = us / 1000.0
+        return when {
+            value < 0.05 -> "<0.1"
+            value < 9.95 -> String.format(Locale.ROOT, "%.1f", value)
+            else -> "${value.roundToLong()}"
+        }
+    }
+
+    fun minuteClock(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+}
+
+/** Labels for modes and states, as the panel shows them. Protocol names come from the
+ * configuration schema ([Catalog]). */
+object Labels {
+    fun mode(m: String): String = TextTable.word["mode.$m"] ?: m
+
+    fun tailscaleState(s: TailscaleState): String = when (s) {
+        TailscaleState.Starting -> Phrase.word("tailscale_state.starting")
+        TailscaleState.NeedsLogin -> Phrase.word("tailscale_state.needs_login")
+        TailscaleState.NeedsApproval -> Phrase.word("tailscale_state.needs_approval")
+        TailscaleState.Running -> Phrase.word("tailscale_state.running")
+        is TailscaleState.Unknown -> s.raw
+    }
+
+    /** What an outbound is called wherever the app names one: the two every configuration has
+     * in words, any other by the name it was given. */
+    fun outbound(tag: String): String = when (tag) {
+        "direct" -> Phrase.direct
+        "block" -> "拦截"
+        else -> tag
+    }
+
+    /** `媒体组`, `Proxy 组`: a group's name where it stands among other things. */
+    fun asGroup(tag: String): String = if (tag.endsWith("组")) tag else tag + if (tag.last().code < 128) " 组" else "组"
+}
+
+object LatencyText {
+    /** `8.4 ms`, `42 ms`, `<1 ms`, or the failure in a word or two: `连接超时`, `状态码 503`. */
+    fun short(r: LatencyResult?): String {
+        if (r == null) return "—"
+        r.error?.let { e ->
+            // The stage that ran out of time, without the limit, to stay short.
+            if (e.code == dev.rivulet.control.ReasonCode.LatencyTimeout) return e.params?.get("stage")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                .let { if (it == null) "" else ReasonText.word("latency_stage", it) } + ReasonText.word("io_kind", "timed out")
+            e.code?.let { c -> ReasonText.phrase(c, e.params.orEmpty())?.let { return it } }
+            if (e.kind == LatencyErrorKind.Status && r.status != null) return TextTable.fill(Phrase.reason("latency.status"), mapOf("status" to "${r.status}"))
+            return label(e.kind)
+        }
+        return figure(r)?.let { "$it ms" } ?: "—"
+    }
+
+    /** The figure without the unit: one decimal below 10 ms when the kernel reports
+     * microseconds (`8.4`, `42`), whole milliseconds when it does not (`8`, `<1`). */
+    fun figure(r: LatencyResult): String? {
+        if (r.error != null) return null
+        r.unifiedMs?.let { return Format.msFigure(r.unifiedUs, it) }
+        return r.coldMs?.let { Format.msFigure(r.coldUs, it) }
+    }
+
+    /** The figure shown: the unified latency (a second request on the same connection), or
+     * the new connection's when the second request did not succeed; nothing for a failed test. */
+    fun ms(r: LatencyResult): Long? = if (r.error == null) r.unifiedMs ?: r.coldMs else null
+
+    /** The figure to sort by, in milliseconds (microseconds when the kernel gives them); null
+     * for a failed test. */
+    fun value(r: LatencyResult): Double? {
+        if (r.error != null) return null
+        r.unifiedMs?.let { u -> return r.unifiedUs?.let { it / 1000.0 } ?: u.toDouble() }
+        return r.coldMs?.let { ms -> r.coldUs?.let { it / 1000.0 } ?: ms.toDouble() }
+    }
+
+    fun format(ms: Long): String = if (ms < 1) "<1 ms" else "$ms ms"
+
+    /** `统一延迟 71 ms · 新建连接 213 ms`, or the new connection's alone when the second request
+     * failed; null for a failed test. */
+    fun figures(r: LatencyResult): String? {
+        val cold = r.coldMs
+        if (r.error != null || cold == null) return null
+        return r.unifiedMs?.let { "统一延迟 ${format(it)} · 新建连接 ${format(cold)}" } ?: "新建连接 ${format(cold)}（第二个请求没有成功，没有统一延迟）"
+    }
+
+    /** `解析 0 · 连接 202 · 握手 61 · 请求 61 ms`: the new connection's stages that completed, or null. */
+    fun stages(r: LatencyResult): String? {
+        val s = r.segments ?: return null
+        val parts = listOf(Phrase.word("latency_stage.resolve") to s.resolveMs, "连接" to s.connectMs, Phrase.word("latency_stage.tls") to s.handshakeMs, Phrase.word("latency_stage.http") to s.requestMs)
+            .mapNotNull { (label, ms) -> ms?.let { "$label $it" } }
+        return if (parts.isEmpty()) null else parts.joinToString(" · ") + " ms"
+    }
+
+    /** One stage of a connection's time, with both of the kernel's figures. */
+    data class Segment(val label: String, val ms: Long, val us: Long?)
+
+    /** The stages that completed, in order. */
+    fun segments(s: LatencySegments): List<Segment> = listOf(
+        Triple(Phrase.word("latency_stage.resolve"), s.resolveMs, s.resolveUs), Triple("连接", s.connectMs, s.connectUs),
+        Triple(Phrase.word("latency_stage.tls"), s.handshakeMs, s.handshakeUs), Triple(Phrase.word("latency_stage.http"), s.requestMs, s.requestUs),
+    ).mapNotNull { (label, ms, us) -> ms?.let { Segment(label, it, us) } }
+
+    fun label(k: LatencyErrorKind): String = when (k) {
+        LatencyErrorKind.Timeout -> Phrase.timeout
+        LatencyErrorKind.Connect -> Phrase.reason("latency.connect")
+        LatencyErrorKind.Tls -> Phrase.reason("latency.tls")
+        LatencyErrorKind.Http -> Phrase.reason("latency.http")
+        LatencyErrorKind.Status -> Phrase.reason("latency.status/unknown")
+        LatencyErrorKind.Blocked -> Phrase.reason("latency.blocked")
+        is LatencyErrorKind.Unknown -> k.raw
+    }
+}
+
+object HostPort {
+    fun split(s: String): Pair<String, String?> {
+        if (s.startsWith("[")) {
+            val close = s.indexOf(']')
+            if (close > 0) {
+                val rest = s.substring(close + 1)
+                return s.substring(1, close) to (if (rest.startsWith(":")) rest.substring(1) else null)
+            }
+        }
+        if (s.count { it == ':' } == 1) {
+            val i = s.lastIndexOf(':')
+            return s.substring(0, i) to s.substring(i + 1)
+        }
+        return s to null
+    }
+}

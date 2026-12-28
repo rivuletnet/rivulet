@@ -1,0 +1,54 @@
+[package]
+name = "rivulet-proto-tailscale"
+description = "Tailscale node foundation: Noise, the ts2021 control client, DERP, WireGuard and persistent keys."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap.workspace = true
+base64ct = { workspace = true, features = ["alloc"] }
+bytes.workspace = true
+futures-util = { workspace = true, features = ["sink"] }
+h2.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+httparse.workspace = true
+hyper = { workspace = true, features = ["client", "http1", "server"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+ipnet = { workspace = true, features = ["serde"] }
+rivulet-core.workspace = true
+rivulet-netstack = { path = "../../netstack" }
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+rivulet-wireguard.workspace = true
+rustix = { workspace = true, features = ["fs", "process", "system"] }
+ruzstd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "macros", "rt", "sync", "time"] }
+tokio-util = { workspace = true, features = ["io"] }
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rivulet-windows.workspace = true
+
+[dev-dependencies]
+# Checks that the endpoint's status matches the control protocol's type.
+rivulet-control = { path = "../../control" }
+tempfile.workspace = true
+tracing-subscriber.workspace = true
+# The Linux tests that need root enter network namespaces (`setns`).
+rustix = { workspace = true, features = ["fs", "process", "system", "thread"] }
+# The NAT test plays the engine's route monitor.
+rivulet-tun = { path = "../../tun" }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }

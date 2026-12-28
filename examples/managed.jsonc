@@ -1,0 +1,4 @@
+// 提供方维护整份配置。将网址替换为完整共享配置的地址，本机端口单独设置。
+{
+  "managed": { "url": "https://provider.example.org/profile.jsonc" }
+}

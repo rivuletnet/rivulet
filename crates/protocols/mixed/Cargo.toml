@@ -1,0 +1,24 @@
+[package]
+name = "rivulet-proto-mixed"
+description = "Mixed inbound that dispatches to SOCKS5 or HTTP by the first byte."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rivulet-core.workspace = true
+# Composite inbound: allowed to depend on single-protocol crates; they must
+# never depend on it.
+rivulet-proto-http = { path = "../http" }
+rivulet-proto-socks = { path = "../socks" }
+rivulet-transport = { path = "../../transport" }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["sync"] }

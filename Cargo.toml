@@ -1,0 +1,191 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/config",
+    "crates/route",
+    "crates/tls",
+    "crates/transport",
+    "crates/netstack",
+    "crates/tun",
+    "crates/dns",
+    "crates/wireguard",
+    "crates/windows",
+    "crates/protocols/socks",
+    "crates/protocols/http",
+    "crates/protocols/mixed",
+    "crates/protocols/naive",
+    "crates/protocols/snell",
+    "crates/protocols/anytls",
+    "crates/protocols/vless",
+    "crates/protocols/vmess",
+    "crates/protocols/tuic",
+    "crates/protocols/trusttunnel",
+    "crates/protocols/masque",
+    "crates/protocols/trojan",
+    "crates/protocols/hysteria2",
+    "crates/protocols/shadowsocks",
+    "crates/protocols/tailscale",
+    "crates/protocols/wireguard",
+    "crates/engine",
+    "crates/control",
+    "crates/share",
+    "crates/cli",
+    "crates/embed",
+    "e2e",
+    "tools/conformance",
+    "tools/ruler",
+    "tools/doccheck",
+]
+exclude = ["third_party/boring-sys", "third_party/quinn-proto"]
+
+[patch.crates-io]
+quinn-proto = { path = "third_party/quinn-proto" }
+boring-sys = { path = "third_party/boring-sys" }
+
+[workspace.package]
+# The version of everything: the kernel, and the apps, which read it from here when they are built.
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+
+[workspace.lints.rust]
+# Crates that need FFI or raw syscalls opt in with a crate-level allow and SAFETY comments.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+
+# Debug builds keep line tables for our crates (enough for backtraces with
+# file and line) and no debug info for dependencies. Full debug info made
+# each worktree's target directory several times larger.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Keep the CLI and configuration code compact in release builds.
+[profile.release.package.rivulet-cli]
+opt-level = "s"
+strip = "symbols"
+
+[profile.release.package.clap_builder]
+opt-level = "s"
+
+[profile.release.package.rivulet-config]
+opt-level = "s"
+
+[profile.release.package.rivulet-control]
+opt-level = "s"
+
+# Keep full LTO opt-in so development and benchmark builds stay fast.
+[profile.release-small]
+inherits = "release"
+lto = "fat"
+
+[workspace.dependencies]
+aho-corasick = "1.1.5"
+arc-swap = "1.9.5"
+argon2 = { version = "0.6.0", default-features = false }
+base64ct = "1.8.3"
+blake2 = { version = "0.11.0", default-features = false }
+blake3 = "1.8.8"
+boring = "5.6"
+boring-sys = "5.6"
+brotli-decompressor = "6.4"
+crc32fast = "1.5"
+crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+clap_complete = { version = "4.6.12", features = ["unstable-dynamic"] }
+clap_mangen = "0.3.4"
+bytes = "1.12.2"
+flate2 = "1.1"
+foreign-types = "0.5"
+futures-core = { version = "0.3.34", default-features = false }
+h2 = "0.4.21"
+hickory-proto = "0.26.4"
+h3 = "0.0.8"
+h3-quinn = "0.0.10"
+http = "1.5.0"
+http-body-util = "0.1"
+hyper = "1.13.0"
+hyper-util = "0.1.21"
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
+hex = "0.4"
+hkdf = "0.13.0"
+hmac = "0.13.0"
+httparse = "1.10.1"
+ipnet = "2.12.2"
+jsonc-parser = { version = "0.34.0", features = ["cst"] }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+qpack = { version = "0.1.0", default-features = false }
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio"] }
+quinn-proto = { version = "0.11.19", default-features = false }
+quinn-udp = { version = "0.6.3", default-features = false, features = ["tracing"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+regex-syntax = "0.8.12"
+rustix = "1.1.6"
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
+salsa20 = { version = "0.10.2", default-features = false }
+schemars = "1.2.3"
+# Validates configurations against the configuration schema in tests.
+jsonschema = { version = "0.65.0", default-features = false, features = ["arbitrary-precision"] }
+serde = { version = "1.0.229", features = ["derive"] }
+smoltcp = { version = "0.14.0", default-features = false, features = ["std", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp"] }
+serde_json = "1.0.157"
+serde_path_to_error = "0.1.20"
+sha2 = { version = "0.11.2", default-features = false }
+shake = { version = "0.1", default-features = false, features = ["zeroize"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1.54.1", features = ["io-util"] }
+tokio-boring = "5.6"
+tokio-tungstenite = { version = "0.30.0", default-features = false }
+tungstenite = { version = "0.30.0", default-features = false }
+tokio-util = "0.7.20"
+unicode-width = "0.2.3"
+windows-sys = "0.61.2"
+zbus = { version = "6.5.0", default-features = false, features = ["tokio", "proxy"] }
+rivulet-tls = { path = "crates/tls" }
+miniz_oxide = "0.9.1"
+regex = "1.13.2"
+stats_alloc = "0.1.10"
+rivulet-core = { path = "crates/core" }
+rivulet-config = { path = "crates/config" }
+rivulet-route = { path = "crates/route" }
+rivulet-transport = { path = "crates/transport" }
+rivulet-proto-snell = { path = "crates/protocols/snell" }
+rivulet-proto-anytls = { path = "crates/protocols/anytls" }
+rivulet-proto-vmess = { path = "crates/protocols/vmess" }
+rivulet-proto-tuic = { path = "crates/protocols/tuic" }
+rivulet-proto-trusttunnel = { path = "crates/protocols/trusttunnel" }
+rivulet-proto-masque = { path = "crates/protocols/masque" }
+rivulet-proto-trojan = { path = "crates/protocols/trojan" }
+rivulet-proto-hysteria2 = { path = "crates/protocols/hysteria2" }
+rivulet-proto-vless = { path = "crates/protocols/vless" }
+rivulet-proto-shadowsocks = { path = "crates/protocols/shadowsocks" }
+rivulet-proto-wireguard = { path = "crates/protocols/wireguard" }
+rivulet-share = { path = "crates/share" }
+rivulet-tun = { path = "crates/tun" }
+rivulet-wireguard = { path = "crates/wireguard" }
+rivulet-windows = { path = "crates/windows" }
+socket2 = { version = "0.6.5", features = ["all"] }
+libc = "0.2.191"
+mio = { version = "1.2.5", default-features = false, features = ["os-poll", "os-ext"] }
+tracing = "0.1.44"
+uuid = "1.29.3"
+# The embedding API's Kotlin and Swift bindings (crates/embed).
+uniffi = { version = "0.33.0", default-features = false, features = ["macro-scaffolding"] }
+zeroize = "1.9.2"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std"] }

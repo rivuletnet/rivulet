@@ -1,0 +1,777 @@
+# The color table: every color the apps and the panel draw, defined once by what it means.
+#
+# `cargo run -p rivulet-doccheck --bin colors` writes the Swift, Kotlin, Android resource,
+# C#, XAML and CSS code from this file; doccheck fails when they differ or when a
+# color is written anywhere else.
+#
+# Each color has:
+#   name     camelCase, saying what the color means, not its hue (`down`, not `blue`)
+#   kind     "meaning" for a color that carries a meaning and is used only for it,
+#            "general" for surfaces, lines and text levels that any view may use
+#   meaning  one line in Chinese
+#   light    its value in the light appearance
+#   dark     its value in the dark appearance
+#   clients  where it is generated: "apple" (macOS and iOS), "android", "windows", "panel";
+#            all four when left out
+#   resource true to also write it as an Android color resource (for XML: the window and
+#            the launcher icon)
+#   wash     for the colors the gradient setting moves: the surface the color rises from, itself
+#            for a flat surface; or "preset" for a color the setting offers
+#
+# A value is `#rrggbb`, optionally followed by an opacity (`#000000 8%`), or the name of a color
+# above it, optionally with an opacity that multiplies its own (`up`, `shadow 50%`).
+
+# The gradient setting (渐变) is a color and a strength, 0 (off) or 0.2 to 1; at the first preset and
+# 0.5 the colors are the ones written here. Each is moved in OKLCH, with g = 2 × strength:
+#   turn   the hue of the chosen color less that of the first preset
+#   aside  the hue of the color here less that of the first preset, from -180° to 180°: the blue
+#          leans to violet. New hue = hue + turn + aside × (cos turn - 1), so warm colors lean to
+#          red and never to the green that looks dirty
+#   vivid  min(1, (max - min) / 0.25) of the chosen color's sRGB channels, 0 for black, grays, white
+#   half   g, or (1 + g) / 2 past g = 1
+#   opaque       the new hue, chroma × g × vivid, and lightness L0 + (L - L0) × min(g, 1) over a
+#                surface of lightness L0; × g where a light color is darker than its surface.
+#                Chroma then falls until sRGB holds the color
+#   translucent  the new hue, chroma × vivid, opacity × half
+# The gradient's positions are multiplied by max(1, half). With the system's reduced
+# transparency or increased contrast, strength is at most 0.5 and the glows are not drawn.
+# The strength's slider runs from 0 to 1. Off and 0.2, the weakest, have nothing between them: a drag
+# goes to the nearer, 0.1 to the weakest. It catches within 0.025 of 0.2, 0.5 and 1. A kept
+# strength between 0 and 0.2 counts as 0.2.
+# Every client computes the same from its own appearance: apps/fixtures/wash/wash.json has the
+# results to check against.
+
+# Surfaces and text
+
+[[color]]
+name = "page"
+kind = "general"
+meaning = "页面底色，卡片后面"
+light = "#f3f3f6"
+dark = "#1b1b1e"
+clients = ["apple", "android"]
+resource = true
+wash = "page"
+
+[[color]]
+name = "raised"
+kind = "general"
+meaning = "卡片、底栏和对话框"
+light = "#ffffff"
+dark = "#26262b"
+clients = ["apple"]
+
+[[color]]
+name = "panel"
+kind = "general"
+meaning = "列表旁边的面板底色，和列表分得开"
+light = "#f4f5f8"
+dark = "#29292e"
+clients = ["apple"]
+
+[[color]]
+name = "raised2"
+kind = "general"
+meaning = "卡片上再高一层的块"
+light = "#f2f2f5"
+dark = "#2e2e34"
+clients = ["apple", "android"]
+
+[[color]]
+name = "selected"
+kind = "general"
+meaning = "分段控件里选中的那一段"
+light = "#ffffff"
+dark = "#3a3a40"
+clients = ["apple"]
+
+[[color]]
+name = "line"
+kind = "general"
+meaning = "细线：分隔线和卡片描边"
+light = "#000000 8%"
+dark = "#ffffff 8%"
+
+[[color]]
+name = "fill"
+kind = "general"
+meaning = "输入框、标签的淡填充"
+light = "#000000 5%"
+dark = "#ffffff 6%"
+
+[[color]]
+name = "t1"
+kind = "general"
+meaning = "文字第一级：标题、正文"
+light = "#1d1d1f"
+dark = "#f2f2f4"
+
+[[color]]
+name = "t2"
+kind = "general"
+meaning = "文字第二级"
+light = "#3c3c43"
+dark = "#c7c7cc"
+
+[[color]]
+name = "t3"
+kind = "general"
+meaning = "文字第三级：次要说明"
+light = "#6e6e73"
+dark = "#a1a1a8"
+
+[[color]]
+name = "t4"
+kind = "general"
+meaning = "文字第四级：占位、没有数据"
+light = "#8e8e93"
+dark = "#8a8a91"
+
+[[color]]
+name = "onAccent"
+kind = "general"
+meaning = "实底色块上的字和图标，开关的圆钮"
+light = "#ffffff"
+dark = "#ffffff"
+
+[[color]]
+name = "shadow"
+kind = "general"
+meaning = "阴影和遮罩，用时再降低不透明度"
+light = "#000000"
+dark = "#000000"
+clients = ["apple", "android", "panel"]
+
+[[color]]
+name = "templateInk"
+kind = "general"
+meaning = "模板图像的墨色，系统只取它的透明度再自己上色"
+light = "#000000"
+dark = "#000000"
+clients = ["apple", "android"]
+resource = true
+
+[[color]]
+name = "codePaper"
+kind = "general"
+meaning = "二维码的白底，深色下也是白的才扫得出"
+light = "#ffffff"
+dark = "#ffffff"
+clients = ["apple", "windows"]
+
+[[color]]
+name = "codeInk"
+kind = "general"
+meaning = "二维码的墨色，和白底一样不随深浅色变"
+light = "#000000"
+dark = "#000000"
+clients = ["windows"]
+
+[[color]]
+name = "homePage"
+kind = "general"
+meaning = "首页和洞察的页面底色"
+light = "#f2f3f7"
+dark = "#141519"
+clients = ["apple"]
+wash = "homePage"
+
+[[color]]
+name = "overviewTop"
+kind = "general"
+meaning = "首页从顶部延伸到速率读数的底色"
+light = "#e0efff"
+dark = "#1b2d40"
+clients = ["apple", "android"]
+wash = "page"
+
+[[color]]
+name = "overviewMiddle"
+kind = "general"
+meaning = "首页流量图下的渐变过渡色"
+light = "#f2f7fe"
+dark = "#1a202c"
+clients = ["apple", "android"]
+wash = "page"
+
+[[color]]
+name = "overviewBase"
+kind = "general"
+meaning = "首页下方面板背后的底色"
+light = "#f1f3f8"
+dark = "#191a1f"
+clients = ["apple", "android"]
+wash = "page"
+
+[[color]]
+name = "homeCard"
+kind = "general"
+meaning = "首页分组的卡片"
+light = "#ffffff"
+dark = "#232429"
+clients = ["apple"]
+wash = "homeCard"
+
+[[color]]
+name = "cardFlat"
+kind = "general"
+meaning = "关掉渐变以后的卡片和按钮"
+light = "raised"
+dark = "raised"
+clients = ["android"]
+wash = "cardFlat"
+
+[[color]]
+name = "card"
+kind = "general"
+meaning = "渐变底上的卡片、面板、菜单和对话框，深色下和底色同一色相"
+light = "#ffffff"
+dark = "#2a3342"
+clients = ["android"]
+wash = "cardFlat"
+
+[[color]]
+name = "control"
+kind = "general"
+meaning = "顶栏上的按钮和浮在页面上的按钮，比卡片再亮一档"
+light = "#ffffff"
+dark = "#35465c"
+clients = ["android"]
+wash = "cardFlat"
+
+[[color]]
+name = "pickedFlat"
+kind = "general"
+meaning = "关掉渐变以后分段控件里选中的那一段"
+light = "selected"
+dark = "selected"
+clients = ["android"]
+wash = "pickedFlat"
+
+[[color]]
+name = "picked"
+kind = "general"
+meaning = "分段控件里选中的那一段，深色下和底色同一色相"
+light = "#ffffff"
+dark = "#4c627d"
+clients = ["android"]
+wash = "pickedFlat"
+
+[[color]]
+name = "homeCaption"
+kind = "general"
+meaning = "首页分组里的说明文字"
+light = "#63656c"
+dark = "#b4b6bc"
+clients = ["apple", "android"]
+
+[[color]]
+name = "iconPlate"
+kind = "general"
+meaning = "网站图标的底板，两种外观都偏亮，深色图标也看得清"
+light = "#f4f4f6"
+dark = "#dcdce0"
+
+[[color]]
+name = "menu"
+kind = "general"
+meaning = "截图里网络名字菜单的底"
+light = "#f7f7f7"
+dark = "#2b2b2b"
+clients = ["apple"]
+
+[[color]]
+name = "dialog"
+kind = "general"
+meaning = "截图里系统对话框的底"
+light = "#f5f5f5"
+dark = "#333333"
+clients = ["apple"]
+
+[[color]]
+name = "dialogField"
+kind = "general"
+meaning = "截图里系统对话框的输入框"
+light = "#ffffff"
+dark = "#1f1f1f"
+clients = ["apple"]
+
+[[color]]
+name = "toolbarSelection"
+kind = "general"
+meaning = "截图里工具栏分段控件选中的底"
+light = "#000000 7%"
+dark = "#ffffff 16%"
+clients = ["apple"]
+
+[[color]]
+name = "wallpaperStart"
+kind = "general"
+meaning = "菜单栏截图的桌面渐变起点"
+light = "#dbe8f7"
+dark = "#1a2138"
+clients = ["apple"]
+
+[[color]]
+name = "wallpaperEnd"
+kind = "general"
+meaning = "菜单栏截图的桌面渐变终点"
+light = "#f7ede0"
+dark = "#3d2b4d"
+clients = ["apple"]
+
+[[color]]
+name = "debugOutline"
+kind = "general"
+meaning = "滚动数字逐帧图里视图的边框"
+light = "#ff3b30"
+dark = "#ff453a"
+clients = ["apple"]
+
+# The panel's own layers: it draws its controls itself, the apps use the system's.
+
+[[color]]
+name = "panelPage"
+kind = "general"
+meaning = "面板的页面底色，也是浏览器的主题色"
+light = "#f5f5f7"
+dark = "#141416"
+clients = ["panel"]
+
+[[color]]
+name = "panelSidebar"
+kind = "general"
+meaning = "面板的侧栏"
+light = "#ececef"
+dark = "#1b1b1e"
+clients = ["panel"]
+
+[[color]]
+name = "panelCard"
+kind = "general"
+meaning = "面板的卡片"
+light = "#ffffff"
+dark = "#1e1e21"
+clients = ["panel"]
+
+[[color]]
+name = "panelRaised"
+kind = "general"
+meaning = "面板卡片里的控件"
+light = "#f4f4f6"
+dark = "#222226"
+clients = ["panel"]
+
+[[color]]
+name = "panelRaised2"
+kind = "general"
+meaning = "面板控件悬停、菜单和浮层"
+light = "#ebebef"
+dark = "#2a2a2f"
+clients = ["panel"]
+
+[[color]]
+name = "panelSelected"
+kind = "general"
+meaning = "面板里选中的控件和菜单项"
+light = "#dcdce2"
+dark = "#3a3a40"
+clients = ["panel"]
+
+[[color]]
+name = "panelBar"
+kind = "general"
+meaning = "面板半透明的顶栏和底栏"
+light = "#f6f6f8 94%"
+dark = "#1b1b1e 94%"
+clients = ["panel"]
+
+[[color]]
+name = "panelBorder"
+kind = "general"
+meaning = "面板输入框、浮层的边框"
+light = "#000000 10%"
+dark = "#ffffff 8%"
+clients = ["panel"]
+
+[[color]]
+name = "panelLineFaint"
+kind = "general"
+meaning = "面板表格行之间的淡线"
+light = "#000000 5%"
+dark = "#ffffff 4.5%"
+clients = ["panel"]
+
+[[color]]
+name = "panelLineStrong"
+kind = "general"
+meaning = "面板里较重的分隔线"
+light = "#000000 12%"
+dark = "#ffffff 10%"
+clients = ["panel"]
+
+[[color]]
+name = "panelLineHover"
+kind = "general"
+meaning = "面板边框在悬停时"
+light = "#000000 20%"
+dark = "#ffffff 14%"
+clients = ["panel"]
+
+[[color]]
+name = "panelHover"
+kind = "general"
+meaning = "面板的行在悬停时"
+light = "#000000 3.5%"
+dark = "#ffffff 3.5%"
+clients = ["panel"]
+
+[[color]]
+name = "panelFillStrong"
+kind = "general"
+meaning = "面板里较重的填充"
+light = "#000000 16%"
+dark = "#ffffff 16%"
+clients = ["panel"]
+
+[[color]]
+name = "panelScrollbar"
+kind = "general"
+meaning = "面板的滚动条"
+light = "#000000 18%"
+dark = "#ffffff 12%"
+clients = ["panel"]
+
+[[color]]
+name = "panelScrim"
+kind = "general"
+meaning = "面板对话框后面的遮罩"
+light = "shadow 25%"
+dark = "shadow 50%"
+clients = ["panel"]
+
+# Colors with a meaning, used only for it
+
+[[color]]
+name = "accent"
+kind = "meaning"
+meaning = "强调：能点的控件、选中、链接"
+light = "#007aff"
+dark = "#0a84ff"
+
+[[color]]
+name = "accentText"
+kind = "meaning"
+meaning = "强调色写成文字，在淡强调底上"
+light = "#0066cc"
+dark = "#7cbcff"
+
+[[color]]
+name = "down"
+kind = "meaning"
+meaning = "下载：实时速率和它的图标"
+light = "#1a9fd6"
+dark = "#64d2ff"
+
+[[color]]
+name = "up"
+kind = "meaning"
+meaning = "上传：实时速率和它的图标"
+light = "#9b5de5"
+dark = "#bf9cff"
+
+[[color]]
+name = "downText"
+kind = "meaning"
+meaning = "下载写成文字：标签、数量"
+light = "#2367b7"
+dark = "#89bfff"
+
+[[color]]
+name = "upText"
+kind = "meaning"
+meaning = "上传写成文字：标签、数量"
+light = "#7351b2"
+dark = "#c2a7ff"
+
+[[color]]
+name = "downBar"
+kind = "meaning"
+meaning = "流量图里下载的柱子，比实时数字安静"
+light = "#498ce0"
+dark = "#75aff5"
+
+[[color]]
+name = "upBar"
+kind = "meaning"
+meaning = "流量图里上传的柱子"
+light = "#9878cf"
+dark = "#b697ef"
+
+[[color]]
+name = "trafficWashDown"
+kind = "meaning"
+meaning = "流量卡片渐变的下载一侧"
+light = "#ebf4ff"
+dark = "#202d40"
+clients = ["apple"]
+wash = "homeCard"
+
+[[color]]
+name = "trafficWashUp"
+kind = "meaning"
+meaning = "流量卡片渐变的上传一侧"
+light = "#f4f3fd"
+dark = "#28263a"
+clients = ["apple"]
+wash = "homeCard"
+
+[[color]]
+name = "glowDown"
+kind = "general"
+meaning = "首页渐变左侧的光"
+light = "downBar 5.5%"
+dark = "downBar 5.5%"
+clients = ["apple", "android"]
+wash = "glowDown"
+
+[[color]]
+name = "glowUp"
+kind = "general"
+meaning = "首页渐变右侧的光"
+light = "upBar 5%"
+dark = "upBar 5%"
+clients = ["apple", "android"]
+wash = "glowUp"
+
+[[color]]
+name = "glowDownQuiet"
+kind = "general"
+meaning = "内容多的页面渐变左侧的光"
+light = "downBar 3.5%"
+dark = "downBar 3.5%"
+clients = ["apple", "android"]
+wash = "glowDownQuiet"
+
+[[color]]
+name = "glowUpQuiet"
+kind = "general"
+meaning = "内容多的页面渐变右侧的光"
+light = "upBar 3.3%"
+dark = "upBar 3.3%"
+clients = ["apple", "android"]
+wash = "glowUpQuiet"
+
+[[color]]
+name = "sidebarTop"
+kind = "general"
+meaning = "Mac 侧栏渐变的顶端，叠在系统材质上和内容区的 overviewTop 接得上"
+light = "#1496ff 12%"
+dark = "#004eb5 20%"
+clients = ["apple"]
+wash = "sidebarTop"
+
+[[color]]
+name = "sidebarMiddle"
+kind = "general"
+meaning = "Mac 侧栏渐变的中段，和内容区的 overviewMiddle 同高"
+light = "sidebarTop 33%"
+dark = "sidebarTop 60%"
+clients = ["apple"]
+wash = "sidebarMiddle"
+
+[[color]]
+name = "washTop"
+kind = "general"
+meaning = "Windows 渐变的顶端，内容区和侧栏都从它开始"
+light = "accent 12%"
+dark = "accent 20%"
+clients = ["windows"]
+wash = "washTop"
+
+# The colors the gradient setting offers, in order; the first is the one the table is written in.
+
+[[color]]
+name = "presetBlue"
+kind = "general"
+meaning = "渐变预设：Rivulet 蓝"
+light = "#007aff"
+dark = "#007aff"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "presetTeal"
+kind = "general"
+meaning = "渐变预设：青"
+light = "#29b5a8"
+dark = "#29b5a8"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "presetAmber"
+kind = "general"
+meaning = "渐变预设：琥珀"
+light = "#e7a13c"
+dark = "#e7a13c"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "presetRose"
+kind = "general"
+meaning = "渐变预设：玫瑰"
+light = "#e36c87"
+dark = "#e36c87"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "presetViolet"
+kind = "general"
+meaning = "渐变预设：紫"
+light = "#9973df"
+dark = "#9973df"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "presetGraphite"
+kind = "general"
+meaning = "渐变预设：石墨"
+light = "#868686"
+dark = "#868686"
+clients = ["apple", "android", "windows"]
+wash = "preset"
+
+[[color]]
+name = "ok"
+kind = "meaning"
+meaning = "正常：活动中、检查通过、直连、快"
+light = "#28b04f"
+dark = "#30d158"
+
+[[color]]
+name = "temporary"
+kind = "meaning"
+meaning = "临时：临时修改、正在启动。浅色要能写成小字，所以是深琥珀"
+light = "#946400"
+dark = "#ffd60a"
+
+[[color]]
+name = "watchFill"
+kind = "meaning"
+meaning = "「注意」类通知的淡底和细边，只叠很淡的一层；字和图标用 temporary"
+light = "#e9b000"
+dark = "#ffbf0a"
+clients = ["apple", "android", "panel"]
+
+[[color]]
+name = "onTemporary"
+kind = "meaning"
+meaning = "临时色实底上的字和图标：浅色的琥珀上是白，深色的黄上是黑"
+light = "#ffffff"
+dark = "#1d1d1f"
+clients = ["apple"]
+
+[[color]]
+name = "reject"
+kind = "meaning"
+meaning = "问题：失败偏多、被拒绝、警告、偏慢"
+light = "#f08c00"
+dark = "#ff9f0a"
+
+[[color]]
+name = "danger"
+kind = "meaning"
+meaning = "失败：出错、检查失败、删除、很慢"
+light = "#e5372c"
+dark = "#ff6961"
+
+[[color]]
+name = "dangerText"
+kind = "meaning"
+meaning = "失败写成文字，在淡红底上"
+light = "#b3261e"
+dark = "#ffb3ae"
+clients = ["panel"]
+
+[[color]]
+name = "legLocal"
+kind = "meaning"
+meaning = "链路的本地网络一段：条、曲线、图例和圆点"
+light = "#4a8a80"
+dark = "#7db3aa"
+
+[[color]]
+name = "legNode"
+kind = "meaning"
+meaning = "链路的到节点一段"
+light = "#5876ad"
+dark = "#91a4cf"
+
+[[color]]
+name = "legSite"
+kind = "meaning"
+meaning = "链路的到网站一段，直连时整段都是它"
+light = "#93699a"
+dark = "#c09dc6"
+
+[[color]]
+name = "codeKey"
+kind = "meaning"
+meaning = "配置原文里的键"
+light = "#007aff"
+dark = "#0a84ff"
+clients = ["apple", "windows", "panel"]
+
+[[color]]
+name = "codeString"
+kind = "meaning"
+meaning = "配置原文里的字符串"
+light = "#34c759"
+dark = "#30d158"
+clients = ["apple", "windows", "panel"]
+
+[[color]]
+name = "codeNumber"
+kind = "meaning"
+meaning = "配置原文里的数字、true、false 和 null"
+light = "#ff9500"
+dark = "#ff9f0a"
+clients = ["apple", "windows", "panel"]
+
+[[color]]
+name = "codeComment"
+kind = "meaning"
+meaning = "配置原文里的注释"
+light = "#8e8e93"
+dark = "#6f6f78"
+clients = ["windows", "panel"]
+
+[[color]]
+name = "codeGutter"
+kind = "meaning"
+meaning = "配置原文的行号"
+light = "#aeaeb2"
+dark = "#55555c"
+clients = ["windows", "panel"]
+
+[[color]]
+name = "appIcon"
+kind = "meaning"
+meaning = "安卓桌面图标的底色，和 Mac、iOS 的图标一样"
+light = "#ffffff"
+dark = "#ffffff"
+clients = ["android"]
+resource = true
+
+[[color]]
+name = "appIconInk"
+kind = "meaning"
+meaning = "安卓桌面图标上的波浪"
+light = "#090909"
+dark = "#090909"
+clients = ["android"]
+resource = true

@@ -1,0 +1,144 @@
+{
+ "at_ms": 1797440552341,
+ "since_ms": 1797357600000,
+ "until_ms": 1797444000000,
+ "usage": {
+  "site": {
+   "key": "youtube.com",
+   "name": "YouTube"
+  },
+  "condition": "fine",
+  "flows": 609,
+  "failed": 4,
+  "uploaded_bytes": 61093812,
+  "downloaded_bytes": 874873314,
+  "failures": [
+   {
+    "stage": "transfer",
+    "flows": 4
+   }
+  ],
+  "outbound": "vm-naive",
+  "response": {
+   "samples": 310,
+   "enough": true,
+   "now_ms": 232.0,
+   "usual_ms": 210.0,
+   "usual_low_ms": 150.0,
+   "usual_high_ms": 380.0
+  }
+ },
+ "domains": [
+  "googlevideo.com",
+  "youtube.com",
+  "ytimg.com"
+ ],
+ "group": "auto",
+ "test_url": "https://www.youtube.com/",
+ "test_target": "www.youtube.com:443",
+ "outbounds": [
+  {
+   "outbound": "vm-naive",
+   "current": true,
+   "flows": 540,
+   "failed": 4,
+   "uploaded_bytes": 60000000,
+   "downloaded_bytes": 860000000,
+   "failures": [
+    {
+     "stage": "transfer",
+     "flows": 4
+    }
+   ],
+   "response": {
+    "samples": 310,
+    "enough": true,
+    "now_ms": 232.0,
+    "usual_ms": 210.0,
+    "usual_low_ms": 150.0,
+    "usual_high_ms": 380.0
+   },
+   "segments": [
+    {
+     "leg": "node",
+     "samples": 300,
+     "enough": true,
+     "now_ms": 58.0,
+     "usual_ms": 57.0,
+     "usual_low_ms": 44.0,
+     "usual_high_ms": 90.0
+    },
+    {
+     "leg": "site",
+     "samples": 300,
+     "enough": true,
+     "now_ms": 21.0,
+     "usual_ms": 20.0,
+     "usual_low_ms": 12.0,
+     "usual_high_ms": 40.0
+    },
+    {
+     "leg": "processing",
+     "samples": 280,
+     "enough": true,
+     "now_ms": 72.0,
+     "usual_ms": 70.0,
+     "usual_low_ms": 40.0,
+     "usual_high_ms": 120.0
+    }
+   ],
+   "udp": false,
+   "condition": "fine"
+  },
+  {
+   "outbound": "vm-naive-b",
+   "flows": 69,
+   "failed": 0,
+   "uploaded_bytes": 1093812,
+   "downloaded_bytes": 14873314,
+   "response": {
+    "samples": 60,
+    "enough": true,
+    "now_ms": 240.0,
+    "usual_ms": 215.0,
+    "usual_low_ms": 150.0,
+    "usual_high_ms": 390.0
+   },
+   "segments": [
+    {
+     "leg": "node",
+     "samples": 60,
+     "enough": true,
+     "now_ms": 61.0,
+     "usual_ms": 57.0,
+     "usual_low_ms": 43.0,
+     "usual_high_ms": 88.0
+    }
+   ],
+   "condition": "fine"
+  },
+  {
+   "outbound": "vm-hy2",
+   "flows": 0,
+   "failed": 0,
+   "uploaded_bytes": 0,
+   "downloaded_bytes": 0,
+   "response": {
+    "samples": 0,
+    "enough": false
+   },
+   "udp": true,
+   "condition": "failing"
+  }
+ ],
+ "apps": [
+  {
+   "kind": "app",
+   "key": "com.google.Chrome",
+   "name": "Google Chrome",
+   "flows": 580,
+   "uploaded_bytes": 60000000,
+   "downloaded_bytes": 870000000
+  }
+ ]
+}

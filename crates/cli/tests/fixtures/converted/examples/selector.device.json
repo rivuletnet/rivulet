@@ -1,0 +1,22 @@
+{
+  "inbounds": [
+    {
+      "name": "mixed-in",
+      "type": "mixed",
+      "listen": "127.0.0.1",
+      "listen_port": 7890,
+      "users": [
+        {
+          "username": "REPLACE_ME",
+          "password": "REPLACE_ME"
+        }
+      ]
+    },
+    {
+      "name": "socks-in",
+      "type": "socks",
+      "listen": "127.0.0.1",
+      "listen_port": 7891
+    }
+  ]
+}

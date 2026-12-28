@@ -1,0 +1,29 @@
+{
+ "at_ms": 1797440552341,
+ "networks": [
+  {
+   "conclusions": [
+    "ipv6_unreachable"
+   ],
+   "days": 1,
+   "direct_connect": {
+    "median_ms": 0.5750889679715302,
+    "p90_ms": 1.32241464161342,
+    "samples": 1616
+   },
+   "downloaded_bytes": 1972213553,
+   "flows": 2181,
+   "hours": 2,
+   "kind": "wired",
+   "network": "0000000000000001",
+   "node_failed": 10,
+   "node_flows": 62,
+   "paired": {
+    "nodes": []
+   },
+   "uploaded_bytes": 228345054
+  }
+ ],
+ "since_ms": 1796835752341,
+ "until_ms": 1797440552341
+}

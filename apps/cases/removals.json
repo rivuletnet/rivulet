@@ -1,0 +1,168 @@
+{
+  "about": "What deleting a node, a group or a subscription comes to, the same in every client: read by the tests of each, and by the kernel's, which takes the result. `ops` is the patch, `places` what has to be changed first, in words, when something still goes where nothing is left, and `says` what is asked before.",
+  "cases": [
+    {
+      "name": "a subscription that shares its groups",
+      "config": {
+        "subscriptions": [
+          { "name": "青山云", "type": "remote", "url": "https://a.example/s", "create_group": false },
+          { "name": "青山云 2", "type": "remote", "url": "https://b.example/s", "create_group": false }
+        ],
+        "groups": [
+          { "name": "选择", "members": ["自动", { "subscription": "青山云" }, { "subscription": "青山云 2" }] },
+          { "name": "自动", "type": "urltest", "members": [{ "subscription": "青山云" }] }
+        ],
+        "final": "选择"
+      },
+      "section": "subscriptions",
+      "remove": "青山云 2",
+      "ops": [
+        { "op": "remove", "section": "subscriptions", "name": "青山云 2" },
+        { "op": "upsert", "section": "groups", "name": "选择", "value": { "name": "选择", "members": ["自动", { "subscription": "青山云" }] } }
+      ],
+      "places": [],
+      "says": "它的节点会一起消失。组「选择」不再用它。"
+    },
+    {
+      "name": "a group left without members goes, and leaves the others",
+      "config": {
+        "subscriptions": [
+          { "name": "青山云", "type": "remote", "url": "https://a.example/s", "create_group": false },
+          { "name": "青山云 2", "type": "remote", "url": "https://b.example/s", "create_group": false }
+        ],
+        "groups": [
+          { "name": "选择", "members": ["备用", "自动", { "subscription": "青山云 2" }, "direct"], "default": "自动" },
+          { "name": "自动", "type": "urltest", "members": [{ "subscription": "青山云", "include": "HK" }] },
+          { "name": "备用", "type": "fallback", "members": ["自动"] }
+        ],
+        "final": "选择"
+      },
+      "section": "subscriptions",
+      "remove": "青山云",
+      "ops": [
+        { "op": "remove", "section": "subscriptions", "name": "青山云" },
+        { "op": "upsert", "section": "groups", "name": "选择", "value": { "name": "选择", "members": [{ "subscription": "青山云 2" }, "direct"] } },
+        { "op": "remove", "section": "groups", "name": "自动" },
+        { "op": "remove", "section": "groups", "name": "备用" }
+      ],
+      "places": [],
+      "says": "它的节点会一起消失。组「自动」、「备用」没有别的成员，一起删掉。组「选择」不再用它。"
+    },
+    {
+      "name": "a rule and the default go where nothing is left",
+      "config": {
+        "subscriptions": [{ "name": "青山云", "type": "remote", "url": "https://a.example/s", "create_group": false }],
+        "groups": [
+          { "name": "选择", "members": ["流媒体"] },
+          { "name": "流媒体", "type": "urltest", "members": [{ "subscription": "青山云" }] }
+        ],
+        "rules": [
+          { "domain_suffix": ["a.example"], "to": "direct" },
+          { "name": "视频", "domain_suffix": ["b.example"], "to": "流媒体" },
+          { "domain_suffix": ["c.example"], "to": "选择" }
+        ],
+        "final": "选择"
+      },
+      "section": "subscriptions",
+      "remove": "青山云",
+      "ops": [
+        { "op": "remove", "section": "subscriptions", "name": "青山云" },
+        { "op": "remove", "section": "groups", "name": "选择" },
+        { "op": "remove", "section": "groups", "name": "流媒体" }
+      ],
+      "places": ["第 2 条规则「视频」去「流媒体」", "第 3 条规则去「选择」", "默认出口是「选择」"],
+      "says": "组「选择」、「流媒体」没有别的成员，一起删掉。先改掉这些地方：第 2 条规则「视频」去「流媒体」、第 3 条规则去「选择」、默认出口是「选择」。"
+    },
+    {
+      "name": "a subscription with a group of its own, one that takes all of several, and downloads through it",
+      "config": {
+        "subscriptions": [
+          { "name": "a", "type": "remote", "url": "https://a.example/s" },
+          { "name": "b", "type": "remote", "url": "https://b.example/s", "download_detour": "a" }
+        ],
+        "groups": [
+          {"name": "all", "type": "urltest", "members": [{"subscription": "a", "include": "HK"}, {"subscription": "b", "include": "HK"}]},
+          {"name": "only", "type": "urltest", "members": ["direct", {"subscription": "a", "include": "HK"}]},
+          { "name": "pick", "members": ["a", "direct"], "default": "a" }
+        ],
+        "final": "pick"
+      },
+      "section": "subscriptions",
+      "remove": "a",
+      "ops": [
+        { "op": "remove", "section": "subscriptions", "name": "a" },
+        { "op": "upsert", "section": "groups", "name": "all", "value": {"name": "all", "type": "urltest", "members": [{"subscription": "b", "include": "HK"}]} },
+        { "op": "upsert", "section": "groups", "name": "only", "value": { "name": "only", "type": "urltest", "members": ["direct"] } },
+        { "op": "upsert", "section": "groups", "name": "pick", "value": { "name": "pick", "members": ["direct"] } }
+      ],
+      "places": ["「b」的下载出口是「a」"],
+      "says": "先改掉这些地方：「b」的下载出口是「a」。"
+    },
+    {
+      "name": "the member used first was one of its nodes",
+      "config": {
+        "subscriptions": [
+          { "name": "a", "type": "remote", "url": "https://a.example/s", "create_group": false },
+          { "name": "b", "type": "remote", "url": "https://b.example/s", "create_group": false }
+        ],
+        "groups": [
+          { "name": "one", "members": [{ "subscription": "a" }, "direct"], "default": "a/HK 01" },
+          { "name": "two", "members": [{ "subscription": "a" }, { "subscription": "b" }], "default": "a/HK 01" },
+          { "name": "three", "members": [{ "subscription": "a" }, { "subscription": "b" }], "default": "b/HK 01" },
+          { "name": "four", "members": [{ "subscription": "b" }], "default": "b/HK 01" }
+        ],
+        "final": "one"
+      },
+      "section": "subscriptions",
+      "remove": "a",
+      "ops": [
+        { "op": "remove", "section": "subscriptions", "name": "a" },
+        { "op": "upsert", "section": "groups", "name": "one", "value": { "name": "one", "members": ["direct"] } },
+        { "op": "upsert", "section": "groups", "name": "two", "value": { "name": "two", "members": [{ "subscription": "b" }] } },
+        { "op": "upsert", "section": "groups", "name": "three", "value": { "name": "three", "members": [{ "subscription": "b" }], "default": "b/HK 01" } }
+      ],
+      "places": [],
+      "says": "它的节点会一起消失。组「one」、「two」、「three」不再用它。"
+    },
+    {
+      "name": "a node",
+      "config": {
+        "nodes": [{ "name": "hk", "type": "socks", "server": "a.example:1080" }],
+        "groups": [
+          { "name": "pick", "members": ["hk", "auto", "direct"], "default": "hk" },
+          { "name": "auto", "type": "urltest", "members": ["hk"] }
+        ],
+        "final": "pick"
+      },
+      "section": "nodes",
+      "remove": "hk",
+      "ops": [
+        { "op": "remove", "section": "nodes", "name": "hk" },
+        { "op": "upsert", "section": "groups", "name": "pick", "value": { "name": "pick", "members": ["direct"] } },
+        { "op": "remove", "section": "groups", "name": "auto" }
+      ],
+      "places": [],
+      "says": "组「auto」没有别的成员，一起删掉。组「pick」不再用它。"
+    },
+    {
+      "name": "a group, and what goes to it",
+      "config": {
+        "nodes": [{ "name": "hk", "type": "socks", "server": "a.example:1080" }],
+        "groups": [
+          { "name": "pick", "members": ["auto", "hk"] },
+          { "name": "auto", "type": "urltest", "members": ["hk"] }
+        ],
+        "rules": [{ "name": "ads", "domain_suffix": ["a.example"], "to": "auto" }],
+        "final": "pick"
+      },
+      "section": "groups",
+      "remove": "auto",
+      "ops": [
+        { "op": "remove", "section": "groups", "name": "auto" },
+        { "op": "upsert", "section": "groups", "name": "pick", "value": { "name": "pick", "members": ["hk"] } }
+      ],
+      "places": ["第 1 条规则「ads」去「auto」"],
+      "says": "先改掉这些地方：第 1 条规则「ads」去「auto」。"
+    }
+  ]
+}

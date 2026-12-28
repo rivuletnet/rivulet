@@ -1,0 +1,24 @@
+[package]
+name = "rivulet-proto-shadowsocks"
+description = "Shadowsocks client: AEAD and 2022 (SIP022) methods, TCP and UDP, 2022 identity headers and replay protection."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64ct = { workspace = true, features = ["alloc"] }
+rivulet-core.workspace = true
+rivulet-tls.workspace = true
+rivulet-transport.workspace = true
+rustix = { workspace = true, features = ["net"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }

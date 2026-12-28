@@ -1,0 +1,31 @@
+{
+  "dns": {
+    "servers": [
+      {"tag": "remote", "address": "https://192.0.2.53/dns-query", "address_resolver": "local", "detour": "Proxy"},
+      {"tag": "local", "address": "192.0.2.54", "detour": "direct"},
+      {"tag": "block", "address": "rcode://success"}
+    ],
+    "rules": [{"outbound": "any", "server": "local"}, {"geosite": "category-ads-all", "server": "block"}, {"geosite": "cn", "server": "local"}],
+    "final": "remote",
+    "strategy": "ipv4_only"
+  },
+  "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080, "sniff": true}],
+  "outbounds": [
+    {"type": "selector", "tag": "Proxy", "outbounds": ["能连", "香港 01", "日本 01"]},
+    {"type": "http", "tag": "能连", "server": "127.0.0.1", "server_port": @PROXY@},
+    {"type": "shadowsocks", "tag": "香港 01", "server": "hk1.node.example", "server_port": 8388, "method": "aes-256-gcm", "password": "fixture"},
+    {"type": "vmess", "tag": "日本 01", "server": "jp1.node.example", "server_port": 443, "uuid": "123e4567-e89b-12d3-a456-426614174000", "security": "auto", "alter_id": 0, "domain_strategy": "prefer_ipv4", "tls": {"enabled": true, "server_name": "cdn.example", "insecure": false}, "transport": {"type": "ws", "path": "/ws", "headers": {"Host": "cdn.example"}}},
+    {"type": "direct", "tag": "direct"},
+    {"type": "block", "tag": "block"},
+    {"type": "dns", "tag": "dns-out"}
+  ],
+  "route": {
+    "geoip": {"path": "geoip.db"},
+    "rules": [
+      {"protocol": "dns", "outbound": "dns-out"},
+      {"geosite": "category-ads-all", "outbound": "block"},
+      {"geoip": ["cn", "private"], "outbound": "direct"}
+    ],
+    "auto_detect_interface": true
+  }
+}

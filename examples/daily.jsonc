@@ -1,0 +1,34 @@
+// 自建节点无需订阅。将账号和密钥换为服务端提供的值，面板密码哈希用 rivulet passwd 生成。
+{
+  "nodes": [
+    {
+      "name": "东京",
+      "type": "naive",
+      "server": "naive.example.com",
+      "username": "<代理用户名>",
+      "password": "<代理密码>"
+    },
+    {
+      "name": "香港 Snell",
+      "type": "snell",
+      "server": "snell.example.net:443",
+      "version": 6,
+      "psk": "<至少 12 位的密钥>"
+    }
+  ],
+  "groups": [
+    { "name": "日常线路", "members": ["东京", "香港 Snell", "direct"] },
+    { "name": "游戏线路", "members": ["香港 Snell", "direct"] }
+  ],
+
+  "endpoints": [
+    { "name": "家庭网络", "type": "tailscale", "accept_routes": true }
+  ],
+
+  "rules": [
+    { "name": "全局模式", "mode": "global", "to": "日常线路" },
+    { "name": "国内直连", "domain_suffix": ["cn"], "to": "direct" },
+    { "name": "游戏线路", "network": ["udp"], "to": "游戏线路" }
+  ],
+  "final": "日常线路"
+}

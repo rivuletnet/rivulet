@@ -1,0 +1,5 @@
+proxies:
+  - {name: "剩余流量：88.8 GB", type: ss, server: 127.0.0.1, port: 1, cipher: aes-128-gcm, password: fixture}
+  - {name: 能连, type: http, server: 127.0.0.1, port: @PROXY@}
+  - {name: 香港 01, type: ss, server: hk1.node.example, port: 8388, cipher: aes-256-gcm, password: fixture, udp: true}
+  - {name: 香港 01, type: ss, server: hk2.node.example, port: 8388, cipher: aes-256-gcm, password: fixture, udp: true}
