@@ -23,6 +23,16 @@ public sealed partial class Segments<T> : Grid where T : notnull
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Center;
         _bar.Padding = new(0);
+        // The bar is as high as the scroll view of its labels. When the display's scale goes down, that view can still go by the
+        // old size of the labels: its scroll bars show, make it higher, are not needed then and go, and layout never ends.
+        _bar.Resources[typeof(ScrollView)] = new Style(typeof(ScrollView))
+        {
+            Setters =
+            {
+                new Setter(ScrollView.HorizontalScrollBarVisibilityProperty, ScrollingScrollBarVisibility.Hidden),
+                new Setter(ScrollView.VerticalScrollBarVisibilityProperty, ScrollingScrollBarVisibility.Hidden),
+            },
+        };
         AutomationProperties.SetName(_bar, name);
         // Windows never lets go of such a bar once it was shown, nor of anything its handlers hold: a whole page.
         var here = new WeakReference<Segments<T>>(this);
