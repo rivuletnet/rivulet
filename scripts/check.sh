@@ -72,8 +72,14 @@ fi
 
 cargo metadata --locked --format-version 1 >/dev/null
 if [[ $mode != --root ]]; then
-    if command -v python3 >/dev/null && python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
-        python3 tools/licenses/generate.py
+    python=python3
+    # Windows can have a Microsoft Store placeholder for python3.exe.
+    if [[ $os == *_NT-* ]]; then python=python; fi
+    if command -v "$python" >/dev/null && "$python" -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+        "$python" tools/licenses/generate.py
+    elif [[ ${GITHUB_ACTIONS:-} == true ]]; then
+        echo "License inventory requires Python 3.9+" >&2
+        exit 1
     else
         echo "SKIPPED license inventory: Python 3.9+ is required" >&2
     fi

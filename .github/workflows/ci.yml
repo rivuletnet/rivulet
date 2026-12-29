@@ -1,110 +1,262 @@
 name: ci
 on:
   push:
+    branches: [main]
   pull_request:
+
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+env:
+  # Keep test binaries within the standard runners' disk budget.
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_TERM_COLOR: never
+  PYTHONUTF8: '1'
+
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        os: [ubuntu-24.04, macos-26, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    env:
-      CARGO_TERM_COLOR: never
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, official tag resolved 2026-10-01
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the toolchain pinned by rust-toolchain.toml
+        # Schema hashes and generated sources depend on LF even on Windows.
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+      - if: runner.os == 'Windows'
+        name: Install NASM and verify Wintun for the adapter tests
+        run: |
+          choco install nasm -y --no-progress
+          echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/wintun.ps1
+      - if: runner.os != 'Windows'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: panel/.nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - &rust
         run: rustup toolchain install --profile minimal
-      - run: scripts/check.sh
+      # Rust 1.100 puts each package under build/<name>. Keep dependencies,
+      # never workspace binaries, credentials or an entire toolchain.
+      - &deps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/debug/build/*
+            target/release/build/*
+            target/*/debug/build/*
+            !target/**/build/rivulet-*
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ env.ANDROID_TARGET }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml', '**/Cargo.toml', 'third_party/**', '.github/workflows/ci.yml') }}
+      - name: Check the workspace
+        # Keep the VM guard in check.sh. Without stripping, the integration
+        # tests alone nearly fill the 14 GB disk. MSVC also emits a PDB per test.
+        run: |
+          case "$RUNNER_OS" in
+            Windows) export _LINK_=/DEBUG:NONE ;;
+            Linux)
+              export CARGO_PROFILE_DEV_STRIP=symbols
+              # config_exam and tailscale use unshare as the runner user.
+              # Ubuntu 24.04 can restrict user namespaces via AppArmor.
+              # Grant only unshare the userns permission for this check.
+              if ! unshare -Urn true; then
+                profile="$RUNNER_TEMP/rivulet-unshare"
+                echo 'abi <abi/4.0>, profile rivulet-unshare /usr/bin/unshare flags=(unconfined) { userns, }' > "$profile"
+                sudo apparmor_parser -a "$profile"
+                trap 'sudo apparmor_parser -R "$profile"' EXIT
+              fi
+              ;;
+            # The separate macOS --root suite intentionally disconnects the
+            # entire VM (block_macos), including the Actions runner itself.
+            macOS) ulimit -n 4096; export CARGO_PROFILE_DEV_STRIP=symbols ;;
+          esac
+          scripts/check.sh
+
+  linux-system:
+    # A disposable VM of its own. These tests need systemd, TUN, network
+    # namespaces and loop mounts. Only the test programs run as root.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *rust
+      - *deps
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nftables iproute2 iputils-ping e2fsprogs \
+            dbus-daemon systemd-resolved libcap2-bin
+      - run: scripts/check.sh --root
+
   conformance:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - *checkout
+      - *rust
+      - *deps
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          persist-credentials: false
-      - run: rustup toolchain install --profile minimal
+          path: ${{ runner.temp }}/upstream/archives
+          key: fixtures-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/conformance/src/fetch.rs', 'tools/conformance/naive-upstream.json') }}
       - run: cargo build --locked -p rivulet-conformance
       - run: target/debug/rivulet-conformance fetch
+        env:
+          RIVULET_UPSTREAM_CACHE: ${{ runner.temp }}/upstream
       - run: target/debug/rivulet-conformance clienthello
-  android:
-    # The library the Android app embeds (crates/embed): compiled for both
-    # targets with the runner's NDK, with its test programs and the Kotlin
-    # bindings; nothing runs (the tests run in an emulator).
+
+  panel:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - run: rustup toolchain install --profile minimal
-      - name: Build for Android
-        run: |
-          set -o pipefail
-          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" scripts/build-android.sh --debug --tests 2>&1 | tee android.log
-          # Warnings that only show on Android fail the build here; the
-          # BoringSSL build script's notice is not one.
-          if grep -E '^warning' android.log | grep -qv '^warning: boring-sys@'; then exit 1; fi
-  macos-app:
-    # The app targets macOS 27 only: it needs Xcode 27 to build and macOS 27 to run its
-    # tests. It is not part of the Cargo workspace.
-    runs-on: xcode-27
     timeout-minutes: 30
+    steps:
+      - *checkout
+      - *rust
+      - *deps
+      - &panel-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: panel/.nvmrc
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+      - run: npm ci
+        working-directory: panel
+      - run: npm run check
+        working-directory: panel
+      - run: npm run build
+        working-directory: panel
+      - run: cargo clippy -p rivulet-cli --all-targets --features panel --locked -- -D warnings
+      # The CLI integration tests build the binary used by rule-preview.test.ts.
+      - run: cargo test -p rivulet-cli -p rivulet-control --features rivulet-cli/panel --locked
+      - run: RIVULET_BIN=../target/debug/rivulet npm test
+        working-directory: panel
+
+  android:
+    # Compile both sets of device tests. Reuse the emulator library and
+    # bindings for Gradle instead of compiling x86_64 a second time.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-linux-android, x86_64-linux-android]
+    env:
+      ANDROID_TARGET: ${{ matrix.target }}
+    steps:
+      - *checkout
+      - *rust
+      - *deps
+      - name: Build the library, test programs and Kotlin bindings
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          scripts/build-android.sh --debug --tests "$ANDROID_TARGET" 2>&1 | tee android.log
+          if grep '^warning' android.log | grep -v '^warning: boring-sys@'; then exit 1; fi
+          # The library, bindings and test programs are now in target/android.
+          # Free 4 GiB of intermediate files before Gradle and Robolectric run.
+          cargo clean --workspace --locked --target "$ANDROID_TARGET"
+      - if: matrix.target == 'x86_64-linux-android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle.properties
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
+      - if: matrix.target == 'x86_64-linux-android'
+        name: Generate the kernel responses for app replay tests
+        run: &replay |
+          export RIVULET_INSIGHT_OUTPUT="$RUNNER_TEMP/insight"
+          mkdir "$RIVULET_INSIGHT_OUTPUT"
+          cargo test --locked -p rivulet-engine --test insight_findings -- quality::known_answers --exact
+          echo "RIVULET_INSIGHT_REPLAY=$RIVULET_INSIGHT_OUTPUT/replay.json" >> "$GITHUB_ENV"
+          echo "RIVULET_INSIGHT_ACK=$RIVULET_INSIGHT_OUTPUT/replayed" >> "$GITHUB_ENV"
+      - if: matrix.target == 'x86_64-linux-android'
+        name: Check the schema, test and build the app
+        working-directory: apps/android
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;36.0.0' 'build-tools;37.0.0'
+          ./gradlew checkSchema test assembleDebug
+          test -s "$RIVULET_INSIGHT_ACK" && test -s "$RUNNER_TEMP/insight/android.icons"
+
+  windows-app:
+    runs-on: windows-2025
+    timeout-minutes: 20
     defaults:
       run:
-        working-directory: apps/macos
+        working-directory: apps/windows
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - *checkout
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          persist-credentials: false
-      - name: Select the newest Xcode 27
-        run: |
-          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$xcode" ]; then echo "no Xcode 27 on this runner image" >&2; exit 1; fi
-          sudo xcode-select -s "$xcode"
-          swift --version
-      - name: Install the pinned Rust toolchain for the bundled kernel
-        working-directory: .
-        run: rustup toolchain install --profile minimal
-      - run: swift run rivulet-schema-gen --check
-      - run: swift build --build-tests
-      - run: swift test
-      # Ad-hoc signed: the signing identity is not part of the repository.
-      - run: scripts/build-app.sh
-  ios-app:
-    # The kernel library for both iOS targets, then the app with its network extension for
-    # the Simulator and for devices, unsigned (signing is the user's).
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('apps/windows/**/*.csproj', 'apps/windows/Directory.Build.props') }}
+      - run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+      - run: dotnet run --project SchemaGen -- --check
+      - run: dotnet test Tests
+      - run: dotnet build App -p:Platform=x64
+
+  # The standard xcode-27 image has macOS 27 and defaults to stable Xcode 27.
+  # macos-26 has neither the app's deployment OS nor the required iOS SDK.
+  macos-app:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Select the newest Xcode 27
-        run: |
-          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$xcode" ]; then echo "no Xcode 27 on this runner image" >&2; exit 1; fi
-          sudo xcode-select -s "$xcode"
-      - run: rustup toolchain install --profile minimal
+      - *checkout
+      - *rust
+      - *deps
+      - *panel-node
+      - run: npm ci && npm run build
+        working-directory: panel
+      - run: swift run rivulet-schema-gen --check
+        working-directory: apps/macos
+      - run: swift build --build-tests
+        working-directory: apps/macos
+      - run: apps/macos/scripts/build-app.sh
+      - name: Generate the kernel responses for app replay tests
+        run: *replay
+      - run: |
+          RIVULET_KERNEL="$PWD/build/Rivulet.app/Contents/Helpers/rivulet" swift test
+          test -s "$RIVULET_INSIGHT_ACK" && test -s "$RUNNER_TEMP/insight/apple.icons"
+        working-directory: apps/macos
+        env:
+          # The sample fixture records local dates in Shanghai.
+          TZ: Asia/Shanghai
+
+  ios-app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *rust
+      - *deps
       - run: brew install xcodegen
       - name: Build the kernel library for iOS
         run: |
-          set -o pipefail
           scripts/build-ios.sh --debug 2>&1 | tee ios.log
-          if grep -E '^warning' ios.log | grep -qv '^warning: boring-sys@'; then exit 1; fi
-      - name: Build the app
+          if grep '^warning' ios.log | grep -v '^warning: boring-sys@'; then exit 1; fi
+      - name: Build the app and extensions without signing
         working-directory: apps/ios
         run: |
           xcodegen --quiet
@@ -112,58 +264,3 @@ jobs:
             xcodebuild -project Rivulet.xcodeproj -scheme Rivulet -destination "$destination" \
               -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           done
-  android-app:
-    # Independent Gradle project; the runner image has the Android SDK.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: apps/android
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0, official tag resolved 2026-11-28
-        with:
-          distribution: temurin
-          java-version: 25
-      - name: Install the SDK platform
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
-      # The app compiles against the kernel library's Kotlin bindings.
-      - name: Install the pinned Rust toolchain with the Android targets
-        working-directory: .
-        run: rustup toolchain install --profile minimal
-      - name: Build the kernel library for the emulator
-        working-directory: .
-        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" scripts/build-android.sh --debug x86_64-linux-android
-      - run: ./gradlew checkSchema
-      - run: ./gradlew test
-      - run: ./gradlew assembleDebug
-  panel:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: panel
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0, official tag resolved 2026-11-27
-        with:
-          node-version-file: panel/.nvmrc
-          cache: npm
-          cache-dependency-path: panel/package-lock.json
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
-      - run: npm run build
-      # The rivulet binary embeds panel/dist with the panel feature.
-      - name: Install the pinned Rust toolchain
-        working-directory: .
-        run: rustup toolchain install --profile minimal
-      - name: Build and test with the embedded panel
-        working-directory: .
-        run: |
-          cargo clippy -p rivulet-cli --all-targets --features panel --locked -- -D warnings
-          cargo test -p rivulet-cli -p rivulet-control --features rivulet-cli/panel --locked
