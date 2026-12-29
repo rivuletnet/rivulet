@@ -23,7 +23,7 @@ use std::{
     collections::BTreeMap,
     env::consts,
     fs,
-    io::Write,
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     sync::OnceLock,
 };
@@ -72,8 +72,20 @@ pub fn platform() -> Result<&'static str> {
     })
 }
 
-fn sha256_file(path: &Path) -> Result<String> {
-    Ok(hex::encode(boring::sha::sha256(&fs::read(path)?)))
+const HASH_BUFFER_SIZE: usize = 128 << 10;
+
+pub(crate) fn sha256_file(path: &Path) -> Result<String> {
+    let mut file = fs::File::open(path)?;
+    let mut hash = boring::sha::Sha256::new();
+    let mut buffer = vec![0; HASH_BUFFER_SIZE];
+    loop {
+        match file.read(&mut buffer) {
+            Ok(0) => return Ok(hex::encode(hash.finish())),
+            Ok(n) => hash.update(&buffer[..n]),
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
 }
 
 /// Fails unless the executable has the expected SHA-256.
@@ -607,6 +619,19 @@ pub async fn run(args: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_digest_matches_one_shot_at_buffer_boundaries() -> Result<()> {
+        let file = tempfile::NamedTempFile::new()?;
+        let n = HASH_BUFFER_SIZE;
+        let data: Vec<_> = (0..2 * n + 17).map(|i| (i % 251) as u8).collect();
+        for len in [0, 1, n - 1, n, n + 1, 2 * n, data.len()] {
+            let bytes = &data[..len];
+            fs::write(file.path(), bytes)?;
+            verify_executable(file.path(), &hex::encode(boring::sha::sha256(bytes)))?;
+        }
+        Ok(())
+    }
 
     #[test]
     fn manifest_matches_the_generated_data() {

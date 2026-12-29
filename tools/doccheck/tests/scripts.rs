@@ -97,6 +97,20 @@ fn verification_gates_hosts_and_stops_on_bad_metadata() {
     assert!(calls.contains("test --locked -p rivulet-transport --test pool: 4"));
     assert!(calls.contains("clippy --workspace --all-targets --locked -- -D warnings: 4"));
     fs::remove_file(&log).unwrap();
+    for (mode, jobs, expected) in [
+        ("--host", "1", "1"),
+        ("--dev", "2", "2"),
+        ("--dev", "4", "4"),
+        ("--host", "12", "4"),
+        ("--dev", "0", "4"),
+        ("--dev", "invalid", "4"),
+    ] {
+        succeeded(check().arg(mode).env("CARGO_BUILD_JOBS", jobs));
+        let calls = fs::read_to_string(&log).unwrap();
+        let suffix = format!(": {expected}");
+        assert!(calls.lines().all(|line| line.ends_with(&suffix)), "{calls}");
+        fs::remove_file(&log).unwrap();
+    }
     let out = command_output(check().env("FAKE_VM", "1").env("BAD_METADATA", "1"));
     assert!(!out.status.success());
     assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 1);

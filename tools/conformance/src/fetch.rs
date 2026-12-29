@@ -6,7 +6,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-use crate::Result;
+use crate::{Result, upstream::sha256_file};
 use std::sync::OnceLock;
 
 /// Directory for verified upstream executables and archives.
@@ -25,8 +25,7 @@ pub fn fetch() -> Result<()> {
     tailscale(true)?;
     tunnels()?;
     hysteria()?;
-    clients()?;
-    Ok(())
+    curl_and_dns()
 }
 
 /// The programs the end-to-end tests of the inbounds and DNS run against
@@ -35,6 +34,10 @@ pub fn fetch() -> Result<()> {
 pub fn clients() -> Result<()> {
     sing_box()?;
     xray()?;
+    curl_and_dns()
+}
+
+fn curl_and_dns() -> Result<()> {
     curl()?;
     q()?;
     coredns()
@@ -411,8 +414,7 @@ pub fn tailscale(include_unstable: bool) -> Result<()> {
     tmp.persist(Path::new(FIXTURES).join("headscale"))?;
     println!("Verified Headscale {HEADSCALE} (linux-{arch})");
     let url = format!("https://pkgs.tailscale.com/stable/tailscale_{TAILSCALE}_{arch}.tgz");
-    install("tailscaled", &url, tailscale)?;
-    install("tailscale", &url, tailscale)?;
+    install_tailscale(&url, tailscale, Path::new(FIXTURES))?;
     println!("Verified tailscale {TAILSCALE} (linux-{arch})");
     if !include_unstable {
         return Ok(());
@@ -420,11 +422,16 @@ pub fn tailscale(include_unstable: bool) -> Result<()> {
     // Unstable builds disappear from the server once a release replaces
     // them; the archive cache keeps this one.
     let url = format!("https://pkgs.tailscale.com/unstable/tailscale_{UNSTABLE}_{arch}.tgz");
-    let archive = download(&url, unstable, "tar")?;
     let directory = Path::new(FIXTURES).join("tailscale-unstable");
-    extract(&archive, "tailscaled", &directory)?;
-    extract(&archive, "tailscale", &directory)?;
+    install_tailscale(&url, unstable, &directory)?;
     println!("Verified tailscale {UNSTABLE} unstable (linux-{arch})");
+    Ok(())
+}
+
+fn install_tailscale(url: &str, expected: &str, directory: &Path) -> Result<()> {
+    let archive = download(url, expected, "tar")?;
+    extract(&archive, "tailscaled", directory)?;
+    extract(&archive, "tailscale", directory)?;
     Ok(())
 }
 
@@ -690,11 +697,14 @@ pub fn cache_dir() -> Result<PathBuf> {
 /// Downloads `url` into the long-lived cache unless a copy with digest
 /// `expected` is already there, and returns the verified archive.
 pub fn download(url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
-    let dir = cache_dir()?.join("archives");
-    fs::create_dir_all(&dir)?;
+    download_in(&cache_dir()?.join("archives"), url, expected, extension)
+}
+
+fn download_in(dir: &Path, url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
+    fs::create_dir_all(dir)?;
     let archive = dir.join(format!("{expected}.{extension}"));
-    if !fs::read(&archive).is_ok_and(|bytes| hex::encode(boring::sha::sha256(&bytes)) == expected) {
-        let tmp = tempfile::tempdir_in(&dir)?;
+    if !sha256_file(&archive).is_ok_and(|digest| digest == expected) {
+        let tmp = tempfile::tempdir_in(dir)?;
         let download = tmp.path().join("download");
         let status = Command::new("curl")
             .args(["-fsSL", "--retry", "2", "--max-time", "120", "-o"])
@@ -704,7 +714,7 @@ pub fn download(url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
         if !status.success() {
             return Err(format!("download of {url} failed").into());
         }
-        if hex::encode(boring::sha::sha256(&fs::read(&download)?)) != expected {
+        if sha256_file(&download)? != expected {
             return Err(format!("{url}: SHA-256 mismatch").into());
         }
         fs::rename(download, &archive)?;
@@ -750,4 +760,35 @@ pub fn extract(archive: &Path, program: &str, directory: &Path) -> Result<PathBu
     let destination = directory.join(program);
     fs::rename(executable, &destination)?;
     Ok(destination)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_reuses_valid_files_and_verifies_replacements() -> Result<()> {
+        let tmp = tempfile::tempdir_in("/tmp")?;
+        let dir = tmp.path().join("archives");
+        let source = tmp.path().join("source");
+        let url = format!("file://{}", source.display());
+        let bytes = b"verified archive";
+        let digest = hex::encode(boring::sha::sha256(bytes));
+        let fetch = || download_in(&dir, &url, &digest, "tar");
+
+        fs::write(&source, bytes)?;
+        let archive = fetch()?;
+        fs::write(&source, b"bad replacement")?;
+        assert_eq!(fetch()?, archive);
+        fs::write(&archive, b"corrupt")?;
+        assert_eq!(
+            fetch().unwrap_err().to_string(),
+            format!("{url}: SHA-256 mismatch")
+        );
+        assert_eq!(fs::read(&archive)?, b"corrupt");
+        fs::write(&source, bytes)?;
+        assert_eq!(fetch()?, archive);
+        assert_eq!(fs::read(archive)?, bytes);
+        Ok(())
+    }
 }
