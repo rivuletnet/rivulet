@@ -1,11 +1,17 @@
 name: Apple
 on:
   workflow_dispatch:
+    inputs:
+      job:
+        description: Apple checks to run
+        type: choice
+        default: all
+        options: [all, check, conformance, macos-app, ios-app]
 
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.job }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -21,6 +27,7 @@ env:
 jobs:
   check:
     name: check (macos-26)
+    if: inputs.job == 'all' || inputs.job == 'check'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -52,7 +59,15 @@ jobs:
             target/release/build/*
             target/*/debug/build/*
             !target/**/build/rivulet-*
-          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml', '**/Cargo.toml', 'third_party/**', '.github/workflows/apple.yml') }}
+          # Bump v1 for runner or build flag changes here. Track app deployment targets separately.
+          key: >-
+            cargo-apple-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{
+              hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml', '**/Cargo.toml', 'third_party/**')
+            }}-${{
+              github.job == 'macos-app' && hashFiles('apps/macos/scripts/build-app.sh', 'apps/macos/Support/Info.plist') ||
+              github.job == 'ios-app' && hashFiles('scripts/build-ios.sh') ||
+              'host'
+            }}
       - name: Check the workspace
         # The separate --root suite disconnects the VM, including the runner.
         run: |
@@ -62,6 +77,7 @@ jobs:
 
   conformance:
     name: conformance (macos-26)
+    if: inputs.job == 'all' || inputs.job == 'conformance'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -81,6 +97,7 @@ jobs:
   # The standard xcode-27 image has macOS 27 and defaults to stable Xcode 27.
   # macos-26 has neither the app's deployment OS nor the required iOS SDK.
   macos-app:
+    if: inputs.job == 'all' || inputs.job == 'macos-app'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -115,6 +132,7 @@ jobs:
           TZ: Asia/Shanghai
 
   ios-app:
+    if: inputs.job == 'all' || inputs.job == 'ios-app'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
