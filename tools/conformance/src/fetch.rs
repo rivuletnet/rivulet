@@ -6,7 +6,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-use crate::Result;
+use crate::{Result, upstream::sha256_file};
 use std::sync::OnceLock;
 
 /// Directory for verified upstream executables and archives.
@@ -690,11 +690,14 @@ pub fn cache_dir() -> Result<PathBuf> {
 /// Downloads `url` into the long-lived cache unless a copy with digest
 /// `expected` is already there, and returns the verified archive.
 pub fn download(url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
-    let dir = cache_dir()?.join("archives");
-    fs::create_dir_all(&dir)?;
+    download_in(&cache_dir()?.join("archives"), url, expected, extension)
+}
+
+fn download_in(dir: &Path, url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
+    fs::create_dir_all(dir)?;
     let archive = dir.join(format!("{expected}.{extension}"));
-    if !fs::read(&archive).is_ok_and(|bytes| hex::encode(boring::sha::sha256(&bytes)) == expected) {
-        let tmp = tempfile::tempdir_in(&dir)?;
+    if !sha256_file(&archive).is_ok_and(|digest| digest == expected) {
+        let tmp = tempfile::tempdir_in(dir)?;
         let download = tmp.path().join("download");
         let status = Command::new("curl")
             .args(["-fsSL", "--retry", "2", "--max-time", "120", "-o"])
@@ -704,7 +707,7 @@ pub fn download(url: &str, expected: &str, extension: &str) -> Result<PathBuf> {
         if !status.success() {
             return Err(format!("download of {url} failed").into());
         }
-        if hex::encode(boring::sha::sha256(&fs::read(&download)?)) != expected {
+        if sha256_file(&download)? != expected {
             return Err(format!("{url}: SHA-256 mismatch").into());
         }
         fs::rename(download, &archive)?;
@@ -750,4 +753,35 @@ pub fn extract(archive: &Path, program: &str, directory: &Path) -> Result<PathBu
     let destination = directory.join(program);
     fs::rename(executable, &destination)?;
     Ok(destination)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_reuses_valid_files_and_verifies_replacements() -> Result<()> {
+        let tmp = tempfile::tempdir_in("/tmp")?;
+        let dir = tmp.path().join("archives");
+        let source = tmp.path().join("source");
+        let url = format!("file://{}", source.display());
+        let bytes = b"verified archive";
+        let digest = hex::encode(boring::sha::sha256(bytes));
+        let fetch = || download_in(&dir, &url, &digest, "tar");
+
+        fs::write(&source, bytes)?;
+        let archive = fetch()?;
+        fs::write(&source, b"bad replacement")?;
+        assert_eq!(fetch()?, archive);
+        fs::write(&archive, b"corrupt")?;
+        assert_eq!(
+            fetch().unwrap_err().to_string(),
+            format!("{url}: SHA-256 mismatch")
+        );
+        assert_eq!(fs::read(&archive)?, b"corrupt");
+        fs::write(&source, bytes)?;
+        assert_eq!(fetch()?, archive);
+        assert_eq!(fs::read(archive)?, bytes);
+        Ok(())
+    }
 }

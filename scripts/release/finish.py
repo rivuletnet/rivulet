@@ -7,6 +7,16 @@ import time
 from pathlib import Path
 import subprocess
 
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    buffer = memoryview(bytearray(128 << 10))
+    with path.open("rb", buffering=0) as stream:
+        while size := stream.readinto(buffer):
+            digest.update(buffer[:size])
+    return digest.hexdigest()
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("out", type=Path)
 parser.add_argument("notes", type=Path)
@@ -33,7 +43,7 @@ for name in sorted(names | {"RELEASE.md"}):
         path.write_bytes(notes)
     if path.is_symlink() or not path.is_file() or not path.stat().st_size:
         raise SystemExit(f"empty or invalid file: {name}")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = sha256_file(path)
     lines.append(f"{digest}  {name}\n")
     for platform, requirement in minimum.items():
         if name.startswith(f"Rivulet-{version}-{platform}"):
@@ -56,7 +66,7 @@ if args.signing_key:
     if kernel.is_symlink() or not kernel.is_file() or not 0 < kernel.stat().st_size <= 512 << 20:
         raise SystemExit("missing or invalid signed macOS kernel")
     artifacts["macos-arm64"]["kernel"] = dict(
-        size=kernel.stat().st_size, sha256=hashlib.sha256(kernel.read_bytes()).hexdigest())
+        size=kernel.stat().st_size, sha256=sha256_file(kernel))
     prefix, marker, _ = source["url"].partition("/releases/latest/download/")
     if marker:
         for item in artifacts.values():
@@ -73,5 +83,5 @@ if args.signing_key:
         raise SystemExit("invalid signature size")
     (args.out / "update.json.sig").write_bytes(signature)
     for item in ("update.json", "update.json.sig"):
-        lines.append(f"{hashlib.sha256((args.out / item).read_bytes()).hexdigest()}  {item}\n")
+        lines.append(f"{sha256_file(args.out / item)}  {item}\n")
 (args.out / "SHA256SUMS").write_text("".join(lines))

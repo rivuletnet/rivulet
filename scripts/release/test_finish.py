@@ -35,9 +35,11 @@ class Finish(unittest.TestCase):
         self.assertFalse((self.out / "update.json").exists())
 
     def test_signed_release_and_versioned_links(self):
+        block = bytes(range(256)) * 512
+        (self.out / "Rivulet-1.2.3-macos-arm64.dmg").write_bytes(block + block[::-1] + b"tail")
         kernel = self.tree / "apps/macos/build/Rivulet.app/Contents/Helpers/rivulet"
         kernel.parent.mkdir(parents=True)
-        kernel.write_bytes(b"the signed kernel")
+        kernel.write_bytes(block)
         key = self.root / "signer"
         subprocess.run(["openssl", "genpkey", "-algorithm", "Ed25519", "-out", key], check=True)
         public = subprocess.check_output(["openssl", "pkey", "-in", key, "-pubout", "-outform", "DER"])
