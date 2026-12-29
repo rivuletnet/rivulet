@@ -86,8 +86,26 @@ mod tests {
 
     #[test]
     fn finds_the_driver_of_an_adapter() {
-        // Windows' own adapters for its VPN connections are always there.
-        assert!(drives_an_adapter("RasSstp").unwrap());
-        assert!(drives_an_adapter("rassstp").unwrap());
+        // Server images can lack the VPN miniports. Ask Windows independently
+        // for a driver of a present network device, even when disconnected.
+        let output = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command"])
+            .arg(r#"(Get-CimInstance Win32_PnPEntity -Filter "PNPClass = 'Net' AND Present = TRUE").Service"#)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let services = String::from_utf8_lossy(&output.stdout);
+        let driver = services
+            .lines()
+            .find(|s| s.is_ascii() && s.bytes().any(|b| b.is_ascii_alphabetic()))
+            .expect("a network adapter with a driver service");
+        assert!(
+            drives_an_adapter(&driver.to_ascii_lowercase()).unwrap(),
+            "{driver}"
+        );
+        assert!(
+            drives_an_adapter(&driver.to_ascii_uppercase()).unwrap(),
+            "{driver}"
+        );
     }
 }

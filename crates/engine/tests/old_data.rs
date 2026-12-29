@@ -323,7 +323,9 @@ async fn a_bad_file_still_allows_edits_and_a_second_start() {
         let dir = tempfile::tempdir().unwrap();
         copy(&samples().join("0.6.0"), dir.path());
         let path = if name == "profile selection" {
-            let profiles = dir.path().join("profiles");
+            // The profile catalog resolves the parent before logging the backup.
+            // TEMP can use a short name or different casing on Windows.
+            let profiles = dir.path().canonicalize().unwrap().join("profiles");
             fs::create_dir(&profiles).unwrap();
             let anchor = dir.path().join("config.jsonc");
             fs::copy(&anchor, profiles.join("work.jsonc")).unwrap();
