@@ -7,8 +7,9 @@ usage() {
     echo "       scripts/check.sh --dev [package [integration-test]]"
     echo "  default: metadata, formatting, clippy, all workspace tests and doctests"
     echo "  --dev: optional package library or integration test, then workspace clippy (iteration only)"
-    echo "  --host: formatting, clippy and doccheck only; limit builds to four jobs on macOS"
+    echo "  --host: formatting, clippy and doccheck only"
     echo "  --root: isolated system and TUN tests in a test VM"
+    echo "  macOS --dev and --host: up to four build jobs (set CARGO_BUILD_JOBS to 1, 2 or 3 for fewer)"
 }
 
 mode=${1:-}
@@ -26,7 +27,10 @@ cd "$(dirname "$0")/.."
 os=$(uname -s)
 if [[ $os == Darwin ]]; then
     if [[ $mode == --host || $mode == --dev ]]; then
-        export CARGO_BUILD_JOBS=4
+        # Keep smaller absolute budgets when several worktrees build at once.
+        if [[ ! ${CARGO_BUILD_JOBS:-} =~ ^[+]?0*[1-4]$ ]]; then
+            export CARGO_BUILD_JOBS=4
+        fi
     elif [[ $(sysctl -n kern.hv_vmm_present 2>/dev/null || true) != 1 ]]; then
         echo "Full and root checks require a macOS test VM. Use --host for local checks." >&2
         exit 1

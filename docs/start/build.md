@@ -48,3 +48,13 @@ RIVULET_BUNDLE_ID = com.example.rivulet
 `RIVULET_BUNDLE_ID` 换成自己的标识，App Group 由它得出，为 `group.` 加上该标识。
 
 macOS 安装包的签名和公证由 `apps/macos/scripts/release.sh` 完成，用法写在脚本开头。
+
+## 本地检查
+
+macOS 上，`scripts/check.sh --dev` 和 `--host` 每次最多并行执行 4 个 Cargo 构建任务。同时使用多个工作树时，可以分别指定更小的任务数。测试线程数单独设置：
+
+```sh
+CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=2 scripts/check.sh --dev rivulet-transport pool
+```
+
+临时工作树还可以在首次构建前设置 `CARGO_INCREMENTAL=0`，省去增量编译缓存占用的磁盘空间，代价是修改代码后重新编译可能更慢。
