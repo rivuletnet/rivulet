@@ -1375,6 +1375,8 @@ mod tests {
         // and says why.
         links.leave(Farewell::Asleep).await;
         let errand = visit(&links, &road, id, None).await.ok().unwrap();
+        // The host can ask a question before the errand ends.
+        errand.session.view();
         errand.done().await;
         assert!(links.session((id, LinkRole::Host)).is_none(), "asleep");
         let asleep = async {
