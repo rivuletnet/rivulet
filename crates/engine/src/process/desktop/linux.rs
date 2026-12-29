@@ -343,7 +343,8 @@ fn executables(owners: &[Owner], deadline: Instant) -> HashMap<u32, Result<Execu
         denied: false,
         owning: Vec::new(),
     };
-    let reason = match scan.run(deadline) {
+    let recent = RECENT.lock().unwrap().clone();
+    let reason = match scan.run(&recent, deadline) {
         Err(reason) => reason,
         Ok(()) if scan.denied => "process_permission_denied",
         Ok(()) => NOT_FOUND,
@@ -366,21 +367,24 @@ struct Scan<'a> {
 }
 
 impl Scan<'_> {
-    fn run(&mut self, deadline: Instant) -> Result<()> {
-        let recent = RECENT.lock().unwrap().clone();
-        for entry in &recent {
+    fn run(&mut self, recent: &[Recent], deadline: Instant) -> Result<()> {
+        // A PID whose start time changed may own a wanted socket now.
+        // Skip only processes actually scanned in this lookup.
+        let mut scanned = Vec::new();
+        for entry in recent {
             if start_time(entry.pid) == Some(entry.start) {
                 self.process(entry.pid, Some(*entry), deadline)?;
                 if self.done() {
                     return Ok(());
                 }
+                scanned.push(entry.pid);
             }
         }
         let mut pids: Vec<u32> = fs::read_dir("/proc")
             .map_err(io_error)?
             .flatten()
             .filter_map(|dir| dir.file_name().to_str()?.parse().ok())
-            .filter(|pid| !recent.iter().any(|entry| entry.pid == *pid))
+            .filter(|pid| !scanned.contains(pid))
             .collect();
         // Connections come mostly from processes that started recently.
         pids.sort_unstable_by(|a, b| b.cmp(a));
@@ -420,10 +424,11 @@ impl Scan<'_> {
             }
         };
         let mut exe = None;
-        // A new socket often reuses the descriptor of the one just closed.
-        // Check it under the same PID, UID and inode checks as the full scan.
-        // A stale hint must not exclude any descriptor from that scan.
-        let first = recent.map(|entry| dir.join("fd").join(entry.fd.to_string()));
+        // A new socket often reuses a just-closed descriptor. Only probe it
+        // if a hit could finish the scan. A miss must still scan every fd.
+        let first = recent
+            .filter(|_| self.found.len() + 1 == self.inodes.len())
+            .map(|entry| dir.join("fd").join(entry.fd.to_string()));
         for fd in first.into_iter().chain(fds.flatten().map(|fd| fd.path())) {
             if Instant::now() >= deadline {
                 return Err(TIMED_OUT);
@@ -597,31 +602,45 @@ mod tests {
     }
 
     #[test]
-    fn stale_descriptor_hint_falls_back_to_the_actual_owner() {
+    fn stale_hints_fall_back_to_the_actual_owner() {
         let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let wanted = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let pid = std::process::id();
         let inode = fs::metadata(format!("/proc/self/fd/{}", wanted.as_raw_fd()))
             .unwrap()
             .ino() as u32;
-        let hint = Recent {
+        let current = Recent {
             pid,
             start: start_time(pid).unwrap(),
-            fd: other.as_raw_fd() as u32,
+            fd: wanted.as_raw_fd() as u32,
         };
-        let mut found = HashMap::new();
-        let mut scan = Scan {
-            inodes: HashSet::from([inode]),
-            uids: HashSet::from([fs::metadata("/proc/self").unwrap().uid()]),
-            found: &mut found,
-            denied: false,
-            owning: Vec::new(),
-        };
-        scan.process(pid, Some(hint), Instant::now() + Duration::from_secs(1))
-            .unwrap();
-        assert!(scan.done());
-        assert_eq!(scan.owning[0].fd, wanted.as_raw_fd() as u32);
-        assert_eq!(scan.found[&inode].as_ref().unwrap().pid, pid);
+        for hint in [
+            Recent {
+                fd: other.as_raw_fd() as u32,
+                ..current
+            },
+            Recent {
+                fd: u32::MAX,
+                ..current
+            },
+            Recent {
+                start: current.start + 1,
+                ..current
+            },
+        ] {
+            let mut found = HashMap::new();
+            let mut scan = Scan {
+                inodes: HashSet::from([inode]),
+                uids: HashSet::from([fs::metadata("/proc/self").unwrap().uid()]),
+                found: &mut found,
+                denied: false,
+                owning: Vec::new(),
+            };
+            scan.run(&[hint], Instant::now() + Duration::from_secs(1))
+                .unwrap();
+            assert_eq!(scan.owning, [current]);
+            assert_eq!(scan.found[&inode].as_ref().unwrap().pid, pid);
+        }
     }
 
     #[test]
