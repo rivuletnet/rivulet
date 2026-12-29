@@ -1277,10 +1277,16 @@ pub async fn start_with(config: &str, tweak: impl FnOnce(&mut EngineOptions)) ->
     let dir = tempfile::tempdir().unwrap();
     let mut opts = options(&dir);
     tweak(&mut opts);
-    let engine = Engine::start(hub.registry(), opts, config).await.unwrap();
-    Fixture { hub, dir, engine }
+    Fixture::launch(hub, dir, opts, config).await
 }
 impl Fixture {
+    async fn launch(hub: Arc<Hub>, dir: TempDir, opts: EngineOptions, config: &str) -> Self {
+        let engine = Engine::start(hub.registry(), opts, config).await.unwrap();
+        // A randomly scheduled app update check would add its own connection,
+        // traffic and events to the ones the test drives through the fake hub.
+        engine.update_power_saving(true);
+        Self { hub, dir, engine }
+    }
     /// Shuts the engine down, before another starts on the same hub.
     pub async fn stop(&self) {
         self.engine.shutdown();
@@ -1289,14 +1295,8 @@ impl Fixture {
     /// Restarts on the same state directory, with the same hub.
     pub async fn restart(self, config: &str) -> Fixture {
         self.stop().await;
-        let engine = Engine::start(self.hub.registry(), options(&self.dir), config)
-            .await
-            .unwrap();
-        Fixture {
-            hub: self.hub,
-            dir: self.dir,
-            engine,
-        }
+        let opts = options(&self.dir);
+        Self::launch(self.hub, self.dir, opts, config).await
     }
     pub async fn apply(
         &self,
