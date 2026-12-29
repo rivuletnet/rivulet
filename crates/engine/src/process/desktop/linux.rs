@@ -322,6 +322,9 @@ struct Recent {
     pid: u32,
     /// Start time in clock ticks after boot; a reused pid has another one.
     start: u64,
+    /// Merely the first descriptor to inspect. Its link must still name
+    /// a socket inode from the current diagnostic query.
+    fd: u32,
 }
 
 /// The executable owning each socket inode of `owners`: first the processes
@@ -367,7 +370,7 @@ impl Scan<'_> {
         let recent = RECENT.lock().unwrap().clone();
         for entry in &recent {
             if start_time(entry.pid) == Some(entry.start) {
-                self.process(entry.pid, Some(entry.start), deadline)?;
+                self.process(entry.pid, Some(*entry), deadline)?;
                 if self.done() {
                     return Ok(());
                 }
@@ -395,7 +398,7 @@ impl Scan<'_> {
     }
 
     /// Match the descriptors of one process against the wanted inodes.
-    fn process(&mut self, pid: u32, start: Option<u64>, deadline: Instant) -> Result<()> {
+    fn process(&mut self, pid: u32, recent: Option<Recent>, deadline: Instant) -> Result<()> {
         if Instant::now() >= deadline {
             return Err(TIMED_OUT);
         }
@@ -417,11 +420,15 @@ impl Scan<'_> {
             }
         };
         let mut exe = None;
-        for fd in fds.flatten() {
+        // A new socket often reuses the descriptor of the one just closed.
+        // Check it under the same PID, UID and inode checks as the full scan.
+        // A stale hint must not exclude any descriptor from that scan.
+        let first = recent.map(|entry| dir.join("fd").join(entry.fd.to_string()));
+        for fd in first.into_iter().chain(fds.flatten().map(|fd| fd.path())) {
             if Instant::now() >= deadline {
                 return Err(TIMED_OUT);
             }
-            let Some(inode) = fs::read_link(fd.path())
+            let Some(inode) = fs::read_link(&fd)
                 .ok()
                 .and_then(|link| socket_inode(&link))
                 .filter(|inode| self.inodes.contains(inode) && !self.found.contains_key(inode))
@@ -447,9 +454,13 @@ impl Scan<'_> {
             // A recent PID was already checked against /proc before scanning
             // its descriptors. The next lookup checks it again before use.
             if !self.owning.iter().any(|entry| entry.pid == pid)
-                && let Some(start) = start.or_else(|| start_time(pid))
+                && let Some(fd) = fd
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .and_then(|s| s.parse().ok())
+                && let Some(start) = recent.map(|entry| entry.start).or_else(|| start_time(pid))
             {
-                self.owning.push(Recent { pid, start });
+                self.owning.push(Recent { pid, start, fd });
             }
             if self.done() {
                 break;
@@ -468,7 +479,7 @@ fn remember(owning: Vec<Recent>) {
 }
 
 fn put_first(recent: &mut Vec<Recent>, owning: Vec<Recent>) {
-    recent.retain(|entry| !owning.contains(entry));
+    recent.retain(|entry| !owning.iter().any(|new| new.pid == entry.pid));
     recent.splice(0..0, owning);
     recent.truncate(RECENT_LIMIT);
 }
@@ -572,7 +583,13 @@ mod tests {
         }
         let me = std::process::id();
         let start = start_time(me).unwrap();
-        assert!(RECENT.lock().unwrap().contains(&Recent { pid: me, start }));
+        assert!(
+            RECENT
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|r| r.pid == me && r.start == start)
+        );
         // The second lookup is answered from the remembered process.
         for found in paths(&sockets) {
             assert_eq!(found, Ok(exe.clone()));
@@ -580,16 +597,52 @@ mod tests {
     }
 
     #[test]
+    fn stale_descriptor_hint_falls_back_to_the_actual_owner() {
+        let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let wanted = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let pid = std::process::id();
+        let inode = fs::metadata(format!("/proc/self/fd/{}", wanted.as_raw_fd()))
+            .unwrap()
+            .ino() as u32;
+        let hint = Recent {
+            pid,
+            start: start_time(pid).unwrap(),
+            fd: other.as_raw_fd() as u32,
+        };
+        let mut found = HashMap::new();
+        let mut scan = Scan {
+            inodes: HashSet::from([inode]),
+            uids: HashSet::from([fs::metadata("/proc/self").unwrap().uid()]),
+            found: &mut found,
+            denied: false,
+            owning: Vec::new(),
+        };
+        scan.process(pid, Some(hint), Instant::now() + Duration::from_secs(1))
+            .unwrap();
+        assert!(scan.done());
+        assert_eq!(scan.owning[0].fd, wanted.as_raw_fd() as u32);
+        assert_eq!(scan.found[&inode].as_ref().unwrap().pid, pid);
+    }
+
+    #[test]
     fn remembers_few_recent_owners_newest_first() {
-        let entry = |pid| Recent { pid, start: 1 };
+        let entry = |pid| Recent {
+            pid,
+            start: 1,
+            fd: 7,
+        };
         let mut recent = Vec::new();
         put_first(
             &mut recent,
             (100..100 + RECENT_LIMIT as u32 + 4).map(entry).collect(),
         );
-        put_first(&mut recent, vec![entry(105)]);
+        let updated = Recent {
+            fd: 12,
+            ..entry(105)
+        };
+        put_first(&mut recent, vec![updated]);
         assert_eq!(recent.len(), RECENT_LIMIT);
-        assert_eq!(recent[0], entry(105));
+        assert_eq!(recent[0], updated);
         assert_eq!(recent.iter().filter(|e| e.pid == 105).count(), 1);
     }
 
