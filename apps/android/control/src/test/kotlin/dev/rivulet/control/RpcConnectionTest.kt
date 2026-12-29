@@ -175,7 +175,8 @@ class RpcConnectionTest {
         val s = server()
         val (conn, log) = connect(s)
         conn.start()
-        eventually { log.contains(KernelSignal.Opened) }
+        // The client can open the socket before the server accepts it and can push events.
+        eventually { log.contains(KernelSignal.Opened) && "events.subscribe" in s.methods() }
         s.push(
             json(
                 "jsonrpc" to "2.0", "method" to "events.notification",

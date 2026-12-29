@@ -1,5 +1,5 @@
-//! Windows has nothing that keeps rules for a service that does not run, so
-//! `block_when_down` has no effect.
+//! On Windows and mobile platforms no service manager holds the rules
+//! while the kernel is down, so `block_when_down` has no effect.
 use crate::Failure;
 use rivulet_tun::Block;
 use std::{path::Path, sync::Arc};
@@ -37,4 +37,9 @@ pub(crate) fn lift(
     _: Option<&crate::supervise::Status>,
 ) -> Result<Option<&'static str>, Failure> {
     Ok(None)
+}
+
+#[cfg(unix)]
+impl super::Keeper {
+    pub fn pass(&self, _: &mut std::process::Command) {}
 }

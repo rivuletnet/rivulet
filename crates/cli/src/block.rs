@@ -9,15 +9,15 @@
 //! named in `RIVULET_BLOCK_FD`. On macOS it is the queue of a Mach service
 //! (`MachServices` in the job), which kernels find by its name. Other
 //! systems have nothing like it, and there the setting has no effect.
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix;
-#[cfg(windows)]
-mod windows;
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+mod unsupported;
 
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use unix as system;
-#[cfg(windows)]
-use windows as system;
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+use unsupported as system;
 
 use rivulet_control::Reason;
 use rivulet_tun::Block;
@@ -26,8 +26,12 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+
+/// Set by a service definition in which the service manager keeps the
+/// rules: on macOS, the name of the Mach service.
 #[cfg(unix)]
-pub(crate) use system::STORE;
+pub(crate) const STORE: &str = "RIVULET_FD_STORE";
+
 /// `inherited` is the hold a supervisor passed to this kernel. Call it once,
 /// before anything else opens descriptors.
 pub(crate) use system::{inherited, lift, takes_effect};

@@ -458,10 +458,12 @@ fn a_supervised_kernel_is_upgraded_and_still_watched() {
         supervisor_status(&daemon)["pid"].as_u64().unwrap() as u32,
         supervisor
     );
-    assert!(
-        daemon.log().contains("--adopt-kernel")
-            || daemon.log().contains("took over after an upgrade")
-    );
+    // Committed publishes the new PID before exec. Only the replacement
+    // supervisor can confirm it has begun adopting this particular kernel.
+    let adopted = format!("took over after an upgrade; watching kernel {second}");
+    wait_until("the replacement supervisor to adopt the kernel", || {
+        daemon.log().contains(&adopted)
+    });
     roundtrip(&mut long, b"after");
     drop(long);
     wait_until("the old kernel to finish", || !alive(first));

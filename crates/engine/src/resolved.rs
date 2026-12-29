@@ -2,9 +2,8 @@
 //! VPN or a company network sets on its interface (`resolvectl domain`).
 //! `/run/systemd/resolve/resolv.conf` lists every server without them.
 //!
-//! resolved tells of a change of domains only by rewriting its files in
-//! `/run/systemd/resolve`; the change itself is read over the system D-Bus.
-//! Neither polls, and without resolved nothing is read.
+//! Watch resolved's files in `/run/systemd/resolve` and the kernel's route
+//! notifications. Read the domains over the system D-Bus on change.
 use crate::{block::Resolvers, network::Domains};
 use rivulet_dns::LinkServer;
 use std::{
@@ -109,9 +108,13 @@ mod linux {
 
     /// Keeps [`SYSTEM_SOURCE`]'s domains as resolved has them.
     pub(crate) async fn watch(engine: Weak<Inner>) {
-        let Some((stop, mut networks)) = engine.upgrade().map(|inner| {
-            let networks = inner.env.network.announced.subscribe();
-            (inner.env.root.clone(), networks)
+        let Some((stop, mut networks, routes)) = engine.upgrade().map(|inner| {
+            let network = &inner.env.network;
+            (
+                inner.env.root.clone(),
+                network.announced.subscribe(),
+                network.recheck_dns.clone(),
+            )
         }) else {
             return;
         };
@@ -119,13 +122,15 @@ mod linux {
             let Ok(mut files) = crate::watch::FileWatch::new() else {
                 return;
             };
-            // Any change of the settings goes through its directory, even one
-            // that leaves the file as it was.
+            // Watch the directory even when the file contents stay the same.
             let watched = [PathBuf::from("/run/systemd/resolve/resolv.conf")];
             loop {
                 // Before reading, so that a change meanwhile is not missed.
                 let _ = files.watch(&watched);
                 let (domains, resolvers) = current().await;
+                let has_links = domains
+                    .iter()
+                    .any(|(_, servers)| servers.iter().any(|server| server.interface.is_some()));
                 {
                     let Some(inner) = engine.upgrade() else {
                         return;
@@ -140,6 +145,9 @@ mod linux {
                 }
                 tokio::select! {
                     changed = files.changed() => if changed.is_err() { return },
+                    // resolved 255 drops a removed link from D-Bus without
+                    // rewriting resolv.conf. The default route may not move.
+                    () = routes.notified(), if has_links => {}
                     // A link may have come into use; resolved's directory
                     // may be new.
                     changed = networks.recv() => {

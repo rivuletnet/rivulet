@@ -201,6 +201,9 @@ pub(crate) struct Network {
     changes: mpsc::UnboundedSender<Option<DefaultRoutes>>,
     /// Every [`NetworkChange`], for subscribers outside the engine.
     pub announced: broadcast::Sender<NetworkChange>,
+    /// A split DNS link can disappear without changing the default route.
+    #[cfg(target_os = "linux")]
+    pub recheck_dns: Arc<tokio::sync::Notify>,
     /// Scoped default routes another process handed over, adopted by the
     /// first lease.
     adopted_egress: Mutex<Option<EgressTicket>>,
@@ -309,6 +312,8 @@ impl Network {
                 state: Mutex::new(state),
                 changes,
                 announced: broadcast::channel(8).0,
+                #[cfg(target_os = "linux")]
+                recheck_dns: Arc::default(),
                 adopted_egress: Mutex::default(),
                 open_port: Mutex::default(),
                 frozen: std::sync::atomic::AtomicBool::new(false),
@@ -846,6 +851,8 @@ pub(crate) async fn watch(
         };
         // A TUN route can disappear without a change of default route.
         inner.env.capture.recheck.notify_one();
+        #[cfg(target_os = "linux")]
+        inner.env.network.recheck_dns.notify_one();
         // A more specific route can conflict without changing the default interface.
         {
             let _control = inner.control.lock().await;

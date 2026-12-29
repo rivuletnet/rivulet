@@ -694,7 +694,9 @@ impl Links {
     async fn let_go(&self, host: Peer) {
         if let Some(session) = self.session(host)
             && !self.stays(host)
-            && !session.lingers()
+            // A query on a connection made during sleep must not keep it
+            // open after the device has said it is going away.
+            && (!session.lingers() || self.away().is_some())
         {
             session.leave(self.farewell(host)).await;
         }
