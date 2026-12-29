@@ -64,7 +64,15 @@ jobs:
             target/release/build/*
             target/*/debug/build/*
             !target/**/build/rivulet-*
-          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ env.ANDROID_TARGET }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml', '**/Cargo.toml', 'third_party/**', '.github/workflows/ci.yml') }}
+          # Bump v1 for changes to runner images or build flags.
+          # Only Android depends on the NDK version pinned in this workflow.
+          key: >-
+            cargo-ci-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{
+              hashFiles('rust-toolchain.toml', 'Cargo.lock', '.cargo/config.toml', '**/Cargo.toml', 'third_party/**')
+            }}-${{
+              github.job == 'android' && format('{0}-{1}',
+                env.ANDROID_TARGET, hashFiles('scripts/build-android.sh', '.github/workflows/ci.yml')) || 'host'
+            }}
       - name: Check the workspace
         # Keep the VM guard in check.sh. Without stripping, the integration
         # tests alone nearly fill the 14 GB disk. MSVC also emits a PDB per test.
