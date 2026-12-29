@@ -25,8 +25,7 @@ pub fn fetch() -> Result<()> {
     tailscale(true)?;
     tunnels()?;
     hysteria()?;
-    clients()?;
-    Ok(())
+    curl_and_dns()
 }
 
 /// The programs the end-to-end tests of the inbounds and DNS run against
@@ -35,6 +34,10 @@ pub fn fetch() -> Result<()> {
 pub fn clients() -> Result<()> {
     sing_box()?;
     xray()?;
+    curl_and_dns()
+}
+
+fn curl_and_dns() -> Result<()> {
     curl()?;
     q()?;
     coredns()
@@ -411,8 +414,7 @@ pub fn tailscale(include_unstable: bool) -> Result<()> {
     tmp.persist(Path::new(FIXTURES).join("headscale"))?;
     println!("Verified Headscale {HEADSCALE} (linux-{arch})");
     let url = format!("https://pkgs.tailscale.com/stable/tailscale_{TAILSCALE}_{arch}.tgz");
-    install("tailscaled", &url, tailscale)?;
-    install("tailscale", &url, tailscale)?;
+    install_tailscale(&url, tailscale, Path::new(FIXTURES))?;
     println!("Verified tailscale {TAILSCALE} (linux-{arch})");
     if !include_unstable {
         return Ok(());
@@ -420,11 +422,16 @@ pub fn tailscale(include_unstable: bool) -> Result<()> {
     // Unstable builds disappear from the server once a release replaces
     // them; the archive cache keeps this one.
     let url = format!("https://pkgs.tailscale.com/unstable/tailscale_{UNSTABLE}_{arch}.tgz");
-    let archive = download(&url, unstable, "tar")?;
     let directory = Path::new(FIXTURES).join("tailscale-unstable");
-    extract(&archive, "tailscaled", &directory)?;
-    extract(&archive, "tailscale", &directory)?;
+    install_tailscale(&url, unstable, &directory)?;
     println!("Verified tailscale {UNSTABLE} unstable (linux-{arch})");
+    Ok(())
+}
+
+fn install_tailscale(url: &str, expected: &str, directory: &Path) -> Result<()> {
+    let archive = download(url, expected, "tar")?;
+    extract(&archive, "tailscaled", directory)?;
+    extract(&archive, "tailscale", directory)?;
     Ok(())
 }
 
