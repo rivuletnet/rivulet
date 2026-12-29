@@ -46,12 +46,17 @@ fn main() {
     let notices = root.join("tools/licenses/generated");
     println!("cargo::rerun-if-changed={}", notices.display());
     let mut by_text = std::collections::BTreeMap::<_, Vec<String>>::new();
-    for part in ["common", "desktop", &platform] {
-        let dir = notices.join(part);
-        if part == platform && !matches!(part, "linux" | "windows" | "macos") {
-            println!("cargo:warning=no license inventory for {part}");
-            continue;
+    // The embed tests also build the CLI as a dependency on mobile targets.
+    let parts: &[&str] = match platform.as_str() {
+        "android" | "ios" => &["common", "mobile", &platform],
+        "linux" | "windows" | "macos" => &["common", "desktop", &platform],
+        _ => {
+            println!("cargo:warning=no license inventory for {platform}");
+            &["common", "desktop"]
         }
+    };
+    for &part in parts {
+        let dir = notices.join(part);
         let items: Vec<serde_json::Value> =
             serde_json::from_slice(&fs::read(dir.join(format!("{part}.json"))).unwrap()).unwrap();
         for item in items {
@@ -78,8 +83,8 @@ fn main() {
     for (file, mut titles) in by_text {
         titles.sort();
         titles.dedup();
-        let body = ["common", "desktop", &platform]
-            .into_iter()
+        let body = parts
+            .iter()
             .map(|part| notices.join(part).join(&file))
             .find(|path| path.is_file())
             .expect("license body");

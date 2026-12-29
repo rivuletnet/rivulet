@@ -9,7 +9,7 @@ use linux as system;
 #[cfg(target_os = "macos")]
 use macos as system;
 
-use super::{Keeper, MARKER, blocked};
+use super::{Keeper, MARKER, STORE, blocked};
 use crate::{
     Failure,
     upgrade::{SupervisorReply, SupervisorRequest},
@@ -18,10 +18,6 @@ use rivulet_tun::Block;
 use std::{path::Path, process::Command, time::Duration};
 pub(crate) use system::{inherited, takes_effect};
 pub(super) use system::{keep, stop, unit};
-
-/// Set by a service definition in which the service manager keeps the
-/// rules: on macOS, the name of the Mach service.
-pub(crate) const STORE: &str = "RIVULET_FD_STORE";
 
 pub(super) fn runs(pid: u32) -> bool {
     use rustix::{io::Errno, process};
