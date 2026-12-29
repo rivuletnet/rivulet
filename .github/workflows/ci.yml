@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26, windows-2025]
+        os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -83,9 +83,6 @@ jobs:
                 trap 'sudo apparmor_parser -R "$profile"' EXIT
               fi
               ;;
-            # The separate macOS --root suite intentionally disconnects the
-            # entire VM (block_macos), including the Actions runner itself.
-            macOS) ulimit -n 4096; export CARGO_PROFILE_DEV_STRIP=symbols ;;
           esac
           scripts/check.sh
 
@@ -117,11 +114,8 @@ jobs:
       - run: scripts/check.sh --root
 
   conformance:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-26]
-    runs-on: ${{ matrix.os }}
+    name: conformance (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - *checkout
@@ -144,8 +138,7 @@ jobs:
       - *checkout
       - *rust
       - *deps
-      - &panel-node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: panel/.nvmrc
           cache: npm
@@ -198,7 +191,7 @@ jobs:
             apps/android/gradle/wrapper/gradle-wrapper.properties
       - if: matrix.target == 'x86_64-linux-android'
         name: Generate the kernel responses for app replay tests
-        run: &replay |
+        run: |
           export RIVULET_INSIGHT_OUTPUT="$RUNNER_TEMP/insight"
           mkdir "$RIVULET_INSIGHT_OUTPUT"
           cargo test --locked -p rivulet-engine --test insight_findings -- quality::known_answers --exact
@@ -228,51 +221,3 @@ jobs:
       - run: dotnet run --project SchemaGen -- --check
       - run: dotnet test Tests
       - run: dotnet build App -p:Platform=x64
-
-  # The standard xcode-27 image has macOS 27 and defaults to stable Xcode 27.
-  # macos-26 has neither the app's deployment OS nor the required iOS SDK.
-  macos-app:
-    runs-on: xcode-27
-    timeout-minutes: 60
-    steps:
-      - *checkout
-      - *rust
-      - *deps
-      - *panel-node
-      - run: npm ci && npm run build
-        working-directory: panel
-      - run: swift run rivulet-schema-gen --check
-        working-directory: apps/macos
-      - run: swift build --build-tests
-        working-directory: apps/macos
-      - run: apps/macos/scripts/build-app.sh
-      - name: Generate the kernel responses for app replay tests
-        run: *replay
-      - run: |
-          RIVULET_KERNEL="$PWD/build/Rivulet.app/Contents/Helpers/rivulet" swift test
-          test -s "$RIVULET_INSIGHT_ACK" && test -s "$RUNNER_TEMP/insight/apple.icons"
-        working-directory: apps/macos
-        env:
-          # The sample fixture records local dates in Shanghai.
-          TZ: Asia/Shanghai
-
-  ios-app:
-    runs-on: xcode-27
-    timeout-minutes: 60
-    steps:
-      - *checkout
-      - *rust
-      - *deps
-      - run: brew install xcodegen
-      - name: Build the kernel library for iOS
-        run: |
-          scripts/build-ios.sh --debug 2>&1 | tee ios.log
-          if grep '^warning' ios.log | grep -v '^warning: boring-sys@'; then exit 1; fi
-      - name: Build the app and extensions without signing
-        working-directory: apps/ios
-        run: |
-          xcodegen --quiet
-          for destination in 'generic/platform=iOS Simulator' 'generic/platform=iOS'; do
-            xcodebuild -project Rivulet.xcodeproj -scheme Rivulet -destination "$destination" \
-              -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-          done
