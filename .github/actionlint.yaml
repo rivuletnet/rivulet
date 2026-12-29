@@ -1,3 +1,3 @@
-# Hosted Apple image, released ahead of actionlint's runner list.
+# Hosted images released ahead of actionlint's runner list.
 self-hosted-runner:
-  labels: [xcode-27]
+  labels: [ubuntu-26.04, xcode-27]

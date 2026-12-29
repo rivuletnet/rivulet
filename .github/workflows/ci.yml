@@ -92,16 +92,28 @@ jobs:
   linux-system:
     # A disposable VM of its own. These tests need systemd, TUN, network
     # namespaces and loop mounts. Only the test programs run as root.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - *checkout
       - *rust
       - *deps
-      - run: |
+      - name: Prepare system tests and an HTTP/3 client
+        working-directory: ${{ runner.temp }}
+        run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends nftables iproute2 iputils-ping e2fsprogs \
-            dbus-daemon systemd-resolved libcap2-bin
+            dbus-daemon systemd-resolved libcap2-bin libssl-dev libnghttp3-dev libngtcp2-crypto-ossl-dev libngtcp2-dev
+          # Ubuntu's curl lacks HTTP/3. Build against the runner's OpenSSL 3.5
+          # and ngtcp2, then verify what the privileged tests will actually run.
+          curl -fsSLO https://curl.se/download/curl-8.24.0.tar.xz
+          echo 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174  curl-8.24.0.tar.xz' | sha256sum -c -
+          tar xf curl-8.24.0.tar.xz
+          cmake -S curl-8.24.0 -B curl-build -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+            -DCURL_USE_OPENSSL=ON -DUSE_NGTCP2=ON -DCURL_USE_LIBPSL=OFF
+          cmake --build curl-build --target curl --parallel 4
+          sudo install curl-build/src/curl /usr/local/bin/curl
+          sudo -n -E curl --version | grep -w HTTP3
       - run: scripts/check.sh --root
 
   conformance:
