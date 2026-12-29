@@ -204,7 +204,22 @@ jobs:
         working-directory: apps/android
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;36.0.0' 'build-tools;37.0.0'
-          ./gradlew checkSchema test assembleDebug
+          gradle=(./gradlew checkSchema test assembleDebug)
+          log="$RUNNER_TEMP/gradle.log"
+          "${gradle[@]}" 2>&1 | tee "$log" || {
+            status=$?
+            # Only retry a 429 in Gradle's dependency download failure chain.
+            awk '
+              /^ *> Could not download / { download = 1 }
+              !/^ *> / { download = 0 }
+              download && /^ *> (Could not GET .* )?Received status code 429 from server:/ { limited = 1 }
+              END { exit !limited }
+            ' "$log" || exit "$status"
+            echo "Dependency download rate limited. Retrying Gradle once in 60 seconds."
+            sleep 60
+            rm -f -- "$RIVULET_INSIGHT_ACK" "$RUNNER_TEMP/insight/android.icons"
+            "${gradle[@]}"
+          }
           test -s "$RIVULET_INSIGHT_ACK" && test -s "$RUNNER_TEMP/insight/android.icons"
 
   windows-app:
