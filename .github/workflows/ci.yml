@@ -156,8 +156,8 @@ jobs:
         working-directory: panel
 
   android:
-    # Compile both sets of device tests. Reuse the emulator library and
-    # bindings for Gradle instead of compiling x86_64 a second time.
+    # Compile both sets of device tests. Only the emulator job runs Gradle
+    # and needs the target-independent Kotlin bindings.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -170,12 +170,14 @@ jobs:
       - *checkout
       - *rust
       - *deps
-      - name: Build the library, test programs and Kotlin bindings
+      - name: Build the library and device tests
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
-          scripts/build-android.sh --debug --tests "$ANDROID_TARGET" 2>&1 | tee android.log
+          args=(--debug --tests)
+          if [[ "$ANDROID_TARGET" == aarch64-linux-android ]]; then args+=(--no-bindings); fi
+          scripts/build-android.sh "${args[@]}" "$ANDROID_TARGET" 2>&1 | tee android.log
           if grep '^warning' android.log | grep -v '^warning: boring-sys@'; then exit 1; fi
-          # The library, bindings and test programs are now in target/android.
+          # The build outputs are now in target/android.
           # Free 4 GiB of intermediate files before Gradle and Robolectric run.
           cargo clean --workspace --locked --target "$ANDROID_TARGET"
       - if: matrix.target == 'x86_64-linux-android'
@@ -202,7 +204,22 @@ jobs:
         working-directory: apps/android
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;36.0.0' 'build-tools;37.0.0'
-          ./gradlew checkSchema test assembleDebug
+          gradle=(./gradlew checkSchema test assembleDebug)
+          log="$RUNNER_TEMP/gradle.log"
+          "${gradle[@]}" 2>&1 | tee "$log" || {
+            status=$?
+            # Only retry a 429 in Gradle's dependency download failure chain.
+            awk '
+              /^ *> Could not download / { download = 1 }
+              !/^ *> / { download = 0 }
+              download && /^ *> (Could not GET .* )?Received status code 429 from server:/ { limited = 1 }
+              END { exit !limited }
+            ' "$log" || exit "$status"
+            echo "Dependency download rate limited. Retrying Gradle once in 60 seconds."
+            sleep 60
+            rm -f -- "$RIVULET_INSIGHT_ACK" "$RUNNER_TEMP/insight/android.icons"
+            "${gradle[@]}"
+          }
           test -s "$RIVULET_INSIGHT_ACK" && test -s "$RUNNER_TEMP/insight/android.icons"
 
   windows-app:

@@ -6,7 +6,7 @@
 #                                                     the library with JNA)
 #   <out>/tests/<abi>/<test>             with --tests: rivulet-embed's test programs
 #
-# Usage: scripts/build-android.sh [--debug] [--out DIR] [--features LIST] [--tests] [TARGET...]
+# Usage: scripts/build-android.sh [--debug] [--out DIR] [--features LIST] [--tests] [--no-bindings] [TARGET...]
 #   TARGET   aarch64-linux-android (phones) and/or x86_64-linux-android (the
 #            emulator); both by default
 #   --debug  a debug build instead of release
@@ -15,6 +15,7 @@
 #            protocol), for example "naive,snell"
 #   --tests  also build rivulet-embed's test programs, to run on a device or
 #            the emulator with adb (crates/embed/tests/device.rs needs root)
+#   --no-bindings  skip the host build and remove any previous Kotlin bindings
 #
 # Needs the Android NDK: ANDROID_NDK_HOME (or ANDROID_NDK_ROOT) pointing at it.
 # BoringSSL is built with the NDK's CMake toolchain, so CMake must be installed.
@@ -25,6 +26,7 @@ profile=release
 out=
 features=
 tests=
+bindings=1
 targets=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,6 +34,7 @@ while [ $# -gt 0 ]; do
     --out) out="$2"; shift ;;
     --features) features="$2"; shift ;;
     --tests) tests=1 ;;
+    --no-bindings) bindings= ;;
     -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) targets+=("$1") ;;
@@ -99,16 +102,17 @@ for target in "${targets[@]}"; do
   fi
 done
 
-# The bindings describe the API, which is the same for every target. They are
-# read from a build for this machine: release builds strip the metadata UniFFI
-# reads.
-host_args=(-p rivulet-embed --lib --locked)
-[ -n "$features" ] && host_args+=(--no-default-features --features "$features")
-cargo build "${host_args[@]}"
-host_lib=target/debug/librivulet_embed.so
-[ "$(uname -s)" = Darwin ] && host_lib=target/debug/librivulet_embed.dylib
-rm -rf "$out/kotlin"
-cargo run --locked -q -p rivulet-embed --features bindgen --bin uniffi-bindgen -- \
-  generate --library "$host_lib" --language kotlin --out-dir "$out/kotlin" --no-format
+rm -rf -- "$out/kotlin"
+if [ -n "$bindings" ]; then
+  # The API is the same for every target. Read it from a host build because
+  # release builds strip the metadata UniFFI reads.
+  host_args=(-p rivulet-embed --lib --locked)
+  [ -n "$features" ] && host_args+=(--no-default-features --features "$features")
+  cargo build "${host_args[@]}"
+  host_lib=target/debug/librivulet_embed.so
+  [ "$(uname -s)" = Darwin ] && host_lib=target/debug/librivulet_embed.dylib
+  cargo run --locked -q -p rivulet-embed --features bindgen --bin uniffi-bindgen -- \
+    generate --library "$host_lib" --language kotlin --out-dir "$out/kotlin" --no-format
+fi
 echo "built into $out:"
 find "$out" -type f | sed "s|^$out/|  |" | sort
