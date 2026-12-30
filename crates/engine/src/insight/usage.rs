@@ -14,7 +14,7 @@
 //! ([`Insight::usual_tallies`]); what that does not hold falls back to the
 //! same rows from the week before the stretch of now.
 use super::{
-    CONNECTED_STAGE, HOUR_MS, Insight, KEEP_MS, Key, MIN_SAMPLES, NODE_STAGE, OpenFlows,
+    CONNECTED_STAGE, HOUR_MS, Insight, KEEP_MS, Key, MIN_SAMPLES, NODE_STAGE, OpenFlows, OpenRows,
     RESPONSE_STAGE, SITE_STAGE, SLOT_MS, Stages, Subject, WINDOW_SLOTS,
     hist::Hist,
     hours::{self, HOUR_DAYS, Renames, Table},
@@ -414,27 +414,22 @@ impl Insight {
         })
     }
 
-    /// Calls `visit` with every table of the period and, with `before`,
-    /// those of the week before its end, saying which; with the flows
-    /// `open` now when it reaches now.
+    /// Visits the period and the week before its end. When the period
+    /// reaches now, include the requested rows of the open flows.
     fn period_tables(
         &self,
         span: &Span,
-        before: bool,
+        rows: OpenRows,
         open: OpenFlows<'_>,
         visit: &mut dyn FnMut(&Table, &At, bool, &Renames),
     ) {
-        let low = if before {
-            span.since.min(span.until.saturating_sub(BEFORE_MS))
-        } else {
-            span.since
-        };
+        let low = span.since.min(span.until.saturating_sub(BEFORE_MS));
         self.layer_tables_open(
             hours::local_day(low, span.offset_s) - 1,
             hours::local_day(span.until, span.offset_s) + 1,
             span.now,
             &|at| span.started(at) && at.end_ms() > low,
-            span.reaches_now().then_some(open),
+            span.reaches_now().then_some((open, rows)),
             &mut |table, at, renames| visit(table, at, span.covers(at), renames),
         );
     }
@@ -447,7 +442,12 @@ impl Insight {
     ) -> (SitesRead, BTreeMap<String, Times>) {
         let mut read = SitesRead::default();
         let mut nodes: BTreeMap<String, Times> = BTreeMap::new();
-        self.period_tables(span, true, open, &mut |table, at, in_period, renames| {
+        let rows = if wanted.site.is_some() {
+            OpenRows::Site
+        } else {
+            OpenRows::Targets
+        };
+        self.period_tables(span, rows, open, &mut |table, at, in_period, renames| {
             // Renames up to the first kept one may be missing.
             let complete_from = match renames.list.first() {
                 Some(first) if renames.dropped > 0 => first.at_ms,
@@ -806,7 +806,8 @@ impl Insight {
         let mut by: BTreeMap<String, Use> = BTreeMap::new();
         let mut points: BTreeMap<u64, (u64, Hist)> = BTreeMap::new();
         let mut incomplete = false;
-        self.period_tables(&span, true, open, &mut |table, at, in_period, renames| {
+        let rows = OpenRows::Targets;
+        self.period_tables(&span, rows, open, &mut |table, at, in_period, renames| {
             incomplete |= in_period && table.dropped > 0;
             let on = |n: u16| {
                 table
@@ -1001,7 +1002,8 @@ impl Insight {
         let mut sites: BTreeSet<String> = BTreeSet::new();
         let mut apps: BTreeSet<Arc<str>> = BTreeSet::new();
         let mut outbounds: BTreeSet<String> = BTreeSet::new();
-        self.period_tables(span, true, open, &mut |table, at, in_period, renames| {
+        let rows = OpenRows::Totals;
+        self.period_tables(span, rows, open, &mut |table, at, in_period, renames| {
             if let Some((of, before)) = router
                 && at.end_ms() <= before
             {

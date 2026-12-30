@@ -11,7 +11,7 @@ use rivulet_core::{
     tag::Tag,
 };
 use serde::{Serialize, Serializer};
-use std::{fmt, net::IpAddr, sync::Arc};
+use std::{collections::HashMap, fmt, net::IpAddr, sync::Arc};
 
 /// How a domain for a numeric destination was obtained.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -631,7 +631,8 @@ impl Spread {
 pub struct Evaluation<'a> {
     // Enabled only by the engine on platforms with incomplete process attribution.
     process_support: Option<(bool, bool)>,
-    unavailable_fields: std::cell::RefCell<Vec<String>>,
+    // Path to first encounter, allocated only on the first unsupported field.
+    unavailable_fields: std::cell::RefCell<Option<HashMap<String, usize>>>,
     table: &'a Compiled,
     facts: &'a Facts,
     // Sorted indexed predicates that hold, for every candidate when candidates are active.
@@ -757,9 +758,16 @@ impl Evaluation<'_> {
     pub fn track_process_support(&mut self, process: bool, package: bool) {
         self.process_support = Some((process, package));
     }
-    /// Configured field locations encountered during this evaluation.
+    /// Configured field locations in order of first use, once per path.
     pub fn take_unavailable_fields(&mut self) -> Vec<String> {
-        std::mem::take(self.unavailable_fields.get_mut())
+        let Some(positions) = self.unavailable_fields.get_mut().take() else {
+            return Vec::new();
+        };
+        let mut paths = vec![String::new(); positions.len()];
+        for (path, i) in positions {
+            paths[i] = path;
+        }
+        paths
     }
     /// Explanation collected so far, if requested.
     pub fn trace(&self) -> Option<&Trace> {
@@ -1596,6 +1604,13 @@ impl Evaluation<'_> {
         Verdict::test(hit, label)
     }
 }
+// Re-evaluating a rule after a lookup should not copy its path again.
+fn record_first<K: Eq + std::hash::Hash + Clone>(positions: &mut HashMap<K, usize>, path: &K) {
+    if !positions.contains_key(path) {
+        positions.insert(path.clone(), positions.len());
+    }
+}
+
 impl Evaluation<'_> {
     fn process_field(
         &self,
@@ -1610,9 +1625,11 @@ impl Evaluation<'_> {
                 process
             })
             && let Some(path) = &operand.path
-            && !self.unavailable_fields.borrow().contains(path)
         {
-            self.unavailable_fields.borrow_mut().push(path.clone());
+            record_first(
+                self.unavailable_fields.borrow_mut().get_or_insert_default(),
+                path,
+            );
         }
         let values = &operand.values;
         if let Some(process) = self.process.as_ref().or(self.facts.process.as_ref()) {
@@ -1684,4 +1701,46 @@ fn same_file_name(a: &str, b: &str) -> bool {
             && a.chars()
                 .flat_map(char::to_lowercase)
                 .eq(b.chars().flat_map(char::to_lowercase))
+}
+
+#[test]
+fn repeated_field_visits_do_not_scan_previous_paths() {
+    use std::{
+        cell::Cell,
+        hash::{Hash, Hasher},
+    };
+
+    thread_local! {
+        static COMPARISONS: Cell<usize> = const { Cell::new(0) };
+    }
+    #[derive(Clone)]
+    struct Path(String);
+    impl PartialEq for Path {
+        fn eq(&self, other: &Self) -> bool {
+            COMPARISONS.set(COMPARISONS.get() + 1);
+            self.0 == other.0
+        }
+    }
+    impl Eq for Path {}
+    impl Hash for Path {
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            self.0.hash(state);
+        }
+    }
+
+    for n in [64, 512, 4096] {
+        COMPARISONS.set(0);
+        let mut positions = HashMap::new();
+        for i in (0..n).chain(0..n) {
+            let path = Path(format!("/route/rules/{i}/process_name"));
+            record_first(&mut positions, &path);
+        }
+        assert_eq!(positions.len(), n);
+        // Allow for hash collisions without permitting a scan per visit.
+        let comparisons = COMPARISONS.get();
+        assert!(
+            comparisons <= 8 * n,
+            "{n} fields, {comparisons} comparisons"
+        );
+    }
 }

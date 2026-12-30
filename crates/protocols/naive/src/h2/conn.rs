@@ -195,6 +195,17 @@ struct Stream {
 }
 
 impl Stream {
+    // Connection credit gates the whole queue. Stream credit determines
+    // membership. Return true when the queue becomes nonempty.
+    fn enqueue(&mut self, id: u32, ready: &mut VecDeque<u32>) -> bool {
+        if self.in_ready || self.units.is_empty() || self.send_window <= 0 {
+            return false;
+        }
+        self.in_ready = true;
+        ready.push_back(id);
+        ready.len() == 1
+    }
+
     fn wake(&mut self) {
         if let Some(w) = self.send_waker.take() {
             w.wake();
@@ -223,6 +234,8 @@ struct State {
     conn_last_update: Instant,
     control: VecDeque<Buf>,
     ready: VecDeque<u32>,
+    #[cfg(test)]
+    ready_visits: usize,
     last_read: Instant,
     ping_in_flight: bool,
     /// When the outstanding PING was sent.
@@ -332,6 +345,8 @@ impl Shared {
                 conn_last_update: now,
                 control: VecDeque::new(),
                 ready: VecDeque::new(),
+                #[cfg(test)]
+                ready_visits: 0,
                 last_read: now,
                 ping_in_flight: false,
                 ping_sent_at: None,
@@ -654,6 +669,11 @@ impl Shared {
             return;
         }
         s.closed = true;
+        // The connection can stay out of credit across many stream lifetimes.
+        if s.in_ready {
+            st.ready.retain(|&queued| queued != id);
+            s.in_ready = false;
+        }
         s.units.clear();
         s.queued = 0;
         if failure.is_some() {
@@ -773,7 +793,8 @@ impl Shared {
 
     /// Queues one write; its bytes go out in order, cut per `split`.
     pub(crate) fn send(&self, id: u32, buf: Buf, split: Split) -> io::Result<()> {
-        let mut st = self.lock();
+        let mut guard = self.lock();
+        let st = &mut *guard;
         let Some(s) = st.streams.get_mut(&id) else {
             return Err(io::ErrorKind::BrokenPipe.into());
         };
@@ -794,12 +815,10 @@ impl Shared {
             split,
             batch_left: 0,
         });
-        if !s.in_ready {
-            s.in_ready = true;
-            st.ready.push_back(id);
+        if s.enqueue(id, &mut st.ready) && st.conn_send_window > 0 {
+            drop(guard);
+            self.write_wake.notify_one();
         }
-        drop(st);
-        self.write_wake.notify_one();
         Ok(())
     }
 
@@ -951,18 +970,19 @@ impl Shared {
             out.push(f);
         }
         self.control_taken.notify_one();
+        // Preserve the round-robin cursor across connection stalls.
         while bytes < WRITE_BATCH
+            && st.conn_send_window > 0
             && let Some(id) = st.ready.pop_front()
         {
-            let conn_window = st.conn_send_window;
-            let Some(s) = st.streams.get_mut(&id) else {
-                continue;
-            };
-            s.in_ready = false;
-            if s.closed || s.units.is_empty() || s.send_window <= 0 || conn_window <= 0 {
-                // Stalled streams come back with WINDOW_UPDATE.
-                continue;
+            #[cfg(test)]
+            {
+                st.ready_visits += 1;
             }
+            let conn_window = st.conn_send_window;
+            let s = st.streams.get_mut(&id).expect("queued stream");
+            s.in_ready = false;
+            debug_assert!(!s.closed && s.send_window > 0);
             let unit = s.units.front_mut().expect("nonempty");
             let mut max = (frame::MAX_DATA_CHUNK as i64)
                 .min(s.send_window)
@@ -994,10 +1014,7 @@ impl Shared {
             if let Some(w) = s.send_waker.take() {
                 w.wake();
             }
-            if !s.units.is_empty() {
-                s.in_ready = true;
-                st.ready.push_back(id);
-            }
+            s.enqueue(id, &mut st.ready);
             let finished = s.local_end && s.remote_end;
             st.conn_send_window -= take as i64;
             // The preface PING goes before nonempty DATA.
@@ -1304,12 +1321,10 @@ impl Shared {
                         );
                         return Err(());
                     }
+                    let stalled = st.conn_send_window == 0;
                     st.conn_send_window += inc;
-                    for (&id, s) in st.streams.iter_mut() {
-                        if !s.units.is_empty() && !s.in_ready {
-                            s.in_ready = true;
-                            st.ready.push_back(id);
-                        }
+                    if stalled && !st.ready.is_empty() {
+                        self.write_wake.notify_one();
                     }
                 } else if let Some(s) = st.streams.get_mut(&head.stream).filter(|s| !s.closed) {
                     if inc == 0 || s.send_window + inc > 0x7fff_ffff {
@@ -1317,12 +1332,10 @@ impl Shared {
                         return Ok(());
                     }
                     s.send_window += inc;
-                    if !s.units.is_empty() && !s.in_ready {
-                        s.in_ready = true;
-                        st.ready.push_back(head.stream);
+                    if s.enqueue(head.stream, &mut st.ready) && st.conn_send_window > 0 {
+                        self.write_wake.notify_one();
                     }
                 }
-                self.write_wake.notify_one();
             }
             frame::PUSH_PROMISE => {
                 self.connection_error(st, ErrorCode::Protocol, "PUSH_PROMISE with push disabled");
@@ -1347,12 +1360,16 @@ impl Shared {
                 st.initial_send_window = i64::from(value);
                 for (&id, s) in st.streams.iter_mut() {
                     s.send_window += delta;
-                    if !s.units.is_empty() && !s.in_ready && s.send_window > 0 {
-                        s.in_ready = true;
-                        st.ready.push_back(id);
+                    if delta > 0 {
+                        s.enqueue(id, &mut st.ready);
+                    } else if s.send_window <= 0 {
+                        s.in_ready = false;
                     }
                 }
-                self.write_wake.notify_one();
+                if delta < 0 {
+                    st.ready.retain(|id| st.streams[id].in_ready);
+                }
+                // Queuing the SETTINGS ACK also wakes the writer.
             }
             _ => {}
         }
@@ -1649,6 +1666,135 @@ async fn reader(shared: Arc<Shared>, recv: Pin<Box<dyn RecvStream>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn stalled(streams: usize) -> (Arc<Shared>, tokio::io::DuplexStream) {
+        let pool = BufPool::new(1 << 20);
+        let (socket, peer) = tokio::io::duplex(64 << 10);
+        let io = crate::testing::duplex(socket, pool.clone());
+        let shared = Shared::new(io.recv, io.send, pool, Windows::OFFICIAL);
+        {
+            let mut st = shared.lock();
+            st.conn_send_window = 0;
+            for _ in 0..streams {
+                shared.create(
+                    &mut st,
+                    Request {
+                        headers: vec![(":method".into(), "CONNECT".into())],
+                        priority: crate::h2::priority::TUNNEL,
+                        end_stream: false,
+                    },
+                );
+            }
+        }
+        (shared, peer)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn connection_credit_resumes_round_robin_without_visiting_idle_streams() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::time::timeout;
+        let (shared, mut peer) = stalled(MAX_STREAMS_LIMIT);
+        shared.start();
+        for id in [1, 3] {
+            shared
+                .send(id, shared.buf_from(&[id as u8; 32]), Split::Whole)
+                .unwrap();
+        }
+        let mut preface = vec![0; initial_bytes(Windows::OFFICIAL).len()];
+        peer.read_exact(&mut preface).await.unwrap();
+        let mut head = [0; frame::HEADER_LEN];
+        for _ in 0..MAX_STREAMS_LIMIT {
+            peer.read_exact(&mut head).await.unwrap();
+            let head = Head::parse(&head);
+            assert_eq!(head.kind, frame::HEADERS);
+            peer.read_exact(&mut vec![0; head.len]).await.unwrap();
+        }
+        assert_eq!(shared.lock().ready_visits, 0);
+        let mut update = Vec::new();
+        frame::push(&mut update, frame::WINDOW_UPDATE, 0, 0, &1u32.to_be_bytes());
+        for n in 0..64 {
+            peer.write_all(&update).await.unwrap();
+            timeout(Duration::from_secs(1), peer.read_exact(&mut head))
+                .await
+                .unwrap()
+                .unwrap();
+            let head = Head::parse(&head);
+            let id = if n % 2 == 0 { 1 } else { 3 };
+            assert_eq!((head.kind, head.stream, head.len), (frame::DATA, id, 1));
+            assert_eq!(peer.read_u8().await.unwrap(), id as u8);
+        }
+        let st = shared.lock();
+        assert_eq!(st.ready_visits, 64);
+        assert!(st.ready.is_empty());
+    }
+
+    #[tokio::test]
+    async fn window_updates_only_wake_for_newly_writable_data() {
+        use futures_util::FutureExt;
+        // Drive the collector before yielding to the writer so that every
+        // notification can be counted independently.
+        let (shared, _peer) = stalled(2);
+        let notified = || shared.write_wake.notified().now_or_never().is_some();
+        let update = |stream, inc: u32| {
+            let head = Head {
+                len: 4,
+                kind: frame::WINDOW_UPDATE,
+                flags: 0,
+                stream,
+            };
+            shared
+                .on_frame(head, Payload::Other(inc.to_be_bytes().to_vec()))
+                .unwrap();
+        };
+        let initial = |size: u32| {
+            let head = Head {
+                len: 6,
+                kind: frame::SETTINGS,
+                flags: 0,
+                stream: 0,
+            };
+            let mut settings = frame::SETTINGS_INITIAL_WINDOW_SIZE.to_be_bytes().to_vec();
+            settings.extend_from_slice(&size.to_be_bytes());
+            shared.on_frame(head, Payload::Other(settings)).unwrap();
+            assert!(notified()); // SETTINGS ACK
+        };
+        assert!(notified()); // HEADERS
+        shared.collect(&mut Vec::new());
+        for id in [1, 3] {
+            shared
+                .send(id, shared.buf_from(b"abcdef"), Split::Whole)
+                .unwrap();
+        }
+        assert!(!notified());
+        update(0, 1);
+        assert!(notified());
+        update(0, 1);
+        assert!(!notified());
+        shared.collect(&mut Vec::new());
+        assert_eq!(shared.lock().ready, [3, 1]);
+        initial(0);
+        assert!(shared.lock().ready.is_empty());
+        update(0, 1);
+        update(1, 2); // -2 to zero
+        assert!(!notified());
+        update(1, 1);
+        assert!(notified());
+        shared.collect(&mut Vec::new());
+        assert_eq!(shared.lock().streams[&1].queued, 3);
+        initial(1);
+        shared.release(3);
+        assert!(notified()); // RST_STREAM
+        assert_eq!(shared.lock().ready, [1]);
+        update(0, 1);
+        assert!(notified());
+        shared.collect(&mut Vec::new());
+        assert_eq!(shared.lock().streams[&1].queued, 2);
+        shared.release(1);
+        assert!(notified());
+        update(0, 1);
+        assert!(!notified());
+        assert!(shared.lock().ready.is_empty());
+    }
 
     #[test]
     fn initial_frames_match_the_official_client() {

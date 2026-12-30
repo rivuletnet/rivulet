@@ -474,6 +474,14 @@ impl<K: PeerKey> Peer<K> {
     }
 }
 
+/// Prefixes in network address order. Overlapping CIDRs nest, so a
+/// predecessor and its enclosing prefixes are the only possible matches.
+struct Route<K> {
+    net: IpNet,
+    key: K,
+    parent: Option<usize>,
+}
+
 /// The WireGuard state of this node and all its peers.
 pub struct Device<K = PublicKey> {
     private: PrivateKey,
@@ -485,8 +493,7 @@ pub struct Device<K = PublicKey> {
     load: Load,
     peers: HashMap<K, Peer<K>>,
     indices: HashMap<u32, K>,
-    /// Allowed IPs, longest prefix first.
-    routes: Vec<(IpNet, K)>,
+    routes: Vec<Route<K>>,
     /// Some peer fills the reserved bytes, so they are not checked.
     reserved: bool,
     /// The peer the message being received authenticated as, if any.
@@ -575,10 +582,29 @@ impl<K: PeerKey> Device<K> {
         self.routes = self
             .peers
             .values()
-            .flat_map(|p| p.allowed_ips.iter().map(|net| (net.trunc(), p.key)))
+            .flat_map(|p| {
+                p.allowed_ips.iter().map(|net| Route {
+                    net: net.trunc(),
+                    key: p.key,
+                    parent: None,
+                })
+            })
             .collect();
+        // Stable sort and keep the first peer in table order on a tie,
+        // as in a stable longest-prefix-first scan.
         self.routes
-            .sort_by_key(|(net, _)| std::cmp::Reverse(net.prefix_len()));
+            .sort_by_key(|r| (r.net.addr(), r.net.prefix_len()));
+        self.routes.dedup_by_key(|r| r.net);
+        for i in 1..self.routes.len() {
+            let mut parent = Some(i - 1);
+            while let Some(j) = parent {
+                if self.routes[j].net.contains(&self.routes[i].net.addr()) {
+                    break;
+                }
+                parent = self.routes[j].parent;
+            }
+            self.routes[i].parent = parent;
+        }
     }
 
     /// The node keys of the current peers.
@@ -619,10 +645,12 @@ impl<K: PeerKey> Device<K> {
     }
 
     fn route(&self, destination: IpAddr) -> Option<K> {
-        self.routes
-            .iter()
-            .find(|(net, _)| net.contains(&destination))
-            .map(|(_, key)| *key)
+        let end = self.routes.partition_point(|r| r.net.addr() <= destination);
+        let mut route = self.routes[..end].last()?;
+        while !route.net.contains(&destination) {
+            route = &self.routes[route.parent?];
+        }
+        Some(route.key)
     }
 
     fn new_index(&mut self, peer: K) -> u32 {
@@ -646,6 +674,27 @@ impl<K: PeerKey> Device<K> {
     pub fn send(&mut self, packet: &[u8], now: Instant) -> Result<Vec<Output<K>>, SendError> {
         let (_, destination) = addresses(packet).ok_or(SendError::Malformed)?;
         let key = self.route(destination).ok_or(SendError::NoRoute)?;
+        Ok(self.send_to(key, packet, now))
+    }
+
+    /// Like [`Self::send`], allowing the caller to rewrite the source
+    /// for the selected peer. Changing the destination is an error.
+    pub fn send_with_source(
+        &mut self,
+        packet: &mut [u8],
+        now: Instant,
+        prepare: impl FnOnce(K, &mut [u8]),
+    ) -> Result<Vec<Output<K>>, SendError> {
+        let (_, destination) = addresses(packet).ok_or(SendError::Malformed)?;
+        let key = self.route(destination).ok_or(SendError::NoRoute)?;
+        prepare(key, packet);
+        if addresses(packet).map(|(_, dst)| dst) != Some(destination) {
+            return Err(SendError::Malformed);
+        }
+        Ok(self.send_to(key, packet, now))
+    }
+
+    fn send_to(&mut self, key: K, packet: &[u8], now: Instant) -> Vec<Output<K>> {
         let mut out = Vec::new();
         let peer = self.peers.get_mut(&key).expect("routes point at peers");
         match peer.current.as_mut().filter(|s| s.usable(now)) {
@@ -673,7 +722,7 @@ impl<K: PeerKey> Device<K> {
             }
         }
         self.count_sent(&out, now);
-        Ok(out)
+        out
     }
 
     /// Sends a handshake initiation to `key`; `retry` marks a
@@ -1679,6 +1728,88 @@ mod tests {
             .unwrap();
         let (at_a, at_b) = run(pair, first, now);
         at_a.len() + at_b.len()
+    }
+
+    #[test]
+    fn routes_match_stable_longest_prefix_scan_after_peer_changes() {
+        let mut device = Device::new(PrivateKey::generate());
+        let mut peers = vec![PeerConfig::new(
+            PublicKey([0; 32]),
+            vec!["0.0.0.0/0".parse().unwrap(), "::/0".parse().unwrap()],
+        )];
+        let mut destinations = Vec::new();
+        for i in 1..=255u8 {
+            peers.push(PeerConfig::new(
+                PublicKey([i; 32]),
+                vec![
+                    format!("10.{i}.1.2/16").parse().unwrap(),
+                    // Each level of the same subtree has a different owner.
+                    format!("10.{}.0.0/25", i.wrapping_add(1)).parse().unwrap(),
+                    format!("10.{}.0.0/32", i.wrapping_add(2)).parse().unwrap(),
+                    format!("2001:db8:{i:x}::1/48").parse().unwrap(),
+                    format!("2001:db8:{:x}::/128", i.wrapping_add(1))
+                        .parse()
+                        .unwrap(),
+                    // Different host bits, same prefix and priority.
+                    format!("192.0.2.{i}/24").parse().unwrap(),
+                ],
+            ));
+            for last in [0, 1, 127, 128, 255] {
+                destinations.push(IpAddr::from([10, i, 0, last]));
+                destinations.push(format!("2001:db8:{i:x}::{last:x}").parse().unwrap());
+            }
+        }
+        destinations.extend(
+            ["0.0.0.0", "192.0.2.1", "255.255.255.255", "::", "ffff::"]
+                .map(|s| s.parse::<IpAddr>().unwrap()),
+        );
+        for configs in [&peers[..], &peers[1..64], &peers[1..2], &[]] {
+            device.set_peers(configs.iter().cloned());
+            let mut scan: Vec<_> = device
+                .peers
+                .values()
+                .flat_map(|p| p.allowed_ips.iter().map(|net| (net.trunc(), p.key)))
+                .collect();
+            scan.sort_by_key(|(net, _)| std::cmp::Reverse(net.prefix_len()));
+            for &ip in &destinations {
+                let expected = scan
+                    .iter()
+                    .find(|(net, _)| net.contains(&ip))
+                    .map(|(_, key)| *key);
+                assert_eq!(device.route(ip), expected, "{ip}");
+            }
+        }
+    }
+
+    #[test]
+    fn source_rewrite_and_inbound_authorization_use_the_selected_peer() {
+        let mut pair = new_pair();
+        let now = Instant::now();
+        let other = PublicKey([42; 32]);
+        pair.b.set_peers([
+            PeerConfig::new(pair.a_key, vec!["10.0.0.0/8".parse().unwrap()]),
+            PeerConfig::new(other, vec!["10.0.0.1/32".parse().unwrap()]),
+        ]);
+        // The reverse route selects another peer, but A may still use
+        // this source. The rewrite must happen before queueing the packet.
+        assert_eq!(pair.b.route([10, 0, 0, 1].into()), Some(other));
+        let mut packet = ipv4_packet([100, 64, 0, 1], [100, 64, 0, 2], b"test");
+        let out = pair
+            .a
+            .send_with_source(&mut packet, now, |key, bytes| {
+                assert_eq!(key, pair.b_key);
+                bytes[12..16].copy_from_slice(&[10, 0, 0, 1]);
+            })
+            .unwrap();
+        assert_eq!(run(&mut pair, out, now).1, [packet.clone()]);
+        packet[12] = 11;
+        let out = pair.a.send(&packet, now).unwrap();
+        assert!(run(&mut pair, out, now).1.is_empty());
+        assert_eq!(
+            pair.a
+                .send_with_source(&mut packet, now, |_, bytes| bytes[19] = 3),
+            Err(SendError::Malformed)
+        );
     }
 
     #[test]

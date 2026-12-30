@@ -17,7 +17,7 @@ mod tests;
 
 use crate::{
     insight::{Insight, nodes::Context},
-    timeline::{Line, Timeline},
+    timeline::{Kind, Line, Timeline},
 };
 pub(crate) use privacy::Known;
 use privacy::{Privacy, Tally};
@@ -274,55 +274,37 @@ impl Sources {
                     }
                 }
             }
-            "event" => {
-                let mut flow = ControlFlow::Continue(());
-                warnings.extend(
+            "event" | "flow" => {
+                let (kind, mut skip) = if PARTS[part] == "event" {
+                    (Kind::Events, 0)
+                } else {
+                    (Kind::Flows, cursor.flows_skipped)
+                };
+                if part == cursor.part as usize {
+                    skip = skip.saturating_add(cursor.sent);
+                }
+                let (flow, problems) =
                     self.timeline
-                        .visit(recent_since(cursor), until, &mut |line| {
-                            if let (ControlFlow::Continue(()), Line::Event(entry)) = (flow, line) {
-                                flow = sink(Value::Object(to_map(&entry)));
+                        .scan(recent_since(cursor), until, kind, |line| {
+                            if skip > 0 {
+                                skip -= 1;
+                                return ControlFlow::Continue(());
                             }
-                        }),
-                );
+                            match line {
+                                Line::Flow { flow, .. } => sink(Value::Object(to_map(&flow))),
+                                Line::Event(entry) => sink(Value::Object(to_map(&entry))),
+                                Line::Session { .. } => ControlFlow::Continue(()),
+                            }
+                        });
+                warnings.extend(problems);
                 flow
             }
             "log" => self.logs.iter().try_for_each(|line| {
                 let event: Value = serde_json::from_slice(&line.event).unwrap_or(Value::Null);
                 sink(json!({"time_ms": line.time_ms, "level": line.level, "event": event}))
             }),
-            "flow" => {
-                let mut flow = ControlFlow::Continue(());
-                let mut skip = cursor.flows_skipped;
-                warnings.extend(
-                    self.timeline
-                        .visit(recent_since(cursor), until, &mut |line| {
-                            if let (ControlFlow::Continue(()), Line::Flow { flow: f, .. }) =
-                                (flow, line)
-                            {
-                                if skip > 0 {
-                                    skip -= 1;
-                                } else {
-                                    flow = sink(Value::Object(to_map(&f)));
-                                }
-                            }
-                        }),
-                );
-                flow
-            }
             other => unreachable!("part {other}"),
         }
-    }
-
-    /// The flows of the period beyond the newest [`MAX_FLOWS`].
-    fn flows_beyond(&self, cursor: &InsightReportCursor, warnings: &mut Vec<StateProblem>) -> u64 {
-        let mut flows = 0u64;
-        warnings.extend(
-            self.timeline
-                .visit(recent_since(cursor), cursor.until_ms, &mut |line| {
-                    flows += u64::from(matches!(line, Line::Flow { .. }));
-                }),
-        );
-        flows.saturating_sub(MAX_FLOWS)
     }
 
     /// The `report` record.
@@ -402,15 +384,42 @@ pub(crate) fn page(
     let mut lines = Vec::new();
     let mut size = 0;
     if first {
-        cursor.flows_skipped = src.flows_beyond(&cursor, &mut warnings);
         let mut counted = Privacy::new(key, &cursor.keep, &src.known);
         let mut records = [0u64; PARTS.len()];
+        let (mut events, mut flows) = (0, 0);
+        let (skipped, problems) = src.timeline.report_counts(
+            recent_since(&cursor),
+            cursor.until_ms,
+            MAX_FLOWS as usize,
+            |line| {
+                let record = match line {
+                    Line::Flow { flow, .. } => {
+                        flows += 1;
+                        to_map(&flow)
+                    }
+                    Line::Event(entry) => {
+                        events += 1;
+                        to_map(&entry)
+                    }
+                    Line::Session { .. } => return,
+                };
+                counted.record(Value::Object(record));
+            },
+        );
+        cursor.flows_skipped = skipped;
+        warnings.extend(problems);
         for (part, n) in records.iter_mut().enumerate() {
-            let _ = src.part(part, &cursor, &mut warnings, &mut |record| {
-                counted.record(record);
-                *n += 1;
-                ControlFlow::Continue(())
-            });
+            match PARTS[part] {
+                "event" => *n = events,
+                "flow" => *n = flows,
+                _ => {
+                    let _ = src.part(part, &cursor, &mut warnings, &mut |record| {
+                        counted.record(record);
+                        *n += 1;
+                        ControlFlow::Continue(())
+                    });
+                }
+            }
         }
         let header = line("report", src.header(&cursor, &counted.tally, &records));
         size += header.len();
@@ -424,7 +433,12 @@ pub(crate) fn page(
         } else {
             0
         };
-        let mut index = 0u64;
+        // Timeline parts skip at decode time, before conversion to JSON.
+        let mut index = if matches!(*kind, "event" | "flow") {
+            skip
+        } else {
+            0
+        };
         let flow = src.part(part, &cursor, &mut warnings, &mut |record| {
             index += 1;
             if index <= skip {

@@ -4,19 +4,22 @@ pub(crate) mod detail;
 pub(crate) mod groups;
 pub(crate) mod origin;
 
-use crate::{snapshot::Instance, transfer::Dir};
+use crate::{
+    snapshot::{Instance, Role},
+    transfer::Dir,
+};
 use rivulet_control::{
     FlowEndReason,
     types::{
-        DomainSource, Flow, FlowDetail, FlowEndInfo, FlowFilter, FlowOrigin, FlowOriginKind,
-        FlowScope, FlowState, FlowTarget, InsightServices, InsightSite, InsightSubjectKind,
-        Network, ProtocolObservation, RouteSummary, TrafficBytes,
+        DomainSource, Flow, FlowDetail, FlowEndInfo, FlowFilter, FlowList, FlowOrigin,
+        FlowOriginKind, FlowPage, FlowScope, FlowState, FlowTarget, InsightServices, InsightSite,
+        InsightSubjectKind, Network, ProtocolObservation, RouteSummary, TrafficBytes,
     },
 };
 use rivulet_core::{addr::DomainName, cancel::CancellationToken, tag::Tag};
 use rivulet_route::{Facts, ProcessIdentity, Table, WeakTable};
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     net::SocketAddr,
     sync::{
         Arc, Mutex, OnceLock,
@@ -129,7 +132,7 @@ pub(crate) enum TrafficRole {
 impl Instance {
     pub(crate) fn traffic_role(&self) -> TrafficRole {
         match self.role {
-            crate::snapshot::Role::Endpoint(_) => TrafficRole::Mesh,
+            Role::Endpoint(_) => TrafficRole::Mesh,
             _ if self.protocol == "direct" => TrafficRole::Direct,
             _ => TrafficRole::Proxy,
         }
@@ -216,6 +219,30 @@ impl Routes {
     }
 }
 
+/// A stream uses the resolved leaf and its dependencies. Keeping a group
+/// as well would pin all its other members until the stream ends.
+#[derive(Debug)]
+enum FlowInstance {
+    Held(Arc<Instance>),
+    StreamGroup(u64),
+}
+
+impl FlowInstance {
+    fn id(&self) -> u64 {
+        match self {
+            Self::Held(instance) => instance.id,
+            Self::StreamGroup(id) => *id,
+        }
+    }
+
+    fn held(&self) -> Option<&Arc<Instance>> {
+        match self {
+            Self::Held(instance) => Some(instance),
+            Self::StreamGroup(_) => None,
+        }
+    }
+}
+
 /// One tracked flow.
 #[derive(Debug)]
 pub(crate) struct FlowEntry {
@@ -261,8 +288,10 @@ pub(crate) struct FlowEntry {
     /// only the engine's root token fired, which means shutdown.
     cancelled_for: OnceLock<FlowEndReason>,
     route: Mutex<Routes>,
-    /// Instances the flow passes through; holding them implements "keep".
-    instances: Mutex<Vec<Arc<Instance>>>,
+    /// Instances the flow has used, including earlier routes.
+    instances: Mutex<Vec<FlowInstance>>,
+    #[cfg(test)]
+    instance_reads: AtomicU64,
     /// What the flow's outbound sockets were bound to, if to anything.
     egress: Mutex<Option<Arc<crate::network::Binding>>>,
     /// When the flow reached each point of its setup.
@@ -388,6 +417,8 @@ impl FlowEntry {
                 earlier_choices: BTreeSet::new(),
             }),
             instances: Mutex::default(),
+            #[cfg(test)]
+            instance_reads: AtomicU64::new(0),
             egress: Mutex::default(),
             timing: crate::timing::Timing::new(std::time::Instant::now()),
             locality: origin::Locality::of(false, source.ip(), true, |_| false),
@@ -490,13 +521,26 @@ impl FlowEntry {
             tags,
         }
     }
-    /// Retains every instance used by the flow, even across route changes.
+    /// Track every instance for reload policies. Datagram sessions can
+    /// still select other members when routing another destination.
     pub fn retain_instances(&self, instances: &[Arc<Instance>]) {
         let mut held = self.instances.lock().unwrap();
+        if held.is_empty() && self.network == Network::Tcp {
+            held.reserve_exact(instances.len());
+        }
         for i in instances {
-            if !held.iter().any(|h| h.id == i.id) {
-                held.push(i.clone());
+            if held.iter().any(|h| h.id() == i.id) {
+                continue;
             }
+            held.push(
+                if self.network == Network::Tcp
+                    && matches!(i.role, Role::Selector(_) | Role::AutoGroup(_))
+                {
+                    FlowInstance::StreamGroup(i.id)
+                } else {
+                    FlowInstance::Held(i.clone())
+                },
+            );
         }
     }
     /// Records what the flow's outbound sockets are bound to: at its start,
@@ -512,10 +556,11 @@ impl FlowEntry {
     /// Whether the flow goes through an endpoint, which moves to another
     /// network with its flows.
     pub fn roams(&self) -> bool {
-        let instances = self.instances.lock().unwrap();
+        let instances = self.instances();
         instances
             .iter()
-            .any(|i| matches!(i.role, crate::snapshot::Role::Endpoint(_)))
+            .filter_map(FlowInstance::held)
+            .any(|i| matches!(i.role, Role::Endpoint(_)))
     }
     /// Counts all of the flow's traffic toward `outbound` (a stream flow's
     /// dialing outbound).
@@ -775,9 +820,13 @@ impl FlowEntry {
             let route = &self.route.lock().unwrap().current;
             (route.chain.last()?.clone(), route.selectors.clone())
         };
-        let instances = self.instances.lock().unwrap();
+        let instances = self.instances();
         // The latest of a name: a retry may have been routed anew.
-        let leaf = instances.iter().rev().find(|i| i.component.tag == leaf)?;
+        let leaf = instances
+            .iter()
+            .rev()
+            .filter_map(FlowInstance::held)
+            .find(|i| i.component.tag == leaf)?;
         Some((selectors, leaf.clone()))
     }
     /// It goes to the local network: how that does says nothing of what is
@@ -810,19 +859,16 @@ impl FlowEntry {
     pub fn by_kernel(&self) -> bool {
         self.route.lock().unwrap().current.summary.kernel.is_some()
     }
+    fn instances(&self) -> std::sync::MutexGuard<'_, Vec<FlowInstance>> {
+        #[cfg(test)]
+        self.instance_reads.fetch_add(1, Ordering::Relaxed);
+        self.instances.lock().unwrap()
+    }
     pub fn uses_instance(&self, id: u64) -> bool {
-        self.instances
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|instance| instance.id == id)
+        self.instances().iter().any(|instance| instance.id() == id)
     }
     pub fn uses_any(&self, ids: &BTreeSet<u64>) -> bool {
-        self.instances
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|i| ids.contains(&i.id))
+        self.instances().iter().any(|i| ids.contains(&i.id()))
     }
     /// Whether the flow went through `group` on a member other than `current`.
     pub fn uses_other_member(&self, group: &Tag, current: &Tag) -> bool {
@@ -1450,6 +1496,39 @@ impl RecentFlows {
         None
     }
 
+    /// Check coverage and select under one lock: a close between the two
+    /// could otherwise evict a match. Counts need neither sorting nor copies.
+    pub fn closed_page(&self, page: &FlowPage, since: u64, until: u64) -> Option<FlowList> {
+        let ring = self.closed.lock().unwrap();
+        if ring.complete_after_ms >= since {
+            return None;
+        }
+        let mut total = 0;
+        let mut flows = Vec::new();
+        let mut see = |f: &RecentFlow| {
+            if f.flow
+                .ended_ms
+                .is_some_and(|at| (since..until).contains(&at))
+                && f.matches(&page.filter)
+            {
+                if total >= page.offset && flows.len() < page.limit as usize {
+                    flows.push(f.flow.clone());
+                }
+                total += 1;
+            }
+        };
+        if page.limit == 0 {
+            ring.applications.iter().chain(&ring.rivulet).for_each(see);
+        } else {
+            ring.iter().rev().for_each(&mut see);
+        }
+        Some(FlowList {
+            flows,
+            total,
+            trace: None,
+        })
+    }
+
     /// The kept flows of `scope` (closed or rejected) matching `filter` that
     /// were routed, newest first.
     pub fn routed(&self, scope: FlowScope, filter: &FlowFilter) -> Vec<RecentFlow> {
@@ -1608,6 +1687,14 @@ impl FlowTable {
     /// Every active flow.
     pub fn all(&self) -> Vec<Arc<FlowEntry>> {
         self.flows.lock().unwrap().values().cloned().collect()
+    }
+    /// All instance identities in use, including previous UDP destinations.
+    pub fn active_instance_ids(&self) -> HashSet<u64> {
+        let mut ids = HashSet::new();
+        for flow in self.flows.lock().unwrap().values() {
+            ids.extend(flow.instances().iter().map(FlowInstance::id));
+        }
+        ids
     }
     pub fn application_count(&self) -> usize {
         self.flows

@@ -37,11 +37,13 @@ pub struct Framer {
     recv: Pin<Box<dyn RecvStream>>,
     pool: BufPool,
     hint: AllocHint,
-    /// Received bytes not yet framed, when no frame is being assembled.
+    /// Unconsumed input, possibly including following frames.
     chunk: Option<Buf>,
-    /// The start of a frame that crossed a chunk boundary.
-    partial: Vec<u8>,
-    ended: bool,
+    /// Frame prefix and the next length at which to run the parser.
+    partial: Option<(Buf, usize)>,
+    #[cfg(test)]
+    copied: usize,
+    failure: Option<io::ErrorKind>,
 }
 
 impl fmt::Debug for Framer {
@@ -58,8 +60,10 @@ impl Framer {
             pool,
             hint: AllocHint::default(),
             chunk: None,
-            partial: Vec::new(),
-            ended: false,
+            partial: None,
+            #[cfg(test)]
+            copied: 0,
+            failure: None,
         }
     }
 
@@ -78,80 +82,103 @@ impl Framer {
         cx: &mut Context<'_>,
         measure: impl Fn(&[u8]) -> io::Result<Measure<H>>,
     ) -> Poll<io::Result<Option<(H, Buf)>>> {
+        if let Some(kind) = self.failure {
+            return Poll::Ready(Err(kind.into()));
+        }
+        let result = self.poll_next(cx, measure);
+        if let Poll::Ready(Err(error)) = &result {
+            self.failure = Some(error.kind());
+            self.chunk = None;
+            self.partial = None;
+        }
+        result
+    }
+
+    fn poll_next<H>(
+        &mut self,
+        cx: &mut Context<'_>,
+        measure: impl Fn(&[u8]) -> io::Result<Measure<H>>,
+    ) -> Poll<io::Result<Option<(H, Buf)>>> {
         loop {
-            if self.partial.is_empty() {
-                if let Some(chunk) = &mut self.chunk {
-                    match measure(chunk.as_slice())? {
-                        Measure::Frame {
-                            header,
-                            header_len,
-                            total,
-                        } if total <= chunk.as_slice().len() => {
-                            let mut frame = if total == chunk.as_slice().len() {
-                                self.chunk.take().expect("present")
-                            } else {
-                                chunk.split_to(total)
-                            };
-                            frame.advance(header_len);
-                            return Poll::Ready(Ok(Some((header, frame))));
-                        }
-                        // The chunk is shorter than the frame: all of it
-                        // belongs to the frame.
-                        _ => {
-                            self.partial.extend_from_slice(chunk.as_slice());
-                            self.chunk = None;
-                        }
+            let Some(chunk) = &mut self.chunk else {
+                match ready!(self.recv.as_mut().poll_recv(cx))? {
+                    Some(buf) if !buf.as_slice().is_empty() => self.chunk = Some(buf),
+                    Some(_) => {}
+                    None if self.partial.is_none() => return Poll::Ready(Ok(None)),
+                    None => {
+                        return Poll::Ready(Err(io::Error::new(
+                            io::ErrorKind::UnexpectedEof,
+                            "the stream ended inside a frame",
+                        )));
                     }
                 }
-            } else {
-                let need = match measure(&self.partial)? {
-                    Measure::Frame {
-                        header,
-                        header_len,
-                        total,
-                    } if total <= self.partial.len() => {
-                        let mut frame =
-                            self.pool
-                                .allocate(self.hint.headroom, total, self.hint.tailroom);
-                        frame.append(&self.partial[..total]);
-                        frame.advance(header_len);
-                        self.partial.clear();
-                        return Poll::Ready(Ok(Some((header, frame))));
+                continue;
+            };
+
+            let mut frame = if let Some((mut prefix, need)) = self.partial.take() {
+                // Assemble ordinary frames in one buffer. A large declared
+                // length alone must not reserve megabytes on a slow stream.
+                const DIRECT: usize = 64 * 1024;
+                let remaining = need - prefix.as_slice().len();
+                let take = remaining.min(chunk.as_slice().len());
+                let required = if need <= DIRECT { remaining } else { take };
+                if prefix.headroom() < self.hint.headroom
+                    || prefix.tailroom().saturating_sub(self.hint.tailroom) < required
+                {
+                    let received = prefix.as_slice().len() + take;
+                    let capacity = need.min(received.saturating_mul(4).max(DIRECT));
+                    let mut buf =
+                        self.pool
+                            .allocate(self.hint.headroom, capacity, self.hint.tailroom);
+                    buf.append(prefix.as_slice());
+                    #[cfg(test)]
+                    {
+                        self.copied += prefix.as_slice().len();
                     }
-                    Measure::Frame { total, .. } => total,
-                    Measure::Need(n) => n,
-                };
-                // A parser that asks for no more bytes than it was given
-                // would never make progress.
-                if need <= self.partial.len() {
-                    return Poll::Ready(Err(io::Error::other(
-                        "frame parser asked for bytes it already had",
-                    )));
+                    prefix = buf;
                 }
-                if let Some(chunk) = &mut self.chunk {
-                    let take = (need - self.partial.len()).min(chunk.as_slice().len());
-                    self.partial.extend_from_slice(&chunk.as_slice()[..take]);
-                    chunk.advance(take);
-                    if chunk.as_slice().is_empty() {
-                        self.chunk = None;
-                    }
+                prefix.append(&chunk.as_slice()[..take]);
+                #[cfg(test)]
+                {
+                    self.copied += take;
+                }
+                chunk.advance(take);
+                if chunk.as_slice().is_empty() {
+                    self.chunk = None;
+                }
+                if take < remaining {
+                    self.partial = Some((prefix, need));
                     continue;
                 }
-            }
-            if self.ended {
-                if self.partial.is_empty() {
-                    return Poll::Ready(Ok(None));
+                prefix
+            } else {
+                self.chunk.take().expect("present")
+            };
+
+            let len = frame.as_slice().len();
+            let need = match measure(frame.as_slice())? {
+                Measure::Frame {
+                    header,
+                    header_len,
+                    total,
+                } if total <= len => {
+                    if total < len {
+                        let first = frame.split_to(total);
+                        self.chunk = Some(frame);
+                        frame = first;
+                    }
+                    frame.advance(header_len);
+                    return Poll::Ready(Ok(Some((header, frame))));
                 }
-                return Poll::Ready(Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "the stream ended inside a frame",
+                Measure::Frame { total, .. } => total,
+                Measure::Need(n) => n,
+            };
+            if need <= len {
+                return Poll::Ready(Err(io::Error::other(
+                    "frame parser asked for bytes it already had",
                 )));
             }
-            match ready!(self.recv.as_mut().poll_recv(cx))? {
-                Some(buf) if !buf.as_slice().is_empty() => self.chunk = Some(buf),
-                Some(_) => {}
-                None => self.ended = true,
-            }
+            self.partial = Some((frame, need));
         }
     }
 }
@@ -217,6 +244,47 @@ mod tests {
             for b in a + 1..wire.len() {
                 assert_eq!(frames(&pool, &wire, &[a, b]).unwrap(), want, "{a} {b}");
             }
+        }
+    }
+
+    #[test]
+    fn split_frame_copies_only_the_header_twice_and_releases_storage() {
+        let pool = BufPool::new(0);
+        let wire = vec![42; 32 * 1024 + 5];
+        for size in [1, 4, 5, 64, 4096, wire.len()] {
+            let chunks = wire
+                .chunks(size)
+                .map(|bytes| {
+                    let mut buf = pool.allocate(0, bytes.len(), 0);
+                    buf.append(bytes);
+                    buf
+                })
+                .collect();
+            let mut framer = Framer::new(Box::pin(Chunks(chunks)), pool.clone());
+            framer.set_alloc_hint(AllocHint::new(13, 17));
+            let mut cx = Context::from_waker(std::task::Waker::noop());
+            let Poll::Ready(Ok(Some(((), frame)))) = framer.poll_frame(&mut cx, |b| {
+                Ok(if b.len() < 5 {
+                    Measure::Need(5)
+                } else {
+                    Measure::Frame {
+                        header: (),
+                        header_len: 5,
+                        total: wire.len(),
+                    }
+                })
+            }) else {
+                panic!("missing frame")
+            };
+            assert_eq!(frame.as_slice(), &wire[5..]);
+            if size == wire.len() {
+                assert_eq!(framer.copied, 0);
+            } else {
+                assert_eq!(framer.copied, wire.len() + if size < 5 { 5 } else { 0 });
+                assert!(frame.headroom() >= 13 + 5 && frame.tailroom() >= 17);
+            }
+            drop(frame);
+            assert_eq!(pool.heap_bytes(), 0);
         }
     }
 

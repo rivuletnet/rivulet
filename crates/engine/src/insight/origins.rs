@@ -202,7 +202,9 @@ impl Insight {
         let wanted = |n: &str| network.is_none_or(|w| w == n);
         let in_period = |at: &At| (since..until).contains(&at.start_ms);
         let mut read = Read::default();
-        let open = (since..=until).contains(&now_ms).then_some(open);
+        let open = (since..=until)
+            .contains(&now_ms)
+            .then_some((open, super::OpenRows::Origins));
         self.layer_tables_open(
             first,
             last,

@@ -2699,6 +2699,7 @@ dependencies = [
  "futures-core",
  "futures-util",
  "h2",
+ "hashbrown",
  "html5gum",
  "http",
  "httparse",

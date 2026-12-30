@@ -556,11 +556,11 @@ impl Insight {
         last: i64,
         now_ms: u64,
         keep: &dyn Fn(&At) -> bool,
-        open: Option<OpenFlows<'_>>,
+        open: Option<(OpenFlows<'_>, super::OpenRows)>,
         visit: &mut dyn FnMut(&Table, &At, &Renames),
     ) {
         self.tick(now_ms);
-        let _files = self.files.lock().unwrap();
+        let files = self.files.lock().unwrap();
         let offset_s = (self.offset)(now_ms);
         let mut renames = Renames::read(&self.dir).unwrap_or_default();
         let days = first..=last;
@@ -576,7 +576,7 @@ impl Insight {
                 read(table, hour_at(table));
             }
         }
-        let open = open.map(|open| open());
+        let open = open.map(|(open, rows)| (open(), rows));
         drop(state);
         // An hour of a local day started in the UTC day before or after.
         for utc in hours::days(&self.dir, "hours-")
@@ -596,8 +596,9 @@ impl Insight {
                 read(&table, day_at(&table, offset_s));
             }
         }
-        if let Some(open) = open {
-            let table = self.open_table(&open, now_ms);
+        drop(files);
+        if let Some((open, rows)) = open {
+            let table = self.open_table(open, rows, now_ms);
             visit(&table, &hour_at(&table), &Renames::default());
         }
     }

@@ -309,7 +309,7 @@ async fn stun_probes_are_the_kernels_and_groups_count_what_flows_list_lists() {
     engine.shutdown();
 }
 
-fn entry(id: u64) -> Arc<FlowEntry> {
+pub(super) fn entry(id: u64) -> Arc<FlowEntry> {
     Arc::new(
         FlowEntry::new(
             id,
@@ -328,6 +328,66 @@ fn entry(id: u64) -> Arc<FlowEntry> {
             Some(detail::fakeip_query("198.18.0.7".parse().unwrap(), 1_000)),
         )),
     )
+}
+
+#[tokio::test]
+async fn state_checks_each_flow_once_across_all_selectors() {
+    use rivulet_control::types::{ConfigInput, Empty};
+
+    let dir = tempfile::tempdir().unwrap();
+    let engine = engine(dir.path(), |_| {}).await;
+    let flows = &engine.inner.flows;
+    let entries: Vec<_> = (1..=64).map(entry).collect();
+    for flow in &entries {
+        flows.insert(flow.clone());
+    }
+    let reads = || {
+        entries
+            .iter()
+            .map(|f| f.instance_reads.swap(0, Ordering::Relaxed))
+            .sum::<u64>()
+    };
+    let state = || engine.handle(Request::StateGet(Empty {}));
+    state().await.unwrap();
+    assert_eq!(reads(), 0, "no manual groups");
+    let groups: Vec<_> = (0..16)
+        .map(|n| json!({"name":format!("s{n}"),"members":["a"]}))
+        .collect();
+    let config = json!({
+        "nodes":[{"type":"direct","name":"a"}], "groups":groups, "final":"a",
+    });
+    engine
+        .apply(
+            engine.generation(),
+            &ConfigInput::Config(config.to_string()),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    let snapshot = engine.snapshot();
+    for flow in &entries {
+        let tag = Tag::new(&format!("s{}", flow.id % 8)).unwrap();
+        let chain = crate::dispatch::resolve_chain(&snapshot, &tag, None, false, false)
+            .ok()
+            .unwrap();
+        flow.retain_instances(&chain.instances);
+    }
+    reads();
+    let Reply::StateGet(status) = state().await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(reads(), 64);
+    assert_eq!(status.groups.len(), 16);
+    for (tag, group) in status.groups {
+        let id = snapshot.routable(&Tag::new(&tag).unwrap()).unwrap().id;
+        assert_eq!(
+            group.in_use,
+            !flows.select(|flow| flow.uses_instance(id)).is_empty()
+        );
+    }
+    assert_eq!(reads(), 16 * 64);
+    engine.shutdown();
 }
 
 #[test]
@@ -776,4 +836,30 @@ async fn a_kernel_request_its_connection_failed_ends_failing_the_transfer() {
             .as_ref()
             .is_none_or(|t| t.failed_stage.is_none())
     );
+}
+
+#[test]
+fn closed_pages_count_without_cloning_the_whole_ring_and_respect_coverage() {
+    let recent = RecentFlows::with_rivulet(2, 2, 0);
+    for (id, kind, at) in [
+        (1, "app", 99),
+        (2, "app", 100),
+        (3, "rivulet", 100),
+        (4, "app", 101),
+    ] {
+        recent.closed(record(id, kind, at));
+    }
+    let mut page: FlowPage = serde_json::from_value(json!({
+        "scope": "closed", "limit": 0,
+    }))
+    .unwrap();
+    assert!(recent.closed_page(&page, 99, 102).is_none());
+    let counted = recent.closed_page(&page, 100, 101).unwrap();
+    assert_eq!(counted.total, 2);
+    assert!(counted.flows.is_empty());
+    page.offset = 1;
+    page.limit = 1;
+    let next = recent.closed_page(&page, 100, 102).unwrap();
+    assert_eq!(next.total, 3);
+    assert_eq!(next.flows[0].id, 3);
 }

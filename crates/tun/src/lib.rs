@@ -73,6 +73,9 @@ mod mtu_routes;
 mod occupied;
 #[cfg(unix)]
 mod resolv_conf;
+#[cfg(any(windows, test))]
+#[path = "windows/route_batch.rs"]
+mod route_batch;
 mod route_set;
 mod strict_route;
 mod system_dns;

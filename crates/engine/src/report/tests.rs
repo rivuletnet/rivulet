@@ -635,3 +635,21 @@ fn discovery_hints_never_survive_as_known_configuration_names() {
     assert!(filtered.get("site_name").is_none());
     assert!(!filtered.to_string().contains("google.com"));
 }
+
+#[test]
+fn the_header_counts_omitted_flows_once_and_a_full_page_stops_the_scan() {
+    use crate::timeline::DECODES;
+    let f = Fixture::new(MAX_FLOWS + 100);
+    let (cursor, first) = cursor(InsightReportQuery::default(), NOW).unwrap();
+    DECODES.set(0);
+    let (report, warnings) = page(&f.sources, cursor, first).unwrap();
+    assert!(warnings.is_empty());
+    let next = report.next.unwrap();
+    assert_eq!(PARTS[next.part as usize], "flow");
+    assert!(next.sent > 0 && next.sent < MAX_FLOWS);
+    // Three events in the header and body. The header revisits only
+    // retained flows. The page reads through its first overflow record.
+    let header = MAX_FLOWS + 100 + 3 + MAX_FLOWS;
+    let body = 3 + 100 + next.sent + 1;
+    assert_eq!(DECODES.get() as u64, header + body);
+}

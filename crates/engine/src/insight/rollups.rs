@@ -27,6 +27,7 @@
 //!
 //! **Routers**: per network, the round trips to its router
 //! ([`crate::router`]).
+mod rows;
 use super::{
     Sample,
     codec::{self, Reader, Writer},
@@ -34,6 +35,7 @@ use super::{
     store::{Strings, Table as Names},
 };
 use rivulet_control::types::{FlowOriginKind, FlowTargetKind};
+use rows::{Ranked, Rows};
 use std::{io, sync::Arc};
 
 /// Origins of apps, the system and other devices the running hour holds
@@ -400,10 +402,17 @@ fn key_ref(key: &TargetKey) -> KeyRef<'_> {
     )
 }
 
-/// The target rows, sorted by key.
+impl Ranked for TargetRow {
+    type Key = TargetKey;
+
+    fn priority(&self, key: &TargetKey) -> Option<u64> {
+        (key.1.is_some() && self.counts.failed() == 0).then_some(u64::from(self.seen))
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Targets {
-    rows: Vec<(TargetKey, TargetRow)>,
+    rows: Rows<TargetRow>,
     /// Rows that are not others.
     named: usize,
     /// Additions so far, for [`TargetRow::seen`].
@@ -412,74 +421,50 @@ pub(crate) struct Targets {
 
 impl PartialEq for Targets {
     fn eq(&self, other: &Self) -> bool {
-        self.rows == other.rows
+        self.iter().eq(other.iter())
     }
 }
 
 impl Eq for Targets {}
 
 impl Targets {
-    fn find(&self, key: KeyRef<'_>) -> Result<usize, usize> {
-        self.rows.binary_search_by(|(k, _)| key_ref(k).cmp(&key))
+    fn other(&mut self, network: u16, most: usize, add: impl FnOnce(&mut TargetRow)) {
+        let key = (network, None, None);
+        let i = self
+            .rows
+            .find(&key)
+            .unwrap_or_else(|| self.rows.push(key, TargetRow::default(), most));
+        self.rows.update(i, add);
     }
-    fn insert(&mut self, at: usize, key: TargetKey, most: usize) {
-        reserve(&mut self.rows, most);
-        if key.1.is_some() {
-            self.named += 1;
-        }
-        self.rows.insert(at, (key, TargetRow::default()));
-    }
-    /// The index of the network's other row, added if missing.
-    fn other(&mut self, network: u16, most: usize) -> usize {
-        match self.find((network, None, None)) {
-            Ok(i) => i,
-            Err(i) => {
-                self.insert(i, (network, None, None), most);
-                i
-            }
-        }
-    }
-    /// The row not seen for longest among those without failures.
-    fn evictable(&self) -> Option<usize> {
-        self.rows
-            .iter()
-            .enumerate()
-            .filter(|(_, (k, r))| k.1.is_some() && r.counts.failed() == 0)
-            .min_by_key(|(_, (_, r))| r.seen)
-            .map(|(i, _)| i)
-    }
-    /// The row of `key`: its own while there is room for one or a row
-    /// without failures to give up for it (merged into its network's
-    /// other row), otherwise the network's other row.
-    fn row(&mut self, key: KeyRef<'_>, limit: usize, owned: impl FnOnce() -> TargetKey) -> usize {
+
+    fn update(
+        &mut self,
+        key: KeyRef<'_>,
+        limit: usize,
+        owned: impl FnOnce() -> TargetKey,
+        add: impl FnOnce(&mut TargetRow),
+    ) {
         let most = limit.saturating_add(super::hours::NETWORKS);
-        let network = key.0;
         if key.1.is_none() {
-            return self.other(network, most);
+            return self.other(key.0, most, add);
         }
-        match self.find(key) {
-            Ok(i) => return i,
-            Err(i) if self.named < limit => {
-                self.insert(i, owned(), most);
-                return i;
-            }
-            Err(_) => {}
+        if let Some(i) = self.rows.find_by(key, |k| key_ref(k) == key) {
+            return self.rows.update(i, add);
         }
-        let Some(old) = self.evictable() else {
-            return self.other(network, most);
+        if self.named < limit {
+            self.named += 1;
+            let i = self.rows.push(owned(), TargetRow::default(), most);
+            return self.rows.update(i, add);
+        }
+        let Some(old) = self.rows.victim() else {
+            return self.other(key.0, most, add);
         };
-        let ((old_network, ..), row) = self.rows.remove(old);
-        self.named -= 1;
-        let other = self.other(old_network, most);
-        self.rows[other].1.merge(&row);
-        match self.find(key) {
-            Ok(i) => i,
-            Err(i) => {
-                self.insert(i, owned(), most);
-                i
-            }
-        }
+        let mut row = TargetRow::default();
+        add(&mut row);
+        let ((network, ..), old) = self.rows.replace(old, owned(), row);
+        self.other(network, most, |other| other.merge(&old));
     }
+
     /// Adds a flow to `target` through `outbound` on `network`, at most
     /// `limit` targets kept.
     pub fn add(
@@ -496,18 +481,33 @@ impl Targets {
             target.map(|(k, t)| (*k, &**t)),
             outbound.map(|o| &**o),
         );
-        let i = self.row(key, limit, || (network, target.cloned(), outbound.cloned()));
-        let row = &mut self.rows[i].1;
-        row.add(sample);
-        row.seen = self.clock;
+        let clock = self.clock;
+        self.update(
+            key,
+            limit,
+            || (network, target.cloned(), outbound.cloned()),
+            |row| {
+                row.add(sample);
+                row.seen = clock;
+            },
+        );
     }
     /// Adds `row` to the row of `key`, at most `limit` targets kept, as
     /// seen at `stamp` (later hours of a day have larger ones).
     pub fn merge(&mut self, key: &TargetKey, row: &TargetRow, limit: usize, stamp: u32) {
-        let i = self.row(key_ref(key), limit, || key.clone());
-        let mine = &mut self.rows[i].1;
-        mine.merge(row);
-        mine.seen = mine.seen.max(stamp);
+        self.update(
+            key_ref(key),
+            limit,
+            || key.clone(),
+            |mine| {
+                mine.merge(row);
+                mine.seen = mine.seen.max(stamp);
+            },
+        );
+    }
+
+    pub(super) fn estimated_bytes(&self) -> usize {
+        self.rows.estimated_bytes()
     }
     pub fn iter(&self) -> impl Iterator<Item = &(TargetKey, TargetRow)> {
         self.rows.iter()
@@ -519,7 +519,7 @@ impl Targets {
         self.rows.shrink_to_fit();
     }
     pub fn strings<'a>(&'a self, strings: &mut Strings<'a>) {
-        for ((_, target, outbound), _) in &self.rows {
+        for ((_, target, outbound), _) in self.iter() {
             if let Some((_, key)) = target {
                 strings.add(key);
             }
@@ -532,7 +532,7 @@ impl Targets {
     /// the other row) and key, outbound and numbers (a record).
     pub fn encode(&self, strings: &Strings<'_>, w: &mut Writer) {
         w.uint(self.rows.len() as u64);
-        for ((network, target, outbound), row) in &self.rows {
+        for ((network, target, outbound), row) in self.iter() {
             w.uint(u64::from(*network));
             match target {
                 None => w.byte(0),
@@ -592,30 +592,42 @@ impl VisitRow {
 /// the registrable domain.
 pub(crate) type VisitKey = (u16, FlowOriginKind, Arc<str>, Arc<str>);
 
-/// The visit rows, sorted by key.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct Visits {
-    rows: Vec<(VisitKey, VisitRow)>,
+impl Ranked for VisitRow {
+    type Key = VisitKey;
+
+    fn priority(&self, _: &VisitKey) -> Option<u64> {
+        Some(self.bytes())
+    }
 }
+
+#[derive(Debug, Default)]
+pub(crate) struct Visits {
+    rows: Rows<VisitRow>,
+}
+
+impl PartialEq for Visits {
+    fn eq(&self, other: &Self) -> bool {
+        self.iter().eq(other.iter())
+    }
+}
+
+impl Eq for Visits {}
 
 impl Visits {
     /// Adds `row` to the row of `key`, at most `limit` rows kept.
     pub fn merge(&mut self, key: &VisitKey, row: &VisitRow, limit: usize) {
-        if let Ok(i) = self.rows.binary_search_by(|(k, _)| k.cmp(key)) {
-            self.rows[i].1.merge(row);
-            return;
-        }
-        if limit == 0 {
-            return;
-        }
-        if self.rows.len() >= limit
-            && let Some(least) = (0..self.rows.len()).min_by_key(|&i| self.rows[i].1.bytes())
+        if let Some(i) = self.rows.find(key) {
+            self.rows.update(i, |mine| mine.merge(row));
+        } else if self.rows.len() < limit {
+            self.rows.push(key.clone(), *row, limit);
+        } else if limit != 0
+            && let Some(least) = self.rows.victim()
         {
-            self.rows.remove(least);
+            self.rows.replace(least, key.clone(), *row);
         }
-        reserve(&mut self.rows, limit);
-        let at = self.rows.partition_point(|(k, _)| k < key);
-        self.rows.insert(at, (key.clone(), *row));
+    }
+    pub(super) fn estimated_bytes(&self) -> usize {
+        self.rows.estimated_bytes()
     }
     pub fn iter(&self) -> impl Iterator<Item = &(VisitKey, VisitRow)> {
         self.rows.iter()
@@ -627,7 +639,7 @@ impl Visits {
         self.rows.shrink_to_fit();
     }
     pub fn strings<'a>(&'a self, strings: &mut Strings<'a>) {
-        for ((_, _, origin, domain), _) in &self.rows {
+        for ((_, _, origin, domain), _) in self.iter() {
             strings.add(origin);
             strings.add(domain);
         }
@@ -636,7 +648,7 @@ impl Visits {
     /// numbers (a record).
     pub fn encode(&self, strings: &Strings<'_>, w: &mut Writer) {
         w.uint(self.rows.len() as u64);
-        for ((network, kind, origin, domain), row) in &self.rows {
+        for ((network, kind, origin, domain), row) in self.iter() {
             w.uint(u64::from(*network));
             w.byte(origin_code(*kind));
             strings.encode_str(w, origin);

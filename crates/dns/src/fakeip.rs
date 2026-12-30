@@ -19,6 +19,8 @@
 //! reservation, so an address the previous run handed out is never given to
 //! another name, even if the newest mappings were lost. A different range
 //! configuration starts over.
+mod persistence;
+
 use crate::{
     message::{self, Question},
     settings::FakeIpSettings,
@@ -29,12 +31,11 @@ use hickory_proto::rr::{
     rdata::{A, AAAA},
 };
 use ipnet::{IpNet, Ipv4Net, Ipv6Net};
+use persistence::Writer;
 use rivulet_core::{addr::DomainName, component::BoxFuture};
-use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
-    fmt, fs, io,
-    io::Write,
+    fmt, io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
@@ -115,7 +116,10 @@ impl FakeIpRanges {
 /// server (which allocates) and the engine (which looks up the destination
 /// of a connection).
 pub struct FakeIpStore {
-    inferred_ranges: Option<arc_swap::ArcSwap<FakeIpRanges>>,
+    active: arc_swap::ArcSwapOption<FakeIpRanges>,
+    /// Serializes explicit allocations and ownership changes. Take before
+    /// inner, which is always released before encoding or doing I/O.
+    writer: Mutex<Writer>,
     inner: Mutex<Inner>,
     /// When the latest addresses handed out were asked for.
     asked: Mutex<Asked>,
@@ -145,30 +149,15 @@ impl Asked {
     }
 }
 
+#[derive(Default)]
 struct Inner {
     retained: Option<crate::retention::Retained>,
     ranges: Option<FakeIpRanges>,
-    file: Option<PathBuf>,
-    /// The file while [`FakeIpStore::detach`]ed.
-    detached: Option<PathBuf>,
     /// Name of every live index.
     names: BTreeMap<u64, DomainName>,
     /// Latest index of every live name.
     indexes: HashMap<DomainName, u64>,
     next: u64,
-    /// Indexes below this are reserved in the file.
-    reserved: u64,
-    dirty: bool,
-    saved_at: Instant,
-}
-
-#[derive(Serialize, Deserialize)]
-struct Persisted {
-    version: u32,
-    inet4: Option<String>,
-    inet6: Option<String>,
-    reserved: u64,
-    entries: Vec<(u64, String)>,
 }
 
 impl fmt::Debug for FakeIpStore {
@@ -212,31 +201,21 @@ impl FakeIpStore {
     /// [`FakeIpStore::configure`] is called.
     pub fn new() -> Self {
         Self {
-            inferred_ranges: None,
-            inner: Mutex::new(Inner {
-                retained: None,
-                ranges: None,
-                file: None,
-                detached: None,
-                names: BTreeMap::new(),
-                indexes: HashMap::new(),
-                next: 0,
-                reserved: 0,
-                dirty: false,
-                saved_at: Instant::now(),
-            }),
+            active: Default::default(),
+            writer: Mutex::default(),
+            inner: Mutex::default(),
             asked: Mutex::default(),
         }
     }
 
     /// In-memory default pool with stable slots protected by an idle period.
     pub fn destination_pool() -> Self {
-        let mut store = Self::new();
+        let store = Self::new();
         let ranges = FakeIpRanges {
             inet4: Some(DEFAULT_INET4_RANGE.parse().unwrap()),
             inet6: Some(DEFAULT_INET6_RANGE.parse().unwrap()),
         };
-        store.inferred_ranges = Some(arc_swap::ArcSwap::from_pointee(ranges));
+        store.active.store(Some(Arc::new(ranges)));
         {
             let mut inner = store.lock();
             inner.ranges = Some(ranges);
@@ -249,78 +228,38 @@ impl FakeIpStore {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Sets the ranges and the file the mapping persists in. Loads the file
-    /// when the store is new or the file changed; keeps the mapping when only
-    /// a reload repeats the same configuration; starts over (and rewrites the
-    /// file) when the ranges differ from what was saved or configured.
-    pub fn configure(&self, ranges: FakeIpRanges, file: Option<PathBuf>) -> io::Result<()> {
-        if self.inferred_ranges.is_some() {
-            return Err(io::Error::other(
-                "the inferred pool cannot use explicit configuration",
-            ));
-        }
-        let mut inner = self.lock();
-        if inner.ranges == Some(ranges) && inner.file == file {
-            return Ok(());
-        }
-        if inner.ranges.is_some() {
-            inner.save()?;
-        }
-        let keep = inner.ranges == Some(ranges);
-        inner.ranges = Some(ranges);
-        inner.file = file;
-        if !keep {
-            inner.names.clear();
-            inner.indexes.clear();
-            inner.next = 0;
-            inner.reserved = 0;
-        }
-        if let Some(path) = inner.file.clone() {
-            match load(&path) {
-                Ok(Some(saved)) if saved.matches(&ranges) => {
-                    inner.names.clear();
-                    inner.indexes.clear();
-                    for (index, name) in saved.entries {
-                        if let Ok(name) = DomainName::new(&name) {
-                            inner.indexes.insert(name.clone(), index);
-                            inner.names.insert(index, name);
-                        }
-                    }
-                    // Continue after anything the previous run may have used.
-                    inner.next = saved.reserved.max(inner.next);
-                    inner.reserved = inner.next;
-                    inner.evict();
-                }
-                // A missing file, another configuration or unreadable
-                // content: start over.
-                Ok(_) | Err(_) => {}
-            }
-            inner.dirty = true;
-            inner.save()?;
-        }
-        Ok(())
+    fn replace(&self, inner: Inner) {
+        let mut guard = self.lock();
+        self.active.store(inner.ranges.map(Arc::new));
+        let old = std::mem::replace(&mut *guard, inner);
+        drop(guard);
+        drop(old);
     }
 
-    /// The active prefixes. Ordinary traffic can check an inferred range without a lock.
+    fn writer(&self) -> std::sync::MutexGuard<'_, Writer> {
+        self.writer.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Sets the ranges and backing file, preserving the mapping on reload.
+    /// Different ranges start over.
+    pub fn configure(&self, ranges: FakeIpRanges, file: Option<PathBuf>) -> io::Result<()> {
+        self.writer().configure(self, ranges, file)
+    }
+
+    /// Ordinary traffic can check either kind of range without a lock.
     pub fn ranges(&self) -> Option<FakeIpRanges> {
-        self.inferred_ranges
-            .as_ref()
-            .map(|r| **r.load())
-            .or_else(|| self.lock().ranges)
+        self.active.load().as_deref().copied()
     }
 
     /// Publishes the selected prefixes while preserving stable domain slots and their
     /// retention timestamps. All candidates can hold the entire inferred slot window.
     pub fn select_ranges(&self, ranges: FakeIpRanges) -> bool {
-        let Some(active) = &self.inferred_ranges else {
-            return false;
-        };
         let mut inner = self.lock();
-        if inner.ranges == Some(ranges) {
+        if inner.retained.is_none() || inner.ranges == Some(ranges) {
             return false;
         }
         inner.ranges = Some(ranges);
-        active.store(Arc::new(ranges));
+        self.active.store(Some(Arc::new(ranges)));
         true
     }
 
@@ -447,112 +386,61 @@ impl FakeIpStore {
         &self,
         name: &DomainName,
     ) -> io::Result<Option<(Option<Ipv4Addr>, Option<Ipv6Addr>)>> {
-        let mut inner = self.lock();
-        let Some(ranges) = inner.ranges else {
-            return Ok(None);
-        };
-        let window = ranges.capacity();
-        if window == 0 {
-            return Ok(Some((None, None)));
-        }
-        if let Some(pool) = &mut inner.retained {
-            return Ok(Some(address(
-                &ranges,
-                pool.allocate(name, ranges, Instant::now())?,
-            )));
-        }
-        let index = match inner.indexes.get(name) {
-            // Still in the newer half of the window: keep it.
-            Some(&index) if inner.next - index <= window / 2 => index,
-            _ => {
-                if inner.file.is_some() && inner.next >= inner.reserved {
-                    // Durably reserve before handing anything out.
-                    inner.reserved = inner.next + RESERVATION;
-                    inner.dirty = true;
-                    inner.save()?;
-                }
-                let index = inner.next;
-                inner.next += 1;
-                if let Some(old) = inner.indexes.insert(name.clone(), index) {
-                    inner.names.remove(&old);
-                }
-                inner.names.insert(index, name.clone());
-                inner.evict();
-                inner.dirty = true;
-                index
+        {
+            let mut inner = self.lock();
+            if let Some(ranges) = inner.ranges
+                && let Some(pool) = &mut inner.retained
+            {
+                return Ok(Some(address(
+                    &ranges,
+                    pool.allocate(name, ranges, Instant::now())?,
+                )));
             }
-        };
-        if inner.dirty && inner.saved_at.elapsed() >= SAVE_INTERVAL {
-            // Failing to save the mapping only loses names after a crash.
-            let _ = inner.save();
         }
-        Ok(Some(address(&ranges, index)))
+        self.writer().allocate(self, name)
     }
 
     /// Writes the mapping to the file now, if anything changed.
     pub fn save(&self) -> io::Result<()> {
-        self.lock().save()
+        self.writer().save(self)
     }
 
     /// Saves the mapping and stops writing the file, for a process that
-    /// hands its work to another one: from now on that process owns the
-    /// file ([`FakeIpStore::reload`]). Lookups go on.
+    /// hands its work to another one. Lookups go on.
     pub fn detach(&self) -> io::Result<()> {
-        let mut inner = self.lock();
-        let saved = inner.save();
-        if let Some(file) = inner.file.take() {
-            inner.detached = Some(file);
-        }
-        saved
+        self.writer().detach(self)
     }
 
-    /// Writes the file again after [`FakeIpStore::detach`], for a handover
-    /// that did not happen.
+    /// Writes the file again after a cancelled handover.
     pub fn reattach(&self) {
-        let mut inner = self.lock();
-        if let Some(file) = inner.detached.take() {
-            inner.file = Some(file);
-            inner.dirty = true;
-        }
+        self.writer().reattach();
     }
 
-    /// Reads the mapping from the file again, replacing what is in memory,
-    /// for a process taking over from one that [`FakeIpStore::detach`]ed
-    /// after this one loaded the file. Does nothing when unconfigured or
-    /// when the file is for other ranges.
+    /// Adopts the final mapping written by the process handing over.
     pub fn reload(&self) -> io::Result<()> {
-        let mut inner = self.lock();
-        let (Some(path), Some(ranges)) = (inner.file.clone(), inner.ranges) else {
-            return Ok(());
-        };
-        let Some(saved) = load(&path)? else {
-            return Ok(());
-        };
-        if !saved.matches(&ranges) {
-            return Ok(());
-        }
-        inner.names.clear();
-        inner.indexes.clear();
-        for (index, name) in saved.entries {
-            if let Ok(name) = DomainName::new(&name) {
-                inner.indexes.insert(name.clone(), index);
-                inner.names.insert(index, name);
-            }
-        }
-        inner.next = saved.reserved.max(inner.next);
-        inner.reserved = inner.next;
-        inner.evict();
-        Ok(())
+        self.writer().reload(self)
     }
 }
 
 impl Drop for FakeIpStore {
     fn drop(&mut self) {
-        let _ = self.lock().save();
+        let _ = self.save();
     }
 }
 
 impl Inner {
+    fn recent(&self, name: &DomainName, window: u64) -> Option<u64> {
+        let &index = self.indexes.get(name)?;
+        (self.next - index <= window / 2).then_some(index)
+    }
+
+    fn insert(&mut self, index: u64, name: DomainName) {
+        if let Some(old) = self.indexes.insert(name.clone(), index) {
+            self.names.remove(&old);
+        }
+        self.names.insert(index, name);
+    }
+
     /// Forgets indexes that left the window.
     fn evict(&mut self) {
         let Some(ranges) = self.ranges else {
@@ -569,37 +457,6 @@ impl Inner {
             }
         }
     }
-
-    fn save(&mut self) -> io::Result<()> {
-        let (Some(path), Some(ranges)) = (&self.file, self.ranges) else {
-            return Ok(());
-        };
-        if !self.dirty {
-            return Ok(());
-        }
-        let persisted = Persisted {
-            version: 1,
-            inet4: ranges.inet4.map(|n| n.to_string()),
-            inet6: ranges.inet6.map(|n| n.to_string()),
-            reserved: self.reserved.max(self.next),
-            entries: self
-                .names
-                .iter()
-                .map(|(i, n)| (*i, n.as_str().to_owned()))
-                .collect(),
-        };
-        write_atomic(path, &serde_json::to_vec(&persisted).expect("serializable"))?;
-        self.dirty = false;
-        self.saved_at = Instant::now();
-        Ok(())
-    }
-}
-
-impl Persisted {
-    fn matches(&self, ranges: &FakeIpRanges) -> bool {
-        self.inet4 == ranges.inet4.map(|n| n.to_string())
-            && self.inet6 == ranges.inet6.map(|n| n.to_string())
-    }
 }
 
 fn address(ranges: &FakeIpRanges, index: u64) -> (Option<Ipv4Addr>, Option<Ipv6Addr>) {
@@ -614,37 +471,14 @@ fn address(ranges: &FakeIpRanges, index: u64) -> (Option<Ipv4Addr>, Option<Ipv6A
     (v4, v6)
 }
 
-fn load(path: &Path) -> io::Result<Option<Persisted>> {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(e),
-    };
-    let saved: Persisted = serde_json::from_slice(&bytes)
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    Ok((saved.version == 1).then_some(saved))
-}
-
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    let mut file = rivulet_core::fs::create_private(&tmp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(&tmp, path)?;
-    if let Some(dir) = path.parent() {
-        rivulet_core::fs::sync_dir(dir)?;
-    }
-    Ok(())
-}
+type Allocation = io::Result<Option<(Option<Ipv4Addr>, Option<Ipv6Addr>)>>;
 
 /// The `fakeip` server.
 pub(crate) struct FakeIpUpstream {
     info: ServerInfo,
     store: Arc<FakeIpStore>,
     ttl: u32,
+    io: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl FakeIpUpstream {
@@ -664,7 +498,26 @@ impl FakeIpUpstream {
             info,
             store,
             ttl: fake.ttl,
+            io: Default::default(),
         })
+    }
+
+    async fn allocate(&self, name: DomainName) -> Allocation {
+        // Queue behind a pending reservation without tying up a runtime
+        // worker or dispatching one blocking task per waiting query.
+        let permit = self.io.clone().lock_owned().await;
+        if let Ok(mut writer) = self.store.writer.try_lock()
+            && let Some(result) = writer.try_allocate(&self.store, &name)
+        {
+            return result;
+        }
+        let store = self.store.clone();
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            store.allocate(&name)
+        })
+        .await
+        .map_err(io::Error::other)?
     }
 }
 
@@ -674,7 +527,13 @@ impl Upstream for FakeIpUpstream {
     }
 
     fn exchange<'a>(&'a self, question: &'a Question) -> BoxFuture<'a, Exchange> {
-        Box::pin(async move { Exchange::single(answer(question, &self.store, self.ttl)) })
+        Box::pin(async move {
+            let allocated = match requested_name(question) {
+                Some(name) => self.allocate(name).await,
+                None => Ok(None),
+            };
+            Exchange::single(reply(question, &self.store, self.ttl, allocated))
+        })
     }
 }
 
@@ -683,35 +542,48 @@ pub(super) fn answer(
     store: &FakeIpStore,
     ttl: u32,
 ) -> Result<hickory_proto::op::Message, rivulet_core::error::FlowError> {
+    let allocated = requested_name(question).map_or(Ok(None), |name| store.allocate(&name));
+    reply(question, store, ttl, allocated)
+}
+
+fn requested_name(question: &Question) -> Option<DomainName> {
+    match question.query_type() {
+        RecordType::A | RecordType::AAAA => question.domain(),
+        _ => None,
+    }
+}
+
+fn reply(
+    question: &Question,
+    store: &FakeIpStore,
+    ttl: u32,
+    allocated: Allocation,
+) -> Result<hickory_proto::op::Message, rivulet_core::error::FlowError> {
     let mut answer = message::empty_answer(question);
     let wanted = question.query_type();
-    if matches!(wanted, RecordType::A | RecordType::AAAA)
-        && let Some(name) = question.domain()
-    {
-        match store.allocate(&name) {
-            Ok(Some((v4, v6))) => {
-                let rdata = match wanted {
-                    RecordType::A => v4.map(|a| RData::A(A(a))),
-                    _ => v6.map(|a| RData::AAAA(AAAA(a))),
-                };
-                let handed = match wanted {
-                    RecordType::A => v4.map(IpAddr::V4),
-                    _ => v6.map(IpAddr::V6),
-                };
-                if let Some(ip) = handed {
-                    store.record_asked(ip);
-                }
-                if let Some(rdata) = rdata {
-                    answer.add_answer(Record::from_rdata(question.name().clone(), ttl, rdata));
-                }
+    match allocated {
+        Ok(Some((v4, v6))) => {
+            let rdata = match wanted {
+                RecordType::A => v4.map(|a| RData::A(A(a))),
+                _ => v6.map(|a| RData::AAAA(AAAA(a))),
+            };
+            let handed = match wanted {
+                RecordType::A => v4.map(IpAddr::V4),
+                _ => v6.map(IpAddr::V6),
+            };
+            if let Some(ip) = handed {
+                store.record_asked(ip);
             }
-            Ok(None) => {}
-            Err(e) => {
-                return Err(rivulet_core::error::FlowError::new(
-                    rivulet_core::error::FlowErrorKind::Io,
-                    format!("FakeIP reservation failed: {e}"),
-                ));
+            if let Some(rdata) = rdata {
+                answer.add_answer(Record::from_rdata(question.name().clone(), ttl, rdata));
             }
+        }
+        Ok(None) => {}
+        Err(e) => {
+            return Err(rivulet_core::error::FlowError::new(
+                rivulet_core::error::FlowErrorKind::Io,
+                format!("FakeIP reservation failed: {e}"),
+            ));
         }
     }
     Ok(answer)
@@ -720,16 +592,115 @@ pub(super) fn answer(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
-    fn ranges(v4: &str, v6: Option<&str>) -> FakeIpRanges {
+    #[derive(Clone, Copy, PartialEq)]
+    pub(super) enum WriteStep {
+        Replace,
+        SyncDir,
+    }
+
+    thread_local! {
+        pub(super) static FAIL: std::cell::Cell<Option<WriteStep>> = const { std::cell::Cell::new(None) };
+        static BLOCK: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+    }
+
+    pub(super) fn before(step: WriteStep, path: &Path) -> io::Result<()> {
+        if path.file_name().unwrap() != FAKEIP_FILE {
+            return Ok(());
+        }
+        if step == WriteStep::Replace
+            && let Some(block) = BLOCK.take()
+        {
+            block();
+        }
+        if FAIL.get() == Some(step) {
+            FAIL.set(None);
+            return Err(io::Error::other("injected failure"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn ranges(v4: &str, v6: Option<&str>) -> FakeIpRanges {
         FakeIpRanges {
             inet4: Some(v4.parse().unwrap()),
             inet6: v6.map(|s| s.parse().unwrap()),
         }
     }
 
-    fn name(s: &str) -> DomainName {
+    pub(super) fn name(s: &str) -> DomainName {
         DomainName::new(s).unwrap()
+    }
+
+    fn crash_after_failed_reservation(step: WriteStep) {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FAKEIP_FILE);
+        let r = ranges(DEFAULT_INET4_RANGE, None);
+        let store = FakeIpStore::new();
+        store.configure(r, Some(file.clone())).unwrap();
+        let durable = fs::read(&file).unwrap();
+        FAIL.set(Some(step));
+        assert!(store.allocate(&name("failed.test")).is_err());
+        // A rename without a directory sync may be lost on power failure.
+        if step == WriteStep::SyncDir {
+            assert_ne!(fs::read(&file).unwrap(), durable);
+            fs::write(&file, &durable).unwrap();
+        }
+        let issued = store.allocate(&name("issued.test")).unwrap().unwrap();
+        std::mem::forget(store);
+        let restarted = FakeIpStore::new();
+        restarted.configure(r, Some(file)).unwrap();
+        let fresh = restarted.allocate(&name("fresh.test")).unwrap().unwrap();
+        assert_ne!(issued, fresh);
+    }
+
+    #[test]
+    fn retries_reservation_after_replace_failure() {
+        crash_after_failed_reservation(WriteStep::Replace);
+    }
+
+    #[test]
+    fn retries_reservation_after_directory_sync_failure() {
+        crash_after_failed_reservation(WriteStep::SyncDir);
+    }
+
+    #[test]
+    fn ordinary_traffic_and_reverse_lookups_continue_during_a_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(FakeIpStore::new());
+        store
+            .configure(
+                ranges(DEFAULT_INET4_RANGE, None),
+                Some(dir.path().join(FAKEIP_FILE)),
+            )
+            .unwrap();
+        let ip = IpAddr::V4(
+            store
+                .allocate(&name("live.test"))
+                .unwrap()
+                .unwrap()
+                .0
+                .unwrap(),
+        );
+        let (entered, wait) = std::sync::mpsc::channel();
+        let (resume, release) = std::sync::mpsc::channel();
+        let writer = store.clone();
+        let saving = std::thread::spawn(move || {
+            BLOCK.set(Some(Box::new(move || {
+                entered.send(()).unwrap();
+                let _ = release.recv();
+            })));
+            writer.save().unwrap();
+        });
+        wait.recv().unwrap();
+        // A locking regression should fail here instead of hanging the test.
+        assert!(store.inner.try_lock().is_ok());
+        assert!(!store.contains("192.0.2.1".parse().unwrap()));
+        assert!(store.contains(ip));
+        assert_eq!(store.lookup(ip), Some(name("live.test")));
+        assert_eq!(store.peek(ip), Some(name("live.test")));
+        resume.send(()).unwrap();
+        saving.join().unwrap();
     }
 
     #[test]
@@ -921,9 +892,13 @@ mod tests {
 
     #[test]
     fn answers_questions() {
+        let dir = tempfile::tempdir().unwrap();
         let store = Arc::new(FakeIpStore::new());
         store
-            .configure(ranges("198.18.0.0/15", None), None)
+            .configure(
+                ranges(DEFAULT_INET4_RANGE, None),
+                Some(dir.path().join(FAKEIP_FILE)),
+            )
             .unwrap();
         let upstream = FakeIpUpstream {
             info: ServerInfo {
@@ -936,6 +911,7 @@ mod tests {
             },
             store: store.clone(),
             ttl: 30,
+            io: Default::default(),
         };
         let rt = tokio::runtime::Builder::new_current_thread()
             .build()

@@ -21,6 +21,9 @@ use std::{
 const SETTLE: Duration = Duration::from_secs(60);
 /// How long until what could not even be asked for is tried again.
 const RETRY: Duration = Duration::from_secs(3600);
+/// Under memory pressure, leave time for the active configuration to settle.
+/// A phone only rechecks when already awake after this interval.
+const PRESSURE_RETRY: Duration = Duration::from_secs(120);
 /// Nothing is due, or a look goes on.
 const NEVER: u64 = u64::MAX;
 
@@ -97,8 +100,14 @@ impl Inner {
             names.retain(|name| name != current);
             names
         };
+        // Completion wakes the scheduler. Returning an already due time
+        // here would immediately start another pass, even on a phone.
+        let retry = || Some(at(now.max(now_ms()), PRESSURE_RETRY));
         let mut next = None;
         for name in names {
+            if self.pool_keeper.pressed() {
+                return retry();
+            }
             let Some(sources) = self.others_due(&name).await else {
                 continue;
             };
@@ -109,7 +118,7 @@ impl Inner {
                 }
                 // Another configuration beside the one in use may not fit.
                 if self.pool_keeper.pressed() {
-                    return Some(now);
+                    return retry();
                 }
                 // A failure is kept with what failed, which says when to
                 // try again, and is no trouble of the one in use.
@@ -163,6 +172,44 @@ impl Inner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_due_subscription_under_pressure_does_not_wake_itself_again() {
+        use crate::{Engine, EngineOptions, Registry};
+        use std::fs;
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let anchor = root.join("config.jsonc");
+        fs::write(&anchor, r#"{"final":"direct"}"#).unwrap();
+        fs::create_dir(root.join("profiles")).unwrap();
+        fs::write(
+            root.join("profiles/work.jsonc"),
+            r#"{"final":"direct","subscriptions":[
+                {"type":"remote","name":"feed","url":"http://localhost/nodes"}
+            ]}"#,
+        )
+        .unwrap();
+        let mut options = EngineOptions::new(root.join("state"), root.join("cache"));
+        options.config_file = Some(anchor);
+        options.config_dir = Some(root.to_owned());
+        options.memory_limit = Some(1); // Always under pressure.
+        let engine = Engine::start_from_file(Registry::new(), options)
+            .await
+            .unwrap();
+        let inner = &engine.inner;
+        assert!(matches!(
+            inner.others_due("work").await.unwrap().as_slice(),
+            [(Source::Subscription(_), 0)]
+        ));
+        let now = now_ms();
+        let next = inner.update_others(now).await.unwrap();
+        assert!(next >= at(now, PRESSURE_RETRY));
+        inner.others.next_ms.store(next, Relaxed);
+        assert_eq!(inner.schedule_others(now), Some(next));
+        assert_eq!(inner.others.timer(true), None);
+        engine.shutdown();
+    }
 
     /// Only the look after the start has a timer there: it was just turned
     /// on, and later ones wait for something else to wake it.

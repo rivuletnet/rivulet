@@ -3,7 +3,6 @@ use crate::{
     settings::{Congestion, Settings},
     socket, udp, wire,
 };
-use futures_util::{StreamExt, stream::FuturesUnordered};
 use rivulet_core::{
     addr::{DomainName, Target},
     buf::BufPool,
@@ -19,13 +18,13 @@ use rivulet_core::{
 };
 use rivulet_tls::{ServerName, crypto};
 use rivulet_transport::{
-    carrier::{ATTEMPT_DELAY, Host, Server},
+    carrier::{Host, Server},
     http3,
     pool::{
         PEER_LIMIT, PoolOptions, Session, SessionConnector, SessionPool, SessionState, Strategy,
         UdpAddressing,
     },
-    quic::{Client, Connection, Peer, TransportConfig},
+    quic::{Client, Connection, Peer, TransportConfig, race_addresses},
     settings::tls::valid_pem,
 };
 use std::{
@@ -261,12 +260,10 @@ impl SessionConnector for Connector {
                 Host::Ip(ip) => vec![*ip],
                 Host::Domain(name) => self.resolver.resolve(name, self.strategy).await?,
             };
-            let mut attempts = FuturesUnordered::new();
-            for (index, ip) in ips.into_iter().enumerate() {
-                attempts.push(async move {
-                    if index != 0 {
-                        time::sleep(ATTEMPT_DELAY.saturating_mul(index as u32)).await;
-                    }
+            let session = race_addresses(
+                ips,
+                "no address for the Hysteria2 server",
+                |ip| async move {
                     time::timeout(AUTH_TIMEOUT, self.connect_at(ip))
                         .await
                         .map_err(|_| {
@@ -275,21 +272,10 @@ impl SessionConnector for Connector {
                                 "Hysteria2 connection or authentication timed out",
                             )
                         })?
-                });
-            }
-            let mut first_error = None;
-            while let Some(attempt) = attempts.next().await {
-                match attempt {
-                    Ok(session) => return Ok(Arc::new(session) as Arc<dyn Session>),
-                    Err(error) if error.kind == FlowErrorKind::Auth => return Err(error),
-                    Err(error) => {
-                        first_error.get_or_insert(error);
-                    }
-                }
-            }
-            Err(first_error.unwrap_or_else(|| {
-                FlowError::new(FlowErrorKind::Dns, "no address for the Hysteria2 server")
-            }))
+                },
+            )
+            .await?;
+            Ok(Arc::new(session) as Arc<dyn Session>)
         })
     }
 }

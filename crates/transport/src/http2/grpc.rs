@@ -95,7 +95,8 @@ fn measure(bytes: &[u8]) -> io::Result<Measure<()>> {
     })
 }
 
-fn field(message: &mut Buf) -> io::Result<Buf> {
+fn field(pending: &mut Option<Buf>) -> io::Result<Buf> {
+    let message = pending.as_mut().expect("message present");
     if message.as_slice().first() != Some(&0x0a) {
         return Err(invalid("unexpected gRPC protobuf field"));
     }
@@ -103,11 +104,16 @@ fn field(message: &mut Buf) -> io::Result<Buf> {
     for (i, &byte) in message.as_slice()[1..].iter().take(4).enumerate() {
         len |= usize::from(byte & 127) << (7 * i);
         if byte & 128 == 0 {
-            message.advance(i + 2);
-            if len > message.as_slice().len() {
+            if len > message.as_slice().len() - (i + 2) {
                 return Err(invalid("truncated gRPC bytes field"));
             }
-            return Ok(message.split_to(len));
+            message.advance(i + 2);
+            // An empty split suffix would keep the whole message alive.
+            return Ok(if len == message.as_slice().len() {
+                pending.take().expect("message present")
+            } else {
+                message.split_to(len)
+            });
         }
     }
     Err(invalid("invalid gRPC field length"))
@@ -122,10 +128,8 @@ impl RecvStream for Messages {
     fn poll_recv(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<Option<Buf>>> {
         let this = self.get_mut();
         loop {
-            if let Some(msg) = this.message.as_mut()
-                && !msg.as_slice().is_empty()
-            {
-                let payload = field(msg)?;
+            if this.message.is_some() {
+                let payload = field(&mut this.message)?;
                 if !payload.as_slice().is_empty() {
                     return Poll::Ready(Ok(Some(payload)));
                 }
@@ -134,7 +138,9 @@ impl RecvStream for Messages {
             let Some((_, message)) = ready!(this.frames.poll_frame(cx, measure))? else {
                 return Poll::Ready(Ok(None));
             };
-            this.message = Some(message);
+            if !message.as_slice().is_empty() {
+                this.message = Some(message);
+            }
         }
     }
     fn set_alloc_hint(mut self: Pin<&mut Self>, hint: AllocHint) {
@@ -161,12 +167,82 @@ mod tests {
         let pool = BufPool::new(1024);
         let mut message = pool.allocate(0, 16, 0);
         message.append(&[10, 2, 1, 2, 10, 1, 3, 10, 3, 4]);
+        let mut message = Some(message);
         assert_eq!(field(&mut message).unwrap().as_slice(), [1, 2]);
         assert_eq!(field(&mut message).unwrap().as_slice(), [3]);
         assert!(field(&mut message).is_err());
         assert!(matches!(measure(&[0, 0]).unwrap(), Measure::Need(5)));
         assert!(measure(&[0, 0, 64, 0, 1]).is_err());
         assert!(measure(&[1, 0, 0, 0, 1]).is_err());
+    }
+
+    #[tokio::test]
+    async fn split_envelopes_release_the_last_field_and_reject_bad_lengths() {
+        use futures_util::FutureExt;
+        use rivulet_core::compat::from_tokio;
+        use std::future::poll_fn;
+        use tokio::io::AsyncWriteExt;
+
+        let pool = BufPool::new(0);
+        for (header, error) in [
+            ([0, 0, 64, 0, 0], None),
+            ([0, 0, 64, 0, 1], Some(io::ErrorKind::InvalidData)),
+            ([0, 0, 64, 0, 0], Some(io::ErrorKind::UnexpectedEof)),
+        ] {
+            let (mut peer, io) = tokio::io::duplex(MAX_MESSAGE + 32);
+            let mut recv = decode(from_tokio(io, pool.clone()), &pool).recv;
+            for byte in &header[..4] {
+                peer.write_u8(*byte).await.unwrap();
+                assert!(
+                    poll_fn(|cx| recv.as_mut().poll_recv(cx))
+                        .now_or_never()
+                        .is_none()
+                );
+            }
+            peer.write_u8(header[4]).await.unwrap();
+            if error.is_none() {
+                // One 4 MiB message followed by an empty envelope and another message.
+                peer.write_all(&[10, 0xfb, 0xff, 0xff, 1]).await.unwrap();
+                peer.write_all(&vec![42; MAX_MESSAGE - 5]).await.unwrap();
+                peer.write_all(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 10, 1, 7])
+                    .await
+                    .unwrap();
+                let payload = poll_fn(|cx| recv.as_mut().poll_recv(cx))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(payload.as_slice().len(), MAX_MESSAGE - 5);
+                assert!(payload.as_slice().iter().all(|&b| b == 42));
+                drop(payload);
+                assert!(pool.heap_bytes() < 65536);
+                let tail = poll_fn(|cx| recv.as_mut().poll_recv(cx))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(tail.as_slice(), [7]);
+                drop(tail);
+            } else {
+                peer.write_all(&[10, 1, 42]).await.unwrap();
+                if error == Some(io::ErrorKind::UnexpectedEof) {
+                    assert!(
+                        poll_fn(|cx| recv.as_mut().poll_recv(cx))
+                            .now_or_never()
+                            .is_none()
+                    );
+                    let waiting = pool.heap_bytes();
+                    assert!(
+                        waiting <= 64 * 1024,
+                        "stalled gRPC frame held {waiting} bytes"
+                    );
+                }
+                peer.shutdown().await.unwrap();
+                for _ in 0..2 {
+                    let err = poll_fn(|cx| recv.as_mut().poll_recv(cx)).await.unwrap_err();
+                    assert_eq!(Some(err.kind()), error);
+                }
+            }
+            assert_eq!(pool.heap_bytes(), 0);
+        }
     }
 
     #[test]

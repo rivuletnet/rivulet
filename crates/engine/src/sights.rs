@@ -17,7 +17,7 @@ use crate::{
 };
 use rivulet_control::{
     Event,
-    types::{InsightFinding, InsightFindings, Network, TimingStage},
+    types::{InsightCauseEvent, InsightFinding, InsightFindings, Network, TimingStage},
 };
 use rivulet_core::{
     component::BoxFuture,
@@ -76,7 +76,14 @@ impl FlowEntry {
 
 impl Inner {
     /// `entry` showed `what` on its way through `leaf`.
-    fn saw(&self, entry: &FlowEntry, selectors: &[(Tag, Tag)], leaf: &Instance, what: What) {
+    fn saw(
+        &self,
+        entry: &FlowEntry,
+        selectors: &[(Tag, Tag)],
+        leaf: &Instance,
+        what: What,
+        aside: impl FnOnce() -> bool,
+    ) {
         let direct = leaf.protocol == "direct";
         if leaf.is_block() || direct && entry.stays_near() {
             return;
@@ -93,7 +100,7 @@ impl Inner {
             What::Connecting(_) | What::Failed(_) | What::Broke(_) => !proxied,
             _ => false,
         };
-        if of_site && self.is_aside(entry) {
+        if of_site && aside() {
             return;
         }
         let snapshot = self.snapshot.load();
@@ -149,7 +156,7 @@ impl Inner {
                 _ => What::Failed(stage),
             },
         };
-        self.saw(entry, selectors, leaf, what);
+        self.saw(entry, selectors, leaf, what, || self.is_aside(entry));
     }
 
     /// `entry` ended.
@@ -161,7 +168,7 @@ impl Inner {
         let Some((selectors, leaf)) = entry.way() else {
             return;
         };
-        let mut saw = |what| self.saw(entry, &selectors, &leaf, what);
+        let mut saw = |what| self.saw(entry, &selectors, &leaf, what, || self.is_aside(entry));
         entry.look(Instant::now(), &mut saw);
         if entry.network != Network::Tcp {
             return;
@@ -222,11 +229,13 @@ impl Inner {
     /// Called once a second, while [`Inner::judging`].
     pub(crate) fn judge(&self) {
         let now = Instant::now();
-        for entry in self.flows.select(|_| true) {
+        let active = self.flows.all();
+        let mut batch = self.recent.activity.batch(&active, self.now_ms());
+        for entry in &active {
             let mut way = None;
             entry.look(now, |what| {
                 if let Some((selectors, leaf)) = way.get_or_insert_with(|| entry.way()) {
-                    self.saw(&entry, selectors, leaf, what);
+                    self.saw(entry, selectors, leaf, what, || batch.is_aside(entry));
                 }
             });
         }
@@ -246,9 +255,57 @@ impl Inner {
 /// The findings, and what the timeline has shortly before each: possible
 /// causes. These read files.
 impl Inner {
-    fn note_causes(&self, f: &mut InsightFinding) {
-        let since = f.since_ms.saturating_sub(EVENTS_BEFORE_MS);
-        f.events = self.cause_events(since, f.since_ms.saturating_add(1), &f.network);
+    /// Overlapping windows share a scan. Keep only the time and kind of
+    /// matching events, never the flows or the complete event payloads.
+    fn note_causes<'a>(
+        timeline: &crate::timeline::Timeline,
+        findings: impl IntoIterator<Item = &'a mut InsightFinding>,
+    ) {
+        use crate::timeline::{Kind, Line};
+        use std::ops::ControlFlow;
+
+        let mut findings: Vec<_> = findings.into_iter().collect();
+        findings.sort_unstable_by_key(|f| f.since_ms);
+        let start = |f: &InsightFinding| f.since_ms.saturating_sub(EVENTS_BEFORE_MS);
+        for group in findings.chunk_by_mut(|a, b| start(b) <= a.since_ms) {
+            let since = start(group[0]);
+            let until = group[group.len() - 1].since_ms.saturating_add(1);
+            for f in &mut *group {
+                f.events.clear();
+            }
+            let _ = timeline.scan(since, until, Kind::Events, |line| {
+                if let Line::Event(entry) = line {
+                    let at = entry.at_ms;
+                    let start = group.partition_point(|f| f.since_ms < at);
+                    for f in group[start..]
+                        .iter_mut()
+                        .take_while(|f| f.since_ms.saturating_sub(EVENTS_BEFORE_MS) <= at)
+                    {
+                        let on = |id: Option<&str>| id == Some(f.network.as_str());
+                        let related = match &entry.event {
+                            Event::InsightFindingStarted(_) | Event::InsightFindingEnded(_) => {
+                                false
+                            }
+                            Event::NetworkChanged(change) => {
+                                on(change.previous.as_deref())
+                                    || on(change.network.as_ref().map(|n| n.id.as_str()))
+                            }
+                            _ => on(entry.network_id.as_deref()),
+                        };
+                        if related {
+                            f.events.push(InsightCauseEvent {
+                                at_ms: at,
+                                kind: entry.event.kind(),
+                            });
+                        }
+                    }
+                }
+                ControlFlow::Continue(())
+            });
+            for f in group {
+                f.events.sort_by_key(|e| e.at_ms);
+            }
+        }
     }
 
     /// `insight.findings`, judged when asked: nothing is judged while
@@ -256,15 +313,13 @@ impl Inner {
     pub(crate) fn findings(&self, network: Option<&str>, now_ms: u64) -> InsightFindings {
         self.judge();
         let mut findings = self.insight.findings(network, now_ms);
-        for f in &mut findings.findings {
-            self.note_causes(f);
-        }
+        Self::note_causes(&self.timeline, &mut findings.findings);
         findings
     }
 
     /// Tells of what the judgements changed since the last call.
     pub(crate) fn tell_judged(&self) {
-        let judged = self.insight.judged();
+        let mut judged = self.insight.judged();
         if judged.began {
             self.measure_router();
         }
@@ -272,10 +327,14 @@ impl Inner {
         for f in &judged.passed {
             self.problems_passed(f, now);
         }
-        for mut event in judged.events {
-            if let Event::InsightFindingStarted(f) = &mut event {
-                self.note_causes(f);
-            }
+        Self::note_causes(
+            &self.timeline,
+            judged.events.iter_mut().filter_map(|event| match event {
+                Event::InsightFindingStarted(f) => Some(f),
+                _ => None,
+            }),
+        );
+        for event in judged.events {
             self.publish(event);
         }
     }
@@ -406,6 +465,57 @@ fn could_tell(message: &rivulet_dns::hickory_proto::op::Message) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overlapping_findings_decode_only_events_once_and_keep_each_network_and_window() {
+        use crate::timeline::{self, DECODES, Timeline};
+        use rivulet_control::types::{NetworkChangeKind, NetworkChanged};
+
+        let dir = tempfile::tempdir().unwrap();
+        let end = timeline::KEEP_MS * 2 + 200_000;
+        timeline::heavy_hour(dir.path(), end, 12);
+        let timeline = Timeline::new(dir.path(), false);
+        let finding = |network: &str, since_ms| -> InsightFinding {
+            serde_json::from_value(serde_json::json!({
+                "network": network, "states": [], "since_ms": since_ms,
+                "window_start_ms": since_ms, "evidence": []
+            }))
+            .unwrap()
+        };
+        let mut findings = [
+            finding("a", end),
+            finding("b", end - 1),
+            finding("a", end - 1),
+        ];
+        let change = Event::NetworkChanged(NetworkChanged {
+            previous: Some("b".into()),
+            network: None,
+            change: NetworkChangeKind::Resumed,
+        });
+        timeline.event(end - 1, Some("a"), &change);
+        let event = Event::RuleSetUpdated("rule".into());
+        timeline.event(end, Some("a"), &event);
+        timeline.event(end - EVENTS_BEFORE_MS - 1, Some("a"), &event);
+        timeline.event(end - EVENTS_BEFORE_MS, Some("a"), &event);
+        timeline.event(
+            end,
+            Some("a"),
+            &Event::InsightFindingStarted(findings[0].clone()),
+        );
+        timeline.close(end).unwrap();
+        timeline.event(end - 1, Some("a"), &event);
+        DECODES.set(0);
+        Inner::note_causes(&timeline, &mut findings);
+        assert_eq!(DECODES.get(), 6);
+        let times = |f: &InsightFinding| f.events.iter().map(|e| e.at_ms).collect::<Vec<_>>();
+        assert_eq!(times(&findings[0]), [end - EVENTS_BEFORE_MS, end - 1, end]);
+        assert_eq!(times(&findings[1]), [end - 1]);
+        assert_eq!(findings[1].events[0].kind, change.kind());
+        assert_eq!(
+            times(&findings[2]),
+            [end - EVENTS_BEFORE_MS - 1, end - EVENTS_BEFORE_MS, end - 1]
+        );
+    }
 
     /// A server that says there is no such name, or no such record, did its
     /// work; one that could not find out did not.

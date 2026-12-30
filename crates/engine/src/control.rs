@@ -8,9 +8,8 @@ use rivulet_control::{
     methods::{Reply, Request},
     types::{
         CloseSelection, Closed, ComponentStatus, ConfigFact, ConfigFacts, ConfigPage, DaemonInfo,
-        Empty, Flow, FlowList, FlowPage, FlowScope, FlowSessionTrace, FlowSort, GroupKind,
-        GroupStatus, InsightTimeline, InsightTimelineQuery, Listener, Preview, RuntimeState, Stats,
-        TailscaleStatus, Version,
+        Empty, FlowList, FlowPage, FlowScope, FlowSort, GroupKind, GroupStatus, InsightTimeline,
+        InsightTimelineQuery, Listener, Preview, RuntimeState, Stats, TailscaleStatus, Version,
     },
 };
 use rivulet_core::{component::ComponentKind, reason::Reason};
@@ -228,6 +227,7 @@ impl Engine {
         let mut selectors = std::collections::BTreeMap::new();
         let subscriptions = crate::nodes::of(&snapshot.effective);
         let whole = crate::nodes::Whole::of(&subscriptions);
+        let mut active = None;
         let groups = snapshot
             .components
             .values()
@@ -249,11 +249,9 @@ impl Engine {
                                 .udp_member(current.as_ref())
                                 .map(|(tag, _)| tag.to_string()),
                             last_probe_ms: None,
-                            in_use: !self
-                                .inner
-                                .flows
-                                .select(|flow| flow.uses_instance(instance.id))
-                                .is_empty(),
+                            in_use: active
+                                .get_or_insert_with(|| self.inner.flows.active_instance_ids())
+                                .contains(&instance.id),
                         }
                     }
                     Role::AutoGroup(group) => group.status(),
@@ -738,7 +736,7 @@ impl Engine {
                 if p.sort == FlowSort::Rate {
                     return Err(rate_sort_needs_active());
                 }
-                let (all, trace) = if p.since_ms.is_some()
+                let mut list = if p.since_ms.is_some()
                     || p.until_ms.is_some()
                     || (p.scope == FlowScope::Closed && p.filter.session.is_some())
                 {
@@ -747,24 +745,23 @@ impl Engine {
                     }
                     self.closed_between(&p).await?
                 } else {
-                    (self.inner.recent.filtered(p.scope, &p.filter), None)
+                    let all = self.inner.recent.filtered(p.scope, &p.filter);
+                    FlowList {
+                        total: all.len() as u64,
+                        trace: None,
+                        flows: all
+                            .into_iter()
+                            .skip(usize::try_from(p.offset).unwrap_or(usize::MAX))
+                            .take(p.limit as usize)
+                            .collect(),
+                    }
                 };
-                let total = all.len() as u64;
-                Reply::FlowsList(FlowList {
-                    trace,
-                    flows: all
-                        .into_iter()
-                        .skip(usize::try_from(p.offset).unwrap_or(usize::MAX))
-                        .take(p.limit as usize)
-                        .map(|mut flow| {
-                            if let Some(id) = &mut flow.service {
-                                crate::insight::escape_service(id);
-                            }
-                            flow
-                        })
-                        .collect(),
-                    total,
-                })
+                for flow in &mut list.flows {
+                    if let Some(id) = &mut flow.service {
+                        crate::insight::escape_service(id);
+                    }
+                }
+                Reply::FlowsList(list)
             }
             Request::FlowsList(p) => {
                 if p.since_ms.is_some() || p.until_ms.is_some() {
@@ -1437,8 +1434,8 @@ impl Engine {
                 scope: FlowScope::Closed,
                 sort: FlowSort::Default,
             };
-            let (flows, _) = self.closed_between(&page).await?;
-            detail.flows = Some(flows.len() as u64).filter(|n| *n > 0);
+            let total = self.closed_between(&page).await?.total;
+            detail.flows = (total > 0).then_some(total);
         }
         Ok(detail)
     }
@@ -1462,31 +1459,9 @@ impl Engine {
 }
 
 impl Engine {
-    /// Reads the timeline from `since_ms` up to `until_ms` off the
-    /// runtime's threads, warning of unreadable files.
-    async fn timeline_lines(
-        &self,
-        since_ms: u64,
-        until_ms: u64,
-        keep: impl Fn(&Line) -> bool + Send + 'static,
-    ) -> Result<Vec<Line>, EngineError> {
-        let timeline = self.inner.timeline.clone();
-        let (lines, warnings) =
-            tokio::task::spawn_blocking(move || timeline.read_matching(since_ms, until_ms, keep))
-                .await
-                .map_err(|e| EngineError::Io(std::io::Error::other(e)))?;
-        for warning in warnings {
-            self.inner.publish(Event::StateProblem(warning));
-        }
-        Ok(lines)
-    }
-
     /// Read a session's flows and its phase changes from the same window.
     /// The flow cache alone cannot tell when the session itself ended.
-    async fn closed_between(
-        &self,
-        p: &FlowPage,
-    ) -> Result<(Vec<Flow>, Option<FlowSessionTrace>), EngineError> {
+    async fn closed_between(&self, p: &FlowPage) -> Result<FlowList, EngineError> {
         let key = p.filter.session;
         let (since, until) = if key.is_some() {
             let now = self.inner.now_ms();
@@ -1498,43 +1473,21 @@ impl Engine {
         } else {
             (p.since_ms.unwrap_or(0), p.until_ms.unwrap_or(u64::MAX))
         };
-        // Flows dropped from memory may have ended in the same millisecond
-        // as the latest one dropped.
-        if key.is_none() && self.inner.recent.closed_complete_after_ms() < since {
-            let mut all = self.inner.recent.filtered(FlowScope::Closed, &p.filter);
-            all.retain(|f| f.ended_ms.is_some_and(|t| (since..until).contains(&t)));
-            return Ok((all, None));
+        if key.is_none()
+            && let Some(list) = self.inner.recent.closed_page(p, since, until)
+        {
+            return Ok(list);
         }
-        let filter = p.filter.clone();
-        let lines = self
-            .timeline_lines(since, until, move |line| match line {
-                Line::Flow { flow, tags, .. } => {
-                    flow.ended_ms.is_some() && crate::flows::matches(flow, tags, &filter)
-                }
-                Line::Session { key: recorded, .. } => Some(*recorded) == key,
-                Line::Event(_) => false,
-            })
-            .await?;
-        let mut all = Vec::with_capacity(lines.len());
-        let mut trace = key.map(|session| FlowSessionTrace {
-            session,
-            since_ms: since,
-            until_ms: until,
-            events: Vec::new(),
-        });
-        for line in lines {
-            match line {
-                Line::Flow { flow, .. } => all.push(*flow),
-                Line::Session { event, .. } => {
-                    if let Some(trace) = &mut trace {
-                        trace.events.push(*event);
-                    }
-                }
-                Line::Event(_) => {}
-            }
+        let timeline = self.inner.timeline.clone();
+        let page = p.clone();
+        let (list, warnings) =
+            tokio::task::spawn_blocking(move || timeline.closed_page(&page, since, until))
+                .await
+                .map_err(|e| EngineError::Io(std::io::Error::other(e)))?;
+        for warning in warnings {
+            self.inner.publish(Event::StateProblem(warning));
         }
-        all.reverse();
-        Ok((all, trace))
+        Ok(list)
     }
 
     /// `conclusions.list`; with `all`, the inferences now are read off the
@@ -1562,31 +1515,35 @@ impl Engine {
         let since = query
             .since_ms
             .unwrap_or(now.saturating_sub(crate::timeline::KEEP_MS));
-        let on = |id: &Option<String>| query.network.is_none() || *id == query.network;
-        let entries = self
-            .timeline_lines(since, until, |line| matches!(line, Line::Event(_)))
-            .await?
-            .into_iter()
-            .filter_map(|line| match line {
-                Line::Event(entry) => Some(*entry),
-                Line::Flow { .. } | Line::Session { .. } => None,
-            })
-            .filter(|entry| {
-                on(&entry.network_id)
-                    || matches!(&entry.event, Event::NetworkChanged(change)
-                        if on(&change.previous)
-                            || on(&change.network.as_ref().map(|n| n.id.clone())))
-            })
-            .map(|mut entry| {
-                if let Event::InsightFindingStarted(f) | Event::InsightFindingEnded(f) =
-                    &mut entry.event
-                {
-                    link_finding(f);
-                }
-                entry
-            })
-            .collect();
-        let entries = crate::timeline::rows(entries);
+        let timeline = self.inner.timeline.clone();
+        let (entries, warnings) = tokio::task::spawn_blocking(move || {
+            let on = |id: Option<&str>| query.network.is_none() || id == query.network.as_deref();
+            let mut entries = Vec::new();
+            let (_, warnings) =
+                timeline.scan(since, until, crate::timeline::Kind::Events, |line| {
+                    if let Line::Event(mut entry) = line
+                        && (on(entry.network_id.as_deref())
+                            || matches!(&entry.event, Event::NetworkChanged(change)
+                        if on(change.previous.as_deref())
+                            || on(change.network.as_ref().map(|n| n.id.as_str()))))
+                    {
+                        if let Event::InsightFindingStarted(f) | Event::InsightFindingEnded(f) =
+                            &mut entry.event
+                        {
+                            link_finding(f);
+                        }
+                        entries.push(*entry);
+                    }
+                    std::ops::ControlFlow::Continue(())
+                });
+            entries.sort_by_key(|entry| entry.at_ms);
+            (crate::timeline::rows(entries), warnings)
+        })
+        .await
+        .map_err(|e| EngineError::Io(std::io::Error::other(e)))?;
+        for warning in warnings {
+            self.inner.publish(Event::StateProblem(warning));
+        }
         Ok(InsightTimeline {
             since_ms: since,
             until_ms: until,
