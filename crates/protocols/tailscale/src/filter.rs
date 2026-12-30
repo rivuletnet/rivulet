@@ -12,7 +12,7 @@
 //! exit node); others are dropped before the ACL is asked.
 use ipnet::IpNet;
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     net::IpAddr,
     time::{Duration, Instant},
 };
@@ -373,6 +373,9 @@ pub(crate) struct Filter {
     locals: Vec<IpAddr>,
     served: Served,
     tracked: HashMap<Key, Instant>,
+    // A batch of outgoing packets shares a timestamp and can straddle
+    // incoming replies. Evict by timestamp, even for out-of-order touches.
+    oldest: BTreeSet<(Instant, Key)>,
     /// The peerAPI's port on this node's IPv4 and IPv6 addresses (0 for
     /// none). The ACL does not apply to it: the peerAPI checks who may do
     /// what itself, as in Go's `tstun`.
@@ -382,6 +385,7 @@ pub(crate) struct Filter {
 impl Filter {
     pub(crate) fn estimated_bytes(&self) -> usize {
         self.tracked.capacity() * size_of::<(Key, Instant)>()
+            + self.oldest.len() * size_of::<(Instant, Key)>() * 3 / 2
             + self.locals.capacity() * size_of::<IpAddr>()
     }
 
@@ -440,34 +444,40 @@ impl Filter {
             ),
             _ => return,
         };
-        if self.tracked.len() >= TRACK_LIMIT && !self.tracked.contains_key(&key) {
-            self.tracked
-                .retain(|_, seen| now.duration_since(*seen) < TRACK_IDLE);
-            if self.tracked.len() >= TRACK_LIMIT
-                && let Some(oldest) = self
-                    .tracked
-                    .iter()
-                    .min_by_key(|(_, seen)| **seen)
-                    .map(|(k, _)| *k)
-            {
+        if self.tracked.len() == TRACK_LIMIT && !self.tracked.contains_key(&key) {
+            // Remove all expired entries, or just the oldest live one.
+            while let Some(&(seen, oldest)) = self.oldest.first() {
+                if self.tracked.len() < TRACK_LIMIT && now.duration_since(seen) < TRACK_IDLE {
+                    break;
+                }
+                self.oldest.pop_first();
                 self.tracked.remove(&oldest);
             }
         }
-        self.tracked.insert(key, now);
+        if let Some(seen) = self.tracked.insert(key, now) {
+            if seen == now {
+                return;
+            }
+            self.oldest.remove(&(seen, key));
+        }
+        self.oldest.insert((now, key));
     }
 
     fn tracked(&mut self, key: &Key, now: Instant) -> bool {
-        match self.tracked.get_mut(key) {
-            Some(seen) if now.duration_since(*seen) < TRACK_IDLE => {
-                *seen = now;
-                true
-            }
-            Some(_) => {
-                self.tracked.remove(key);
-                false
-            }
-            None => false,
+        let Some(seen) = self.tracked.get_mut(key) else {
+            return false;
+        };
+        if *seen == now {
+            return true;
         }
+        self.oldest.remove(&(*seen, *key));
+        if now.duration_since(*seen) >= TRACK_IDLE {
+            self.tracked.remove(key);
+            return false;
+        }
+        *seen = now;
+        self.oldest.insert((now, *key));
+        true
     }
 
     /// Decides about a packet a peer sent.
@@ -632,6 +642,13 @@ mod tests {
         // Another identifier, or a request, is not a reply.
         assert_eq!(filter.inbound(&echo(0, PEER, ME, 8), now), Verdict::Denied);
         assert_eq!(filter.inbound(&echo(8, PEER, ME, 7), now), Verdict::Denied);
+        let refresh = now + TRACK_IDLE - Duration::from_secs(1);
+        let reply = echo(0, PEER, ME, 7);
+        assert_eq!(filter.inbound(&reply, refresh), Verdict::Reply);
+        assert_eq!(
+            filter.inbound(&reply, refresh + TRACK_IDLE),
+            Verdict::Denied
+        );
     }
 
     #[test]
@@ -729,21 +746,45 @@ mod tests {
     }
 
     #[test]
-    fn tracking_is_bounded() {
+    fn tracking_matches_scan_under_pressure() {
         let mut filter = Filter::default();
-        let now = Instant::now();
-        for port in 0..=TRACK_LIMIT as u16 {
-            filter.outbound(
-                &packet(UDP, ME, port, PEER, 53),
-                now + Duration::from_millis(port.into()),
-            );
+        filter.update(Acl::default(), vec![ME.into()]);
+        let start = Instant::now();
+        let mut reference = HashMap::new();
+        let key = |port| (UDP, ME.into(), port, PEER.into(), 53);
+        let send = |port| packet(UDP, ME, port, PEER, 53);
+        let reply = |port| packet(UDP, PEER, 53, ME, port);
+
+        for port in 0..TRACK_LIMIT as u16 {
+            let now = start + Duration::from_millis(port.into());
+            filter.outbound(&send(port), now);
+            reference.insert(key(port), now);
         }
-        assert_eq!(filter.tracked.len(), TRACK_LIMIT);
-        assert!(
-            !filter
-                .tracked
-                .contains_key(&(UDP, ME.into(), 0, PEER.into(), 53)),
-            "oldest evicted"
-        );
+        // Refresh both ways. A later packet in the outgoing batch bears
+        // an earlier timestamp than the reply just received.
+        let now = start + Duration::from_secs(20);
+        assert_eq!(filter.inbound(&reply(0), now), Verdict::Reply);
+        reference.insert(key(0), now);
+        filter.outbound(&send(1), start);
+        reference.insert(key(1), start);
+        for offset in 1..=128 {
+            let time = now + Duration::from_millis(offset);
+            let port = TRACK_LIMIT as u16 + offset as u16;
+            let oldest = *reference.iter().min_by_key(|(_, seen)| **seen).unwrap().0;
+            reference.remove(&oldest);
+            reference.insert(key(port), time);
+            filter.outbound(&send(port), time);
+        }
+        assert_eq!(filter.tracked, reference);
+        assert_eq!(filter.oldest.len(), TRACK_LIMIT);
+        assert_eq!(filter.inbound(&reply(1), now), Verdict::Denied);
+
+        let later = start + TRACK_IDLE + Duration::from_secs(17);
+        reference.retain(|_, seen| later.duration_since(*seen) < TRACK_IDLE);
+        reference.insert(key(1), later);
+        filter.outbound(&send(1), later);
+        assert_eq!(filter.tracked, reference);
+        assert_eq!(filter.inbound(&reply(0), now + TRACK_IDLE), Verdict::Denied);
+        assert_eq!(filter.oldest.len(), filter.tracked.len());
     }
 }
