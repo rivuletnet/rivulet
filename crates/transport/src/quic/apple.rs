@@ -490,6 +490,25 @@ mod tests {
         }
     }
 
+    fn queued_datagrams(socket: &UdpSocket) -> libc::c_int {
+        // macOS <sys/socket.h>, not exported by the libc crate.
+        const SO_NUMRCVPKT: libc::c_int = 0x1112;
+        let mut count: libc::c_int = 0;
+        let mut len = size_of_val(&count) as libc::socklen_t;
+        // SAFETY: the socket stays open and count is writable for len bytes.
+        let result = unsafe {
+            libc::getsockopt(
+                socket.as_raw_fd(),
+                libc::SOL_SOCKET,
+                SO_NUMRCVPKT,
+                ptr::from_mut(&mut count).cast(),
+                &mut len,
+            )
+        };
+        assert_eq!(result, 0, "{}", io::Error::last_os_error());
+        count
+    }
+
     #[tokio::test]
     async fn datagrams_keep_their_boundaries_addresses_and_ecn() {
         for (loopback, connected) in [
@@ -523,6 +542,17 @@ mod tests {
             )
             .unwrap();
 
+            // A successful send does not imply that the loopback interface
+            // has delivered every packet to recvmsg_x yet.
+            if rx.fast.is_some() {
+                tokio::time::timeout(std::time::Duration::from_secs(1), async {
+                    while queued_datagrams(receiver.io()) < 4 {
+                        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                    }
+                })
+                .await
+                .expect("four loopback datagrams queued for the batch read");
+            }
             for (index, packet) in [b"ab".as_slice(), b"CD", b"ef", b"g"]
                 .into_iter()
                 .enumerate()
