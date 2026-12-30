@@ -471,7 +471,10 @@ impl Judge {
     /// The node `tag` of configuration `hash`, which had stopped working
     /// altogether, works again; whether that ends a trouble.
     fn works_again(&mut self, tag: &str, hash: u64) -> bool {
-        let label = Label::Way(self.node(tag, hash));
+        let Some(way) = self.node_way(tag, hash) else {
+            return false;
+        };
+        let label = Label::Way(way);
         let open = self.open.iter().position(|open| open.label == label);
         let open = open.map(|at| self.open.remove(at));
         if let Some(open) = &open {
@@ -497,25 +500,42 @@ impl Judge {
         self.votes.clear();
     }
 
-    fn node(&mut self, tag: &str, hash: u64) -> u16 {
-        let same = |node: &Option<(Arc<str>, u64)>| {
+    fn node_way(&self, tag: &str, hash: u64) -> Option<u16> {
+        let at = self.nodes.iter().position(|node| {
             node.as_ref()
                 .is_some_and(|(t, h)| **t == *tag && *h == hash)
-        };
-        let at = self.nodes.iter().position(same).unwrap_or_else(|| {
-            let node = Some((Arc::from(tag), hash));
-            match self.nodes.iter().position(Option::is_none) {
-                Some(free) => {
-                    self.nodes[free] = node;
-                    free
-                }
-                None => {
-                    self.nodes.push(node);
-                    self.nodes.len() - 1
-                }
-            }
-        });
-        NODES + at as u16
+        })?;
+        Some(NODES + at as u16)
+    }
+
+    fn node(&mut self, tag: &str, hash: u64) -> Option<u16> {
+        if let Some(way) = self.node_way(tag, hash) {
+            return Some(way);
+        }
+        let mut free = self.nodes.iter().position(Option::is_none);
+        // Even a single site can outlive many configurations. Sweep before
+        // growing, leaving room for every vote and label and a batch of new
+        // identities. At the number limit never alias a way still in use.
+        if free.is_none()
+            && (self.nodes.len() > usize::from(u16::MAX - NODES)
+                || self.nodes.len()
+                    >= self.votes.len()
+                        + self.open.len()
+                        + self.ticks.iter().map(Vec::len).sum::<usize>()
+                        + 64)
+        {
+            self.sweep();
+            free = self.nodes.iter().position(Option::is_none);
+        }
+        let at = free.unwrap_or(self.nodes.len());
+        let way = NODES.checked_add(u16::try_from(at).ok()?)?;
+        let node = Some((Arc::from(tag), hash));
+        if free.is_some() {
+            self.nodes[at] = node;
+        } else {
+            self.nodes.push(node);
+        }
+        Some(way)
     }
 
     fn tag(&self, way: u16) -> Option<&Arc<str>> {
@@ -655,7 +675,12 @@ impl Judge {
             What::Unresolved(_) => return false,
         };
         let way = match sight.node {
-            Some(hash) => self.node(outbound, hash),
+            Some(hash) => {
+                let Some(way) = self.node(outbound, hash) else {
+                    return false;
+                };
+                way
+            }
             None if server => DNS,
             None => DIRECT,
         };

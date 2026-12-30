@@ -993,3 +993,43 @@ fn the_names_are_bounded_by_the_votes() {
         b.judge.names.ids.len()
     );
 }
+
+#[test]
+fn changing_node_hashes_on_one_site_reuses_only_unreferenced_ways() {
+    let all = with(browsing("n"), [goes(DIRECT_WAY, "x.example")]);
+    let mut b = Bench::new(&all);
+    b.run(60, &all, |g, _| {
+        What::Answered(if g.out == "n" { SLOW_MS } else { USUAL_MS })
+    });
+    assert_eq!(b.blamed(), [node("n", false)]);
+    let judge = &mut b.judge;
+    let open = judge.node_way("n", 7).unwrap();
+    judge.forget();
+    judge.keep = 32;
+    let key = Bench::key(&all[0]);
+    let mut sight = Sight {
+        key: &key,
+        node: None,
+        proxied: true,
+        group: None,
+        app: 1,
+        asked: 0,
+        flow: 0,
+        what: What::Connected(None),
+    };
+    for hash in 100..=u64::from(u16::MAX) + 200 {
+        sight.node = Some(hash);
+        sight.flow = hash;
+        judge.see(&sight, T0 + 61_000);
+        let way = judge.votes.back().unwrap().vote.way;
+        assert!(way >= NODES && way != open);
+        assert!(judge.nodes.len() <= judge.keep + TICKS + 1 + 64);
+        for cast in &judge.votes {
+            let slot = usize::from(cast.vote.way - NODES);
+            assert_eq!(judge.nodes[slot].as_ref().unwrap().1, u64::from(cast.flow));
+        }
+    }
+    assert_eq!(judge.node_way("n", 7), Some(open));
+    assert!(judge.works_again("n", 7));
+    assert!(judge.votes.iter().all(|c| !c.past));
+}
