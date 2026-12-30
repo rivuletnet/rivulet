@@ -234,6 +234,16 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
         else runCatching { calls.call(Methods.linkStatus, Empty()) }.getOrNull()?.let { kept = it }
     }
 
+    data class Followed(val remote: String, val local: String)
+
+    /** The files here know which configurations we follow, even when this host is away or a
+     * different configuration is in use. Device names and the names here can both change. */
+    suspend fun followed(id: String): List<Followed> {
+        val profiles = runCatching { calls.call(Methods.profileList, Empty()) }.getOrNull()
+        if (profiles == null) return listOfNotNull(store.follow?.takeIf { it.source.device == id }?.let { Followed(it.source.profile, it.name) })
+        return profiles.mapNotNull { p -> p.follows?.takeIf { it.device == id }?.let { Followed(it.profile, p.name) } }
+    }
+
     suspend fun loadProfiles(id: String) {
         if (profiles?.first != id) profiles = null
         profilesProblem = null

@@ -205,10 +205,9 @@ private fun NodeSection(title: String, action: String, empty: Boolean, enabled: 
 /** A subscription read from a file here: there is nothing to fetch. */
 fun KernelStore.localSource(tag: String): Boolean = subscription(tag)?.type == RuleSetType.Local
 
-/** The top bar's buttons: test everything, and add a node of a kind. */
+/** The top bar's menu for adding a source or a node. */
 @Composable
 fun RowScope.NodesActions(store: KernelStore, addNodes: () -> Unit, open: (NodeTarget) -> Unit) {
-    if (store.runs) IconButton(onClick = { store.test(emptyList()) }, enabled = store.status.isOpen) { Icon(Icons.Outlined.Speed, contentDescription = "全部测速") }
     var adding by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { adding = true }, enabled = store.shows && !store.catalog.isEmpty) { Icon(Icons.Rounded.Add, contentDescription = "添加") }

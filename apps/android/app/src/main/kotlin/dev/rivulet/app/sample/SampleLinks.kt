@@ -182,7 +182,7 @@ class SampleLinks(
             val d = devices.firstOrNull { it.id == (params as LinkTarget).device } ?: throw RpcException(ErrorCode.NOT_FOUND, "no such device")
             if (d.state != LinkState.Connected) throw error(ReasonCode.LinkHostUnreachable, "device" to d.name)
             if (!followable) throw error(ReasonCode.FollowNotAllowed, "device" to d.name, "here" to "Pixel 10")
-            macProfiles()
+            macProfiles(d.id)
         }
         Methods.followStart.name -> start(params as FollowStart)
         Methods.followStatus.name -> follow
@@ -208,7 +208,7 @@ class SampleLinks(
         changed()
         // Paired for nothing more, the Mac does not let itself be followed.
         followable = p.follow
-        return LinkJoined(device = d, profiles = if (p.follow) macProfiles() else emptyList())
+        return LinkJoined(device = d, profiles = if (p.follow) macProfiles(d.id) else emptyList())
     }
 
     private fun start(p: FollowStart): FollowStatus {
@@ -262,11 +262,13 @@ class SampleLinks(
         return Empty()
     }
 
-    private fun macProfiles(): List<LinkProfile> {
+    private fun macProfiles(id: String): List<LinkProfile> {
         val now = System.currentTimeMillis()
+        val local = (responses[Methods.profileList.name] as List<*>).filterIsInstance<ProfileInfo>()
+        fun follows(name: String) = local.firstOrNull { it.follows?.device == id && it.follows?.profile == name }?.name
         return listOf(
-            LinkProfile(current = true, followedBy = follow?.takeIf { it.source.profile == PROFILE }?.name, modifiedAtMs = now - 3 * 3_600_000, name = PROFILE),
-            LinkProfile(current = false, modifiedAtMs = now - 6 * 86_400_000, name = "出差"),
+            LinkProfile(current = true, followedBy = follows(PROFILE), modifiedAtMs = now - 3 * 3_600_000, name = PROFILE),
+            LinkProfile(current = false, followedBy = follows("出差"), modifiedAtMs = now - 6 * 86_400_000, name = "出差"),
         )
     }
 

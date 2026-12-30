@@ -255,6 +255,42 @@ class LinkPagesTest {
         compose.onNodeWithText("看看 客厅的电脑 是不是开着、连着网，Rivulet 在运行").assertExists()
     }
 
+    @Test
+    @Config(instrumentedPackages = ["own.reopenDevice"])
+    fun reopeningADeviceShowsWhatAlreadyFollowsIt() {
+        launch("page" to "Devices", "paired" to "several", "follow" to "current")
+        fun back() {
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitForIdle()
+        }
+        click("书房的 Mac")
+        gone("跟随配置…")
+        compose.onNodeWithText("已跟随").assertExists()
+        assertTrue("link.profiles" !in app.sample!!.calls)
+        click("日常")
+        compose.onNodeWithText("停止跟随…").assertExists()
+        back()
+        back()
+        click("机柜")
+        click("跟随配置…")
+        compose.onNodeWithText("日常").assertExists()
+        assertEquals(2, compose.onAllNodesWithText("跟随").fetchSemanticsNodes().size)
+        gone("已跟随")
+        back()
+        click("书房的 Mac")
+        gone("跟随配置…")
+        click("查看其他配置…")
+        compose.onNodeWithText("日常").assertExists()
+        compose.onNodeWithText("出差").assertExists()
+        compose.onNodeWithText("跟随").assertIsEnabled()
+        click("日常")
+        click("停止跟随…")
+        click("停止跟随")
+        back()
+        gone("已跟随")
+        assertEquals(2, compose.onAllNodesWithText("跟随").fetchSemanticsNodes().size)
+    }
+
     /** From the devices it is only paired: its page follows, where a configuration can be. */
     @Test
     @Config(instrumentedPackages = ["own.12"])

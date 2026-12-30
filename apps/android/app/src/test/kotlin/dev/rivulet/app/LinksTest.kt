@@ -24,9 +24,11 @@ import dev.rivulet.app.system.AttentionActions
 import dev.rivulet.app.system.AttentionNotifier
 import dev.rivulet.app.system.QrReader
 import dev.rivulet.control.Empty
+import dev.rivulet.control.FollowSource
 import dev.rivulet.control.FollowState
 import dev.rivulet.control.LinkState
 import dev.rivulet.control.Methods
+import dev.rivulet.control.ProfileInfo
 import dev.rivulet.control.RivuletJson
 import dev.rivulet.control.TextTable
 import dev.rivulet.control.array
@@ -360,6 +362,22 @@ class LinksTest {
         advanceUntilIdle()
         assertFalse(model.mayLook(model.device(mac.id)!!))
         assertEquals("打开失败：没有权限", store.actionError)
+    }
+
+    @Test
+    fun followedProfilesSurviveAColdStartWithAnotherProfileInUse() = runTest(UnconfinedTestDispatcher()) {
+        val (sample, store) = setUp(running = false)
+        val from = FollowSource(device = SampleLinks.MAC, profile = "日常")
+        sample.respond(Methods.profileList.name, listOf(
+            ProfileInfo(current = true, name = "日常"),
+            ProfileInfo(current = false, name = "我的副本", follows = from),
+            ProfileInfo(current = false, name = "旅行", follows = from.copy(profile = "出差")),
+            ProfileInfo(current = false, name = "其他", follows = from.copy(device = "other")),
+        ))
+        val model = LinkModel(calls(sample, store), backgroundScope)
+        assertEquals(listOf(LinkModel.Followed("日常", "我的副本"), LinkModel.Followed("出差", "旅行")), model.followed(SampleLinks.MAC))
+        assertEquals(listOf(LinkModel.Followed("日常", "其他")), model.followed("other"))
+        assertTrue(model.followed("unrelated").isEmpty())
     }
 
     /** Paired for nothing more, nothing of the other device is read. */
