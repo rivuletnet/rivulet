@@ -811,7 +811,7 @@ impl ChannelStack {
             let w = &mut self.worker;
             let now = Instant::now();
             if w.tx_full && !w.queue.blocked() {
-                w.set_tx_full(false);
+                w.tx_full = false;
             }
             let pending = w.receive(now);
             let (mail, _, _) = w.step(now);
@@ -1027,7 +1027,7 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
             rx_ready |= ready.readable;
             if ready.writable {
                 tx_retry = None;
-                self.set_tx_full(false);
+                self.tx_full = false;
             }
             for request in requests.take() {
                 match request {
@@ -1040,7 +1040,7 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
                         // Edge-triggered: the new queue may hold packets already.
                         rx_ready = true;
                         tx_retry = None;
-                        self.set_tx_full(false);
+                        self.tx_full = false;
                         let _ = back.send(old);
                     }
                     Request::Flows(back) => {
@@ -1052,7 +1052,7 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
             let now = Instant::now();
             if tx_retry.is_some_and(|at| at <= now) {
                 tx_retry = None;
-                self.set_tx_full(false);
+                self.tx_full = false;
             }
             if rx_ready {
                 rx_ready = self.receive(now);
@@ -1611,13 +1611,6 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
         }
     }
 
-    fn set_tx_full(&mut self, full: bool) {
-        if self.tx_full && !full {
-            self.tcp.unblocked();
-        }
-        self.tx_full = full;
-    }
-
     /// Validates a UDP packet and extracts its facts.
     fn udp_facts(&self, packet: &Packet) -> Result<UdpFacts, UdpDrop> {
         let ip = IpPacket::parse(packet.buf.as_slice()).map_err(|_| UdpDrop::Invalid)?;
@@ -2085,6 +2078,13 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
     /// Sends queued packets. Returns when to retry if the device is pacing
     /// writes and packets remain.
     fn flush(&mut self, now: Instant) -> Option<Instant> {
+        if self.tx_full {
+            // Only untagged packets can be added while TCP data is parked.
+            // Wait for writability or the original pacing deadline.
+            self.tx_sent = 0;
+            self.trim_backlog();
+            return None;
+        }
         let mut full = false;
         let queued: usize = self.tx.packets.iter().map(Packet::len).sum();
         while !self.tx.is_empty() {
@@ -2094,7 +2094,7 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
                     self.counters
                         .tx_packets
                         .fetch_add(n as u64, Ordering::Relaxed);
-                    if self.queue.send_retry_after().is_some() {
+                    if !self.tx.is_empty() && self.queue.send_retry_after().is_some() {
                         full = true;
                         break;
                     }
@@ -2105,7 +2105,7 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
                         self.counters
                             .tx_dropped
                             .fetch_add(self.tx.len() as u64, Ordering::Relaxed);
-                        self.drop_tx(|_| true);
+                        self.drop_tx(false);
                     } else {
                         full = true;
                     }
@@ -2118,8 +2118,19 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
             full = true;
             // TCP data is marked lost rather than kept: it is regenerated
             // when the device takes packets again.
-            self.drop_tx(|tag| tag.is_some());
+            self.drop_tx(true);
         }
+        self.trim_backlog();
+        if full {
+            self.tx_full = true;
+            // TCP can regenerate all remaining packets. Keep the retry
+            // even if discarding their copies left the queue empty.
+            return self.queue.send_retry_after().map(|wait| now + wait);
+        }
+        None
+    }
+
+    fn trim_backlog(&mut self) {
         let excess = self.tx.len().saturating_sub(self.config.tx_backlog);
         if excess > 0 {
             self.tx.packets.drain(..excess);
@@ -2128,27 +2139,18 @@ impl<Q: PacketQueue, S: OfferSink> Worker<Q, S> {
                 .tx_dropped
                 .fetch_add(excess as u64, Ordering::Relaxed);
         }
-        if full {
-            self.set_tx_full(true);
-            // TCP can regenerate all remaining packets. Keep the retry
-            // even if discarding their copies left the queue empty.
-            return self.queue.send_retry_after().map(|wait| now + wait);
-        }
-        None
     }
 
-    /// Drops queued packets whose tag matches, telling TCP about lost data.
-    fn drop_tx(&mut self, matches: impl Fn(&Option<TxTag>) -> bool) {
+    /// On backpressure keep untagged packets. On hard errors discard all.
+    fn drop_tx(&mut self, full: bool) {
         let mut kept = TxQueue::with_capacity(self.tx.len());
         let packets = std::mem::take(&mut self.tx.packets);
         let tags = std::mem::take(&mut self.tx.tags);
         for (packet, tag) in packets.into_iter().zip(tags) {
-            if matches(&tag) {
-                if let Some(tag) = tag {
-                    self.tcp.on_tx_dropped(tag.conn, tag.start, tag.end);
-                }
-            } else {
-                kept.push(packet, tag);
+            if let Some(tag) = tag {
+                self.tcp.on_tx_dropped(tag.conn, tag.start, tag.end, full);
+            } else if full {
+                kept.push(packet, None);
             }
         }
         self.tx = kept;
@@ -2308,7 +2310,7 @@ fn same_family(ip: IpAddr, like: IpAddr) -> Option<IpAddr> {
 mod pacing_tests {
     use super::*;
 
-    struct PacedQueue;
+    struct PacedQueue(usize);
 
     impl PacketQueue for PacedQueue {
         fn offload(&self) -> OffloadCaps {
@@ -2324,6 +2326,7 @@ mod pacing_tests {
         }
 
         fn try_send(&mut self, _: &mut Vec<Packet>) -> io::Result<usize> {
+            self.0 += 1;
             Err(io::ErrorKind::WouldBlock.into())
         }
 
@@ -2341,7 +2344,7 @@ mod pacing_tests {
         let (_poller, waker) = Poller::new().unwrap();
         let config = StackConfig::default();
         let packet = Packet::new(config.pool.allocate(0, 1, 0), Offload::none());
-        let mut worker = Worker::new(PacedQueue, drop::<Offer>, config, waker, Arc::default());
+        let mut worker = Worker::new(PacedQueue(0), drop::<Offer>, config, waker, Arc::default());
         let conn = ConnId {
             slot: 0,
             generation: 0,
@@ -2359,6 +2362,19 @@ mod pacing_tests {
         assert_eq!(worker.flush(now), Some(now + Duration::from_millis(1)));
         assert!(worker.tx.is_empty());
         assert!(worker.tx_full);
+
+        // Control traffic must not probe the device or postpone the retry.
+        worker.config.tx_backlog = 2;
+        for _ in 0..10 {
+            let packet = Packet::new(worker.config.pool.allocate(0, 1, 0), Offload::none());
+            worker.tx.push(packet, None);
+            assert_eq!(worker.flush(now), None);
+        }
+        assert_eq!(worker.queue.0, 1);
+        assert_eq!(worker.tx.len(), 2);
+        worker.tx_full = false;
+        worker.flush(now + Duration::from_millis(1));
+        assert_eq!(worker.queue.0, 2);
     }
 }
 

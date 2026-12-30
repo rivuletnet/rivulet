@@ -209,9 +209,12 @@ impl T {
     }
     /// One pass of the loop after the device batch.
     fn step(&mut self) {
+        self.step_with(4096, false);
+    }
+    fn step_with(&mut self, budget: usize, full: bool) {
         self.core.drain(self.now, &mut self.tx, 1024);
         self.core.on_timers(self.now, &mut self.tx);
-        self.core.output(self.now, &mut self.tx, 4096, false);
+        self.core.output(self.now, &mut self.tx, budget, full);
         self.core.wake();
     }
     /// Moves the clock and runs what is due.
@@ -355,6 +358,8 @@ fn syn_becomes_an_offer_and_accept_completes_the_handshake() {
     let offer = t.offers.pop().unwrap();
     let mut accepting = Box::new(offer).accept(AcceptReply::new());
     assert!(accepting.as_mut().poll(&mut cx()).is_pending());
+    t.step_with(1, true);
+    t.none();
     t.step();
     let synack = t.one();
     assert!(synack.is(SYN | ACK));
@@ -1133,13 +1138,79 @@ fn refused_packets_are_marked_lost_and_sent_again() {
         generation: 0,
     };
     let base = super::seq::initial(ISS) + 1;
-    t.core.on_tx_dropped(conn, base + 1000, base + 2000);
-    t.core.unblocked();
+    t.core.on_tx_dropped(conn, base + 1000, base + 2000, true);
+    t.step_with(1, true);
+    t.none();
     t.step();
     let rtx = t.one();
     assert_eq!((rtx.seq, rtx.payload.len()), (S1 + 1000, 1000));
     let stats = t.stats();
     assert_eq!((stats.tcp_local_losses, stats.tcp_fast_recoveries), (1, 0));
+}
+
+#[test]
+fn a_full_device_only_revisits_connections_with_events() {
+    for count in [2, 32, 256] {
+        let mut t = T::new(TcpConfig::default().with_delayed_ack(Duration::ZERO));
+        let mut streams = Vec::new();
+        for i in 0..count {
+            t.client.set_port(40000 + i);
+            streams.push(t.established());
+        }
+        t.out();
+        for stream in &mut streams {
+            send(&mut t, stream, &[1; 1600]);
+        }
+        t.step_with(1, true);
+        t.none();
+        t.core.output_visits = 0;
+        for i in 0..8 {
+            // Only the last peer is active. ACKs must still be generated.
+            let packet = t.packet(&Seg::new(C1 + i, S1, ACK).data(b"x"));
+            assert!(
+                t.core
+                    .on_packet(packet, true, t.now, &mut t.tx, &mut |_| unreachable!())
+                    .is_ok()
+            );
+            t.step_with(1, true);
+            let ack = t.one();
+            assert!(ack.is(ACK));
+            assert_eq!(ack.ack, C1 + i + 1);
+            t.step_with(1, true);
+            assert_eq!(t.core.output_visits, i as usize + 1);
+        }
+        // An abort unlinks its waiter, and a queued FIN survives the stall.
+        drop(streams.pop());
+        close(&mut streams[0]);
+        t.step_with(1, true);
+        assert_eq!(t.core.len(), usize::from(count - 1));
+        t.out();
+        t.core.output_visits = 0;
+        for seq in [S1, S1 + 1460] {
+            for i in 0..count - 1 {
+                t.step_with(1, false);
+                let out = t.one();
+                assert_eq!((out.dst_port, out.seq), (40000 + i, seq));
+                assert_eq!(out.flags.contains(FIN), i == 0 && seq > S1);
+            }
+        }
+        assert_eq!(t.core.output_visits, 2 * usize::from(count - 1));
+        assert!(!t.core.has_ready());
+    }
+}
+
+#[test]
+fn retransmission_timeout_waits_for_device_space() {
+    let (mut t, _d) = sender(TcpConfig::default(), 1, true);
+    t.now = t.core.next_deadline().unwrap();
+    t.step_with(1, true);
+    t.none();
+    assert_eq!(t.stats().tcp_rto_timeouts, 1);
+    assert!(t.core.next_deadline().is_none_or(|at| at > t.now));
+    t.step_with(1, false);
+    assert_eq!(t.one().seq, S1);
+    assert_eq!(t.stats().tcp_retransmits, 1);
+    assert!(!t.core.has_ready());
 }
 
 #[test]
@@ -1269,6 +1340,40 @@ fn super_segments_in_and_out() {
     // The initial window (10 segments) bounds it.
     assert_eq!(out[0].payload.len(), 14600);
     assert_eq!(out.len(), 1);
+}
+
+#[test]
+fn an_expired_super_segment_delay_does_not_spin_while_blocked() {
+    let mut caps = OffloadCaps::default();
+    caps.tcp_gso = true;
+    caps.checksum = true;
+    caps.max_packet = 65535;
+    let mut t = T::with(
+        TcpConfig::default(),
+        caps,
+        1500,
+        "10.0.0.2:40000",
+        "192.0.2.1:443",
+    );
+    let mut d = t.established();
+    // Measure an RTT, then leave two segments in flight so a short tail waits.
+    send(&mut t, &mut d, b"x");
+    t.step();
+    t.one();
+    t.now += Duration::from_millis(10);
+    t.send(Seg::new(C1, S1 + 1, ACK));
+    send(&mut t, &mut d, &[1; 3000]);
+    t.step();
+    assert_eq!(t.one().payload.len(), 3000);
+    send(&mut t, &mut d, b"tail");
+    t.step();
+    t.none();
+    t.now = t.core.next_deadline().unwrap();
+    t.step_with(1, true);
+    t.none();
+    assert!(t.core.next_deadline().unwrap() > t.now);
+    t.step();
+    assert_eq!(t.one().payload, b"tail");
 }
 
 #[test]
