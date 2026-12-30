@@ -88,6 +88,8 @@ public sealed class UpdateTests
         sample.Tell(Tells(Ready()));
         var notice = Assert.Single(posted);
         Assert.Equal(("软件更新", "Rivulet 9.1.0 现已可用", false, true, null), (notice.Title, notice.Body, notice.Sound, NoticeAim.Read(notice.Aim.Write()).Update, notice.Aim.Label));
+        Assert.True(notice.News);
+        Assert.False(notice.Banner);
         Assert.Empty(withdrawn);
         update.Tell();
         Assert.False(update.IsNews);
