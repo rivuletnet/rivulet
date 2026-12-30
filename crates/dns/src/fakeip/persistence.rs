@@ -143,6 +143,14 @@ impl Writer {
             return Ok(false);
         };
         let Some(saved) = load(path)? else {
+            // Initial setup can create a new file. During handover the other
+            // process may have issued addresses since we last read it.
+            if self.pending.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "missing FakeIP reservation during handover",
+                ));
+            }
             return Ok(false);
         };
         if !saved.matches(ranges) {
@@ -542,6 +550,32 @@ mod regression {
         let final_save = load(&file).unwrap().unwrap();
         assert!(final_save.base.is_none());
         assert!(final_save.entries.iter().any(|(_, n)| n == "n100000.test"));
+    }
+
+    #[test]
+    fn takeover_waits_for_both_parts_of_the_latest_reservation() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FAKEIP_FILE);
+        let old = from_v1(&file, CHECKPOINT_INTERVAL);
+        let new = open(&file);
+        let issued = allocate(&old, CHECKPOINT_INTERVAL);
+        old.writer().file = None; // Crash before the final standalone save.
+        drop(old);
+
+        let base = load(&file).unwrap().unwrap().base.unwrap().path(&file);
+        let hidden = dir.path().join("unavailable");
+        for part in [&base, &file] {
+            fs::rename(part, &hidden).unwrap();
+            assert!(new.reload().is_err());
+            assert!(new.allocate(&name("pending.test")).is_err());
+            assert!(!part.exists());
+            fs::rename(&hidden, part).unwrap();
+        }
+        assert_ne!(allocate(&new, CHECKPOINT_INTERVAL + 1), issued);
+        assert_eq!(
+            new.lookup("198.18.0.1".parse().unwrap()),
+            Some(name("n0.test"))
+        );
     }
 
     #[test]
