@@ -28,6 +28,74 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 const HOST: &str = "quic.test";
 const WAIT: Duration = Duration::from_secs(8);
 
+fn addresses(n: usize) -> Vec<IpAddr> {
+    (1..=n)
+        .map(|i| IpAddr::from([192, 0, 2, i as u8]))
+        .collect()
+}
+
+#[tokio::test(start_paused = true)]
+async fn address_race_replaces_failures_immediately_and_stops_on_auth() {
+    let ips = addresses(4);
+    let start = tokio::time::Instant::now();
+    let mut launched = Vec::new();
+    let result = race_addresses(ips.clone(), "empty", |ip| {
+        launched.push((ip, start.elapsed()));
+        let index = launched.len();
+        async move {
+            match index {
+                1 => Err(FlowError::new(FlowErrorKind::Protocol, "unreachable")),
+                2 => std::future::pending().await,
+                3 => Err(FlowError::new(FlowErrorKind::Auth, "denied")),
+                _ => Ok(()),
+            }
+        }
+    })
+    .await;
+    assert_eq!(result.unwrap_err().kind, FlowErrorKind::Auth);
+    assert_eq!(
+        launched,
+        [
+            (ips[0], Duration::ZERO),
+            (ips[1], Duration::ZERO),
+            (ips[2], ATTEMPT_DELAY)
+        ]
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn address_race_bounds_pending_attempts_and_drops_losers() {
+    let start = tokio::time::Instant::now();
+    let release = ATTEMPT_DELAY * (MAX_ATTEMPTS as u32 + 2);
+    let active = Arc::new(());
+    let mut launched = Vec::new();
+    let winner = race_addresses(addresses(MAX_ATTEMPTS + 2), "empty", |_| {
+        assert!(Arc::strong_count(&active) <= MAX_ATTEMPTS);
+        let lease = active.clone();
+        launched.push(start.elapsed());
+        let index = launched.len();
+        async move {
+            let _lease = lease;
+            if index == 1 {
+                tokio::time::sleep(release).await;
+                Err(FlowError::new(FlowErrorKind::Timeout, "timed out"))
+            } else if index <= MAX_ATTEMPTS {
+                std::future::pending().await
+            } else {
+                Ok(index)
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(winner, MAX_ATTEMPTS + 1);
+    for (index, &at) in launched[..MAX_ATTEMPTS].iter().enumerate() {
+        assert_eq!(at, ATTEMPT_DELAY * index as u32);
+    }
+    assert_eq!(launched[MAX_ATTEMPTS], release);
+    assert_eq!(Arc::strong_count(&active), 1);
+}
+
 fn key() -> PKey<Private> {
     let group = EcGroup::from_curve_name(Nid::X9_62_PRIME256V1).unwrap();
     PKey::from_ec_key(EcKey::generate(&group).unwrap()).unwrap()
