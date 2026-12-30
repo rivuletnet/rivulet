@@ -49,6 +49,12 @@ impl From<&LatencyResult> for Sample {
     }
 }
 
+#[derive(Default)]
+struct Round {
+    samples: BTreeMap<Tag, Sample>,
+    any_healthy: bool,
+}
+
 #[derive(Clone, Default)]
 struct State {
     last_used: Option<Instant>,
@@ -363,12 +369,11 @@ impl AutoGroup {
             if reason.is_some() {
                 let Some(inner) = owner.upgrade() else { return };
                 let path = inner.probe_path();
-                let mut round = BTreeMap::new();
-                let results = inner
+                let mut round = Round::default();
+                inner
                     .probe_group(self, &path, &current, |tag, sample| {
-                        round.insert(tag.clone(), sample);
                         if path == inner.probe_path() {
-                            self.relieve(&inner, &round);
+                            self.relieve(&inner, &mut round, tag, sample);
                         }
                     })
                     .await;
@@ -384,7 +389,7 @@ impl AutoGroup {
                 }
                 state.last_probe_ms = Some(now_ms());
                 state.next = Instant::now().checked_add(jitter(self.settings.interval));
-                self.update(&inner, &mut state, results, reason);
+                self.update(&inner, &mut state, round.samples, reason);
             } else {
                 tokio::select! {
                     () = self.wake.notified() => {}
@@ -397,13 +402,24 @@ impl AutoGroup {
     /// Leaves a member that does not work, or that nothing is known of, as
     /// soon as another one of an unfinished round does: with hundreds of
     /// members the end of the round is a minute away.
-    fn relieve(&self, inner: &Inner, round: &BTreeMap<Tag, Sample>) {
+    fn relieve(&self, inner: &Inner, round: &mut Round, tag: &Tag, sample: Sample) {
+        round.samples.insert(tag.clone(), sample);
+        round.any_healthy |= sample.healthy;
+        if !round.any_healthy {
+            return;
+        }
+        let round = &round.samples;
         let mut state = self.state.lock().unwrap();
         let Some(reason) = state.probing.filter(|_| !self.stop.is_cancelled()) else {
             return;
         };
         let works = |tag: &Tag| round.get(tag).map(|sample| sample.healthy);
-        let current = state.current.clone();
+        let current = &state.current;
+        // Faster members compete at the end of the round. Early selection
+        // can only help a current member that has not yet succeeded.
+        if current.iter().flatten().all(|tag| works(tag) == Some(true)) {
+            return;
+        }
         // One that worked is measured before the others, so its answer is near.
         let known = |tag: &Tag| works(tag).is_some() || !state.samples.contains_key(tag);
         if !current.iter().flatten().all(known) {
@@ -612,6 +628,8 @@ pub(crate) fn choose_member<'a>(
     current: Option<&Tag>,
     tolerance: Option<u64>,
 ) -> Option<&'a Tag> {
+    #[cfg(test)]
+    tests::ELECTIONS.set(tests::ELECTIONS.get() + 1);
     let mut candidates = eligible.clone();
     let first = candidates.next()?;
     let current = current.and_then(|tag| eligible.clone().find(|member| *member == tag));
@@ -934,6 +952,104 @@ impl AutoGroup {
 mod tests {
     use super::*;
     use crate::{Engine, EngineOptions, Registry};
+
+    thread_local! {
+        pub(super) static ELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn early_elections_only_rescue_unhealthy_choices() {
+        let dir = tempfile::tempdir().unwrap();
+        let names: Vec<_> = (0..128).map(|i| format!("node{i}")).collect();
+        let config = serde_json::json!({
+            "nodes": names.iter().map(|name| serde_json::json!({"name":name,"type":"direct"})).collect::<Vec<_>>(),
+            "groups": [{"type":"urltest","name":"auto","members":names}],
+            "final":"auto"
+        });
+        let engine = Engine::start(
+            Registry::new(),
+            EngineOptions::new(dir.path().join("state"), dir.path().join("cache")),
+            &config.to_string(),
+        )
+        .await
+        .unwrap();
+        let snapshot = engine.snapshot();
+        let Role::AutoGroup(group) = &snapshot.routable(&Tag::new("auto").unwrap()).unwrap().role
+        else {
+            panic!()
+        };
+        let tags: Vec<_> = group.members.iter().map(|(t, _)| t.clone()).collect();
+        let start = |tcp: usize, udp: usize| {
+            let mut state = group.state.lock().unwrap();
+            state.probing = Some(GroupSwitchReason::Probe);
+            state.last_used = Some(Instant::now());
+            state.current = [Some(tags[tcp].clone()), Some(tags[udp].clone())];
+            state.samples.clear();
+            ELECTIONS.set(0);
+            Round::default()
+        };
+        let record = |round: &mut Round, index: usize, delay: Option<u64>| {
+            group.relieve(
+                &engine.inner,
+                round,
+                &tags[index],
+                Sample {
+                    delay,
+                    healthy: delay.is_some(),
+                    at: 1,
+                },
+            );
+        };
+        for fastest in [50, 49] {
+            let mut round = start(0, 0);
+            for i in 0..tags.len() {
+                record(&mut round, i, Some(if i == 1 { fastest } else { 100 }));
+            }
+            assert_eq!(ELECTIONS.get(), 0);
+            let mut state = group.state.lock().unwrap();
+            group.update(
+                &engine.inner,
+                &mut state,
+                round.samples,
+                GroupSwitchReason::Probe,
+            );
+            assert_eq!(ELECTIONS.get(), 2);
+            assert_eq!(
+                state.current,
+                [(); 2].map(|_| Some(tags[usize::from(fastest < 50)].clone()))
+            );
+        }
+        let mut round = start(0, 1);
+        for i in 0..tags.len() {
+            record(&mut round, i, None);
+        }
+        let mut state = group.state.lock().unwrap();
+        group.update(
+            &engine.inner,
+            &mut state,
+            round.samples,
+            GroupSwitchReason::Probe,
+        );
+        assert_eq!(ELECTIONS.get(), 0);
+        assert_eq!(
+            state.current,
+            [Some(tags[0].clone()), Some(tags[1].clone())]
+        );
+        drop(state);
+
+        for failed in [0, 1] {
+            let mut round = start(0, 1);
+            record(&mut round, failed, None);
+            record(&mut round, 1 - failed, Some(100));
+            assert_eq!(
+                group.state.lock().unwrap().current,
+                [(); 2].map(|_| Some(tags[1 - failed].clone()))
+            );
+            let elections = ELECTIONS.get();
+            record(&mut round, 2, Some(1));
+            assert_eq!(ELECTIONS.get(), elections);
+        }
+    }
 
     #[tokio::test(start_paused = true)]
     async fn urltest_respects_tolerance_and_switches_immediately_on_failure() {

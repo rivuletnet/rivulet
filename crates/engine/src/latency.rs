@@ -271,7 +271,7 @@ impl Inner {
         path: &ProbePath,
         first: &[Option<Tag>],
         mut each: impl FnMut(&Tag, Sample) + Send,
-    ) -> BTreeMap<Tag, Sample> {
+    ) {
         let snapshot = self.snapshot.load_full();
         let settings = snapshot.config.latency_test();
         let mut seen = BTreeSet::new();
@@ -290,11 +290,7 @@ impl Inner {
             path,
             |index, result| each(&targets[index].component.tag, Sample::from(result)),
         )
-        .await
-        .iter()
-        .zip(&targets)
-        .map(|(result, instance)| (instance.component.tag.clone(), Sample::from(result)))
-        .collect()
+        .await;
     }
 
     async fn measure_targets(
