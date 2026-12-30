@@ -68,6 +68,7 @@ Source: "{#Package}\*"; Excludes: "\licenses\agreement.txt"; DestDir: "{app}\App
 [Icons]
 ; Named as the app names itself, so that its window and its notifications belong to it.
 Name: "{autoprograms}\Rivulet"; Filename: "{app}\App\RivuletApp.exe"; AppUserModelID: "Rivulet"; Check: not ServiceUpdate
+Name: "{autodesktop}\Rivulet"; Filename: "{app}\App\RivuletApp.exe"; AppUserModelID: "Rivulet"; Check: CreateDesktopIcon
 
 [Registry]
 ; A configuration somebody shared, as a file.
@@ -94,6 +95,13 @@ var
   // It is installed already: what the user set up stays, and the pages say so.
   Updating: Boolean;
   AgreementLink: TNewLinkLabel;
+  DesktopIcon: TNewCheckBox;
+
+function CreateDesktopIcon: Boolean;
+begin
+  Result := False;
+  if Assigned(DesktopIcon) then Result := DesktopIcon.Checked;
+end;
 
 // A service update extracts to a staging directory while the installed
 // service and App are still running. Only the worker switches them over.
@@ -230,6 +238,18 @@ procedure InitializeWizard;
 begin
   Updating := RegKeyExists(HKLM, UninstallKey);
   if not WizardSilent then ExtractTemporaryFile('agreement.txt');
+  // Leave the desktop alone during updates, including after the user removed the shortcut.
+  if not WizardSilent and not Updating and not FileExists(ExpandConstant('{autodesktop}\Rivulet.lnk')) then begin
+    DesktopIcon := TNewCheckBox.Create(WizardForm);
+    DesktopIcon.Parent := WizardForm.ReadyPage;
+    DesktopIcon.Caption := '创建桌面快捷方式';
+    DesktopIcon.Left := WizardForm.ReadyMemo.Left;
+    DesktopIcon.Width := WizardForm.ReadyMemo.Width;
+    DesktopIcon.Height := WizardForm.NextButton.Height;
+    DesktopIcon.Top := WizardForm.ReadyMemo.Top + WizardForm.ReadyMemo.Height - DesktopIcon.Height;
+    DesktopIcon.Anchors := [akLeft, akRight, akBottom];
+    WizardForm.ReadyMemo.Height := WizardForm.ReadyMemo.Height - DesktopIcon.Height - ScaleY(8);
+  end;
   AgreementLink := TNewLinkLabel.Create(WizardForm);
   AgreementLink.Parent := WizardForm.NextButton.Parent;
   AgreementLink.AutoSize := False;
