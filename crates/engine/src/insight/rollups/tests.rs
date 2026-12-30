@@ -204,3 +204,120 @@ fn full_visits_give_up_the_pair_with_the_fewest_bytes() {
         TargetLimits::DESKTOP.hour / 2
     );
 }
+
+#[test]
+fn equal_priorities_use_key_order_even_after_merges_and_slot_reuse() {
+    let mut table = Table::new(0, 0);
+    let mut row = TargetRow::default();
+    row.counts.flows = 1;
+    let key = |site: &str| (0, Some((FlowTargetKind::Domain, Arc::from(site))), None);
+    for site in ["c", "b", "a", "d", "e"] {
+        table.targets.merge(&key(site), &row, 3, 5);
+    }
+    assert_eq!(sites(&table), ["c", "d", "e"]);
+    row.counts.failures[0] = 1;
+    table.targets.merge(&key("c"), &row, 3, 5);
+    row.counts.failures[0] = 0;
+    table.targets.merge(&key("f"), &row, 3, 6);
+    assert_eq!(sites(&table), ["c", "e", "f"]);
+    assert_eq!(
+        table
+            .targets
+            .iter()
+            .map(|(_, r)| r.counts.flows)
+            .sum::<u32>(),
+        7
+    );
+
+    let mut visits = Visits::default();
+    let key = |site: &str| (0, FlowOriginKind::App, Arc::from("app"), Arc::from(site));
+    let row = VisitRow {
+        flows: 1,
+        up: 0,
+        down: 1,
+    };
+    for site in ["c", "b", "a", "d", "c", "e"] {
+        visits.merge(&key(site), &row, 3);
+    }
+    assert_eq!(
+        visits
+            .iter()
+            .map(|(k, r)| (&*k.3, r.flows))
+            .collect::<Vec<_>>(),
+        [("c", 2), ("d", 1), ("e", 1)]
+    );
+}
+
+#[test]
+fn full_tables_update_only_the_eviction_path() {
+    const LIMIT: usize = 127;
+    const N: usize = 4096;
+    let mut table = Table::new(0, 0);
+    for i in 0..N {
+        let mut s = to("home", &format!("{i:04}"), "n", (i == 0).then_some(1));
+        s.origin = Some((FlowOriginKind::App, Arc::from("player")));
+        table.add_target(&s, LIMIT);
+        table.add_visit(&s, LIMIT);
+    }
+    assert_eq!(table.targets.len(), LIMIT + 1);
+    assert_eq!(table.visits.len(), LIMIT);
+    assert_eq!(
+        target_row(&table, "home", None).unwrap().counts.flows as usize,
+        N - LIMIT
+    );
+    assert_eq!(sites(&table)[0], "0000");
+    assert_eq!(sites(&table)[1], "3970");
+    assert_eq!(&*table.visits.iter().next().unwrap().0.3, "3969");
+    // At most two initial builds (the first "other" adds a leaf), then
+    // one path per replacement in trees no deeper than seven edges.
+    for comparisons in [
+        table.targets.rows.comparisons,
+        table.visits.rows.comparisons,
+    ] {
+        assert!(
+            comparisons > 0 && comparisons <= LIMIT * 2 + N * 7,
+            "{comparisons}"
+        );
+    }
+}
+
+#[test]
+fn indexed_eviction_matches_a_linear_selection_after_updates_and_replacements() {
+    use std::collections::BTreeMap;
+    let mut seed = 42_u32;
+    for limit in [0, 1, 2, 3, 8, 13, 32] {
+        let mut visits = Visits::default();
+        let mut expected = BTreeMap::<VisitKey, VisitRow>::new();
+        for i in 0..1000 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let site = (seed >> 16) as usize % (limit * 2 + 1);
+            let key: VisitKey = (
+                0,
+                FlowOriginKind::App,
+                Arc::from("app"),
+                Arc::from(site.to_string()),
+            );
+            let row = VisitRow {
+                flows: 1,
+                up: i % 4,
+                down: (i / 3) % 4,
+            };
+            visits.merge(&key, &row, limit);
+            if limit > 0 {
+                if !expected.contains_key(&key) && expected.len() == limit {
+                    let least = expected
+                        .iter()
+                        .min_by_key(|(_, row)| row.bytes())
+                        .unwrap()
+                        .0
+                        .clone();
+                    expected.remove(&least);
+                }
+                expected.entry(key).or_default().merge(&row);
+            }
+            if i % 17 == 0 || i == 999 {
+                assert!(visits.iter().map(|(k, r)| (k, r)).eq(expected.iter()));
+            }
+        }
+    }
+}

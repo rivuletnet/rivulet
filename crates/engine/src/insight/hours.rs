@@ -415,8 +415,8 @@ impl Table {
         self.flows.rows.capacity() * size_of::<(RowKey, FlowRow)>()
             + self.tests.rows.capacity() * size_of::<(RowKey, TestRow)>()
             + self.origins.len() * size_of::<(OriginKey, CountRow)>()
-            + self.targets.len() * size_of::<(TargetKey, TargetRow)>()
-            + self.visits.len() * size_of::<(VisitKey, VisitRow)>()
+            + self.targets.estimated_bytes()
+            + self.visits.estimated_bytes()
             + self.routers.len() * size_of::<(u16, RouterRow)>()
     }
 
@@ -453,7 +453,7 @@ impl Table {
             && self.dropped == 0
     }
     /// The index of `network`, added if there is room.
-    fn network(&mut self, network: &str) -> Option<u16> {
+    pub(super) fn network(&mut self, network: &str) -> Option<u16> {
         if let Some(i) = self.networks.iter().position(|n| **n == *network) {
             return Some(i as u16);
         }
