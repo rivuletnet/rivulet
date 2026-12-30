@@ -29,6 +29,11 @@ pub(crate) fn open_named(path: &Path) -> io::Result<File> {
 }
 
 impl FileStamp {
+    /// A rename may update the change time while preserving the file.
+    pub fn same_file(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+
     /// Whether a write after `now` is sure to change the stamp. The systems
     /// count the time of a write in ticks of up to 16 ms, so one right after
     /// another can leave the same stamp.

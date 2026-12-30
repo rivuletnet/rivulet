@@ -10,7 +10,7 @@ use crate::{
     download::{Client, Failure, Fetched, FirstDownload, Retry, Validators},
     engine::{EngineError, Inner},
     layers::now_ms,
-    rulesets::{Unusable, allowance, left, read_rule_set, same_content},
+    rulesets::{Unusable, Verified, allowance, left, read_rule_set, same_content},
 };
 use rivulet_config::{
     ComponentId, Config,
@@ -230,6 +230,23 @@ fn remove_abandoned(path: &Path) {
     }
 }
 
+/// The network phase only keeps a temporary file. Parsing and consuming
+/// its result happen together, one download at a time.
+struct Download {
+    body: Temporary,
+    fetched: Fetched,
+    meta: Option<Meta>,
+    recovery: Option<Reason>,
+}
+
+fn not_written(data: &Path, error: std::io::Error) -> Failure {
+    Failure::new(
+        rivulet_control::RuleSetErrorKind::Cache,
+        format!("cannot write {}: {error}", data.display()),
+        Reason::resource_cache(),
+    )
+}
+
 /// What the last update attempt gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Outcome {
@@ -348,8 +365,12 @@ impl Inner {
                     let detour_changed = old.remote.download_detour != remote.download_detour;
                     let interval_changed = old.remote.update_interval != remote.update_interval;
                     old.remote = remote.clone();
-                    if let Some(due) = &mut old.next_ms {
-                        if detour_changed || (old.failures == 0 && !files.contains_key(tag)) {
+                    if detour_changed {
+                        // A response still in flight took the old route.
+                        old.lock = Arc::default();
+                        old.next_ms = Some(now);
+                    } else if let Some(due) = &mut old.next_ms {
+                        if old.failures == 0 && !files.contains_key(tag) {
                             *due = now;
                         } else if interval_changed && old.failures == 0 {
                             let from = old.attempted_ms.or(old.updated_ms).unwrap_or(now);
@@ -453,10 +474,18 @@ impl Inner {
             return;
         };
         let _running = lock.lock().await;
-        let Some((remote, format)) = self.remotes.lock().unwrap().entries.get_mut(tag).map(|e| {
-            e.next_ms = None;
-            (e.remote.clone(), e.format)
-        }) else {
+        let Some((remote, format)) = self
+            .remotes
+            .lock()
+            .unwrap()
+            .entries
+            .get_mut(tag)
+            .filter(|e| Arc::ptr_eq(&e.lock, &lock))
+            .map(|e| {
+                e.next_ms = None;
+                (e.remote.clone(), e.format)
+            })
+        else {
             return;
         };
         let cached = {
@@ -471,21 +500,32 @@ impl Inner {
         // One reading for the whole check: what it reports, persists and
         // counts the next check from, before and after a restart.
         let now = now_ms();
-        let memory = self.memory_beside(tag);
-        let result = self
-            .download(tag, &remote, format, first, cached, memory, now)
-            .await;
-        let changed = matches!(result, Ok(Outcome::Updated(_)));
-        let outcome = result.unwrap_or_else(Outcome::Failed);
+        let fetched = self.download(tag, &remote, format, first, cached).await;
+        // No network waits under control. Check the source again before
+        // replacing anything, and charge the parse against the live sets.
+        let mut ctl = self.control.lock().await;
+        if !self
+            .remotes
+            .lock()
+            .unwrap()
+            .entries
+            .get(tag)
+            .is_some_and(|e| Arc::ptr_eq(&lock, &e.lock))
+        {
+            return;
+        }
+        let result = match fetched {
+            Ok(download) => {
+                self.accept_rule_set(tag, &remote, format, download, self.memory_beside(tag), now)
+                    .await
+            }
+            Err(error) => Err(error),
+        };
+        let (outcome, verified) = result.unwrap_or_else(|error| (Outcome::Failed(error), None));
+        let changed = matches!(outcome, Outcome::Updated(_));
         let warning = {
             let mut remotes = self.remotes.lock().unwrap();
-            let Some(entry) = remotes.entries.get_mut(tag) else {
-                return;
-            };
-            if entry.remote.url != remote.url || entry.format != format {
-                // Replaced while downloading: its own check is scheduled.
-                return;
-            }
+            let entry = remotes.entries.get_mut(tag).expect("current remote");
             entry.attempted_ms = Some(now);
             let repeated = entry.outcome.as_ref() == Some(&outcome);
             match &outcome {
@@ -523,8 +563,7 @@ impl Inner {
             self.publish_download(Event::RuleSetFailed(failure), cached);
         }
         if changed {
-            let mut ctl = self.control.lock().await;
-            let _ = self.reload_files(&mut ctl).await;
+            let _ = self.reload_with(&mut ctl, verified).await;
         }
     }
 
@@ -577,7 +616,6 @@ impl Inner {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     async fn download(
         &self,
         tag: &Tag,
@@ -585,10 +623,8 @@ impl Inner {
         format: RuleSetFormat,
         first: Option<FirstDownload>,
         cached: Result<Option<Meta>, Reason>,
-        memory: usize,
-        now: u64,
-    ) -> Result<Outcome, Failure> {
-        use rivulet_control::RuleSetErrorKind::{Address, Cache, InvalidContent};
+    ) -> Result<Download, Failure> {
+        use rivulet_control::RuleSetErrorKind::Address;
         let cache = &self.env.options.cache_dir;
         let (meta, recovery) = match cached {
             Ok(meta) => (meta, None),
@@ -623,36 +659,58 @@ impl Inner {
             user_agent: crate::download::USER_AGENT,
         };
         let data = data_path(cache, remote, format);
-        let not_written = |e: std::io::Error| {
-            Failure::new(
-                Cache,
-                format!("cannot write {}: {e}", data.display()),
-                Reason::resource_cache(),
-            )
-        };
         remove_abandoned(&data);
-        let (body, file) = Temporary::create(&data).map_err(not_written)?;
+        let (body, file) = Temporary::create(&data).map_err(|e| not_written(&data, e))?;
         let fetched = client.get_into(&remote.parsed, &validators, meta.is_some(), file);
         let fetched = FirstDownload::fetch(first, fetched).await?;
+        Ok(Download {
+            body,
+            fetched,
+            meta,
+            recovery,
+        })
+    }
+
+    async fn accept_rule_set(
+        &self,
+        tag: &Tag,
+        remote: &RemoteRuleSet,
+        format: RuleSetFormat,
+        download: Download,
+        memory: usize,
+        now: u64,
+    ) -> Result<(Outcome, Option<Verified>), Failure> {
+        use rivulet_control::RuleSetErrorKind::{Cache, InvalidContent};
+        let Download {
+            body,
+            fetched,
+            meta,
+            recovery,
+        } = download;
+        let cache = &self.env.options.cache_dir;
+        let data = data_path(cache, remote, format);
+        let mut verified = None;
         let (outcome, validators, updated_ms) = match fetched {
-            Fetched::NotModified { .. } if meta.is_none() => {
-                return Err(Failure::new(
-                    rivulet_control::RuleSetErrorKind::Http,
-                    "HTTP 304 without cached rule set content",
-                    Reason::download_no_cached_content(),
-                ));
+            Fetched::NotModified { .. } => {
+                let meta = meta.ok_or_else(|| {
+                    Failure::new(
+                        rivulet_control::RuleSetErrorKind::Http,
+                        "HTTP 304 without cached rule set content",
+                        Reason::download_no_cached_content(),
+                    )
+                })?;
+                (
+                    Outcome::NotModified,
+                    Validators {
+                        etag: meta.etag,
+                        last_modified: meta.last_modified,
+                    },
+                    meta.updated_ms,
+                )
             }
-            Fetched::NotModified { .. } => (
-                Outcome::NotModified,
-                validators,
-                meta.as_ref().map_or(now, |m| m.updated_ms),
-            ),
             Fetched::Content { validators, .. } => {
-                // Dropped at once: with the reload that follows, there are
-                // never more than the old one and one other.
-                read_rule_set(body.0.clone(), format, memory)
+                let (print, set) = read_rule_set(body.0.clone(), format, memory)
                     .await
-                    .map(drop)
                     .map_err(|e| match e {
                         Unusable::Content(e) if e.is_too_large() => self.too_large(e.to_string()),
                         e => Failure::new(
@@ -675,7 +733,14 @@ impl Inner {
                         .await
                         .map_err(std::io::Error::other)
                         .flatten()
-                        .map_err(not_written)?;
+                        .map_err(|e| not_written(&data, e))?;
+                    verified = Some(Verified {
+                        tag: tag.clone(),
+                        format,
+                        path: data.clone(),
+                        print,
+                        set,
+                    });
                     (Outcome::Updated(recovery), validators, now)
                 }
             }
@@ -707,7 +772,7 @@ impl Inner {
                 },
             ));
         }
-        Ok(outcome)
+        Ok((outcome, verified))
     }
 
     /// Wait only for unseen, uncached sources. The scheduler owns retries.
@@ -753,31 +818,44 @@ impl Inner {
         };
         let now = now_ms();
         let all = allowance(self.env.options.memory_limit);
-        let memory = loaded.left(all);
         let results = futures_util::future::join_all(missing.into_iter().map(
             |(tag, remote, format)| async move {
                 let cached = checked_cache(cache, remote, format, None);
                 let result = self
-                    .download(tag, remote, format, Some(first), cached, memory, now)
+                    .download(tag, remote, format, Some(first), cached)
                     .await;
                 (tag, remote, format, result)
             },
         ))
         .await;
-        let mut prefetched = BTreeMap::new();
+        let mut finished = Vec::with_capacity(results.len());
         for (tag, remote, format, result) in results {
-            let result = match result {
-                Ok(outcome) => {
-                    let path = data_path(cache, remote, format);
-                    loaded.read_remote(tag, path, format, all).await;
-                    // Alone it fitted, but not beside those before it.
-                    match loaded.refused.pop_if(|(refused, _)| refused == tag) {
-                        Some((_, message)) => Err(self.too_large(message)),
-                        None => Ok(outcome),
-                    }
+            let result = async {
+                let (outcome, verified) = self
+                    .accept_rule_set(tag, remote, format, result?, loaded.left(all), now)
+                    .await?;
+                let path = data_path(cache, remote, format);
+                if let Some(message) = loaded.read_remote(tag, path, format, all, verified).await {
+                    return Err(self.too_large(message));
                 }
-                Err(e) => Err(e),
-            };
+                Ok(outcome)
+            }
+            .await;
+            finished.push((tag, remote, format, result));
+        }
+        let mut prefetched = BTreeMap::new();
+        for (tag, remote, format, mut result) in finished {
+            // Two names may download to the same file. Both must use
+            // what was published last, also after an external replacement.
+            if result.is_ok()
+                && let Some(print) = loaded.files.get(tag)
+                && !print.is_current().unwrap_or(false)
+                && let Some(message) = loaded
+                    .read_remote(tag, print.path.clone(), format, all, None)
+                    .await
+            {
+                result = Err(self.too_large(message));
+            }
             match result {
                 Ok(outcome) => {
                     if let Outcome::Updated(Some(why)) = outcome {
@@ -1060,6 +1138,116 @@ mod tests {
             interval_set: false,
             download_detour: None,
         }
+    }
+
+    #[tokio::test]
+    async fn a_download_is_parsed_once_and_cannot_outlive_a_changed_source() {
+        use crate::{Engine, EngineOptions, Registry, rulesets::PARSES};
+        use rivulet_control::types::ConfigInput;
+        use serde_json::json;
+        use tokio::{
+            io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+            net::{TcpListener, TcpStream},
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut options = EngineOptions::new(dir.path().join("state"), dir.path().join("cache"));
+        options.rule_set_poll_interval = None;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = |path: &str| {
+            json!({
+                "nodes":[{"type":"direct","name":"direct"}], "final":"direct",
+                "rule_sets":[{"name":"feed","type":"remote","format":"surge-domain",
+                    "url":format!("http://{}/{path}",listener.local_addr().unwrap()),"download_detour":"direct"}],
+            }).to_string()
+        };
+        let request = async || {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                let mut stream = BufReader::new(listener.accept().await.unwrap().0);
+                let mut head = String::new();
+                while !head.ends_with("\r\n\r\n") {
+                    assert_ne!(stream.read_line(&mut head).await.unwrap(), 0);
+                }
+                stream.into_inner()
+            })
+            .await
+            .unwrap()
+        };
+        let answer = async |mut stream: TcpStream, body: &str| {
+            let status = if body.is_empty() {
+                "304 Not Modified"
+            } else {
+                "200 OK"
+            };
+            let reply = format!(
+                "HTTP/1.1 {status}\r\netag: \"v1\"\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(reply.as_bytes()).await.unwrap();
+        };
+        let initial = config("first");
+        PARSES.set(0);
+        let (engine, ()) = tokio::join!(Engine::start(Registry::new(), options, &initial), async {
+            answer(request().await, "first.test\n").await;
+        });
+        let engine = engine.unwrap();
+        assert_eq!(PARSES.replace(0), 1);
+        assert_eq!(engine.rule_sets().await[0].entries, 1);
+        for (body, expected, parses) in [
+            ("changed.test\nextra.test\n", RuleSetResult::Updated, 1),
+            ("", RuleSetResult::NotModified, 0),
+        ] {
+            let (status, ()) = tokio::join!(engine.update_rule_sets(&[]), async {
+                answer(request().await, body).await;
+            });
+            assert_eq!(PARSES.replace(0), parses);
+            assert_eq!(status.unwrap()[0].result, Some(expected));
+            assert_eq!(engine.rule_sets().await[0].entries, 2);
+        }
+        let original = engine.rule_sets().await[0].path.clone().unwrap();
+        let (status, ()) = tokio::join!(engine.update_rule_sets(&[]), async {
+            let late = request().await;
+            let change = ConfigInput::Config(config("next"));
+            let (applied, ()) = tokio::join!(
+                engine.apply(engine.generation(), &change, None, None),
+                async {
+                    answer(request().await, "next.test\n").await;
+                }
+            );
+            applied.unwrap();
+            answer(late, "obsolete.test\n").await;
+        });
+        assert_eq!(PARSES.replace(0), 1, "only the prefetched replacement");
+        assert_eq!(status.unwrap()[0].entries, 1);
+        assert_eq!(
+            std::fs::read_to_string(original).unwrap(),
+            "changed.test\nextra.test\n"
+        );
+        let path = engine.rule_sets().await[0].path.clone().unwrap();
+        assert_eq!(std::fs::read_to_string(path).unwrap(), "next.test\n");
+
+        let mut shared: serde_json::Value = serde_json::from_str(&config("shared")).unwrap();
+        let mut alias = shared["rule_sets"][0].clone();
+        alias["name"] = json!("alias");
+        shared["rule_sets"].as_array_mut().unwrap().push(alias);
+        let change = ConfigInput::Config(shared.to_string());
+        let (applied, ()) = tokio::join!(
+            engine.apply(engine.generation(), &change, None, None),
+            async {
+                let first = request().await;
+                let second = request().await;
+                answer(first, "one.test\n").await;
+                answer(second, "two.test\nthree.test\n").await;
+            }
+        );
+        applied.unwrap();
+        let sets = engine.rule_sets().await;
+        assert_eq!(sets.len(), 2);
+        let published = std::fs::read_to_string(sets[0].path.as_ref().unwrap()).unwrap();
+        assert!(
+            sets.iter()
+                .all(|set| set.entries == published.lines().count() as u64)
+        );
     }
 
     #[test]
