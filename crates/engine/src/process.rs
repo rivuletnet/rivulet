@@ -6,6 +6,8 @@
     path = "process/mobile.rs"
 )]
 mod desktop;
+#[cfg(any(target_os = "macos", windows))]
+mod foreground;
 
 use crate::flows::FlowEntry;
 use rivulet_core::{
@@ -97,6 +99,8 @@ const QUEUE: usize = 4096;
 /// The Android callback answers one socket at a time: at most this many a
 /// batch (200 a second), the rest waiting for the next.
 const ANDROID_BATCH: usize = 50;
+/// Includes waiting for a blocking slot and the platform lookup itself.
+const LOOKUP_TIMEOUT: Duration = Duration::from_millis(250);
 
 #[derive(Clone)]
 pub(crate) struct ProcessLookup {
@@ -111,6 +115,11 @@ struct Shared {
     failures: AtomicU64,
     batches: AtomicU64,
     queue: Mutex<Queue>,
+    // Separate tables so a slow fallback for one protocol cannot delay the other.
+    #[cfg(any(target_os = "macos", windows))]
+    tcp: foreground::Table,
+    #[cfg(any(target_os = "macos", windows))]
+    udp: foreground::Table,
     /// A batch ended.
     answered: Notify,
 }
@@ -205,24 +214,19 @@ impl ProcessLookup {
     ) -> Arc<ProcessObservation> {
         let start = Instant::now();
         self.shared.attempts.fetch_add(1, Ordering::Relaxed);
-        let result = tokio::time::timeout(Duration::from_millis(250), async {
-            // A timed-out blocking call keeps its permit until it actually exits.
-            let permit = self
-                .slots
-                .clone()
-                .acquire_owned()
-                .await
-                .map_err(|_| "process_lookup_failed")?;
-            let package = package.cloned();
-            tokio::task::spawn_blocking(move || {
-                let _permit = permit;
-                if let Some(package) = package {
-                    return android(&package, socket);
-                }
-                desktop::owner(socket)
-            })
-            .await
-            .map_err(|_| "process_lookup_failed")?
+        let deadline = start + LOOKUP_TIMEOUT;
+        let result = tokio::time::timeout_at(deadline, async {
+            if let Some(package) = package.cloned() {
+                return self.blocking_owner(move || android(&package, socket)).await;
+            }
+            #[cfg(any(target_os = "macos", windows))]
+            {
+                self.table_owner(socket, deadline).await
+            }
+            #[cfg(not(any(target_os = "macos", windows)))]
+            {
+                self.blocking_owner(move || desktop::owner(socket)).await
+            }
         })
         .await
         .unwrap_or(Err("process_lookup_timeout"));
@@ -233,6 +237,25 @@ impl ProcessLookup {
             result,
             elapsed_ms: start.elapsed().as_millis() as u64,
         })
+    }
+
+    async fn blocking_owner(
+        &self,
+        lookup: impl FnOnce() -> Result<ProcessIdentity> + Send + 'static,
+    ) -> Result<ProcessIdentity> {
+        // A timed-out blocking call keeps its permit until it actually exits.
+        let permit = self
+            .slots
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| "process_lookup_failed")?;
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            lookup()
+        })
+        .await
+        .map_err(|_| "process_lookup_failed")?
     }
 
     /// Finds the owner of `flow`'s socket off its path: queued, and looked
@@ -464,7 +487,7 @@ mod tests {
         ))
     }
 
-    fn socket(port: u16) -> Socket {
+    pub(super) fn socket(port: u16) -> Socket {
         Socket {
             protocol: 6,
             source: SocketAddr::from(([10, 0, 0, 2], port)),

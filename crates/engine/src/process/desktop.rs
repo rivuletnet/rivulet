@@ -1,4 +1,6 @@
 //! The owner of a local socket on the systems that say which process holds one.
+#[cfg(all(test, any(target_os = "macos", windows)))]
+mod foreground;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -43,6 +45,7 @@ struct App {
     serves: Option<String>,
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn owner(socket: Socket) -> Result<ProcessIdentity> {
     identity(system::path(socket)?)
 }
