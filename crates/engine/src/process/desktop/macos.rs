@@ -22,10 +22,6 @@ const PCB: u32 = 0x10; // XSO_INPCB
 const SOCKET: u32 = 0x01; // XSO_SOCKET
 const MAX_TABLE_BYTES: usize = 32 * 1024 * 1024;
 
-pub(super) fn path(socket: Socket) -> Result<Executable> {
-    paths(&[socket]).remove(0)
-}
-
 /// The executables of `sockets`, reading each socket table once. macOS 27
 /// can leave the sockets of third-party processes out of it, so missing ones
 /// are looked up through libproc, except as root, which sees every socket.

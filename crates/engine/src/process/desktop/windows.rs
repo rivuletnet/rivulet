@@ -12,10 +12,6 @@ pub(crate) fn app_name(_: &str) -> Option<String> {
     None
 }
 
-pub(super) fn path(socket: Socket) -> Result<Executable> {
-    paths(&[socket]).remove(0)
-}
-
 /// The executables of `sockets`, reading each table once.
 pub(super) fn paths(wanted: &[Socket]) -> Vec<Result<Executable>> {
     let mut found = vec![Err("process_owner_not_found"); wanted.len()];
@@ -118,6 +114,5 @@ mod tests {
             assert_eq!(std::fs::canonicalize(&found.path).unwrap(), me);
         }
         assert_eq!(found[2], Err("process_owner_not_found"));
-        assert_eq!(path(tcp).unwrap().pid, std::process::id());
     }
 }
