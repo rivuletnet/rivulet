@@ -819,3 +819,40 @@ fn handing_over_with_a_full_queue_preserves_both_tails() {
         .collect();
     assert_eq!(ids(&read.read(T0, T0 + 1).0), expected);
 }
+
+#[test]
+fn closed_pages_keep_visit_order_for_ties_and_decode_only_the_page_twice() {
+    use rivulet_control::types::FlowPage;
+    let dir = tempfile::tempdir().unwrap();
+    let t = Timeline::new(dir.path(), false);
+    for id in 0..120 {
+        t.flow(&flow(id, T0 + id % 5, 10), &[format!("via-{}", id % 2)]);
+        if id == 77 {
+            t.close(T0 + 5).unwrap();
+        }
+    }
+    t.event(T0, None, &Event::RuleSetUpdated("rule".into()));
+    let mut page: FlowPage = serde_json::from_value(json!({
+        "scope":"closed", "filter":{"outbound":"via-1"}, "limit":7
+    }))
+    .unwrap();
+    let mut expected: Vec<_> = (0..120).filter(|id| id % 2 == 1 && id % 5 < 4).collect();
+    expected.sort_by_key(|id| id % 5);
+    expected.reverse();
+    for (offset, limit) in [(0, 7), (7, 7), (41, 10), (0, 0), (u64::MAX, 1)] {
+        page.offset = offset;
+        page.limit = limit;
+        DECODES.set(0);
+        let (list, warnings) = t.closed_page(&page, T0, T0 + 4);
+        assert!(warnings.is_empty());
+        assert_eq!(list.total, expected.len() as u64);
+        let want: Vec<_> = expected
+            .iter()
+            .copied()
+            .skip(offset as usize)
+            .take(limit as usize)
+            .collect();
+        assert_eq!(list.flows.iter().map(|f| f.id).collect::<Vec<_>>(), want);
+        assert_eq!(DECODES.get(), 120 + want.len());
+    }
+}
