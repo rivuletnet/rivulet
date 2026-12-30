@@ -1524,7 +1524,7 @@ impl DataPlane {
         };
         // Only real IP traffic from the stack can start the check; WireGuard
         // keepalives, disco and an offline peer's missing replies cannot.
-        if !self.magic.is_enabled()
+        let wake = if !self.magic.is_enabled()
             && self
                 .shared
                 .wake_probe
@@ -1542,11 +1542,14 @@ impl DataPlane {
                     .filter_map(|(&region, c)| (c.checked_wake != epoch).then_some(region))
                     .collect();
             }
-            if !self.awaiting_traffic.is_empty()
-                && let Some(region) = device
-                    .peer_for(&packet)
-                    .and_then(|peer| self.peer_regions.get(&peer))
-                    .copied()
+            Some(epoch)
+        } else {
+            None
+        };
+        let outputs = device.send_with_source(&mut packet, clock(), |peer, packet| {
+            if let Some(epoch) = wake
+                && !self.awaiting_traffic.is_empty()
+                && let Some(&region) = self.peer_regions.get(&peer)
                 && self.awaiting_traffic.remove(&region)
                 && let Some(c) = self.connections.get_mut(&region)
                 && c.checked_wake != epoch
@@ -1558,14 +1561,11 @@ impl DataPlane {
                 self.probes
                     .spawn(async move { (region, epoch, started, probe.await) });
             }
-        }
-        if !self.masq.is_empty()
-            && let Some(peer) = device.peer_for(&packet)
-            && let Some(masq) = self.masq.get(&peer)
-        {
-            masq.outgoing(&mut packet);
-        }
-        match device.send(&packet, clock()) {
+            if let Some(masq) = self.masq.get(&peer) {
+                masq.outgoing(packet);
+            }
+        });
+        match outputs {
             Ok(outputs) => self.dispatch(outputs),
             Err(error) => tracing::trace!(%error, "outbound packet dropped"),
         }
