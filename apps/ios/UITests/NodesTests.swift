@@ -48,7 +48,7 @@ final class NodesTests: XCTestCase {
             let app = launch("-sampleStopped", stopped, "-nodesScope", "all")
             let (used, other) = (button(app, "tokyo-naive"), button(app, "hk-naive"))
             XCTAssertTrue(used.waitForExistence(timeout: 8))
-            XCTAssertFalse(app.buttons["测速"].exists)
+            XCTAssertEqual(app.buttons["测速"].exists, stopped == "NO")
             XCTAssertTrue(used.isSelected)
             XCTAssertFalse(button(app, "direct").exists || button(app, "block").exists)
             tap(other)
@@ -57,7 +57,6 @@ final class NodesTests: XCTestCase {
             keep(app, "all-nodes-\(stopped)")
             other.press(forDuration: 1)
             XCTAssertTrue(button(app, "编辑").waitForExistence(timeout: 5))
-            XCTAssertEqual(app.buttons["测速"].exists, stopped == "NO")
             app.terminate()
         }
     }
