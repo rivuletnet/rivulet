@@ -99,9 +99,11 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let localBuild = Bundle.main.object(forInfoDictionaryKey: "RivuletLocalBuild") as? String
+        let release = localBuild.flatMap { $0.isEmpty ? nil : "\(version) (\($0))" } ?? version
         let running = model.store.info?.build
         return Section("关于") {
-            LabeledContent("Rivulet", value: version)
+            LabeledContent("Rivulet", value: release)
             LabeledContent("内核", value: model.kernelVersion)
             if let running, !running.isEmpty, running != model.kernelVersion {
                 LabeledContent("运行中的内核", value: running)
@@ -109,7 +111,7 @@ struct SettingsView: View {
             LabeledContent("许可证", value: "GPL-3.0-or-later")
             NavigationLink(TextTable.text(.message, "open_source_licenses")) { licensePage }
             Button {
-                copy(["Rivulet \(version)", "内核 \(running ?? model.kernelVersion)"])
+                copy(["Rivulet \(release)", "内核 \(running ?? model.kernelVersion)"])
                 copied = true
             } label: {
                 HStack {

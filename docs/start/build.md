@@ -47,6 +47,8 @@ RIVULET_BUNDLE_ID = com.example.rivulet
 
 `RIVULET_BUNDLE_ID` 换成自己的标识，App Group 由它得出，为 `group.` 加上该标识。
 
+同一版本需要在真机上反复测试时，可以执行 `scripts/build.sh device --release --local-build=2`。把最后的数字换成此次构建号，主应用和扩展共用这个号码。只有显式指定时，iOS 才会在「关于」的版本号后显示它。
+
 macOS 安装包的签名和公证由 `apps/macos/scripts/release.sh` 完成，用法写在脚本开头。
 
 ## 本地检查

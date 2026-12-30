@@ -14,6 +14,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: "1"
+    RIVULET_LOCAL_BUILD: ""
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
@@ -76,8 +78,9 @@ targets:
       path: Support/App-Info.plist
       properties:
         CFBundleDisplayName: Rivulet
+        RivuletLocalBuild: $(RIVULET_LOCAL_BUILD)
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
         # In English in App/en.lproj.
         NSCameraUsageDescription: 扫描订阅、节点或另一台设备的二维码。
@@ -174,7 +177,7 @@ targets:
       properties:
         CFBundleDisplayName: Rivulet
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
@@ -208,7 +211,7 @@ targets:
         # The name the share sheet shows.
         CFBundleDisplayName: 用 Rivulet 发给…
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
@@ -244,7 +247,7 @@ targets:
       properties:
         CFBundleDisplayName: Rivulet
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
