@@ -308,16 +308,16 @@ public static class ConclusionText
 /// <summary>Networks by the names people see.</summary>
 public static class NetworkNames
 {
-    /// <summary>The user's or the Wi-Fi name, else the kind and gateway: `Wi-Fi · 192.168.1.1`.</summary>
-    public static string Label(NetworkIdentity n) =>
-        n.NameSource is NetworkNameSource.User or NetworkNameSource.Wifi ? n.Name : Derived(n);
+    /// <summary>A name from the kernel takes precedence over the local connection's name.</summary>
+    public static string Label(NetworkIdentity n, string? local = null) =>
+        n.NameSource is NetworkNameSource.User or NetworkNameSource.Wifi && !string.IsNullOrWhiteSpace(n.Name) ? n.Name : Fallback(n, local);
 
     private static string Derived(NetworkIdentity n) => n.Kind switch
     {
         NetworkKind.Wifi => Words.Join("Wi-Fi", n.Gateway),
         NetworkKind.Wired => Words.Join("有线", n.Gateway),
         NetworkKind.Cellular => "蜂窝",
-        _ => n.Name,
+        _ => string.IsNullOrWhiteSpace(n.Name) ? "未知网络" : n.Name,
     };
 
     /// <summary>The kinds of network a rule can name, as the configuration writes them.</summary>
@@ -330,5 +330,6 @@ public static class NetworkNames
     public static string? Given(NetworkIdentity n) => n.NameSource == NetworkNameSource.User ? n.Name : null;
 
     /// <summary>What the network is called without the user's name.</summary>
-    public static string Fallback(NetworkIdentity n) => n.WifiName ?? Derived(n);
+    public static string Fallback(NetworkIdentity n, string? local = null) =>
+        !string.IsNullOrWhiteSpace(n.WifiName) ? n.WifiName : !string.IsNullOrWhiteSpace(local) ? local : Derived(n);
 }

@@ -210,7 +210,7 @@ public static class HomeLayers
         return new()
         {
             Identity = id,
-            Name = id is null ? null : NetworkNames.Label(id),
+            Name = id is null ? null : input.NetworkName(id.Id) ?? NetworkNames.Label(id),
             Ipv4 = Used(InsightFamily.Ipv4) ? FamilyState.Ok : FamilyState.Unused,
             Ipv6 = v6 is not null ? v6.Level == ConclusionLevel.Handled ? FamilyState.Handled : FamilyState.Unreachable
                 : Used(InsightFamily.Ipv6) ? FamilyState.Ok : FamilyState.Unused,
