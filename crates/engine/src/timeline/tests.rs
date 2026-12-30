@@ -279,6 +279,10 @@ fn files_of_another_format_are_discarded_and_lines_skipped_alone() {
     assert_eq!(saved(dir.path()), vec![T0 + SLOT_MS, T0 + 2 * SLOT_MS]);
     // Read again: nothing more to warn of.
     assert!(t.read(T0, T0 + 3 * SLOT_MS).1.is_empty());
+    // A later append must not become part of the torn line.
+    t.flow(&flow(99, T0 + 2 * SLOT_MS + 2, 10), &[]);
+    t.close(T0 + 2 * SLOT_MS + 3).unwrap();
+    assert_eq!(ids(&t.read(T0, T0 + 3 * SLOT_MS).0), [2, 3, 99]);
     // Writing to a file of another version starts it again.
     std::fs::write(path(T0 + 2 * SLOT_MS), b"garbage\n").unwrap();
     t.flow(&flow(4, T0 + 2 * SLOT_MS + 3, 10), &[]);
@@ -715,4 +719,103 @@ fn review_bounds_both_dense_clusters_and_the_long_tail() {
     let older = t.review(q, now).0;
     assert_eq!(older.burst_count, 284);
     assert!(older.bursts.iter().all(|b| b.last_ms < end));
+}
+
+#[test]
+fn a_paused_reader_pins_prefixes_and_batches_without_delaying_the_writer() {
+    use std::{sync::mpsc, thread, time::Duration};
+    let dir = tempfile::tempdir().unwrap();
+    let t = Timeline::new(dir.path(), false);
+    let next = T0 + SLOT_MS;
+    t.flow(&flow(1, T0, 1), &[]);
+    t.flow(&flow(2, next, 1), &[]);
+    t.close(next).unwrap();
+    t.flow(&flow(3, next, BATCH_BYTES), &[]);
+    t.flow(&flow(4, next, 1), &[]);
+    thread::scope(|scope| {
+        let (ready, start) = mpsc::channel();
+        let (done, resume) = mpsc::channel();
+        let timeline = &t;
+        let reader = scope.spawn(move || {
+            let mut seen = Vec::new();
+            let warnings = timeline.visit(T0, u64::MAX, &mut |line| {
+                if seen.is_empty() {
+                    ready.send(()).unwrap();
+                    resume.recv_timeout(Duration::from_secs(10)).unwrap();
+                }
+                seen.push(line);
+            });
+            assert!(warnings.is_empty());
+            ids(&seen)
+        });
+        start.recv().unwrap();
+        // Remove the first file, append to the second, and drain more
+        // batches than could wait for this reader.
+        for id in 5..=9 {
+            t.flow(&flow(id, next, BATCH_BYTES), &[]);
+            t.flush(next + KEEP_MS).unwrap();
+        }
+        assert_eq!(t.state.lock().unwrap().dropped, 0);
+        t.detach(next + KEEP_MS).unwrap();
+        let owner = Timeline::new(dir.path(), false);
+        owner.flow(&flow(10, next, 1), &[]);
+        owner.detach(next + KEEP_MS).unwrap();
+        assert!(t.attach().is_none());
+        done.send(()).unwrap();
+        assert_eq!(reader.join().unwrap(), [1, 2, 3, 4]);
+    });
+    assert_eq!(ids(&t.read(T0, u64::MAX).0), (2..=10).collect::<Vec<_>>());
+}
+
+#[test]
+fn an_old_reader_cannot_remove_a_repaired_or_handed_over_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = Timeline::new(dir.path(), false);
+    let next = T0 + SLOT_MS;
+    t.flow(&flow(1, T0, 1), &[]);
+    t.close(T0).unwrap();
+    let path = file(&t.dir, next);
+    std::fs::write(&path, b"wrong version\n").unwrap();
+    let warnings = t.visit(T0, u64::MAX, &mut |_| {
+        t.flow(&flow(2, next, 1), &[]);
+        t.close(next).unwrap();
+    });
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(ids(&t.read(T0, u64::MAX).0), [1, 2]);
+    std::fs::write(&path, b"another version\n").unwrap();
+    let warnings = t.visit(T0, u64::MAX, &mut |_| t.detach(next).unwrap());
+    assert_eq!(warnings.len(), 1);
+    assert!(path.exists());
+}
+
+#[test]
+fn handing_over_with_a_full_queue_preserves_both_tails() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = Timeline::new(dir.path(), false);
+    for rivulet in [false, true] {
+        for id in 0..=UNSAVED_BATCHES {
+            let pad = if id == UNSAVED_BATCHES {
+                0
+            } else {
+                BATCH_BYTES
+            };
+            let flow = Box::new(flow(id as u64, T0, pad));
+            t.add(
+                T0,
+                &Line::Flow {
+                    flow,
+                    tags: vec![],
+                    atlas: false,
+                },
+                rivulet,
+            );
+        }
+    }
+    t.detach(T0).unwrap();
+    let read = Timeline::new(dir.path(), false);
+    let expected: Vec<_> = (0..=UNSAVED_BATCHES as u64)
+        .cycle()
+        .take(2 * (UNSAVED_BATCHES + 1))
+        .collect();
+    assert_eq!(ids(&read.read(T0, T0 + 1).0), expected);
 }
