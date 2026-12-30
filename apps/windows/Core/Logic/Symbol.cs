@@ -19,6 +19,8 @@ public sealed record Symbol(string? Font, string? Outline = null, double Stroke 
         Person = new("\uE77B"), Terminal = new("\uE756"), QrCode = new("\uED14"), Keyboard = new("\uE765"), Send = new("\uE72D"), Done = new("\uEC61"),
         Unlock = new("\uE785"), Undo = new("\uE7A7"), Sidebar = new("\uE700");
 
+    public static readonly Symbol NotificationsOff = new(null, "M3,3 L21,21 M8,4.7 Q9.6,3 12,3 C16,3 18,6 18,10 L18,13 M6,8 L6,12 Q6,15 3.5,17 L17,17 M10,20 Q12,23 14,20 M12,1 L12,3", 1.8);
+
     /// <summary>Sends connections another way.</summary>
     public static readonly Symbol Reroute = new(null, "M7,22.8 L7,7 M7,18.4 C7,13.2 17.4,16.4 17.4,10.4 " + Head(7, 5.4, -1) + Head(17.4, 9.6, -1));
 

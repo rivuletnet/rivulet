@@ -10,6 +10,8 @@ using Windows.UI.Notifications;
 
 namespace Rivulet.App;
 
+public enum NoticeClick { Open, Act, ConfirmRemoval }
+
 /// <summary>
 /// The app's notifications in Windows' own list. Windows keeps them for as long as the app
 /// runs: without it nobody would take one back when what it says no longer holds. The reminders
@@ -30,7 +32,7 @@ public sealed partial class Toasts : IDisposable
     public static void Name(bool sample) => Marshal.ThrowExceptionForHR(SetCurrentProcessExplicitAppUserModelID(sample ? SampleId : Id));
 
     private readonly DispatcherQueue _queue = DispatcherQueue.GetForCurrentThread();
-    private readonly Action<NoticeAim, bool> _clicked;
+    private readonly Action<NoticeAim, NoticeClick> _clicked;
     private readonly bool _sample;
     private readonly AppNotificationManager? _system;
 
@@ -38,11 +40,12 @@ public sealed partial class Toasts : IDisposable
     public bool Pressed { get; }
 
     /// <param name="clicked">A click on a notification, or on its button.</param>
-    public Toasts(bool sample, Action<NoticeAim, bool> clicked)
+    public Toasts(bool sample, Action<NoticeAim, NoticeClick> clicked)
     {
         (_sample, _clicked) = (sample, clicked);
         try
         {
+            if (!AppNotificationManager.IsSupported()) return;
             var system = AppNotificationManager.Default;
             // Before registering, or Windows starts another copy of the app for a click.
             system.NotificationInvoked += (_, e) => _queue.TryEnqueue(() => Clicked(e));
@@ -57,7 +60,7 @@ public sealed partial class Toasts : IDisposable
             }
             _ = system.RemoveAllAsync();
         }
-        catch (COMException e)
+        catch (Exception e)
         {
             // Without Windows' notifications the app tells as much under its clock.
             System.Diagnostics.Debug.WriteLine(e);
@@ -79,11 +82,26 @@ public sealed partial class Toasts : IDisposable
         }
     }
 
-    /// <summary>Whether the user turned the app's notifications off in Windows, or all of them.</summary>
-    public bool Off => _system?.Setting is AppNotificationSetting.DisabledForApplication or AppNotificationSetting.DisabledForUser or AppNotificationSetting.DisabledByGroupPolicy;
+    /// <summary>Read afresh when the user comes back from Settings. A failed registration or read says nothing about permission.</summary>
+    public AppNotificationSetting? Setting
+    {
+        get
+        {
+            try { return AppNotificationManager.IsSupported() ? _system?.Setting : AppNotificationSetting.Unsupported; }
+            catch (Exception e)
+            {
+                System.Diagnostics.Debug.WriteLine(e);
+                return null;
+            }
+        }
+    }
 
-    private void Clicked(AppNotificationActivatedEventArgs e) =>
-        _clicked(NoticeAim.Read(e.Arguments.TryGetValue(Aim, out string? aim) ? aim : null), e.Arguments.ContainsKey(Press));
+    private void Clicked(AppNotificationActivatedEventArgs e)
+    {
+        var aim = NoticeAim.Read(e.Arguments.TryGetValue(Aim, out string? value) ? value : null);
+        e.Arguments.TryGetValue(Press, out string? press);
+        _clicked(aim, press switch { "1" => NoticeClick.Act, "remove" => NoticeClick.ConfirmRemoval, _ => NoticeClick.Open });
+    }
 
     // A tag has room for 64 characters, and names are of any length.
     private static string Tag(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)).AsSpan(0, 16));
@@ -91,9 +109,17 @@ public sealed partial class Toasts : IDisposable
     public async void Tell(PostedNotice notice)
     {
         if (_system is null) return;
-        // The user cleared it: a newer reading does not bring it back.
-        if (!notice.News && !(await _system.GetAllAsync()).Any(n => n.Tag == Tag(notice.Id))) return;
-        _system.Show(Toast(notice));
+        try
+        {
+            // The user cleared it: a newer reading does not bring it back.
+            if (!notice.News && !(await _system.GetAllAsync()).Any(n => n.Tag == Tag(notice.Id))) return;
+            _system.Show(Toast(notice));
+        }
+        catch (Exception e) when (e is COMException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // The notification service or its permissions may have changed since registration.
+            System.Diagnostics.Debug.WriteLine(e);
+        }
     }
 
     /// <param name="lasts">It stays up for 25 seconds instead of 5: the app is not there to say it again.</param>
@@ -102,11 +128,17 @@ public sealed partial class Toasts : IDisposable
         string aim = notice.Aim.Write();
         var toast = new AppNotificationBuilder().AddArgument(Aim, aim).AddText(notice.Title);
         if (notice.Body.Length > 0) toast.AddText(notice.Body);
-        if (notice.Aim.Label is { } label) toast.AddButton(new AppNotificationButton(label).AddArgument(Aim, aim).AddArgument(Press, "1"));
-        if (!notice.Sound) toast.MuteAudio();
+        if (notice.Aim.Label is { } label)
+        {
+            var button = new AppNotificationButton(label).AddArgument(Aim, aim);
+            if (!notice.Aim.Opens) button.AddArgument(Press, "1");
+            toast.AddButton(button);
+        }
+        if (notice.Aim.Unwanted is not null) toast.AddButton(new AppNotificationButton("不要了").AddArgument(Aim, aim).AddArgument(Press, "remove"));
+        if (!notice.Sound || !notice.Banner) toast.MuteAudio();
         if (lasts) toast.SetDuration(AppNotificationDuration.Long);
         var built = toast.BuildNotification();
-        (built.Tag, built.ExpiresOnReboot, built.SuppressDisplay) = (Tag(notice.Id), true, !notice.News);
+        (built.Tag, built.ExpiresOnReboot, built.SuppressDisplay) = (Tag(notice.Id), true, !notice.Banner);
         return built;
     }
 

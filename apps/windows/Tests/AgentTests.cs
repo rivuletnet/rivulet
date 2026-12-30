@@ -70,7 +70,9 @@ public sealed class AgentTests
         Assert.Equal(("Claude Code 改了 2 条规则", 1UL, "撤销", true), (one.Title, one.Aim.Change, one.Aim.Label, one.News));
         // What follows at once only brings it up to date.
         sample.Tell(Tells(Change(at: now + 9_000, undoable: false)));
-        Assert.Equal((2, one.Id, false, false, null), (posted.Count, posted[1].Id, posted[1].News, posted[1].Sound, posted[1].Aim.Label));
+        Assert.False(one.Aim.Opens);
+        Assert.Equal((2, one.Id, false, false, "查看"), (posted.Count, posted[1].Id, posted[1].News, posted[1].Sound, posted[1].Aim.Label));
+        Assert.True(posted[1].Aim.Opens);
         sample.Tell(Tells(Change(at: now + 61_000)));
         Assert.Equal((3, true), (posted.Count, posted[2].News));
         // Undone, it goes; one that is old when the app comes to it says nothing.

@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.AppNotifications;
 
 namespace Rivulet.App;
 
@@ -24,8 +25,8 @@ public sealed record AppContext(KernelStore Store, ServiceModel Service, Command
     /// <summary>Shows what an agent changed, by the number the kernel gave it.</summary>
     public required Action<ulong> ShowChange { get; init; }
     public required Saying Say { get; init; }
-    /// <summary>Whether Windows keeps the app's notifications back.</summary>
-    public required Func<bool> NoticesOff { get; init; }
+    /// <summary>What Windows allows, when it can tell.</summary>
+    public required Func<AppNotificationSetting?> NoticeSetting { get; init; }
     /// <summary>Shows the preferences' look.</summary>
     public required Action Repaint { get; init; }
     /// <summary>What is in the title bar's clock, and what the user has seen of it.</summary>
