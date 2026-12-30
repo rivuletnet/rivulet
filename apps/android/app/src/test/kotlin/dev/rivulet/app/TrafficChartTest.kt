@@ -6,7 +6,9 @@ import dev.rivulet.app.logic.TrafficChart.Rect
 import dev.rivulet.app.logic.TrafficRange
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The chart is the Apple apps' (`RivuletKit/Logic/TrafficChart.swift`), figure for figure. */
@@ -71,6 +73,22 @@ class TrafficChartTest {
         assertEquals(TrafficChart.minBar, l.bars[1].down!!.height, 0.0)
         assertEquals(TrafficChart.minBar, l.bars[0].up!!.height, 0.0)
         assertEquals(0.0, TrafficChart.barHeight(0.0, 1.0, 10.0), 0.0)
+    }
+
+    @Test
+    fun slidesOnlyWhenTheLastSecondActuallyMovedOneColumn() {
+        val a = RatePoint(1_000, 2.0, 0.0)
+        val b = RatePoint(1_997, 3.0, 1.0)
+        val c = RatePoint(3_003, 5.0, 0.0)
+        val old = listOf(null, a, b)
+        assertTrue(TrafficChart.advances(old, listOf(a, b, c)))
+        assertFalse(TrafficChart.advances(old, old))
+        assertFalse(TrafficChart.advances(listOf(a, b, null), listOf(a, b, c)))
+        assertFalse(TrafficChart.advances(old, listOf(b, null, c)))
+        assertFalse(TrafficChart.advances(old, listOf(null, null, a)))
+        assertFalse(TrafficChart.advances(emptyList(), old))
+        val idle = a.copy(down = 0.0)
+        assertFalse(TrafficChart.advances(listOf(null, idle), listOf(idle, idle.copy(t = b.t))))
     }
 
     @Test
