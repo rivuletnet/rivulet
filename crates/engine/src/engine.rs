@@ -2628,37 +2628,6 @@ impl Inner {
         self.clock.is_some()
     }
 
-    /// The timeline's events of `network` in `since..until` other than
-    /// inferences: the possible causes of an inference.
-    pub(crate) fn cause_events(
-        &self,
-        since_ms: u64,
-        until_ms: u64,
-        network: &str,
-    ) -> Vec<rivulet_control::types::InsightCauseEvent> {
-        let (lines, _) = self.timeline.read(since_ms, until_ms);
-        let on = |id: Option<&str>| id == Some(network);
-        lines
-            .into_iter()
-            .filter_map(|line| match line {
-                crate::timeline::Line::Event(entry) => Some(entry),
-                crate::timeline::Line::Flow { .. } | crate::timeline::Line::Session { .. } => None,
-            })
-            .filter(|entry| match &entry.event {
-                Event::InsightFindingStarted(_) | Event::InsightFindingEnded(_) => false,
-                Event::NetworkChanged(change) => {
-                    on(change.previous.as_deref())
-                        || on(change.network.as_ref().map(|n| n.id.as_str()))
-                }
-                _ => on(entry.network_id.as_deref()),
-            })
-            .map(|entry| rivulet_control::types::InsightCauseEvent {
-                at_ms: entry.at_ms,
-                kind: entry.event.kind(),
-            })
-            .collect()
-    }
-
     pub(crate) fn publish_download(&self, event: Event, cached: bool) {
         let reason = match &event {
             Event::SubscriptionFailed(f) | Event::RuleSetFailed(f) => &f.details,
