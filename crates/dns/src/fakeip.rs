@@ -467,9 +467,11 @@ impl FakeIpStore {
             _ => {
                 if inner.file.is_some() && inner.next >= inner.reserved {
                     // Durably reserve before handing anything out.
-                    inner.reserved = inner.next + RESERVATION;
-                    inner.dirty = true;
-                    inner.save()?;
+                    let end = inner
+                        .next
+                        .checked_add(RESERVATION)
+                        .ok_or_else(|| io::Error::other("FakeIP counter exhausted"))?;
+                    inner.persist(end)?;
                 }
                 let index = inner.next;
                 inner.next += 1;
@@ -571,17 +573,21 @@ impl Inner {
     }
 
     fn save(&mut self) -> io::Result<()> {
-        let (Some(path), Some(ranges)) = (&self.file, self.ranges) else {
-            return Ok(());
-        };
         if !self.dirty {
             return Ok(());
         }
+        self.persist(self.reserved.max(self.next))
+    }
+
+    fn persist(&mut self, reserved: u64) -> io::Result<()> {
+        let (Some(path), Some(ranges)) = (&self.file, self.ranges) else {
+            return Ok(());
+        };
         let persisted = Persisted {
             version: 1,
             inet4: ranges.inet4.map(|n| n.to_string()),
             inet6: ranges.inet6.map(|n| n.to_string()),
-            reserved: self.reserved.max(self.next),
+            reserved,
             entries: self
                 .names
                 .iter()
@@ -589,6 +595,8 @@ impl Inner {
                 .collect(),
         };
         write_atomic(path, &serde_json::to_vec(&persisted).expect("serializable"))?;
+        // Only a successful replacement AND directory sync cover this block.
+        self.reserved = reserved;
         self.dirty = false;
         self.saved_at = Instant::now();
         Ok(())
@@ -633,8 +641,12 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut file = rivulet_core::fs::create_private(&tmp)?;
     file.write_all(bytes)?;
     file.sync_all()?;
+    #[cfg(test)]
+    tests::before(tests::WriteStep::Replace)?;
     fs::rename(&tmp, path)?;
     if let Some(dir) = path.parent() {
+        #[cfg(test)]
+        tests::before(tests::WriteStep::SyncDir)?;
         rivulet_core::fs::sync_dir(dir)?;
     }
     Ok(())
@@ -721,6 +733,24 @@ pub(super) fn answer(
 mod tests {
     use super::*;
 
+    #[derive(Clone, Copy, PartialEq)]
+    pub(super) enum WriteStep {
+        Replace,
+        SyncDir,
+    }
+
+    thread_local! {
+        static FAIL: std::cell::Cell<Option<WriteStep>> = const { std::cell::Cell::new(None) };
+    }
+
+    pub(super) fn before(step: WriteStep) -> io::Result<()> {
+        if FAIL.get() == Some(step) {
+            FAIL.set(None);
+            return Err(io::Error::other("injected failure"));
+        }
+        Ok(())
+    }
+
     fn ranges(v4: &str, v6: Option<&str>) -> FakeIpRanges {
         FakeIpRanges {
             inet4: Some(v4.parse().unwrap()),
@@ -730,6 +760,38 @@ mod tests {
 
     fn name(s: &str) -> DomainName {
         DomainName::new(s).unwrap()
+    }
+
+    fn crash_after_failed_reservation(step: WriteStep) {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FAKEIP_FILE);
+        let r = ranges(DEFAULT_INET4_RANGE, None);
+        let store = FakeIpStore::new();
+        store.configure(r, Some(file.clone())).unwrap();
+        let durable = fs::read(&file).unwrap();
+        FAIL.set(Some(step));
+        assert!(store.allocate(&name("failed.test")).is_err());
+        // A rename without a directory sync may be lost on power failure.
+        if step == WriteStep::SyncDir {
+            assert_ne!(fs::read(&file).unwrap(), durable);
+            fs::write(&file, &durable).unwrap();
+        }
+        let issued = store.allocate(&name("issued.test")).unwrap().unwrap();
+        std::mem::forget(store);
+        let restarted = FakeIpStore::new();
+        restarted.configure(r, Some(file)).unwrap();
+        let fresh = restarted.allocate(&name("fresh.test")).unwrap().unwrap();
+        assert_ne!(issued, fresh);
+    }
+
+    #[test]
+    fn retries_reservation_after_replace_failure() {
+        crash_after_failed_reservation(WriteStep::Replace);
+    }
+
+    #[test]
+    fn retries_reservation_after_directory_sync_failure() {
+        crash_after_failed_reservation(WriteStep::SyncDir);
     }
 
     #[test]
