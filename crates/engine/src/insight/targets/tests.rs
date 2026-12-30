@@ -303,3 +303,38 @@ fn open_flows_count_until_they_end_and_then_once() {
     open.lock().unwrap().push(download.clone());
     assert_eq!(read().0, [("video.com".to_string(), 3)]);
 }
+
+#[test]
+fn an_end_during_the_open_snapshot_counts_exactly_once() {
+    use std::{sync::Barrier, thread};
+    let f = Fixture::new();
+    let now = NOW + 10;
+    let sample = to("home", (SITE, "video.com"), "tokyo", 30.0);
+    let captured = Barrier::new(2);
+    let ending = Barrier::new(2);
+    thread::scope(|scope| {
+        let end = scope.spawn(|| {
+            captured.wait();
+            let recording_locked = f.insight.state.try_lock().is_err();
+            ending.wait();
+            assert!(recording_locked);
+            f.insight.record(&sample, now);
+        });
+        let result = f
+            .insight
+            .targets(&InsightTargetsQuery::default(), now, &|| {
+                let snapshot = vec![sample.clone()];
+                captured.wait();
+                ending.wait();
+                snapshot
+            })
+            .unwrap();
+        assert_eq!(keys(&result), [("video.com", 1)]);
+        end.join().unwrap();
+    });
+    let result = f
+        .insight
+        .targets(&InsightTargetsQuery::default(), now, &Vec::new)
+        .unwrap();
+    assert_eq!(keys(&result), [("video.com", 1)]);
+}

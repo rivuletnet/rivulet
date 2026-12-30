@@ -282,6 +282,44 @@ fn full_tables_update_only_the_eviction_path() {
 }
 
 #[test]
+fn high_cardinality_open_rows_keep_their_slots_in_either_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let (insight, _) = crate::insight::Insight::with_offset(dir.path(), false, Box::new(|_| 0));
+    insight.set_origins(true);
+    let samples = (0..1024)
+        .map(|i| {
+            let mut s = to("home", &format!("{i:04}.test"), "n", None);
+            s.origin = Some((FlowOriginKind::App, Arc::from("player")));
+            s
+        })
+        .collect::<Vec<_>>();
+    let forward = insight.open_table(samples.clone(), crate::insight::OpenRows::Site, 0);
+    let reverse = insight.open_table(
+        samples.into_iter().rev().collect(),
+        crate::insight::OpenRows::Site,
+        0,
+    );
+    assert_eq!(forward, reverse);
+    for (i, (key, _)) in forward.targets.iter().enumerate() {
+        assert_eq!(forward.targets.rows.find(key), Some(i));
+        assert_eq!(reverse.targets.rows.find(key), Some(1023 - i));
+    }
+    for (i, (key, _)) in forward.visits.iter().enumerate() {
+        assert_eq!(forward.visits.rows.find(key), Some(i));
+        assert_eq!(reverse.visits.rows.find(key), Some(1023 - i));
+    }
+    assert_eq!(forward.targets.len(), 1024);
+    assert_eq!(forward.visits.len(), 1024);
+    assert_eq!(forward.origins.len(), 0);
+    let encode = |table: &Table| {
+        let mut w = Writer::default();
+        table.encode(&mut w);
+        w.into_bytes()
+    };
+    assert_eq!(encode(&forward), encode(&reverse));
+}
+
+#[test]
 fn indexed_eviction_matches_a_linear_selection_after_updates_and_replacements() {
     use std::collections::BTreeMap;
     let mut seed = 42_u32;

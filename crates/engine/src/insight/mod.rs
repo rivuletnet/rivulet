@@ -508,6 +508,16 @@ pub(crate) struct Sample {
 /// `insight.targets`, `insight.apps`).
 pub(crate) type OpenFlows<'a> = &'a dyn Fn() -> Vec<Sample>;
 
+/// Build only the groups consumed by this query. In particular, reading
+/// origins needs no target histograms, and a list of targets needs no visits.
+#[derive(Clone, Copy)]
+enum OpenRows {
+    Origins,
+    Targets,
+    Site,
+    Totals,
+}
+
 /// An origin: its kind and its key (`FlowOrigin`).
 pub(crate) type Origin = (rivulet_control::types::FlowOriginKind, Arc<str>);
 /// A target: its kind and its key (`FlowTarget`).
@@ -1116,21 +1126,37 @@ impl Insight {
         self.origins.load(Ordering::Relaxed)
     }
 
-    /// The flows `open` now in a table of the running hour at `now_ms`, as
-    /// [`Insight::record`] would add them: origins where the platform tells
-    /// them, targets but for the kernel's own flows, every target kept.
-    fn open_table(&self, open: &[Sample], now_ms: u64) -> hours::Table {
+    /// Group the open samples after releasing the recording lock. Preserve
+    /// network admission order even for groups the query doesn't need.
+    fn open_table(&self, open: Vec<Sample>, rows: OpenRows, now_ms: u64) -> hours::Table {
         let offset_s = (self.offset)(now_ms);
         let mut table = hours::Table::new(local_hour(now_ms, offset_s), offset_s);
         let origins = self.origins_supported();
         for sample in open {
-            if origins {
-                table.add_origin(sample);
+            if sample.kernel && (!origins || sample.origin.is_none()) {
+                continue;
+            }
+            let Some(network) = table.network(&sample.key.network) else {
+                continue;
+            };
+            if origins
+                && matches!(rows, OpenRows::Origins | OpenRows::Totals)
+                && let Some(origin) = &sample.origin
+            {
+                table.origins.add(network, origin, &sample);
             }
             if !sample.kernel {
-                table.add_target(sample, usize::MAX);
-                if origins {
-                    table.add_visit(sample, usize::MAX);
+                if !matches!(rows, OpenRows::Origins) {
+                    table.targets.add(
+                        network,
+                        sample.target.as_ref(),
+                        sample.key.outbound.as_ref(),
+                        &sample,
+                        usize::MAX,
+                    );
+                }
+                if origins && matches!(rows, OpenRows::Origins | OpenRows::Site) {
+                    table.add_visit(&sample, usize::MAX);
                 }
             }
         }

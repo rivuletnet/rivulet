@@ -61,7 +61,9 @@ impl Insight {
         let mut other = None::<Counts>;
         let mut outbounds: BTreeMap<Option<String>, Through> = BTreeMap::new();
         let mut incomplete = false;
-        let open = (since..=until).contains(&now_ms).then_some(open);
+        let open = (since..=until)
+            .contains(&now_ms)
+            .then_some((open, super::OpenRows::Targets));
         self.layer_tables_open(
             first,
             last,
