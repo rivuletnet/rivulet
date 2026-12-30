@@ -1,7 +1,7 @@
 //! Routes that send traffic into the TUN interface (`auto_route`).
 use crate::{Iface, Tun, error::Error, route_set::RouteSet, sys};
 use ipnet::IpNet;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// Reads the configured routes currently present on this interface.
 pub fn present_routes(tun: &Tun, wanted: &[IpNet]) -> std::io::Result<Vec<IpNet>> {
@@ -62,17 +62,14 @@ impl AutoRoute {
     /// before removing the old ones so traffic never falls back to the
     /// default route in between. Prefixes in both sets are not touched.
     ///
-    /// On failure the routes changed so far stay changed, and
-    /// [`AutoRoute::routes`] reports what is installed.
+    /// On failure [`AutoRoute::routes`] reports what is installed. Windows
+    /// rolls back a failed batch of additions. Other changes stay in place.
     pub fn update(&mut self, routes: &RouteSet) -> Result<(), Error> {
         // After a failed update `installed` need not be a minimal set, so
         // compare prefixes directly rather than through `RouteSet::diff`.
         let wanted: BTreeSet<IpNet> = routes.nets().iter().copied().collect();
         let missing: Vec<IpNet> = wanted.difference(&self.installed).copied().collect();
-        for net in missing {
-            self.socket.add(&self.iface, net)?;
-            self.installed.insert(net);
-        }
+        self.add_missing(&missing)?;
         let stale: Vec<IpNet> = self.installed.difference(&wanted).copied().collect();
         for net in stale {
             self.socket
@@ -83,10 +80,27 @@ impl AutoRoute {
         Ok(())
     }
 
+    fn add_missing(&mut self, missing: &[IpNet]) -> Result<(), Error> {
+        #[cfg(windows)]
+        crate::route_batch::add(
+            &mut self.socket,
+            self.iface.index,
+            missing,
+            &mut self.installed,
+        )?;
+        #[cfg(not(windows))]
+        for &net in missing {
+            self.socket.add(&self.iface, net)?;
+            self.installed.insert(net);
+        }
+        Ok(())
+    }
+
     /// Adds back installed routes that were removed from outside, such as
     /// with `route delete`; [`AutoRoute::update`] only compares with what it
     /// installed itself.
     pub fn reinstate(&mut self) -> Result<(), Error> {
+        let mut missing = Vec::new();
         for v6 in [false, true] {
             let ours: Vec<IpNet> = self
                 .installed
@@ -97,13 +111,13 @@ impl AutoRoute {
             if ours.is_empty() {
                 continue;
             }
-            let present = sys::interface_routes(self.iface.index, v6)
-                .map_err(Error::at("read the interface's routes"))?;
-            for net in ours.into_iter().filter(|net| !present.contains(net)) {
-                self.socket.add(&self.iface, net)?;
-            }
+            let present: HashSet<_> = sys::interface_routes(self.iface.index, v6)
+                .map_err(Error::at("read the interface's routes"))?
+                .into_iter()
+                .collect();
+            missing.extend(ours.into_iter().filter(|net| !present.contains(net)));
         }
-        Ok(())
+        self.add_missing(&missing)
     }
 
     /// Takes over routes another process installed through `tun` and

@@ -110,12 +110,12 @@ fn route(index: u32, destination: IpAddr, prefix: u8) -> MIB_IPFORWARD_ROW2 {
     row
 }
 
-/// Sends `destination` into the interface. One that is there already counts.
-pub fn add_route(index: u32, destination: IpAddr, prefix: u8) -> io::Result<()> {
+/// Sends `destination` into the interface. Returns false if already present.
+pub fn add_route(index: u32, destination: IpAddr, prefix: u8) -> io::Result<bool> {
     // SAFETY: a complete structure.
     match unsafe { CreateIpForwardEntry2(&route(index, destination, prefix)) } {
-        ERROR_OBJECT_ALREADY_EXISTS => Ok(()),
-        code => check(code),
+        ERROR_OBJECT_ALREADY_EXISTS => Ok(false),
+        code => check(code).map(|()| true),
     }
 }
 
