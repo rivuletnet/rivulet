@@ -35,6 +35,7 @@ public sealed partial class KernelStore
     private bool _changedPosted, _latencyPosted;
     // A read that a newer one or an event overtook is dropped.
     private int _infoRead, _stateRead, _configRead, _secondsRead;
+    private Task _readingSeconds = Task.CompletedTask;
     private readonly Func<NetworkIdentity, Task<string?>>? _readNetworkName;
     private int _networkRead;
     private string? _localName;
@@ -211,7 +212,8 @@ public sealed partial class KernelStore
         bool before = _trafficFor.Count > 0;
         if (on) _trafficFor.Add(key); else _trafficFor.Remove(key);
         bool after = _trafficFor.Count > 0;
-        if (before == after) return Task.CompletedTask;
+        // Opening the page from the tray can join the history read started by hovering the icon.
+        if (before == after) return on ? _readingSeconds : Task.CompletedTask;
         Connection.Subscribe(Kinds);
         if (after) return LoadSeconds();
         _secondsRead++;
@@ -848,9 +850,10 @@ public sealed partial class KernelStore
         Raise();
     }
 
-    private async Task LoadSeconds()
+    private Task LoadSeconds() => _trafficFor.Count == 0 ? Task.CompletedTask : _readingSeconds = ReadSeconds();
+
+    private async Task ReadSeconds()
     {
-        if (_trafficFor.Count == 0) return;
         int read = ++_secondsRead;
         if (await Try(Methods.TrafficHistory, new TrafficQuery { Resolution = TrafficResolution.Second }) is not { } history || read != _secondsRead) return;
         // Seconds that arrived during the read stay, without those the history already has.

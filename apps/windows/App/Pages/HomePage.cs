@@ -21,7 +21,7 @@ public sealed partial class HomePage : Page
     private readonly Grid _figures;
     private HomeLayout _layout;
     private readonly Arrival _arrival;
-    private bool _open;
+    private bool _watching, _open;
 
     public HomePage(AppContext app) : base(app)
     {
@@ -31,6 +31,8 @@ public sealed partial class HomePage : Page
         _nodes = new(app, _model, services: false);
         _services = new(app, _model, services: true);
         _footer = new(app, _model);
+        _model.Changed += Fill;
+        _model.TrafficChanged += Tick;
         _figures = Build.Rows("auto,auto", 0, _traffic, _totals);
         _panels.ColumnDefinitions.Add(new());
         _panels.ColumnDefinitions.Add(new());
@@ -69,27 +71,49 @@ public sealed partial class HomePage : Page
 
     protected override void Open(object? target)
     {
-        _open = true;
-        // Left by a click on a row, the page is not told that the pointer went.
-        _model.Held = [];
-        _model.Changed += Fill;
-        _model.Ticked += Tick;
-        Store.Changed += Fill;
-        Store.LatencyChanged += Fill;
-        App.First.Changed += Fill;
-        _model.Open();
-        Fill();
-        Tick();
+        _watching = true;
+        Store.Changed += Watch;
+        App.First.Changed += Watch;
+        Watch();
     }
 
     protected override void Close()
     {
+        _watching = false;
+        Store.Changed -= Watch;
+        App.First.Changed -= Watch;
+        Rest();
+    }
+
+    /// <summary>While the guide or the stopped message is in its place, the page needs no traffic or insight.</summary>
+    private void Watch()
+    {
+        // An earlier listener to the same change may already have left this page.
+        if (!_watching) return;
+        if (Store.State != RunState.Running || App.First.Covers)
+        {
+            Rest();
+            _arrival.Wait();
+            return;
+        }
+        if (_open)
+        {
+            Fill();
+            return;
+        }
+        _open = true;
+        // Left by a click on a row, the page is not told that the pointer went.
+        _model.Held = [];
+        Store.LatencyChanged += Fill;
+        _model.Open();
+        Fill();
+    }
+
+    private void Rest()
+    {
+        if (!_open) return;
         _open = false;
-        _model.Changed -= Fill;
-        _model.Ticked -= Tick;
-        Store.Changed -= Fill;
         Store.LatencyChanged -= Fill;
-        App.First.Changed -= Fill;
         _model.Dispose();
     }
 
@@ -113,9 +137,8 @@ public sealed partial class HomePage : Page
 
     private void Tick()
     {
-        if (!_open || _model.Reading) return;
         _traffic.Update();
-        _totals.Update();
+        _totals.UpdateTraffic();
     }
 
     private void Fill()
@@ -125,8 +148,7 @@ public sealed partial class HomePage : Page
         _nodes.Update(readings);
         _services.Update(readings);
         _footer.Update(readings);
-        _totals.Update();
-        if (!_model.Reading) _traffic.Update();
+        _totals.UpdateFlows();
         Arrive();
     }
 }
@@ -238,11 +260,11 @@ public sealed partial class TrafficReadouts : Grid
     private void Show()
     {
         var seen = _chart.Inspected;
-        var now = seen ?? (_model.Rates(TrafficRange.Minute) is [.., var last] ? last : (RatePoint?)null);
+        var now = seen ?? _model.Current;
         bool average = seen is not null && _range != TrafficRange.Minute;
         var minute = seen is { } s && _range == TrafficRange.Hour ? _model.Minute(s.T) : null;
         bool peaks = _peaks || _keepPeaks || seen is not null;
-        var (down, up) = _model.Peak(_range);
+        var (down, up) = peaks && minute is null ? _model.Peak(_range) : default;
         string Peak(double all, ulong? own) => minute is null ? "峰值 " + Format.Rate(all) : "分钟峰值 " + (own is { } o ? Format.Rate(o) : "—");
         _down.Show(now?.Down, average, peaks ? Peak(down, minute?.PeakDownloadRate) : null);
         _up.Show(now?.Up, average, peaks ? Peak(up, minute?.PeakUploadRate) : null);
@@ -318,10 +340,11 @@ public sealed partial class HomeTotals : Grid
         };
     }
 
-    public void Update()
+    public void UpdateTraffic()
     {
         var (down, up) = _model.Today;
         _today.Show(Format.Bytes(down + up), $"↓ {Format.Bytes(down)}   ↑ {Format.Bytes(up)}");
-        _flows.Show(_model.Active is { } active ? Format.Count(active) : "—", _model.ActiveCaption);
     }
+
+    public void UpdateFlows() => _flows.Show(_model.Active is { } active ? Format.Count(active) : "—", _model.ActiveCaption);
 }

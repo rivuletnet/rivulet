@@ -103,7 +103,9 @@ public sealed partial class InsightWindow : Window
     /// <summary>The page reads only while the window is in sight.</summary>
     private void Watch()
     {
-        if (_ended || Frame.InSight == _reading) return;
+        if (_ended) return;
+        _unavailable.Watch(Frame.InSight);
+        if (Frame.InSight == _reading) return;
         _reading = !_reading;
         if (!_reading)
         {
