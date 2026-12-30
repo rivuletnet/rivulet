@@ -107,6 +107,15 @@ object TrafficChart {
         return min(room, max(minBar, h))
     }
 
+    /** A single step of live history. Kernel samples aren't aligned to the clock, so check
+     * where the last sample landed. A reload, a gap or a repeated slot starts a fresh plot. */
+    fun advances(old: List<RatePoint?>, next: List<RatePoint?>): Boolean {
+        val last = old.indexOfLast { it != null }
+        if (old.size != next.size || last <= 0 || old[last]?.t != next[last - 1]?.t) return false
+        // A minute of zeroes has no bars to move.
+        return old.any { it != null && (it.down > 0 || it.up > 0) } || next.any { it != null && (it.down > 0 || it.up > 0) }
+    }
+
     /** Under the chart's edges. */
     fun start(range: TrafficRange): String = if (range == TrafficRange.Day) "00:00" else "${range.label}前"
 

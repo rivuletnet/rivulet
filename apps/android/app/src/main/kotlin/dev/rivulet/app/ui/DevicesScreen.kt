@@ -1,6 +1,5 @@
 package dev.rivulet.app.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -15,7 +14,6 @@ import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -26,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -99,6 +98,7 @@ internal fun platformIcon(p: LinkPlatform): ImageVector = when (p) {
 @Composable
 fun DeviceScreen(model: LinkModel, app: RivuletApplication, id: String, nav: NavHostController) {
     val back = rememberBack(nav)
+    val open = rememberOpen(nav)
     var read by remember { mutableStateOf(false) }
     LaunchedEffect(model.calls.online) {
         model.load()
@@ -145,7 +145,7 @@ fun DeviceScreen(model: LinkModel, app: RivuletApplication, id: String, nav: Nav
             }
             if (d.role == LinkRole.Host && d.state != LinkState.Removed) {
                 formGap("gap-profiles")
-                item(key = "profiles") { ProfilesSection(model, app, d) }
+                item(key = "profiles") { ProfilesSection(model, app, d) { open(ProfileRoute(it)) } }
             }
             formGap("gap-remove")
             item(key = "remove") { FormSection { DestructiveRow("移除设备…") { removing = true } } }
@@ -173,30 +173,44 @@ private fun AccessSection(model: LinkModel, d: LinkedDevice, now: Long) {
     }
 }
 
-/** 跟随配置…, then the device's configurations, each to follow, or why they cannot be read. */
+/** The configurations followed here open locally. Ask the host only for the others, on demand. */
 @Composable
-private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: LinkedDevice) {
-    // The other device is asked only once the user wants to follow it.
+private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: LinkedDevice, open: (String) -> Unit) {
+    val local by produceState<List<LinkModel.Followed>?>(null, d.id, model.calls.online, model.store.configVersion) {
+        value = model.followed(d.id)
+    }
+    val followed = local ?: return
     var asked by rememberSaveable(d.id) { mutableIntStateOf(0) }
     LaunchedEffect(d.id, asked, d.state, model.calls.online) { if (asked > 0) model.loadProfiles(d.id) }
     val problem = model.profilesProblem?.takeIf { asked > 0 }
-    if (asked == 0 || problem != null) {
-        FormSection {
-            problem?.let {
-                FormRow { ProblemLine(it.text, next = it.next) }
-                FormDivider()
-            }
-            FormRow(onClick = { asked++ }) { Text("跟随配置…", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText) }
-        }
-        return
-    }
     val list = model.profiles?.takeIf { it.first == d.id }?.second
     var following by remember { mutableStateOf<String?>(null) }
-    FormSection(header = "配置") {
+    FormSection(header = "配置".takeIf { followed.isNotEmpty() || asked > 0 }) {
+        followed.forEach { p ->
+            FormRow(onClick = { open(p.local) }) {
+                Column(Modifier.weight(1f)) {
+                    Text(p.remote, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                    if (p.local != p.remote) Caption("本机 · ${p.local}")
+                }
+                Text("已跟随", style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
+                Chevron()
+            }
+            FormDivider()
+        }
         when {
+            asked == 0 || problem != null -> {
+                problem?.let {
+                    FormRow { ProblemLine(it.text, next = it.next) }
+                    FormDivider()
+                }
+                FormRow(onClick = { asked++ }) {
+                    Text(if (followed.isEmpty()) "跟随配置…" else "查看其他配置…", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
+                }
+            }
             list != null -> {
-                if (list.isEmpty()) FormRow { Text("没有配置", color = Data.colors.t3) }
-                list.forEachIndexed { i, p ->
+                val others = list.filterNot { p -> followed.any { it.remote == p.name } }
+                if (others.isEmpty()) FormRow { Text(if (followed.isEmpty()) "没有配置" else "没有其他配置", color = Data.colors.t3) }
+                others.forEachIndexed { i, p ->
                     if (i > 0) FormDivider()
                     LinkProfileRow(p, busy = model.busy, fetching = model.busy && following == p.name) {
                         following = p.name

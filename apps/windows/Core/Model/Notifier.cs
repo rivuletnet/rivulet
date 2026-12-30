@@ -24,6 +24,7 @@ public sealed class Notifier
     private readonly Dictionary<string, ulong> _shown = [];
     /// <summary>When the last change was made that an agent's notification holds, and when the one that made it show was.</summary>
     private readonly Dictionary<string, (ulong Held, ulong Told)> _agents = [];
+    private readonly Dictionary<string, (ulong At, int Count, double Bytes, string Sender)> _files = [];
     private bool _open;
     private bool _saidGone;
     /// <summary>Why the last try to reach the kernel came to nothing.</summary>
@@ -43,11 +44,13 @@ public sealed class Notifier
     public Notifier(KernelStore store, Func<NoticeTopic, bool> allows, Action<PostedNotice> post, Action<string> withdraw)
     {
         (_store, _allows, _post, _withdraw, _open) = (store, allows, post, withdraw, store.Status.IsOpen);
+        store.Want("notifications", EventKind.TaildropReceived);
         store.Received += notice =>
         {
             if (notice is Notice.AttentionRaised { Data: var item }) Raise(item);
             else if (notice is Notice.AttentionUpdated { Data: var newer }) Update(newer);
             else if (notice is Notice.AttentionResolved { Data: var gone } && _shown.Remove(gone.Key)) _withdraw(gone.Key);
+            else if (notice is Notice.TaildropReceived { Data: var file }) Received(file);
             else if (notice is Notice.AgentChanges { Data: var changes }) Agents(changes);
             else if (notice is Notice.ConfigApplied or Notice.SubscriptionUpdated) _ = Remind();
         };
@@ -89,7 +92,7 @@ public sealed class Notifier
             {
                 posted = true;
                 update.Notified();
-                _post(new(id, NoticeTopics.Title(NoticeTopic.Update), UpdateLook.New(update.Release!.Version), false, new(Update: true)));
+                _post(new(id, NoticeTopics.Title(NoticeTopic.Update), UpdateLook.New(update.Release!.Version), false, new(Update: true), Passive: true));
             }
         }
     }
@@ -136,6 +139,25 @@ public sealed class Notifier
         if (asked == _reminding) await Remind();
     }
 
+    /// <summary>A run of files at one endpoint updates a single notification. The endpoint is safe to open even if the file moved.</summary>
+    private void Received(TaildropReceived file)
+    {
+        if (!_allows(NoticeTopic.Taildrop)) return;
+        ulong now = Clock.Now;
+        string sender = file.From.Split('.', 2)[0];
+        bool again = _files.TryGetValue(file.Name, out var last) && now < last.At + Traffic.MinuteMs;
+        if (!again) last = (now, 0, 0, sender);
+        if (last.Sender != sender) sender = "";
+        int count = last.Count + 1;
+        double bytes = last.Bytes + file.Size;
+        _files[file.Name] = (now, count, bytes, sender);
+        string from = sender.Length > 0 ? $"来自 {sender} 的" : "";
+        string files = count == 1 ? "文件" : $" {count} 个文件";
+        string names = count == 1 ? file.Filename : $"{file.Filename} 等";
+        var endpoint = new ConclusionObject { Kind = ConclusionObjectKind.Endpoint, Name = file.Name };
+        _post(new($"taildrop-{file.Name}", $"收到{from}{files}", $"{names} · {Format.Bytes(bytes)}", false, new(endpoint), !again));
+    }
+
     private void Agents(IReadOnlyList<AgentChange> list)
     {
         foreach (string gone in _agents.Keys.Except(list.Select(Id)).ToList())
@@ -157,7 +179,8 @@ public sealed class Notifier
     public static PostedNotice Say(AttentionItem item, Func<string, string?> networks)
     {
         var words = Activity.Item(item, networks);
-        return new(item.Key, words.Text, words.Detail ?? "", item.ConclusionLevel == ConclusionLevel.NeedsYou, NoticeAim.Of(words));
+        return new(item.Key, words.Text, words.Detail ?? "", item.ConclusionLevel == ConclusionLevel.NeedsYou, NoticeAim.Of(words),
+            Passive: item.Level is AttentionLevel.HeadsUp or AttentionLevel.Notice);
     }
 
     // The numbers begin again with the kernel.

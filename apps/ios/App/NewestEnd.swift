@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension ScrollGeometry {
+    /// The container is already the space between the bars. Only the offset includes the top inset.
+    var verticalTravel: CGFloat { max(0, contentSize.height - containerSize.height) }
+    var distanceFromTop: CGFloat { min(verticalTravel, max(0, contentOffset.y + contentInsets.top)) }
+}
+
 /// A list whose newest row is at one of its ends: whether it is to stay at that end as rows
 /// come, or at the row being read. The page moves it only while it `follows` and nothing moves
 /// it by itself (`moving`); neither the rows that come nor a changed size count as scrolling away.
@@ -20,15 +26,21 @@ private struct NewestEnd: ViewModifier {
         let y, height, page: CGFloat
         /// How much is past the end, however large the bars are.
         let left: CGFloat
+        let near: CGFloat
 
         init(_ area: ScrollGeometry, _ edge: VerticalEdge) {
             (y, height, page) = (area.contentOffset.y, area.contentSize.height, area.containerSize.height)
-            left = edge == .top ? y + area.contentInsets.top : height + area.contentInsets.bottom - area.visibleRect.maxY
+            // Even a list just longer than its page can be read at the bottom without
+            // being taken back to the top after the system's bounce.
+            if edge == .top {
+                left = area.distanceFromTop
+                near = min(24, max(1, area.verticalTravel / 2))
+            } else {
+                left = height + area.contentInsets.bottom - area.visibleRect.maxY
+                near = 24
+            }
         }
     }
-
-    /// As far as this it still is at its end.
-    private static let near: CGFloat = 24
 
     func body(content: Content) -> some View {
         content
@@ -40,7 +52,8 @@ private struct NewestEnd: ViewModifier {
                 guard phase == .idle, old != .idle else { return }
                 travel.away = 0
                 // Only come to rest there: passing by is not staying, and a list that empties is not read.
-                if Place(context.geometry, edge).left < Self.near { follow(true) }
+                let place = Place(context.geometry, edge)
+                if place.left < place.near { follow(true) }
             }
             .onScrollGeometryChange(for: Place.self) { Place($0, edge) } action: { old, new in
                 var step = new.y - old.y
@@ -48,14 +61,14 @@ private struct NewestEnd: ViewModifier {
                 // A list that settles by itself moves by what its rows above are found to need.
                 if !travel.runs, abs(step - grown) < abs(step) { step -= grown }
                 if edge == .bottom { step = -step }
-                if new.left < Self.near {
+                if new.left < new.near {
                     travel.away = 0
                     if !travel.runs, grown == 0, step < 0 { follow(true) }
                     return
                 }
                 travel.away = max(0, travel.away + step)
                 // Without a phase it may only be settling after a change; that is never a page long.
-                if travel.away > (travel.runs ? Self.near : new.page) { follow(false) }
+                if travel.away > (travel.runs ? new.near : new.page) { follow(false) }
             }
     }
 
@@ -99,6 +112,8 @@ extension View {
         guard let list else { return }
         let whole = 0.4
         var time = whole, began = CACurrentMediaTime(), start = list.contentOffset.y + list.adjustedContentInset.top
+        // The arrivals may still fit on the page. There is then no distance to animate.
+        guard start >= 1 else { return }
         while !Task.isCancelled, goes() {
             let now = CACurrentMediaTime()
             var left = max(0, 1 - (now - began) / time)

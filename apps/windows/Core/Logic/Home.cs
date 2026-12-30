@@ -20,7 +20,6 @@ public sealed record HomeInput
     public Func<string, string?> NetworkName { get; init; } = _ => null;
     public InsightOutbounds? Outbounds { get; init; }
     public InsightServices? Services { get; init; }
-    public IReadOnlyList<TimelineEntry> Timeline { get; init; } = [];
     public ulong Now { get; init; }
 
     /// <summary>What an outbound is. The kernel may run a group the configuration does not list, and the nodes of a subscription.</summary>
@@ -210,7 +209,7 @@ public static class HomeLayers
         return new()
         {
             Identity = id,
-            Name = id is null ? null : NetworkNames.Label(id),
+            Name = id is null ? null : input.NetworkName(id.Id) ?? NetworkNames.Label(id),
             Ipv4 = Used(InsightFamily.Ipv4) ? FamilyState.Ok : FamilyState.Unused,
             Ipv6 = v6 is not null ? v6.Level == ConclusionLevel.Handled ? FamilyState.Handled : FamilyState.Unreachable
                 : Used(InsightFamily.Ipv6) ? FamilyState.Ok : FamilyState.Unused,

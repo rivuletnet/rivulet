@@ -154,6 +154,51 @@ public class HomeTests
     public static TheoryData<string> Scenes => [.. SampleKernel.Scenes];
 
     [Fact]
+    public async Task EachSecondMovesTheChartOnceEvenWhenInsightIsReadAgain()
+    {
+        var sample = await Sample.Open();
+        using var home = new HomeModel(sample.Store);
+        var shown = new List<RatePoint?>();
+        home.TrafficChanged += () => shown.Add(home.Current);
+        await Sample.Next(on => home.Changed += on, home.Open);
+        Assert.NotNull(Assert.Single(shown));
+        ulong start = shown[0]!.Value.T;
+        await Sample.Next(on => home.Changed += on, () =>
+        {
+            for (ulong i = 1; i <= 5; i++)
+                sample.Tell(new Notice.TrafficTotal
+                {
+                    Generation = sample.Store.Info!.Generation,
+                    Data = new() { TimeMs = start + i * 1000, IntervalMs = 1000, DownloadedBytes = i, UploadedBytes = 0 },
+                });
+        });
+        Assert.Equal([1, 2, 3, 4, 5], shown.Skip(1).Select(p => p!.Value.Down));
+        Assert.Equal(2, sample.Asked.OfType<InsightServicesQuery>().Count());
+        Assert.Empty(sample.Asked.OfType<InsightTimelineQuery>());
+    }
+
+    [Fact]
+    public async Task OpeningFromTheTrayWaitsForTheSharedHistoryAndReopeningCatchesUp()
+    {
+        var sample = await Sample.Open();
+        sample.Late = "traffic.history";
+        var tray = sample.Store.ShowTraffic("tray", true);
+        sample.Late = null;
+        using var home = new HomeModel(sample.Store);
+        await Sample.Next(on => home.Changed += on, home.Open);
+        Assert.True(tray.IsCompleted);
+        Assert.NotNull(home.Current);
+        Assert.Single(sample.Asked.OfType<TrafficQuery>(), q => q.Resolution == TrafficResolution.Second);
+        await sample.Store.ShowTraffic("tray", false);
+        Assert.NotNull(home.Current);
+        home.Dispose();
+        Assert.Null(home.Current);
+        sample.Kernel.Second(10, sample.Kernel.Minute);
+        await Sample.Next(on => home.TrafficChanged += on, home.Open);
+        Assert.Equal(SampleKernel.RecordedAtMs + 10_000, home.Current?.T);
+    }
+
+    [Fact]
     public async Task ActionsChangeTheStateAndShowItAtOnce()
     {
         var (store, _) = await Open();

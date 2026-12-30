@@ -138,7 +138,11 @@ public sealed partial class MainWindow : Window
         life.Hears(Arrive, on => app.Update.Changed += on, on => app.Update.Changed -= on);
         life.Hears(Arrive, on => first.Changed += on, on => first.Changed -= on);
         // The one in front is told of a moment after this.
-        life.Hears<TypedEventHandler<object, WindowActivatedEventArgs>>((_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Arrive), on => Activated += on, on => Activated -= on);
+        life.Hears<TypedEventHandler<object, WindowActivatedEventArgs>>((_, e) =>
+        {
+            if (_reading && e.WindowActivationState != WindowActivationState.Deactivated && _shown is SettingsPage settings) settings.RefreshPermission();
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Arrive);
+        }, on => Activated += on, on => Activated -= on);
         Go(left.Page, left.Target);
         _stood = left.Stood;
         Forsake();
@@ -220,6 +224,7 @@ public sealed partial class MainWindow : Window
     {
         if (_ended) return;
         _app.Nearby.Place(_frame.IsOpen, _frame.InSight);
+        _unavailable.Watch(_frame.InSight);
         if (!_frame.InSight) _counting.Stop(); else if (!_counting.Runs) _counting.Start();
         if (_shown is null || _frame.InSight == _reading) return;
         _reading = !_reading;
@@ -245,6 +250,17 @@ public sealed partial class MainWindow : Window
         await _there.Task;
         // Shown again after it was hidden, the window has no focus to give a dialog yet.
         DispatcherQueue.TryEnqueue(async () => await AgentDialog.Open(_store, id, _root));
+    }
+
+    /// <summary>A login notification may be old. Offer the usual confirmation only while this endpoint still needs a login.</summary>
+    public async void ConfirmRemoval(string name)
+    {
+        await _there.Task;
+        if (_ended || !_frame.InSight || _app.First.Covers || !EditorDialog.CanOpen(_root)) return;
+        if (_app.Endpoints.All.FirstOrDefault(e => e.Name == name && e.Type == EndpointKind.Tailscale) is { } endpoint
+            && _store.Attention.Any(a => a is AttentionItem.TailscaleNeedsLogin login && login.Data.Endpoint == name))
+            EndpointDialog.Remove(_root, _app, endpoint);
+        else _foot.Say("这条登录通知已失效", null, null);
     }
 
     /// <summary>It goes with the app.</summary>

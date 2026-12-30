@@ -181,10 +181,6 @@ private struct NodesRoot: View {
         .listStyle(.insetGrouped)
         .workspacePage()
         .toolbar {
-            if store.runs { ToolbarItem(placement: .primaryAction) {
-                Button("全部测速", systemImage: "speedometer") { store.test([]) }
-                    .disabled(!store.status.isOpen || empty)
-            } }
             ToolbarItem(placement: .primaryAction) {
                 Menu("添加", systemImage: "plus") {
                     AddNodeButton(model: model, scope: .all)

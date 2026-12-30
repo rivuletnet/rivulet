@@ -39,7 +39,7 @@ public sealed partial class HomeFooter : Grid
     private readonly Button _network, _runtime;
     private readonly Grid _identity;
     private readonly ContentControl _symbol = new() { IsTabStop = false, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _name = Build.Text("", 13, null, Build.Medium), _direct = Build.Text("", 13.5, null, Build.Medium), _usual = Build.Text("", 11.5, Theme.Caption);
+    private readonly TextBlock _name = Build.Text("", 13, null, Build.Medium).Whole(), _direct = Build.Text("", 13.5, null, Build.Medium), _usual = Build.Text("", 11.5, Theme.Caption);
     private readonly TextBlock _memory = Build.Text("", 12, Theme.Caption), _uptime = Build.Text("", 12, Theme.Caption);
     private readonly Family _v4 = new("IPv4"), _v6 = new("IPv6");
     private readonly Meter _meter = new(88);
@@ -113,7 +113,7 @@ public sealed partial class HomeFooter : Grid
         void Fact(string name, string value) => details.Children.Add(Build.Fact(name, value));
         if (n.Identity is { } id)
         {
-            var name = new TextBox { Text = NetworkNames.Given(id) ?? "", PlaceholderText = NetworkNames.Fallback(id), Header = "网络名称", IsSpellCheckEnabled = false }.Watched();
+            var name = new TextBox { Text = NetworkNames.Given(id) ?? "", PlaceholderText = _app.Store.NetworkFallback(id), Header = "网络名称", IsSpellCheckEnabled = false }.Watched();
             void Save()
             {
                 if (name.Text.Trim() != (NetworkNames.Given(id) ?? "")) _ = _app.Store.RenameNetwork(id.Id, name.Text);

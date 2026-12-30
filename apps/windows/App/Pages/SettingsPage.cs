@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Shapes;
+using Microsoft.Windows.AppNotifications;
 using Rivulet.Control;
 
 namespace Rivulet.App;
@@ -27,7 +29,9 @@ public sealed partial class SettingsPage : Page
     private readonly TextBlock _service = Build.Text("", 12.5, Theme.Caption);
     private readonly TroubleLine _failed = new() { Margin = new(16, 0, 16, 10) };
     private readonly ProgressRing _working = new() { Width = 14, Height = 14, MinWidth = 0, MinHeight = 0 };
-    private readonly Button _update, _install, _manage, _noticesOff;
+    private readonly Button _update, _install, _manage, _noticeSettings;
+    private readonly TextBlock _permission = Build.Text("", 12.5, Theme.Caption);
+    private readonly FrameworkElement _blocked = Symbol.NotificationsOff.View(15, Theme.Danger);
     private readonly DevicesCard _devices;
     private readonly Ticker _again, _keep;
     private bool _filling;
@@ -116,8 +120,9 @@ public sealed partial class SettingsPage : Page
         foreach (var part in new FrameworkElement[] { Build.Rule().Margin(16, 0, 16, 0), reach, Build.Rule().Margin(16, 0, 16, 0), open.Named("账户") }) _panelMore.Children.Add(part);
         _left.Children.Add(Card(Line("远程面板", Build.Row(12, _listening, _panel)), _panelMore));
 
-        _noticesOff = Build.Link("系统已关闭", () => _ = Windows.System.Launcher.LaunchUriAsync(new("ms-settings:notifications")));
-        _right.Children.Add(Notices(_noticesOff));
+        _noticeSettings = Build.Link("去设置", OpenNoticeSettings);
+        ToolTipService.SetToolTip(_noticeSettings, "Windows 设置 › 系统 › 通知");
+        _right.Children.Add(Notices());
         _right.Children.Add(_devices = new(app));
 
         _columns.Children.Add(_left);
@@ -212,11 +217,13 @@ public sealed partial class SettingsPage : Page
     }
 
     /// <summary>What needs the user, what tells why, and the messages, each under a line of its own.</summary>
-    private Border Notices(FrameworkElement end)
+    private Border Notices()
     {
-        var column = new StackPanel { Padding = new(0, 12, 0, 4) };
-        var head = Build.Columns("*,auto", 12, Build.Text("通知", 14, null, Build.Semibold), end);
-        head.Margin = new(16, 0, 10, 2);
+        var column = new StackPanel { Padding = new(0, 8, 0, 4) };
+        var head = Build.Columns("auto,*,auto", 10, Build.Text("通知", 14, null, Build.Semibold),
+            Build.Columns("auto,*", 5, _blocked, _permission).Align(HorizontalAlignment.Right), _noticeSettings);
+        head.MinHeight = 32;
+        head.Margin = new(16, 0, 12, 2);
         column.Children.Add(head);
         void Group(string? heading, params IEnumerable<NoticeTopic> topics)
         {
@@ -234,6 +241,41 @@ public sealed partial class SettingsPage : Page
         Group(null, NoticeTopic.TellsWhy);
         Group("应用消息", NoticeTopics.Messages);
         return Build.Card(column);
+    }
+
+    private static (string Label, string Hint, bool Blocked, bool Settings) Permission(AppNotificationSetting? setting) => setting switch
+    {
+        AppNotificationSetting.Enabled => ("系统已允许", "Windows 允许 Rivulet 发送通知", false, false),
+        AppNotificationSetting.DisabledForApplication => ("系统已关闭", "Windows 已关闭 Rivulet 的通知", true, true),
+        AppNotificationSetting.DisabledForUser => ("系统已关闭", "Windows 已关闭所有应用的通知", true, true),
+        AppNotificationSetting.DisabledByGroupPolicy => ("组策略已关闭", "管理员已通过组策略关闭通知", true, true),
+        AppNotificationSetting.DisabledByManifest => ("应用未启用通知", "应用清单未启用通知", true, false),
+        AppNotificationSetting.Unsupported => ("系统不支持", "当前环境不支持应用通知", false, false),
+        _ => ("无法获取权限状态", "无法读取 Windows 通知设置", false, true),
+    };
+
+    public void RefreshPermission()
+    {
+        var (label, hint, blocked, settings) = Permission(App.NoticeSetting());
+        _permission.Text = label;
+        _permission.Foreground = (blocked ? Theme.Danger : Theme.Caption).Brush;
+        ToolTipService.SetToolTip(_permission, hint);
+        AutomationProperties.SetHelpText(_permission, hint);
+        _blocked.Visibility = blocked ? Visibility.Visible : Visibility.Collapsed;
+        _noticeSettings.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OpenNoticeSettings()
+    {
+        try
+        {
+            if (await Windows.System.Launcher.LaunchUriAsync(new("ms-settings:notifications"))) return;
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+        }
+        App.Say("请打开 Windows 设置 › 系统 › 通知", null, null);
     }
 
     private static TextBlock Heading(string text) => Build.Text(text, 12, Theme.Caption, Build.Medium).Margin(16, 6, 16, 2);
@@ -263,8 +305,21 @@ public sealed partial class SettingsPage : Page
         string name = NoticeTopics.Title(topic);
         var control = Switch(name, App.Preferences.Allows(topic), on => App.Preferences.Allow(topic, on));
         var row = Build.Columns("20,*,auto", 10, sign.View(sign.Beside(15), Theme.T2).Align(HorizontalAlignment.Center), Build.Text(name, 13.5), control);
-        row.Height = 42;
+        row.MinHeight = 42;
         row.Padding = new(16, 0, 16, 0);
+        // Keep the example in the app, even when Windows allows notifications.
+        string example = NoticeTopics.Example(topic);
+        AutomationProperties.SetHelpText(control, $"通知示例，{example}");
+        row.Background = Theme.T1.Fade(0).Brush;
+        var title = Build.Columns("*,auto", 8, Build.Text(name, 13, null, Build.Semibold), Build.Text("示例", 11.5, Theme.Caption));
+        var preview = new ToolTip
+        {
+            Content = Build.Columns("auto,*", 10, Signs.Rivulet.View(24, Theme.AccentText), Build.Column(3, title, Build.Wrapping(example, 12.5))),
+            Width = 282, Padding = new(12, 9, 12, 9), PlacementTarget = row,
+        };
+        ToolTipService.SetToolTip(row, preview);
+        control.GotFocus += (_, _) => { if (control.FocusState == FocusState.Keyboard) preview.IsOpen = true; };
+        control.LostFocus += (_, _) => preview.IsOpen = false;
         return row;
     }
 
@@ -360,7 +415,7 @@ public sealed partial class SettingsPage : Page
     {
         using var own = Process.GetCurrentProcess();
         _memory.Text = $"App 内存 {Format.Bytes(own.PrivateMemorySize64)}";
-        _noticesOff.Visibility = App.NoticesOff() ? Visibility.Visible : Visibility.Collapsed;
+        RefreshPermission();
     }
 
     private void TogglePanel(bool on) => _port.Finish(on);

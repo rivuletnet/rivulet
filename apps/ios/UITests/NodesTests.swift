@@ -27,8 +27,11 @@ final class NodesTests: XCTestCase {
     func testATileSwitchesItsGroup() {
         let app = launch()
         defer { app.terminate() }
+        XCTAssertTrue(app.buttons["添加"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["全部测速"].exists)
         tap(button(app, "proxy"))
         XCTAssertTrue(app.navigationBars["proxy"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["测速"].isHittable)
         let other = button(app, "hk-naive")
         XCTAssertTrue(other.waitForExistence(timeout: 5))
         XCTAssertFalse(other.isSelected)
@@ -45,6 +48,7 @@ final class NodesTests: XCTestCase {
             let app = launch("-sampleStopped", stopped, "-nodesScope", "all")
             let (used, other) = (button(app, "tokyo-naive"), button(app, "hk-naive"))
             XCTAssertTrue(used.waitForExistence(timeout: 8))
+            XCTAssertEqual(app.buttons["测速"].exists, stopped == "NO")
             XCTAssertTrue(used.isSelected)
             XCTAssertFalse(button(app, "direct").exists || button(app, "block").exists)
             tap(other)

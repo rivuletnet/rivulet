@@ -62,7 +62,7 @@ public static class Signs
     public static Symbol Of(NoticeTopic topic) => topic switch
     {
         NoticeTopic.Nodes => Node, NoticeTopic.Network => Wifi, NoticeTopic.Capture => Capture, NoticeTopic.Subscriptions => Subscription, NoticeTopic.RuleSets => RuleSet,
-        NoticeTopic.Tailscale => Tailscale, NoticeTopic.TellsWhy => Reason, NoticeTopic.Devices => Viewer, NoticeTopic.Update => Symbol.Download, _ => Disconnected,
+        NoticeTopic.Tailscale => Tailscale, NoticeTopic.TellsWhy => Reason, NoticeTopic.Devices => Viewer, NoticeTopic.Taildrop => Symbol.Folder, NoticeTopic.Update => Symbol.Download, _ => Disconnected,
     };
 
     public static Symbol Of(ConfigPart part) => part switch

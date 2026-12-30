@@ -46,7 +46,7 @@ public sealed partial class App : Application
             (connection, host) = (new RpcConnection(pipe, RpcConnection.Settings.Default with { RetryMax = TimeSpan.FromSeconds(3) }), new WindowsService(pipe));
             (command, reader, share) = (new CommandHost(), new KernelFirstReader(), new KernelShare(Environment.MachineName));
         }
-        var store = new KernelStore(connection);
+        var store = new KernelStore(connection, _options.Sample ? null : NetworkProfile.Read);
         var service = new ServiceModel(store, host);
         var first = new FirstRun(store, service, reader, preferences.Begun, () =>
         {
@@ -60,6 +60,7 @@ public sealed partial class App : Application
         store.Start();
         var queue = DispatcherQueue.GetForCurrentThread();
         if (_options.Sample) return;
+        NetworkProfile.Watch(store, queue);
         AppInstance.GetCurrent().Activated += (_, e) =>
         {
             var asked = Options.Parse(e.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs { Arguments: { } line } ? Native.Arguments(line) : []);

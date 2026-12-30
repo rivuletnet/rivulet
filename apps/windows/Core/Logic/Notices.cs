@@ -8,7 +8,7 @@ namespace Rivulet;
 /// The groups of notifications the settings turn on and off, by the level the kernel gives:
 /// what needs the user by kind, what only tells why under one switch, and losing the kernel.
 /// </summary>
-public enum NoticeTopic { Nodes, Network, Capture, Subscriptions, RuleSets, Tailscale, TellsWhy, Devices, Update, Disconnect }
+public enum NoticeTopic { Nodes, Network, Capture, Subscriptions, RuleSets, Tailscale, TellsWhy, Devices, Taildrop, Disconnect, Update }
 
 public static class NoticeTopics
 {
@@ -16,7 +16,7 @@ public static class NoticeTopics
         [NoticeTopic.Nodes, NoticeTopic.Network, NoticeTopic.Capture, NoticeTopic.Subscriptions, NoticeTopic.RuleSets, NoticeTopic.Tailscale];
 
     /// <summary>The messages, which are not conclusions.</summary>
-    public static readonly IReadOnlyList<NoticeTopic> Messages = [NoticeTopic.Devices, NoticeTopic.Update, NoticeTopic.Disconnect];
+    public static readonly IReadOnlyList<NoticeTopic> Messages = [NoticeTopic.Devices, NoticeTopic.Taildrop, NoticeTopic.Disconnect, NoticeTopic.Update];
 
     /// <summary>Whether its switch is on before the user touches it.</summary>
     public static bool OnAtFirst(NoticeTopic topic) => topic != NoticeTopic.TellsWhy;
@@ -31,8 +31,26 @@ public static class NoticeTopics
         NoticeTopic.Tailscale => "Tailscale",
         NoticeTopic.TellsWhy => Words.Level(ConclusionLevel.TellsWhy),
         NoticeTopic.Devices => "有设备在查看",
+        NoticeTopic.Taildrop => "收到文件",
         NoticeTopic.Update => Words.Text(TextTable.Message, "update.title"),
         _ => "Rivulet 已断开",
+    };
+
+    /// <summary>What the switch previews, without sending anything to Windows.</summary>
+    public static string Example(NoticeTopic topic) => topic switch
+    {
+        NoticeTopic.Nodes => "自动选择组没有可用节点",
+        NoticeTopic.Network => "当前 Wi-Fi 需要登录",
+        NoticeTopic.Capture => "系统代理已被其他应用修改",
+        NoticeTopic.Subscriptions => "订阅将在 3 天后到期",
+        NoticeTopic.RuleSets => "规则集更新失败，正在使用缓存",
+        NoticeTopic.Tailscale => "此设备需要重新登录 Tailscale",
+        NoticeTopic.TellsWhy => "连接变慢，耗时主要在建立连接",
+        NoticeTopic.Devices => "书房的电脑正在查看这台设备",
+        NoticeTopic.Taildrop => "iPhone 发来了一张照片",
+        NoticeTopic.Disconnect => "无法连接本机的 Rivulet 内核",
+        NoticeTopic.Update => UpdateLook.New("0.7.0"),
+        _ => throw new ArgumentOutOfRangeException(nameof(topic)),
     };
 
     /// <summary>Whether an item is worth a notification by itself: it was not told before, and it is no network that wants a login, whose page Windows opens itself.</summary>
@@ -62,7 +80,11 @@ public static class NoticeTopics
 
 /// <summary>A notification as the app hands it to the system.</summary>
 /// <param name="News">False for a newer reading of one that is already told: it takes its place in the list and does not show again.</param>
-public sealed record PostedNotice(string Id, string Title, string Body, bool Sound, NoticeAim Aim, bool News = true);
+/// <param name="Passive">Even its first appearance goes straight to the notification list.</param>
+public sealed record PostedNotice(string Id, string Title, string Body, bool Sound, NoticeAim Aim, bool News = true, bool Passive = false)
+{
+    public bool Banner => News && !Passive;
+}
 
 /// <summary>
 /// What a click on a notification leads to, and what its button does. The notification carries
@@ -76,12 +98,19 @@ public sealed record PostedNotice(string Id, string Title, string Body, bool Sou
 /// <param name="Viewer">The paired device that looks at this one; the button ends that.</param>
 public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton? Button = null, string? Url = null, ulong? Change = null, bool Undo = false, bool Stop = false, bool Managed = false, string? Viewer = null, bool Update = false)
 {
-    /// <summary>The buttons that do something; the others open what a click on the notification opens anyway.</summary>
-    private static readonly ConclusionButton[] Doing = [ConclusionButton.Login, ConclusionButton.TemporaryDirect, ConclusionButton.RestoreCapture, ConclusionButton.RetryManaged];
-
     public static NoticeAim Of(ActivityItem item)
     {
-        var button = item.Buttons.FirstOrDefault(Doing.Contains);
+        // The first supported button is the main one. A device has its own button to stop access.
+        var button = item.Buttons.FirstOrDefault(b => b switch
+        {
+            ConclusionButton.OpenGroup => item.About?.Kind is ConclusionObjectKind.Node or ConclusionObjectKind.Group,
+            ConclusionButton.OpenRuleSet => item.About?.Kind == ConclusionObjectKind.RuleSet,
+            ConclusionButton.OpenSubscription => item.Managed || item.About?.Kind == ConclusionObjectKind.Subscription,
+            ConclusionButton.OpenChange => item.Change is not null,
+            ConclusionButton.Login => item.Url is not null || item.About?.Kind == ConclusionObjectKind.Endpoint,
+            ConclusionButton.TemporaryDirect or ConclusionButton.RestoreCapture or ConclusionButton.RetryManaged => true,
+            _ => false,
+        });
         return new(item.About, button == default ? null : button, item.Url, Change: item.Change, Managed: item.Managed, Viewer: item.Viewer);
     }
 
@@ -92,7 +121,15 @@ public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton?
 
     /// <summary>The words on its button, when it has one.</summary>
     [JsonIgnore]
-    public string? Label => Undo ? "撤销" : Stop ? "停止" : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : null;
+    public string? Label => Undo ? "撤销" : Stop ? "停止" : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : Change is not null ? "查看" : null;
+
+    /// <summary>A navigation button opens the same view as the notification itself.</summary>
+    [JsonIgnore]
+    public bool Opens => !Undo && Change is not null || Button is ConclusionButton.OpenGroup or ConclusionButton.OpenRuleSet or ConclusionButton.OpenSubscription;
+
+    /// <summary>Only a Tailscale login offers to open the endpoint removal dialog.</summary>
+    [JsonIgnore]
+    public string? Unwanted => Button == ConclusionButton.Login && About is { Kind: ConclusionObjectKind.Endpoint } ? About.Name : null;
 
     public string Write() => Wire.Write(this).GetRawText();
 

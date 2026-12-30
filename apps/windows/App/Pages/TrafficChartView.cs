@@ -21,7 +21,22 @@ public sealed partial class TrafficChartView : UserControl
     private const double AxisHeight = 19;
 
     /// <summary>A bar's shape with what it draws.</summary>
-    private sealed record Piece(CompositionSpriteShape Shape, CompositionRoundedRectangleGeometry Outline);
+    private sealed class Piece(CompositionSpriteShape shape, CompositionRoundedRectangleGeometry outline)
+    {
+        private Vector2 _size, _offset, _radius;
+        private CompositionColorBrush? _brush;
+
+        // A change of focus moves no bars. Even on a new second most brushes and corner radii stay put.
+        public void Place(Vector2 size, Vector2 offset, CompositionColorBrush brush)
+        {
+            if (_size != size) outline.Size = _size = size;
+            if (size == Vector2.Zero) return;
+            if (_offset != offset) outline.Offset = _offset = offset;
+            var radius = new Vector2(Math.Min(1.6f, size.Y / 3));
+            if (_radius != radius) outline.CornerRadius = _radius = radius;
+            if (_brush != brush) shape.FillBrush = _brush = brush;
+        }
+    }
 
     private readonly HomeModel _model;
     private readonly Canvas _canvas = new() { Background = Theme.T1.Fade(0).Brush };
@@ -141,9 +156,9 @@ public sealed partial class TrafficChartView : UserControl
         // Room on the left for the bar that is leaving.
         float step = (float)Step;
         _bars.Size = size + new Vector2(step, 0);
-        if (_slots.Length > 0) DrawBars(focus, height);
+        bool visible = _slots.Length > 0 && DrawBars(focus, height);
         _bars.StopAnimation("Offset.X");
-        if (moved && focus is null && new UISettings().AnimationsEnabled)
+        if (moved && visible && focus is null && new UISettings().AnimationsEnabled)
         {
             var slide = _compositor.CreateScalarKeyFrameAnimation();
             slide.InsertKeyFrame(0, 0);
@@ -166,36 +181,40 @@ public sealed partial class TrafficChartView : UserControl
         _focus.Color = Theme.T1.Fade(0.07).Color;
     }
 
-    private void DrawBars(int? focus, double height)
+    private bool DrawBars(int? focus, double height)
     {
         double scale = XamlRoot?.RasterizationScale ?? 1;
         var (bars, zero) = TrafficChart.Layout(_slots, ActualWidth + Gap, height, Gap, scale);
         while (_pieces.Count < _slots.Length + 1) _pieces.Add((Make(), Make()));
         int strong = focus ?? (bars.Count > 0 ? bars[^1].Slot : -1);
-        var at = bars.ToDictionary(b => b.Slot);
+        double step = Step;
+        float width = (float)Math.Max(0.5, step - Gap);
+        Vector2 Size(double h) => h <= 0 ? Vector2.Zero : new(width, (float)h);
+        int next = 0;
         for (int i = 0; i < _pieces.Count; i++)
         {
             // The first piece stands left of the first slot: the interval that just left.
             int slot = i - 1;
             var (down, up) = _pieces[i];
             TrafficChart.Bar bar = default;
-            bool shown = slot < _slots.Length && (slot >= 0 ? at.TryGetValue(slot, out bar) : Leaving(zero, height, out bar));
-            Place(down, i, shown ? bar.Down : 0, zero - TrafficChart.LineGap - (shown ? bar.Down : 0), slot == strong ? _downStrong : _down);
-            Place(up, i, shown ? bar.Up : 0, zero + TrafficChart.LineGap, slot == strong ? _upStrong : _up);
+            if (slot < 0) bar = Leaving(zero, height);
+            else if (next < bars.Count && bars[next].Slot == slot) bar = bars[next++];
+            float x = (float)(i * step);
+            down.Place(Size(bar.Down), new(x, (float)(zero - TrafficChart.LineGap - bar.Down)), slot == strong ? _downStrong : _down);
+            up.Place(Size(bar.Up), new(x, (float)(zero + TrafficChart.LineGap)), slot == strong ? _upStrong : _up);
         }
         _zeroRect.Size = new((float)ActualWidth, (float)Math.Max(0.5, 1 / scale));
         _zeroRect.Offset = new(0, (float)zero);
-        _highlightRect.Size = focus is null ? Vector2.Zero : new((float)Step, (float)height);
-        _highlightRect.Offset = new((float)((focus ?? 0) * Step - Gap / 2), 0);
+        _highlightRect.Size = focus is null ? Vector2.Zero : new((float)step, (float)height);
+        _highlightRect.Offset = new((float)((focus ?? 0) * step - Gap / 2), 0);
+        return bars.Count > 0;
     }
 
-    private bool Leaving(double zero, double height, out TrafficChart.Bar bar)
+    private TrafficChart.Bar Leaving(double zero, double height)
     {
-        bar = default;
-        if (_left is not { } p) return false;
+        if (_left is not { } p) return default;
         double down = _slots.Max(s => s?.Down ?? 0), up = _slots.Max(s => s?.Up ?? 0);
-        bar = new(-1, 0, 0, down > 0 ? Math.Min(1, p.Down / down) * (zero - 1) : 0, up > 0 ? Math.Min(1, p.Up / up) * (height - zero - 1) : 0);
-        return true;
+        return new(-1, 0, 0, down > 0 ? Math.Min(1, p.Down / down) * (zero - 1) : 0, up > 0 ? Math.Min(1, p.Up / up) * (height - zero - 1) : 0);
     }
 
     private Piece Make()
@@ -204,14 +223,6 @@ public sealed partial class TrafficChartView : UserControl
         var shape = _compositor.CreateSpriteShape(outline);
         _bars.Shapes.Add(shape);
         return new(shape, outline);
-    }
-
-    private void Place(Piece piece, int index, double height, double y, CompositionColorBrush brush)
-    {
-        piece.Shape.FillBrush = brush;
-        piece.Outline.Size = height <= 0 ? Vector2.Zero : new((float)Math.Max(0.5, Step - Gap), (float)height);
-        piece.Outline.Offset = new((float)(index * Step), (float)y);
-        piece.Outline.CornerRadius = new((float)Math.Min(1.6, height / 3));
     }
 
     private void DrawAxis(double width, double height)

@@ -24,9 +24,11 @@ public static class Pages
     {
         _ when aim.Viewer is { } device => (PageKind.Settings, SettingsPage.DeviceTarget + device),
         { Kind: ConclusionObjectKind.Node or ConclusionObjectKind.Group, Name: var name } => (PageKind.Nodes, name),
-        { Kind: ConclusionObjectKind.Subscription } => (aim.Managed ? PageKind.Config : PageKind.Nodes, null),
+        { Kind: ConclusionObjectKind.Subscription, Name: var name } => aim.Managed ? (PageKind.Config, null) : (PageKind.Nodes, new NodeScope.Source(name)),
         { Kind: ConclusionObjectKind.RuleSet, Name: var name } => (PageKind.Rules, RulesPage.SetTarget + name),
-        { Kind: ConclusionObjectKind.Site or ConclusionObjectKind.App or ConclusionObjectKind.Network } => (PageKind.Insight, InsightView.Discoveries),
+        { Kind: ConclusionObjectKind.Network, Name: var id } => (PageKind.Insight, new NetworkPoint(id)),
+        { Kind: ConclusionObjectKind.Site, Name: var site } => (PageKind.Insight, new LinkPoint(LinkKey.Site(site), Words.Site(site))),
+        { Kind: ConclusionObjectKind.App } => (PageKind.Insight, InsightView.Discoveries),
         { Kind: ConclusionObjectKind.Endpoint, Name: var name } when endpoint(name) is { } type => (For(type), name),
         _ => (PageKind.Home, null),
     };

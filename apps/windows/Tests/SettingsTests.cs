@@ -122,6 +122,7 @@ public sealed class SettingsTests
         var one = Assert.Single(posted);
         Assert.Equal(ConclusionObjectKind.Group, one.Aim.About?.Kind);
         Assert.NotEqual("", one.Title);
+        Assert.True(one.Banner);
         Raise(item with { SinceMs = item.SinceMs + 1, Quiet = true });
         Assert.Single(posted);
         // Again after it ended.
@@ -147,7 +148,37 @@ public sealed class SettingsTests
         Raise("local_network_slow", "tells_why", """{"network":"home","states":["slower"]}""");
         Raise("captive_portal", "needs_you", """{"network":"cafe","portal":"http://login.example.com/"}""");
         Assert.Equal([("subscription_expiring", true), ("local_network_slow", false)], posted.Select(n => (n.Id, n.Sound)));
+        Assert.All(posted, n => Assert.True(n.News && !n.Banner));
         Assert.All(Notifier.Sample(sample.Store).Where(n => n.Aim.Change is not null), n => Assert.False(n.Sound));
+    }
+
+    [Fact]
+    public async Task ARunOfFilesUpdatesOneSilentNoticePerEndpoint()
+    {
+        var sample = await Sample.Open();
+        var posted = new List<PostedNotice>();
+        bool on = false;
+        _ = new Notifier(sample.Store, topic => on && topic == NoticeTopic.Taildrop, posted.Add, _ => { });
+        void File(string peer, string endpoint = "ts") => sample.Tell(new Notice.TaildropReceived
+        {
+            Generation = 1, Data = new() { Filename = "报告.pdf", From = peer, Size = 400, Name = endpoint },
+        });
+
+        File("phone");
+        Assert.Empty(posted);
+        on = true;
+        File("phone.example.ts.net");
+        File("phone");
+        File("tablet");
+        File("tablet", "other");
+        Assert.Equal(["收到来自 phone 的文件", "收到来自 phone 的 2 个文件", "收到 3 个文件", "收到来自 tablet 的文件"], posted.Select(n => n.Title));
+        Assert.Equal("报告.pdf 等 · 800 B", posted[1].Body);
+        Assert.Equal([true, false, false, true], posted.Select(n => n.News));
+        Assert.All(posted, n => Assert.False(n.Sound));
+        Assert.Single(posted.Take(3).Select(n => n.Id).Distinct());
+        Assert.NotEqual(posted[0].Id, posted[3].Id);
+        var aim = NoticeAim.Read(posted[3].Aim.Write());
+        Assert.Equal((ConclusionObjectKind.Endpoint, "other", null), (aim.About!.Kind, aim.About.Name, aim.Unwanted));
     }
 
     private static SubscriptionStatus Ends(string name, ulong at, ulong? ahead) => new()
@@ -358,14 +389,17 @@ public sealed class SettingsTests
     }
 
     [Theory]
+    [InlineData("""{"kind":"rule_set_empty","key":"k","level":"needs_action","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.rule_set_empty","buttons":["open_rule_set"],"data":{"category":"timeout","rule_set":"ads"}}""", "查看规则集", ConclusionObjectKind.RuleSet, "ads", false)]
     [InlineData("""{"kind":"tailscale_needs_login","key":"k","level":"needs_action","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.tailscale_needs_login","buttons":["login"],"data":{"endpoint":"ts"}}""", "登录", ConclusionObjectKind.Endpoint, "ts", false)]
-    [InlineData("""{"kind":"node_down","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.node_down","buttons":["open_group"],"data":{"failures":4,"group":"proxy","outbound":"us","stage":"tls","window_ms":12000}}""", null, ConclusionObjectKind.Group, "proxy", false)]
-    [InlineData("""{"kind":"subscription_expired","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.subscription_expired","buttons":["open_subscription"],"data":{"expire_ms":1,"subscription":"a","managed":true}}""", null, ConclusionObjectKind.Subscription, "a", true)]
-    [InlineData("""{"kind":"subscription_expired","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.subscription_expired","buttons":["open_subscription"],"data":{"expire_ms":1,"subscription":"a"}}""", null, ConclusionObjectKind.Subscription, "a", false)]
+    [InlineData("""{"kind":"node_down","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.node_down","buttons":["open_group"],"data":{"failures":4,"group":"proxy","outbound":"us","stage":"tls","window_ms":12000}}""", "换节点", ConclusionObjectKind.Group, "proxy", false)]
+    [InlineData("""{"kind":"subscription_expired","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.subscription_expired","buttons":["open_subscription"],"data":{"expire_ms":1,"subscription":"a","managed":true}}""", "查看订阅", ConclusionObjectKind.Subscription, "a", true)]
+    [InlineData("""{"kind":"subscription_expired","key":"k","level":"connectivity","conclusion_level":"needs_you","since_ms":1,"updated_ms":1,"text":"conclusion.subscription_expired","buttons":["open_subscription"],"data":{"expire_ms":1,"subscription":"a"}}""", "查看订阅", ConclusionObjectKind.Subscription, "a", false)]
     public void CarriesWhereItsClickLeads(string json, string? label, ConclusionObjectKind kind, string name, bool managed)
     {
         var aim = NoticeAim.Read(Notifier.Say(JsonSerializer.Deserialize<AttentionItem>(json, Wire.Options)!, _ => null).Aim.Write());
         Assert.Equal((label, kind, name, managed), (aim.Label, aim.About!.Kind, aim.About.Name, aim.Managed));
+        Assert.Equal(kind != ConclusionObjectKind.Endpoint, aim.Opens);
+        Assert.Equal(kind == ConclusionObjectKind.Endpoint ? "ts" : null, aim.Unwanted);
         Assert.Equal(new NoticeAim(), NoticeAim.Read("not json"));
     }
 }

@@ -49,7 +49,7 @@ public sealed class Resident
         {
             Go = Go, Visit = (profile, page, target) => Main().Visit(profile, page, target), First = first, Share = share, Nearby = nearby, Activity = new(store),
             Say = (text, action, act, about) => _main?.Say(text, action, act, about), ShowChange = ShowChange, ShowUpdate = ShowUpdate,
-            Update = new(store, Pages.Version, preferences, Native.Run), NoticesOff = () => _toasts?.Off == true, Repaint = Repaint, Life = new(),
+            Update = new(store, Pages.Version, preferences, Native.Run), NoticeSetting = () => _toasts?.Setting, Repaint = Repaint, Life = new(),
         };
         _looked = new(store);
         var page = options.Page ?? preferences.Page;
@@ -174,10 +174,16 @@ public sealed class Resident
     /// <summary>What an agent changed, over the configuration's versions. One no longer listed leaves the versions alone.</summary>
     private void ShowChange(ulong id) => Main().ShowChange(id);
 
-    /// <summary>A click on a notification shows what it is about; its button does what it says, and the window comes only when that failed.</summary>
-    private async void Clicked(NoticeAim aim, bool pressed)
+    /// <summary>A navigation button opens the same view as a click. Only actions can run without the window.</summary>
+    private async void Clicked(NoticeAim aim, NoticeClick click)
     {
-        if (pressed)
+        if (click == NoticeClick.ConfirmRemoval && aim.Unwanted is { } name)
+        {
+            Show();
+            Main().ConfirmRemoval(name);
+            return;
+        }
+        if (click == NoticeClick.Act)
         {
             bool look = false;
             if (aim.Stop)
