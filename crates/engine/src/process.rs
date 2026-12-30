@@ -14,14 +14,18 @@ use rivulet_core::{
 };
 use rivulet_route::{ProcessIdentity, ProcessObservation};
 use std::{
+    collections::VecDeque,
     net::SocketAddr,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
-use tokio::sync::{Notify, OnceCell, Semaphore};
+use tokio::{
+    sync::{Notify, OnceCell, Semaphore},
+    time::Instant,
+};
 
 pub(crate) use desktop::app_name;
 #[cfg(target_os = "macos")]
@@ -117,7 +121,7 @@ pub(crate) struct Ticket(u64);
 
 #[derive(Default)]
 struct Queue {
-    waiting: Vec<Waiting>,
+    waiting: VecDeque<Waiting>,
     /// A worker task is draining the queue.
     running: bool,
     /// When the next batch may start: what the ones before cost is made up
@@ -259,7 +263,7 @@ impl ProcessLookup {
                     return;
                 }
             }
-            if tokio::time::timeout_at(deadline.into(), answered.as_mut())
+            if tokio::time::timeout_at(deadline, answered.as_mut())
                 .await
                 .is_err()
             {
@@ -296,7 +300,7 @@ impl ProcessLookup {
         }
         let ticket = Ticket(queue.queued);
         queue.queued += 1;
-        queue.waiting.push(Waiting {
+        queue.waiting.push_back(Waiting {
             socket,
             owner,
             since: Instant::now(),
@@ -314,51 +318,54 @@ impl ProcessLookup {
 /// Runs batches until the queue is empty.
 async fn drain(shared: Arc<Shared>, package: Option<FindPackage>) {
     loop {
-        let batch = {
+        let mut live = Vec::new();
+        let mut failures = 0;
+        let mut taken = 0;
+        let now;
+        let sleep = {
             let mut queue = shared.queue.lock().unwrap();
+            now = Instant::now();
             if queue.waiting.is_empty() {
                 queue.running = false;
                 return;
             }
-            let now = Instant::now();
-            match queue.next {
-                Some(next) if next > now => None,
-                _ => {
-                    if package.is_some() {
-                        queue.next = Some(now + ANDROID_INTERVAL);
-                    }
-                    // The Android callback answers one socket at a time; the
-                    // rest wait for the next batch.
-                    let take = match package {
-                        Some(_) => queue.waiting.len().min(ANDROID_BATCH),
-                        None => queue.waiting.len(),
+            if let Some(next) = queue.next.filter(|&next| next > now) {
+                Some(next)
+            } else {
+                // Every dequeued ticket advances the watermark. Only actual
+                // callbacks use up the Android batch and its interval.
+                while package.is_none() || live.len() < ANDROID_BATCH {
+                    let Some(waiting) = queue.waiting.pop_front() else {
+                        break;
                     };
-                    queue.taken += take as u64;
-                    Some(queue.waiting.drain(..take).collect::<Vec<_>>())
+                    taken += 1;
+                    let Some(owner) = waiting.owner.live() else {
+                        continue;
+                    };
+                    if now.duration_since(waiting.since) > STALE {
+                        failures += 1;
+                    } else {
+                        live.push((owner, waiting.socket));
+                    }
                 }
+                queue.taken += taken;
+                if package.is_some() && !live.is_empty() {
+                    queue.next = Some(now + ANDROID_INTERVAL);
+                }
+                None
             }
         };
-        let Some(batch) = batch else {
-            let next = shared.queue.lock().unwrap().next;
-            if let Some(next) = next {
-                tokio::time::sleep_until(next.into()).await;
-            }
+        if let Some(next) = sleep {
+            tokio::time::sleep_until(next).await;
             continue;
-        };
-        let taken = batch.len() as u64;
-        let now = Instant::now();
-        let (live, stale): (Vec<_>, Vec<_>) = batch
-            .into_iter()
-            .filter_map(|w| Some((w.owner.live()?, w.socket, w.since)))
-            .partition(|(_, _, since)| now.duration_since(*since) <= STALE);
-        let failures = stale.len() as u64;
+        }
         if live.is_empty() {
             shared.failures.fetch_add(failures, Ordering::Relaxed);
             shared.end_batch(taken);
             continue;
         }
         shared.batches.fetch_add(1, Ordering::Relaxed);
-        let sockets: Vec<Socket> = live.iter().map(|(_, socket, _)| *socket).collect();
+        let sockets: Vec<Socket> = live.iter().map(|(_, socket)| *socket).collect();
         let desktop = package.is_none();
         let package = package.clone();
         let found = tokio::task::spawn_blocking(move || batch_owners(&sockets, package.as_ref()))
@@ -372,7 +379,7 @@ async fn drain(shared: Arc<Shared>, package: Option<FindPackage>) {
         shared
             .attempts
             .fetch_add(live.len() as u64, Ordering::Relaxed);
-        for (i, (owner, _, _)) in live.into_iter().enumerate() {
+        for (i, (owner, _)) in live.into_iter().enumerate() {
             let identity = match found.get(i) {
                 Some(Ok(identity)) => Some(identity.clone()),
                 _ => {
@@ -490,6 +497,71 @@ mod tests {
         assert_eq!(calls.load(Ordering::Relaxed), 120);
         // 50 a batch, 250 ms apart.
         assert_eq!(lookup.counts(), (120, 0, 3));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn expired_and_ended_flows_do_not_spend_android_callbacks() {
+        let lookup = ProcessLookup::default();
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let counted = calls.clone();
+        let package: FindPackage = Arc::new(move |_, source, _| {
+            counted.lock().unwrap().push(source.port());
+            Some(format!("app.{}", source.port()))
+        });
+        let stale = QUEUE - ANDROID_BATCH - 2;
+        for _ in 0..stale {
+            lookup.tell(socket(1), Some(&package), |_| panic!("expired"));
+        }
+        for waiting in &mut lookup.shared.queue.lock().unwrap().waiting {
+            waiting.since -= STALE + Duration::from_millis(1);
+        }
+        let _ = lookup.attribute(socket(2), &flow(0), Some(&package));
+        let flows: Vec<_> = (0..=ANDROID_BATCH as u64).map(flow).collect();
+        let start = Instant::now();
+        let mut tickets = Vec::new();
+        for (i, flow) in flows.iter().enumerate() {
+            let ticket = lookup.attribute(socket(1000 + i as u16), flow, Some(&package));
+            tickets.push(ticket.unwrap());
+        }
+        lookup.wait(tickets[ANDROID_BATCH - 1]).await;
+        assert_eq!(start.elapsed(), Duration::ZERO);
+        assert_eq!(lookup.counts(), (ANDROID_BATCH as u64, stale as u64, 1));
+        assert_eq!(flows[0].app().as_deref(), Some("app.1000"));
+        {
+            let queue = lookup.shared.queue.lock().unwrap();
+            assert_eq!(queue.taken, tickets[ANDROID_BATCH].0);
+            assert_eq!(queue.answered, queue.taken);
+            assert_eq!(queue.next, Some(start + ANDROID_INTERVAL));
+        }
+        lookup.wait(tickets[ANDROID_BATCH]).await;
+        assert_eq!(flows[ANDROID_BATCH].app(), None);
+        tokio::time::advance(ANDROID_INTERVAL).await;
+        lookup.wait(tickets[ANDROID_BATCH]).await;
+        assert_eq!(lookup.counts(), (ANDROID_BATCH as u64 + 1, stale as u64, 2));
+        assert_eq!(lookup.shared.queue.lock().unwrap().answered, QUEUE as u64);
+        assert_eq!(
+            *calls.lock().unwrap(),
+            (1000..=1000 + ANDROID_BATCH as u16).collect::<Vec<_>>()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_expired_only_queue_leaves_the_next_android_batch_ready() {
+        let lookup = ProcessLookup::default();
+        let package: FindPackage = Arc::new(|_, _, _| Some("live".into()));
+        let first = flow(1);
+        let ticket = lookup.attribute(socket(1), &first, Some(&package)).unwrap();
+        lookup.shared.queue.lock().unwrap().waiting[0].since -= STALE * 2;
+        lookup.wait(ticket).await;
+        assert_eq!(lookup.counts(), (0, 1, 0));
+        assert_eq!(first.app(), None);
+        let second = flow(2);
+        let ticket = lookup
+            .attribute(socket(2), &second, Some(&package))
+            .unwrap();
+        lookup.wait(ticket).await;
+        assert_eq!(second.app().as_deref(), Some("live"));
+        assert_eq!(lookup.counts(), (1, 1, 1));
     }
 
     /// A refused flow hears its owner from the batch, with the flows
