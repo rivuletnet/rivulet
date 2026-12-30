@@ -36,7 +36,10 @@ use std::{
     sync::Arc,
     time::Duration,
 };
-use tokio::{sync::Mutex, task::JoinHandle};
+use tokio::{
+    sync::{Mutex, OwnedMutexGuard},
+    task::JoinHandle,
+};
 
 const LOCAL_RETRY: Duration = Duration::from_secs(60);
 const CACHE_LIMIT: usize = MAX_BYTES * 6 + (256 << 10);
@@ -413,6 +416,27 @@ impl Entry {
         Ok(())
     }
 
+    /// A sibling cache write failed and the surviving nodes no longer
+    /// fit together. Put back what was in use before this batch.
+    async fn restore_cache(&self) -> std::io::Result<()> {
+        let Some(path) = &self.cache else {
+            return Ok(());
+        };
+        let Some(data) = &self.data else {
+            return tokio::fs::remove_file(path).await;
+        };
+        let cache = CacheFile {
+            text: data.text.clone(),
+            etag: self.validators.etag.clone(),
+            last_modified: self.validators.last_modified.clone(),
+            checked_ms: self.checked_ms.unwrap_or(data.updated_ms),
+            updated_ms: data.updated_ms,
+            userinfo: self.userinfo,
+            interval: self.given_interval,
+        };
+        write_atomic(path, serde_json::to_vec(&cache)?).await
+    }
+
     fn record_failure(&mut self, error: Failure) -> std::io::Result<()> {
         let retry = Retry::new(
             error,
@@ -606,7 +630,8 @@ pub(crate) async fn load(
             .filter(|prev| prev.same_source(&entry))
         {
             let cache = std::mem::replace(&mut entry, prev.clone()).cache;
-            if entry.cache != cache {
+            if entry.cache != cache || old.is_some_and(|(_, renames)| renames.old_name(tag) != tag)
+            {
                 // Under a new name. A download in flight ends under the
                 // old one, so it starts again.
                 entry.cache = cache;
@@ -827,6 +852,29 @@ struct Downloaded {
     interval: Option<Duration>,
 }
 
+/// Keep the source locked until ownership passes to the control lock.
+struct Refresh {
+    tag: Tag,
+    running: OwnedMutexGuard<()>,
+    process: Process,
+    stamp: Option<FileStamp>,
+    result: Result<(Downloaded, Option<Arc<Data>>), Failure>,
+}
+
+struct Candidate {
+    tag: Tag,
+    entry: Entry,
+    download: Option<Downloaded>,
+    changed: bool,
+    nodes_changed: bool,
+}
+
+#[cfg(test)]
+thread_local! {
+    static PREPARES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SWITCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl Inner {
     fn subscription_decision(&self, tag: &Tag) -> Option<Reason> {
         self.env.kernel_decision(&format!(
@@ -930,7 +978,7 @@ impl Inner {
             .ok_or_else(not_found)?
             .lock
             .clone();
-        self.spawn_subscription(tag.clone(), lock)
+        self.spawn_subscriptions(vec![(tag.clone(), lock)])
             .await
             .map_err(|e| EngineError::InvalidRequest(e.to_string()))?;
         self.control
@@ -955,36 +1003,61 @@ impl Inner {
                 })
                 .collect()
         };
-        futures_util::future::join_all(
+        let results = futures_util::future::join_all(
             missing
-                .iter()
+                .into_iter()
                 .map(|(tag, lock)| self.refresh_subscription(tag, lock, Some(first))),
         )
         .await;
+        self.commit_refreshes(results.into_iter().flatten().collect())
+            .await;
     }
 
-    fn spawn_subscription(self: &Arc<Self>, tag: Tag, lock: Arc<Mutex<()>>) -> JoinHandle<()> {
+    fn spawn_subscriptions(self: &Arc<Self>, jobs: Vec<(Tag, Arc<Mutex<()>>)>) -> JoinHandle<()> {
+        use futures_util::{StreamExt, stream::FuturesUnordered};
         let inner = self.clone();
-        tokio::spawn(async move { inner.refresh_subscription(&tag, &lock, None).await })
+        tokio::spawn(async move {
+            let mut running: FuturesUnordered<_> = jobs
+                .into_iter()
+                .map(|(tag, lock)| inner.refresh_subscription(tag, lock, None))
+                .collect();
+            while let Some(result) = running.next().await {
+                let Some(result) = result else { continue };
+                let mut ready = vec![result];
+                // Collect simultaneous completions without making a fast source
+                // wait for a slow provider's network timeout.
+                let until = tokio::time::Instant::now() + Duration::from_millis(50);
+                while let Ok(Some(next)) = tokio::time::timeout_at(until, running.next()).await {
+                    ready.extend(next);
+                }
+                inner.commit_refreshes(ready).await;
+            }
+        })
     }
 
-    pub(crate) fn queue_subscription(
+    pub(crate) fn queue_subscriptions(
         self: &Arc<Self>,
-        tag: &Tag,
-        entry: &mut Entry,
-    ) -> JoinHandle<()> {
-        entry.pending = true;
-        entry.due = None;
-        self.spawn_subscription(tag.clone(), entry.lock.clone())
+        entries: &mut Entries,
+        due: impl Fn(&Entry) -> bool,
+    ) {
+        let mut jobs = Vec::new();
+        for (tag, entry) in entries {
+            if !entry.pending && due(entry) {
+                entry.pending = true;
+                entry.due = None;
+                jobs.push((tag.clone(), entry.lock.clone()));
+            }
+        }
+        if !jobs.is_empty() {
+            drop(self.spawn_subscriptions(jobs));
+        }
     }
 
     pub(crate) async fn schedule_subscriptions(self: &Arc<Self>, now: u64) -> Option<u64> {
         let mut ctl = self.control.lock().await;
-        for (tag, entry) in &mut ctl.subscriptions {
-            if entry.due.is_some_and(|t| t <= now) && !entry.pending {
-                drop(self.queue_subscription(tag, entry));
-            }
-        }
+        self.queue_subscriptions(&mut ctl.subscriptions, |entry| {
+            entry.due.is_some_and(|t| t <= now)
+        });
         ctl.subscriptions.values().filter_map(|e| e.due).min()
     }
 
@@ -1051,126 +1124,203 @@ impl Inner {
 
     async fn refresh_subscription(
         &self,
-        tag: &Tag,
-        lock: &Arc<Mutex<()>>,
+        tag: Tag,
+        lock: Arc<Mutex<()>>,
         first: Option<FirstDownload>,
-    ) {
-        let _running = lock.lock().await;
-        let mut entry = {
+    ) -> Option<Refresh> {
+        let running = lock.lock_owned().await;
+        let entry = {
             let mut ctl = self.control.lock().await;
-            let Some(entry) = ctl
+            let entry = ctl
                 .subscriptions
-                .get_mut(tag)
-                .filter(|e| Arc::ptr_eq(lock, &e.lock))
-            else {
-                return;
-            };
+                .get_mut(&tag)
+                .filter(|e| Arc::ptr_eq(OwnedMutexGuard::mutex(&running), &e.lock))?;
             entry.pending = true;
             entry.due = None;
             entry.clone()
         };
-        if let Some(path) = &entry.path {
-            entry.stamp = FileStamp::at(path).ok();
-        }
-        let result = self.read_subscription(tag, &entry, first).await;
-        let now = now_ms();
-        let mut ctl = self.control.lock().await;
-        let Some(current) = ctl
-            .subscriptions
-            .get(tag)
-            .filter(|e| Arc::ptr_eq(lock, &e.lock))
-        else {
+        let stamp = entry
+            .path
+            .as_deref()
+            .and_then(|path| FileStamp::at(path).ok());
+        let result = self.read_subscription(&tag, &entry, first).await;
+        Some(Refresh {
+            tag,
+            running,
+            process: entry.settings.process,
+            stamp,
+            result,
+        })
+    }
+
+    async fn commit_refreshes(&self, results: Vec<Refresh>) {
+        if results.is_empty() {
             return;
-        };
-        let process_changed = entry.settings.process != current.settings.process;
-        entry.settings = current.settings.clone();
-        entry.data = current.data.clone();
-        entry.pending = false;
-        entry.checked_ms = Some(now);
-        let ends = |entry: &Entry| entry.userinfo.and_then(|info| info.expire);
-        let ended = ends(current);
-        let mut announcement = None;
-        let mut prepared = None;
-        let result = async {
-            let (downloaded, changed) = result?;
-            // The fetch can overlap a config reload. Keep the latest processing
-            // for an unchanged body and use it for any new body before publishing.
-            let changed = match changed {
-                Some(data) if process_changed => Some(Arc::new(
-                    data.reprocess(&self.env.registry, &entry.settings.process)
-                        .await?,
-                )),
-                changed => changed,
-            };
-            if let Some(data) = &changed
-                && entry
-                    .data
-                    .as_ref()
-                    .is_none_or(|old| old.import.nodes != data.import.nodes)
-            {
-                let mut next_entries = ctl.subscriptions.clone();
-                next_entries
-                    .get_mut(tag)
-                    .expect("current subscription")
-                    .data = Some(data.clone());
-                prepared = Some(
-                    self.prepare_subscription_update(&next_entries)
-                        .map_err(|_| unfit())?,
-                );
-            }
-            entry
-                .accept_download(downloaded, changed.as_deref(), now)
-                .await?;
-            Ok(changed)
         }
-        .await;
-        let succeeded = result.is_ok();
-        let mut log = false;
-        match result {
-            Ok(changed) => {
-                if let Some(data) = changed {
-                    announcement = Some(node_changes(tag, entry.data.as_deref(), &data));
-                    log = entry
-                        .data
-                        .as_ref()
-                        .is_none_or(|old| old.import.skipped != data.import.skipped);
-                    entry.data = Some(data);
-                } else if ends(&entry) != ended {
-                    // Renewed: the clients remind of the end.
-                    announcement = Some(SubscriptionChange {
-                        tag: tag.to_string(),
-                        added: 0,
-                        removed: 0,
-                        renamed: 0,
+        let mut ctl = self.control.lock().await;
+        let entries = &mut ctl.subscriptions;
+        let mut candidates = Vec::new();
+        for Refresh {
+            tag,
+            running,
+            process,
+            stamp,
+            result,
+        } in results
+        {
+            let Some(current) = entries
+                .get_mut(&tag)
+                .filter(|e| Arc::ptr_eq(OwnedMutexGuard::mutex(&running), &e.lock))
+            else {
+                continue;
+            };
+            current.pending = false;
+            current.stamp = stamp;
+            // A change of processing keeps the source and its lock. Always
+            // use the latest import, including when the body did not change.
+            let result = match result {
+                Ok((download, Some(data))) if process != current.settings.process => data
+                    .reprocess(&self.env.registry, &current.settings.process)
+                    .await
+                    .map(|new| (download, Some(Arc::new(new)))),
+                result => result,
+            };
+            match result {
+                Err(error) => self.refresh_failed(&tag, current, error),
+                Ok((download, data)) => {
+                    let mut next = current.clone();
+                    let nodes_changed = data.as_ref().is_some_and(|data| {
+                        current
+                            .data
+                            .as_ref()
+                            .is_none_or(|old| old.import.nodes != data.import.nodes)
+                    });
+                    let changed = data.is_some();
+                    if changed {
+                        next.data = data;
+                    }
+                    candidates.push(Candidate {
+                        tag,
+                        entry: next,
+                        download: Some(download),
+                        changed,
+                        nodes_changed,
                     });
                 }
             }
-            Err(error) => {
-                log = entry.failure.as_ref() != Some(&error);
-                if let Err(e) = entry.record_failure(error) {
-                    self.publish(Event::StateProblem(
-                        rivulet_control::StateProblem::save_failed(
-                            rivulet_control::StateStore::SubscriptionRetry,
-                            e,
-                        )
-                        .named(tag.as_str()),
-                    ));
+        }
+        self.accept_candidates(entries, candidates).await;
+        self.announce_providers(&ctl);
+        self.remotes_changed.notify_one();
+    }
+
+    async fn accept_candidates(&self, entries: &mut Entries, candidates: Vec<Candidate>) {
+        // Split only on a failed preparation. Each half is checked against
+        // the entries actually installed so far, including the other half.
+        let mut batches = vec![candidates];
+        while let Some(mut batch) = batches.pop() {
+            let mut prepared = None;
+            if batch.iter().any(|c| c.nodes_changed) {
+                let mut proposed = entries.clone();
+                for c in &batch {
+                    proposed.get_mut(&c.tag).expect("current subscription").data =
+                        c.entry.data.clone();
+                }
+                #[cfg(test)]
+                PREPARES.set(PREPARES.get() + 1);
+                match self.prepare_subscription_update(&proposed) {
+                    Ok(pair) => prepared = Some(pair),
+                    Err(_) if batch.len() > 1 => {
+                        let second = batch.split_off(batch.len() / 2);
+                        batches.extend([second, batch]);
+                        continue;
+                    }
+                    Err(_) => {
+                        let c = &batch[0];
+                        let old = entries.get_mut(&c.tag).expect("current subscription");
+                        let mut error = unfit();
+                        if c.download.is_none()
+                            && let Err(e) = old.restore_cache().await
+                        {
+                            error = Failure::new(Cache, e.to_string(), Reason::resource_cache());
+                        }
+                        self.refresh_failed(&c.tag, old, error);
+                        continue;
+                    }
+                }
+            }
+            // If a cache write fails the prepared snapshot contains nodes
+            // we cannot publish. Recheck the survivors before switching.
+            let mut recheck = false;
+            let mut accepted = Vec::with_capacity(batch.len());
+            for mut c in batch {
+                if let Some(download) = c.download.take()
+                    && let Err(error) = c.entry.accept_download(download, None, now_ms()).await
+                {
+                    let old = entries.get_mut(&c.tag).expect("current subscription");
+                    self.refresh_failed(&c.tag, old, error);
+                    recheck |= c.nodes_changed;
+                } else {
+                    accepted.push(c);
+                }
+            }
+            if recheck {
+                batches.push(accepted);
+                continue;
+            }
+            if let Some((previous, next)) = prepared {
+                #[cfg(test)]
+                SWITCHES.set(SWITCHES.get() + 1);
+                self.install_subscription_update(&previous, &next);
+            }
+            for c in accepted {
+                let current = entries.get_mut(&c.tag).expect("current subscription");
+                let old = std::mem::replace(current, c.entry);
+                let ends = |entry: &Entry| entry.userinfo.and_then(|info| info.expire);
+                if c.changed {
+                    let data = current.data.as_deref().expect("new data");
+                    if old
+                        .data
+                        .as_ref()
+                        .is_none_or(|old| old.import.skipped != data.import.skipped)
+                    {
+                        self.announce_subscription(&c.tag, current, true);
+                    }
+                    self.publish(Event::SubscriptionUpdated(node_changes(
+                        &c.tag,
+                        old.data.as_deref(),
+                        data,
+                    )));
+                } else if ends(current) != ends(&old) {
+                    self.publish(Event::SubscriptionUpdated(SubscriptionChange {
+                        tag: c.tag.to_string(),
+                        added: 0,
+                        removed: 0,
+                        renamed: 0,
+                    }));
+                }
+                if current.local_changed() {
+                    self.snapshot_changed.notify_one();
                 }
             }
         }
-        if succeeded && let Some((previous, next)) = prepared {
-            self.install_subscription_update(&previous, &next);
+    }
+
+    fn refresh_failed(&self, tag: &Tag, entry: &mut Entry, error: Failure) {
+        let log = entry.failure.as_ref() != Some(&error);
+        if let Err(e) = entry.record_failure(error) {
+            self.publish(Event::StateProblem(
+                rivulet_control::StateProblem::save_failed(
+                    rivulet_control::StateStore::SubscriptionRetry,
+                    e,
+                )
+                .named(tag.as_str()),
+            ));
         }
         if log {
-            self.announce_subscription(tag, &entry, true);
+            self.announce_subscription(tag, entry, true);
         }
-        ctl.subscriptions.insert(tag.clone(), entry);
-        self.announce_providers(&ctl);
-        if let Some(change) = announcement {
-            self.publish(Event::SubscriptionUpdated(change));
-        }
-        self.remotes_changed.notify_one();
-        if ctl.subscriptions.get(tag).is_some_and(Entry::local_changed) {
+        if entry.local_changed() {
             self.snapshot_changed.notify_one();
         }
     }
@@ -1214,6 +1364,209 @@ mod tests {
     use super::*;
     use rivulet_config::subscriptions::{ProcessEffect, ProcessStep};
     use serde_json::json;
+
+    #[tokio::test]
+    async fn simultaneous_refreshes_share_one_snapshot_and_follow_config_edits() {
+        use crate::{Engine, EngineOptions};
+        use rivulet_control::types::ConfigInput;
+        use tokio::{
+            io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+            net::TcpListener,
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let feeds = ["a", "b", "c"].map(|name| {
+            json!({
+                "type":"remote", "name": name, "download_detour":"direct",
+                "url":format!("http://{}/{name}", listener.local_addr().unwrap()),
+            })
+        });
+        let mut config = json!({
+            "nodes":[{"type":"direct","name":"direct"}], "final":"direct",
+            "subscriptions":feeds,
+        });
+        let mut registry = Registry::new();
+        registry
+            .register_outbound(rivulet_proto_http::HttpOutboundFactory)
+            .unwrap();
+        let mut options = EngineOptions::new(dir.path().join("state"), dir.path().join("cache"));
+        options.rule_set_poll_interval = None;
+        // Accept all three before answering any of them.
+        let requests = async || {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                let mut requests = BTreeMap::new();
+                for _ in 0..3 {
+                    let mut stream = BufReader::new(listener.accept().await.unwrap().0);
+                    let mut head = String::new();
+                    while !head.ends_with("\r\n\r\n") {
+                        assert_ne!(stream.read_line(&mut head).await.unwrap(), 0);
+                    }
+                    requests.insert(
+                        head.split_whitespace().nth(1).unwrap().to_owned(),
+                        stream.into_inner(),
+                    );
+                }
+                requests
+            })
+            .await
+            .expect("missing subscription requests")
+        };
+        let answer = async |mut stream: tokio::net::TcpStream, name: &str| {
+            let body = if name.is_empty() {
+                String::new()
+            } else {
+                format!("http://127.0.0.1:10001#{name}")
+            };
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(reply.as_bytes()).await.unwrap();
+        };
+        let counts = || (PREPARES.replace(0), SWITCHES.replace(0));
+        counts();
+        let text = config.to_string();
+        let (engine, ()) = tokio::join!(Engine::start(registry, options, &text), async {
+            for stream in requests().await.into_values() {
+                answer(stream, "old").await;
+            }
+        });
+        let engine = engine.unwrap();
+        assert_eq!(counts(), (1, 1));
+        for tag in ["a", "b", "c"] {
+            assert_eq!(engine.selected(tag).unwrap(), format!("{tag}/old"));
+        }
+        let finished = async || {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while engine
+                    .inner
+                    .control
+                    .lock()
+                    .await
+                    .subscriptions
+                    .values()
+                    .any(|e| e.pending)
+                {
+                    tokio::task::yield_now().await;
+                }
+            })
+            .await
+            .unwrap();
+        };
+        engine.inner.schedule_subscriptions(u64::MAX).await;
+        for (path, stream) in requests().await {
+            answer(stream, if path == "/c" { "" } else { "new" }).await;
+        }
+        finished().await;
+        assert_eq!(counts(), (1, 1));
+        assert_eq!(engine.selected("a").unwrap(), "a/new");
+        assert_eq!(engine.selected("b").unwrap(), "b/new");
+        assert_eq!(engine.selected("c").unwrap(), "c/old");
+        assert!(
+            engine
+                .inner
+                .subscription_status()
+                .await
+                .iter()
+                .find(|s| s.tag == "c")
+                .unwrap()
+                .error
+                .is_some()
+        );
+
+        // A failure after preparation must not install the rejected nodes.
+        let blocked = dir.path().join("blocked");
+        std::fs::create_dir(&blocked).unwrap();
+        engine
+            .inner
+            .control
+            .lock()
+            .await
+            .subscriptions
+            .get_mut(&Tag::new("c").unwrap())
+            .unwrap()
+            .cache = Some(blocked);
+        engine.inner.schedule_subscriptions(u64::MAX).await;
+        for stream in requests().await.into_values() {
+            answer(stream, "saved").await;
+        }
+        finished().await;
+        assert_eq!(counts(), (2, 1));
+        assert_eq!(engine.selected("a").unwrap(), "a/saved");
+        assert_eq!(engine.selected("b").unwrap(), "b/saved");
+        assert_eq!(engine.selected("c").unwrap(), "c/old");
+
+        engine.inner.schedule_subscriptions(u64::MAX).await;
+        let inflight = requests().await;
+        config["subscriptions"][0]["process"] =
+            json!([{"rename":[{"pattern":"^","replace":"edited-"}]}]);
+        config["subscriptions"].as_array_mut().unwrap().pop();
+        engine
+            .apply(
+                engine.generation(),
+                &ConfigInput::Config(config.to_string()),
+                None,
+                None,
+            )
+            .await
+            .unwrap();
+        for stream in inflight.into_values() {
+            answer(stream, "last").await;
+        }
+        finished().await;
+        assert_eq!(counts(), (1, 1));
+        assert_eq!(engine.selected("a").unwrap(), "a/edited-last");
+        assert_eq!(engine.selected("b").unwrap(), "b/last");
+        assert!(engine.selected("c").is_none());
+        assert_eq!(engine.inner.subscription_status().await.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn simultaneous_refreshes_isolate_a_failed_combined_preparation() {
+        use crate::{Engine, EngineOptions};
+        let dir = tempfile::tempdir().unwrap();
+        let feeds = ["a", "b"].map(|name| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, "http://127.0.0.1:10001#old").unwrap();
+            json!({"name":name, "type":"local", "path":path})
+        });
+        let config = json!({
+            "nodes":[{"type":"direct","name":"direct"}],"final":"direct","subscriptions":feeds,
+        });
+        let mut registry = Registry::new();
+        registry
+            .register_outbound(rivulet_proto_http::HttpOutboundFactory)
+            .unwrap();
+        let mut options = EngineOptions::new(dir.path().join("state"), dir.path().join("cache"));
+        options.rule_set_poll_interval = None;
+        let engine = Engine::start(registry, options, &config.to_string())
+            .await
+            .unwrap();
+        let entries = engine.inner.control.lock().await.subscriptions.clone();
+        let mut results = Vec::new();
+        for (tag, entry) in entries {
+            std::fs::write(entry.path.unwrap(), "http://127.0.0.1:10002#new").unwrap();
+            let next = engine
+                .inner
+                .refresh_subscription(tag, entry.lock, None)
+                .await
+                .unwrap();
+            results.push(next);
+        }
+        // Simulate a node which passed import but fails full validation.
+        let bad = results[0].result.as_mut().unwrap().1.as_mut().unwrap();
+        Arc::get_mut(bad).unwrap().import.nodes[0].outbound["type"] = json!("unavailable");
+        PREPARES.set(0);
+        SWITCHES.set(0);
+        engine.inner.commit_refreshes(results).await;
+        assert_eq!((PREPARES.get(), SWITCHES.get()), (3, 1));
+        assert_eq!(engine.selected("a").unwrap(), "a/old");
+        assert_eq!(engine.selected("b").unwrap(), "b/new");
+        let status = engine.inner.subscription_status().await;
+        assert!(status[0].error.is_some());
+        assert!(status[1].error.is_none());
+    }
 
     /// The name is the one 0.0.0 gave it: an update must not lose the nodes
     /// when the provider cannot be reached.

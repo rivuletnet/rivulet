@@ -2153,11 +2153,10 @@ pub(crate) async fn follow_files(engine: Weak<Inner>, period: Duration) {
                 if rulesets::stale(&local_files(&inner, &ctl)) {
                     let _ = inner.reload_files(&mut ctl).await;
                 }
-                for (tag, entry) in &mut ctl.subscriptions {
-                    if entry.local_changed() {
-                        drop(inner.queue_subscription(tag, entry));
-                    }
-                }
+                inner.queue_subscriptions(
+                    &mut ctl.subscriptions,
+                    subscriptions::Entry::local_changed,
+                );
             }
             continue;
         }
