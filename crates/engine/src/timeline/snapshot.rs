@@ -2,7 +2,8 @@
 //! An append cannot extend the prefix, and replacing or pruning a path does
 //! not change the open file. Only readers wait for a reader.
 use super::{
-    KEEP_MS, Line, RIVULET_DIR, SLOT_MS, Timeline, file, has_header, kept, read_header, slots,
+    Batch, KEEP_MS, Line, RIVULET_DIR, SLOT_MS, Timeline, file, has_header, kept, read_header,
+    slots,
 };
 use rivulet_control::{
     StateProblem, StateStore,
@@ -15,7 +16,7 @@ use std::{
     io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
     ops::ControlFlow,
     path::PathBuf,
-    sync::MutexGuard,
+    sync::{Arc, MutexGuard},
 };
 
 /// A full hour, both boundary slots and room for an interrupted flush.
@@ -82,7 +83,7 @@ fn unreadable(e: io::Error) -> StateProblem {
 struct Snapshot<'a> {
     timeline: &'a Timeline,
     files: Vec<Prefix>,
-    memory: Vec<Vec<u8>>,
+    memory: Vec<Arc<Batch>>,
     warnings: Vec<StateProblem>,
     _reader: MutexGuard<'a, ()>,
 }
@@ -117,13 +118,20 @@ impl Timeline {
             }
         }
         let state = self.state.lock().unwrap();
-        snapshot.memory = state
-            .unsaved
-            .iter()
-            .chain([&state.running, &state.running_rivulet])
-            .filter(|b| !b.bytes.is_empty() && overlaps(b.slot_ms))
-            .map(|b| b.bytes.clone())
-            .collect();
+        // Pending batches are immutable. Only the two running tails can
+        // still grow and must be copied under the recording lock.
+        snapshot.memory.extend(
+            state
+                .unsaved
+                .iter()
+                .filter(|b| overlaps(b.slot_ms))
+                .cloned(),
+        );
+        for batch in [&state.running, &state.running_rivulet] {
+            if !batch.bytes.is_empty() && overlaps(batch.slot_ms) {
+                snapshot.memory.push(Arc::new(batch.clone()));
+            }
+        }
         snapshot
     }
 
@@ -172,7 +180,7 @@ impl Snapshot<'_> {
             Line::read(buffer).ok()
         } else {
             let batch = &self.memory[pos.source - self.files.len()];
-            Line::read(&batch[pos.offset as usize..][..pos.len]).ok()
+            Line::read(&batch.bytes[pos.offset as usize..][..pos.len]).ok()
         }
     }
 
@@ -232,7 +240,7 @@ impl Snapshot<'_> {
         for (i, batch) in self.memory.iter().enumerate() {
             let source = self.files.len() + i;
             let mut offset = 0;
-            for line in batch.split_inclusive(|b| *b == b'\n') {
+            for line in batch.bytes.split_inclusive(|b| *b == b'\n') {
                 visit(
                     Position {
                         source,

@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     io::{self, BufRead, Read, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
 };
 use tokio::sync::Notify;
 
@@ -259,7 +259,7 @@ pub(crate) fn rows(entries: Vec<TimelineEntry>) -> Vec<TimelineEntry> {
 }
 
 /// Lines of one interval, encoded.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Batch {
     slot_ms: u64,
     bytes: Vec<u8>,
@@ -274,7 +274,7 @@ struct State {
     running: Batch,
     running_rivulet: Batch,
     /// Batches the writer has not saved yet, oldest first.
-    unsaved: Vec<Batch>,
+    unsaved: Vec<Arc<Batch>>,
     /// Batches dropped since the last save because the writer fell behind.
     dropped: u64,
     /// Another process owns the files: record nothing, write nothing.
@@ -520,7 +520,7 @@ impl Timeline {
                 .remove(oldest.expect("a batch of the stream waits"));
             state.dropped += 1;
         }
-        state.unsaved.push(batch);
+        state.unsaved.push(Arc::new(batch));
         self.wake.notify_one();
     }
 
@@ -550,11 +550,11 @@ impl Timeline {
                 for rivulet in [false, true] {
                     let running = state.running(rivulet);
                     if !running.bytes.is_empty() {
-                        batches.push(Batch {
+                        batches.push(Arc::new(Batch {
                             slot_ms: running.slot_ms,
                             bytes: std::mem::take(&mut running.bytes),
                             rivulet,
-                        });
+                        }));
                     }
                 }
             }

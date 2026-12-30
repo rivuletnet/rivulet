@@ -777,3 +777,29 @@ async fn a_kernel_request_its_connection_failed_ends_failing_the_transfer() {
             .is_none_or(|t| t.failed_stage.is_none())
     );
 }
+
+#[test]
+fn closed_pages_count_without_cloning_the_whole_ring_and_respect_coverage() {
+    let recent = RecentFlows::with_rivulet(2, 2, 0);
+    for (id, kind, at) in [
+        (1, "app", 99),
+        (2, "app", 100),
+        (3, "rivulet", 100),
+        (4, "app", 101),
+    ] {
+        recent.closed(record(id, kind, at));
+    }
+    let mut page: FlowPage = serde_json::from_value(json!({
+        "scope": "closed", "limit": 0,
+    }))
+    .unwrap();
+    assert!(recent.closed_page(&page, 99, 102).is_none());
+    let counted = recent.closed_page(&page, 100, 101).unwrap();
+    assert_eq!(counted.total, 2);
+    assert!(counted.flows.is_empty());
+    page.offset = 1;
+    page.limit = 1;
+    let next = recent.closed_page(&page, 100, 102).unwrap();
+    assert_eq!(next.total, 3);
+    assert_eq!(next.flows[0].id, 3);
+}
