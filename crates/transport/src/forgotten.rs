@@ -18,8 +18,11 @@ use std::{
 };
 use tokio::time::Instant;
 
-/// How often connections are looked at while one hears nothing.
+/// Minimum time between looks at the same two addresses, even during a
+/// burst of connections. The first look after a quiet period is immediate.
 const LOOK: Duration = Duration::from_secs(2);
+/// Give forwarding tasks a turn between batches of socket queries.
+const BATCH: usize = 128;
 /// How close before and after a retransmission another connection has to hear
 /// something for the network to have worked when it was sent.
 const NEAR: Duration = Duration::from_secs(5);
@@ -46,9 +49,12 @@ struct State {
 
 struct Between {
     paths: HashMap<u64, Weak<TcpPath>>,
-    /// When the last one was made.
-    made: Instant,
-    watched: bool,
+    /// The most recent dial. Its ID distinguishes dials at the same instant.
+    made: (u64, Instant),
+    /// ID of the dial that started the watch. An old timer must not touch a
+    /// new group that happens to have the same addresses.
+    watcher: Option<u64>,
+    next_look: Instant,
 }
 
 /// Takes a connection out of [`Connections`] when its socket closes.
@@ -87,75 +93,101 @@ impl Connections {
     /// watches the others for as long as one of them hears nothing.
     pub(crate) fn made(self: &Arc<Self>, path: &Arc<TcpPath>, local: IpAddr, remote: IpAddr) {
         let ends = (local.to_canonical(), remote.to_canonical());
-        let now = Instant::now();
         let mut state = self.lock();
+        let now = Instant::now();
         let id = state.next;
         state.next += 1;
         let between = state.ends.entry(ends).or_insert_with(|| Between {
             paths: HashMap::new(),
-            made: now,
-            watched: false,
+            made: (id, now),
+            watcher: None,
+            next_look: now,
         });
         between.paths.insert(id, Arc::downgrade(path));
-        between.made = now;
-        let watch = between.paths.len() > 1 && !between.watched;
-        between.watched |= watch;
+        between.made = (id, now);
+        let watch = (between.paths.len() > 1 && between.watcher.is_none()).then(|| {
+            between.watcher = Some(id);
+            between.next_look
+        });
         drop(state);
         path.list(Listed {
             all: Arc::downgrade(self),
             ends,
             id,
         });
-        if watch {
-            tokio::spawn(watch_over(Arc::downgrade(self), ends));
+        if let Some(at) = watch {
+            tokio::spawn(watch_over(Arc::downgrade(self), ends, id, at));
         }
     }
 
     /// Looks at the connections between `ends` and gives up those that are
     /// forgotten. Returns whether to look again.
-    fn look(&self, ends: Ends, memory: &mut Memory) -> bool {
-        let now = Instant::now();
-        let mut state = self.lock();
-        let Some(between) = state.ends.get(&ends) else {
-            return false;
+    async fn look(&self, ends: Ends, watcher: u64, memory: &mut Memory) -> bool {
+        let (made, paths) = {
+            let state = self.lock();
+            let Some(between) = state.ends.get(&ends) else {
+                return false;
+            };
+            if between.watcher != Some(watcher) {
+                return false;
+            }
+            (between.made, between.paths.clone())
         };
-        let made = between.made;
-        let paths: Vec<_> = between
-            .paths
-            .iter()
-            .filter_map(|(id, path)| Some((*id, path.upgrade()?)))
-            .collect();
-        drop(state);
-        let readings: Vec<_> = paths
-            .iter()
-            .filter_map(|(id, path)| Some((*id, Reading::of(&path.info()?)?)))
-            .collect();
-        for forgotten in memory.look(now, made, &readings) {
-            if let Some((_, path)) = paths.iter().find(|(id, _)| *id == forgotten) {
+        let now = Instant::now();
+        let mut readings = HashMap::with_capacity(paths.len());
+        for (i, (id, path)) in paths.iter().enumerate() {
+            if i != 0 && i.is_multiple_of(BATCH) {
+                tokio::task::yield_now().await;
+            }
+            if let Some(info) = path.upgrade().and_then(|p| p.info())
+                && let Some(reading) = Reading::of(&info)
+            {
+                readings.insert(*id, reading);
+            }
+        }
+        let forgotten = memory.look(now, made.1, &readings);
+        for (i, id) in forgotten.into_iter().enumerate() {
+            if i != 0 && i.is_multiple_of(BATCH) {
+                tokio::task::yield_now().await;
+            }
+            // The socket may have made progress while we sampled the rest.
+            if let Some(path) = paths[&id].upgrade()
+                && let Some(info) = path.info()
+                && info.unacked > 0
+                && info.heard == Some(readings[&id].heard)
+            {
                 path.give_up();
             }
         }
-        // What the last reference to a path does needs the lock.
-        drop(paths);
-        if memory.waiting(now) {
-            return true;
+        let waiting = memory.waiting(now);
+        let mut state = self.lock();
+        let Some(between) = state.ends.get_mut(&ends) else {
+            return false;
+        };
+        if between.watcher != Some(watcher) {
+            return false;
         }
-        state = self.lock();
-        match state.ends.get_mut(&ends) {
-            // Made meanwhile, with the watch still on.
-            Some(between) if between.made > made => true,
-            Some(between) => {
-                between.watched = false;
-                false
-            }
-            None => false,
+        // A dial during the scan needs a look too, even if all readings
+        // were healthy. Later dials share the deadline, never postpone it.
+        let again = between.made.0 != made.0 || waiting;
+        if !again {
+            between.watcher = None;
+            between.next_look = Instant::now() + LOOK;
         }
+        again
     }
 }
 
-async fn watch_over(all: Weak<Connections>, ends: Ends) {
+async fn watch_over(all: Weak<Connections>, ends: Ends, watcher: u64, at: Instant) {
+    if at > Instant::now() {
+        tokio::time::sleep_until(at).await;
+    }
     let mut memory = Memory::default();
-    while all.upgrade().is_some_and(|all| all.look(ends, &mut memory)) {
+    while let Some(connections) = all.upgrade() {
+        if !connections.look(ends, watcher, &mut memory).await {
+            break;
+        }
+        drop(connections);
         tokio::time::sleep(LOOK).await;
     }
 }
@@ -204,19 +236,19 @@ struct Memory {
 impl Memory {
     /// Returns the connections that are forgotten. `made` is when the last
     /// one was made.
-    fn look(&mut self, now: Instant, made: Instant, readings: &[(u64, Reading)]) -> Vec<u64> {
+    fn look(&mut self, now: Instant, made: Instant, readings: &HashMap<u64, Reading>) -> Vec<u64> {
         let before = self.heard;
-        let mut heard = before.is_none_or(|last| made > last);
-        self.seen
-            .retain(|id, _| readings.iter().any(|(there, _)| there == id));
-        for (id, reading) in readings {
-            heard |= self
-                .seen
+        self.seen.retain(|id, _| readings.contains_key(id));
+        let received = readings.iter().any(|(id, reading)| {
+            self.seen
                 .get(id)
-                .is_some_and(|seen| seen.last.heard != reading.heard);
-        }
+                .is_some_and(|seen| seen.last.heard != reading.heard)
+        });
+        // A dial may have waited for the next look. Credit it at the time
+        // it succeeded, not when the timer fired.
+        let heard = received || before.is_none_or(|last| made > last);
         if heard {
-            self.heard = Some(now);
+            self.heard = Some(if received { now } else { made });
         }
         let near = |then: Instant| now.duration_since(then) <= NEAR;
         let mut forgotten = Vec::new();
@@ -382,7 +414,7 @@ mod tests {
             if now >= look {
                 // A timer is late, never early.
                 look = now + 2.1;
-                let readings = [(1, old.reading), (2, other.reading)];
+                let readings = HashMap::from([(1, old.reading), (2, other.reading)]);
                 if !memory.look(at(now), at(made), &readings).is_empty() {
                     return Some(now);
                 }
@@ -431,6 +463,28 @@ mod tests {
         }
     }
 
+    /// Coalescing looks must not make old evidence of a working network
+    /// appear recent enough to condemn a connection.
+    #[test]
+    fn delayed_look_keeps_the_time_of_the_dial() {
+        let start = Instant::now();
+        let mut memory = Memory::default();
+        let mut old = Sender::new(1.0);
+        old.send(0.0, false);
+        let baseline = HashMap::from([(1, old.reading)]);
+        memory.look(start + LOOK, start, &baseline);
+
+        // The dial was too early to corroborate this retransmission. A
+        // successful dial afterwards alone does not rule out an outage.
+        let retry = start + NEAR + LOOK / 2;
+        old.reading.retransmitted += 1;
+        let silent = HashMap::from([(1, old.reading)]);
+        memory.look(retry, start, &silent);
+        let later = retry + LOOK;
+        memory.look(later, later, &silent);
+        assert!(memory.look(retry + SILENCE, later, &silent).is_empty());
+    }
+
     #[test]
     fn with_nobody_else_on_the_line_nothing_is_said() {
         let start = Instant::now();
@@ -440,7 +494,11 @@ mod tests {
         for second in (0..60u32).step_by(2) {
             old.tick(f64::from(second), false);
             let now = start + Duration::from_secs(second.into());
-            assert!(memory.look(now, start, &[(1, old.reading)]).is_empty());
+            assert!(
+                memory
+                    .look(now, start, &HashMap::from([(1, old.reading)]))
+                    .is_empty()
+            );
         }
         let later = start + Duration::from_secs(60);
         assert!(!memory.waiting(later), "it is the network");
@@ -518,6 +576,74 @@ mod tests {
                 }
             })
         }
+    }
+
+    /// A burst shares one delayed look, even if another dial arrives just
+    /// before it is due. After that, healthy sockets need no more looks.
+    #[cfg(any(target_os = "linux", target_vendor = "apple"))]
+    #[tokio::test]
+    async fn new_dials_share_a_deadline() {
+        let all = Arc::new(Connections::default());
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let ends = (addr.ip(), addr.ip());
+        let mut pairs = Vec::new();
+        for _ in 0..4 {
+            let (client, server) =
+                tokio::join!(tokio::net::TcpStream::connect(addr), listener.accept());
+            let (stream, path) = crate::tcp::duplex(client.unwrap(), BufPool::new(1024), true);
+            pairs.push((path, stream, server.unwrap()));
+        }
+        tokio::time::pause();
+        let dial = |i: usize| all.made(&pairs[i].0, ends.0, ends.1);
+        let watching = || all.lock().ends[&ends].watcher;
+        let first = Instant::now();
+        dial(0);
+        dial(1);
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        assert!(watching().is_none());
+        dial(2);
+        let timer = watching().unwrap();
+        tokio::time::sleep_until(first + LOOK - Duration::from_millis(10)).await;
+        assert_eq!(watching(), Some(timer));
+        dial(3);
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        assert!(watching().is_none());
+        let next = all.lock().ends[&ends].next_look;
+        assert!(next >= first + LOOK * 2);
+        tokio::time::sleep(LOOK * 2).await;
+        assert_eq!(all.lock().ends[&ends].next_look, next);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_dial_during_a_batch_is_not_lost_or_taken_by_an_old_watch() {
+        let all = Connections::default();
+        let ip = IpAddr::from([127, 0, 0, 1]);
+        let ends = (ip, ip);
+        let now = Instant::now();
+        // Expired paths still take a slot in the snapshot.
+        let paths = (0..=BATCH as u64).map(|id| (id, Weak::new())).collect();
+        all.lock().ends.insert(
+            ends,
+            Between {
+                paths,
+                made: (BATCH as u64, now),
+                watcher: Some(1),
+                next_look: now,
+            },
+        );
+        let mut memory = Memory::default();
+        let mut scan = std::pin::pin!(all.look(ends, 1, &mut memory));
+        assert!(futures_util::poll!(&mut scan).is_pending());
+        all.lock().ends.get_mut(&ends).unwrap().made = (BATCH as u64 + 1, now);
+        assert!(scan.await, "even dials in the same clock tick count");
+
+        let mut memory = Memory::default();
+        let mut scan = std::pin::pin!(all.look(ends, 1, &mut memory));
+        assert!(futures_util::poll!(&mut scan).is_pending());
+        all.lock().ends.get_mut(&ends).unwrap().watcher = Some(2);
+        assert!(!scan.await);
+        assert_eq!(all.lock().ends[&ends].watcher, Some(2));
     }
 
     /// A connection the other end stopped answering, as after a router
