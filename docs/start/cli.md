@@ -9,8 +9,8 @@
 从[发布页](https://github.com/rivuletnet/rivulet/releases)下载与处理器对应的 `linux-x86_64.tar.gz` 或 `linux-arm64.tar.gz`。以 x86_64 版为例，解压后进入目录。
 
 ```sh
-tar -xzf Rivulet-0.6.0-linux-x86_64.tar.gz
-cd Rivulet-0.6.0-linux-x86_64
+tar -xzf Rivulet-0.6.1-linux-x86_64.tar.gz
+cd Rivulet-0.6.1-linux-x86_64
 sudo install -m 755 rivulet /usr/local/bin/
 rivulet --version
 ```
