@@ -271,6 +271,50 @@ impl Cast {
     }
 }
 
+/// Positions in the vote deque, numbered from `first` so popping the
+/// front never moves the other entries. Only the latest vote for a flow
+/// and way can match the one-second window. Older waits, however, can
+/// still be amended, most recent first.
+#[derive(Debug, Default)]
+struct ByFlow {
+    first: u64,
+    latest: HashMap<(u32, u16), u64>,
+    waiting: BTreeSet<(u32, u16, u64)>,
+    #[cfg(test)]
+    visits: usize,
+}
+
+impl ByFlow {
+    fn add(&mut self, at: usize, cast: &Cast) {
+        let position = self.first + at as u64;
+        if !cast.server {
+            self.latest.insert((cast.flow, cast.vote.way), position);
+        }
+        if cast.over_ms == WAITS {
+            self.waiting.insert((cast.flow, cast.vote.way, position));
+        }
+    }
+
+    fn pop(&mut self, cast: &Cast) {
+        let key = (cast.flow, cast.vote.way);
+        if !cast.server && self.latest.get(&key) == Some(&self.first) {
+            self.latest.remove(&key);
+        }
+        if cast.over_ms == WAITS {
+            self.waiting.remove(&(cast.flow, cast.vote.way, self.first));
+        }
+        self.first += 1;
+    }
+
+    fn index(&mut self, position: u64) -> usize {
+        #[cfg(test)]
+        {
+            self.visits += 1;
+        }
+        (position - self.first) as usize
+    }
+}
+
 /// What a trouble is called: its part, whatever else is not certain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Label {
@@ -356,6 +400,7 @@ pub(crate) struct Judge {
     /// The network the votes are of; empty while it is not known.
     network: Arc<str>,
     votes: VecDeque<Cast>,
+    by_flow: ByFlow,
     keep: usize,
     names: Names,
     /// The nodes' ways by [`NODES`]: tag and configuration hash; none for a
@@ -384,6 +429,7 @@ impl Default for Judge {
         Judge {
             network: Arc::from(""),
             votes: VecDeque::new(),
+            by_flow: ByFlow::default(),
             keep: VOTES,
             names: Names::default(),
             nodes: Vec::new(),
@@ -416,6 +462,8 @@ pub(crate) struct Judged {
 impl Judge {
     pub(super) fn estimated_bytes(&self) -> usize {
         self.votes.capacity() * size_of::<Cast>()
+            + self.by_flow.latest.capacity() * size_of::<((u32, u16), u64)>()
+            + self.by_flow.waiting.len() * size_of::<(u32, u16, u64)>()
             + self.open.capacity() * size_of::<Open>()
             + self
                 .ticks
@@ -440,7 +488,7 @@ impl Judge {
             self.ended(&open, InsightEnd::NoSamples);
         }
         self.network = Arc::from(network);
-        self.votes.clear();
+        self.forget();
         self.ticks.clear();
         self.blamed_ms = None;
         self.usual = Usual::default();
@@ -488,7 +536,7 @@ impl Judge {
     /// path before.
     pub fn settle(&mut self, now_ms: u64) {
         self.grace_until_ms = now_ms + GRACE_MS;
-        self.votes.clear();
+        self.forget();
     }
 
     pub fn in_grace(&self, now_ms: u64) -> bool {
@@ -498,6 +546,18 @@ impl Judge {
     /// Forgets what was seen so far.
     pub fn forget(&mut self) {
         self.votes.clear();
+        self.by_flow = ByFlow::default();
+    }
+
+    fn retain(&mut self, keep: impl FnMut(&Cast) -> bool) {
+        let before = self.votes.len();
+        self.votes.retain(keep);
+        if self.votes.len() != before {
+            self.by_flow = ByFlow::default();
+            for (at, cast) in self.votes.iter().enumerate() {
+                self.by_flow.add(at, cast);
+            }
+        }
     }
 
     fn node_way(&self, tag: &str, hash: u64) -> Option<u16> {
@@ -768,11 +828,18 @@ impl Judge {
         through: bool,
         how: impl FnOnce(&mut Cast),
     ) -> bool {
-        let of = |c: &&mut Cast| c.over_ms == WAITS && c.flow == flow && c.vote.way == way;
-        let Some(cast) = self.votes.iter_mut().rev().find(of) else {
+        if self.by_flow.waiting.is_empty() {
+            return false;
+        }
+        let range = (flow, way, 0)..=(flow, way, u64::MAX);
+        let Some(&key) = self.by_flow.waiting.range(range).next_back() else {
             return false;
         };
+        let cast = &mut self.votes[self.by_flow.index(key.2)];
         cast.over_ms = now_ms.saturating_sub(cast.vote.at_ms) as u32;
+        if cast.over_ms != WAITS {
+            self.by_flow.waiting.remove(&key);
+        }
         cast.through = through;
         how(cast);
         true
@@ -782,13 +849,13 @@ impl Judge {
         // The worst of what a connection shows at a moment counts.
         let since = cast.vote.at_ms.saturating_sub(ONE_VOTE_MS - 1);
         // Each question to a DNS server is one of its own.
-        let before = self
-            .votes
-            .iter_mut()
-            .rev()
-            .take_while(|c| !cast.server && c.vote.at_ms >= since)
-            .find(|c| !c.server && c.flow == cast.flow && c.vote.way == cast.vote.way);
-        if let Some(before) = before {
+        let key = (cast.flow, cast.vote.way);
+        if !cast.server
+            && let Some(&position) = self.by_flow.latest.get(&key)
+            && let before = &mut self.votes[self.by_flow.index(position)]
+            && before.vote.at_ms >= since
+        {
+            let waiting = before.over_ms == WAITS;
             let tries = before.tries.saturating_add(cast.tries);
             let through = before.through || cast.through;
             let (at_ms, over_ms) = (before.vote.at_ms, cast.over_ms);
@@ -802,6 +869,14 @@ impl Judge {
                 before.vote.at_ms = at_ms;
             }
             before.over_ms = over_ms.saturating_add(later);
+            if waiting != (before.over_ms == WAITS) {
+                let key = (before.flow, before.vote.way, position);
+                if waiting {
+                    self.by_flow.waiting.remove(&key);
+                } else {
+                    self.by_flow.waiting.insert(key);
+                }
+            }
             (before.tries, before.through, before.vote.app) = (tries, through, app);
             return;
         }
@@ -811,8 +886,10 @@ impl Judge {
                 .front()
                 .is_some_and(|c| c.vote.at_ms + blame::AGE_MS < cast.vote.at_ms)
         {
-            self.votes.pop_front();
+            let old = self.votes.pop_front().unwrap();
+            self.by_flow.pop(&old);
         }
+        self.by_flow.add(self.votes.len(), &cast);
         self.votes.push_back(cast);
         // Rarely enough to cost nothing, often enough to bound the names.
         if self.names.ids.len() > 2 * self.votes.len() + 64 {
@@ -1232,7 +1309,7 @@ impl Insight {
 
     /// The network does not pass QUIC: that explains whatever it showed.
     pub(crate) fn forget_quic(&self) {
-        self.judge.lock().unwrap().votes.retain(|c| !c.quic);
+        self.judge.lock().unwrap().retain(|c| !c.quic);
     }
 
     /// What was seen so far was of a network not known yet.
@@ -1254,7 +1331,7 @@ impl Insight {
             .map(|at| NODES + at)
             .filter(|way| judge.tag(*way).is_some_and(|tag| tags.contains(&**tag)))
             .collect();
-        judge.votes.retain(|c| !ways.contains(&c.vote.way));
+        judge.retain(|c| !ways.contains(&c.vote.way));
     }
 }
 

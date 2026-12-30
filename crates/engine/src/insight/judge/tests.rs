@@ -749,7 +749,7 @@ fn quic_that_is_blocked_blames_no_site() {
         true => What::Unanswered(3_500.0),
         false => What::Answered(USUAL_MS),
     });
-    b.judge.votes.retain(|c| !c.quic);
+    b.judge.retain(|c| !c.quic);
     b.run(60, &browsing(DIRECT_WAY), fine);
     assert_eq!(b.told.len(), 0);
 }
@@ -1032,4 +1032,119 @@ fn changing_node_hashes_on_one_site_reuses_only_unreferenced_ways() {
     assert_eq!(judge.node_way("n", 7), Some(open));
     assert!(judge.works_again("n", 7));
     assert!(judge.votes.iter().all(|c| !c.past));
+}
+
+#[test]
+fn a_burst_of_successes_reads_no_unrelated_votes() {
+    for keep in [VOTES_MOBILE, VOTES] {
+        let g = goes("n", "one.example");
+        let mut b = Bench::new(&[g]);
+        b.judge.keep = keep;
+        for _ in 0..keep {
+            b.show(&g, What::Connected(None));
+        }
+        assert_eq!(b.judge.votes.len(), keep);
+        assert_eq!(b.judge.by_flow.visits, 0);
+        assert!(b.judge.by_flow.waiting.is_empty());
+
+        b.show(&g, What::Connecting(TimingStage::Connect));
+        let waiting = b.flow;
+        for _ in 1..keep {
+            b.show(&g, What::Connected(None));
+        }
+        assert_eq!(b.judge.by_flow.visits, 0);
+        assert_eq!(b.judge.by_flow.latest.len(), keep);
+        b.at += 4;
+        b.flow = waiting - 1;
+        b.show(&g, What::Connected(None));
+        assert_eq!(b.judge.by_flow.visits, 1);
+        assert!(b.judge.by_flow.waiting.is_empty());
+        let oldest = &b.judge.votes[0];
+        assert_eq!(oldest.over_ms, 4000);
+        assert!(oldest.through);
+        // A retry within a second updates only the matching vote.
+        b.flow = waiting;
+        b.show(&g, What::Failed(TimingStage::Tls));
+        b.flow = waiting;
+        b.show(&g, What::Failed(TimingStage::Connect));
+        assert_eq!(b.judge.by_flow.visits, 3);
+        assert_eq!(b.judge.votes.back().unwrap().tries, 2);
+    }
+}
+
+#[test]
+fn indexed_votes_match_reverse_search_after_merges_evictions_and_resets() {
+    let mut b = Bench::new(&[]);
+    b.judge.keep = 7;
+    let mut now = T0;
+    let check = |judge: &Judge| {
+        let by_flow = &judge.by_flow;
+        let mut latest = HashMap::new();
+        let mut waiting = BTreeSet::new();
+        for (at, c) in judge.votes.iter().enumerate().rev() {
+            let position = by_flow.first + at as u64;
+            if !c.server {
+                latest.entry((c.flow, c.vote.way)).or_insert(position);
+            }
+            if c.over_ms == WAITS {
+                waiting.insert((c.flow, c.vote.way, position));
+            }
+        }
+        assert_eq!(by_flow.latest, latest);
+        assert_eq!(by_flow.waiting, waiting);
+    };
+    let show = |judge: &mut Judge, flow, hash, at, what| {
+        let key = Bench::key(&goes("n", "one.example"));
+        judge.see(
+            &Sight {
+                key: &key,
+                node: Some(hash),
+                proxied: true,
+                group: None,
+                app: 1,
+                asked: 0,
+                flow,
+                what,
+            },
+            at,
+        );
+        check(judge);
+    };
+    let judge = &mut b.judge;
+    let wait = What::Connecting(TimingStage::Tls);
+    let fail = What::Failed(TimingStage::Tls);
+    let ok = What::Connected(None);
+    show(judge, 1, 7, now, ok);
+    show(judge, 1, 7, now + 999, wait);
+    assert_eq!(judge.votes.len(), 1);
+    show(judge, 1, 7, now + 1000, wait);
+    show(judge, 1, 8, now + 1000, wait);
+    assert_eq!(judge.votes.len(), 3);
+    show(judge, 1, 7, now + 3000, fail);
+    assert_eq!(judge.votes[1].tries, 1);
+    assert_eq!(judge.votes[0].over_ms, WAITS);
+    assert_eq!(judge.votes[2].over_ms, WAITS);
+    show(judge, 1, 7, now + 3100, ok);
+    assert_eq!(judge.votes[0].over_ms, 3100);
+    now += 4000;
+    for i in 2..24 {
+        show(judge, i, 7, now, if i % 2 == 0 { wait } else { ok });
+    }
+    judge.retain(|c| c.flow % 3 != 0);
+    check(judge);
+    show(judge, 22, 7, now, ok);
+    show(judge, 23, 7, now, fail);
+    now += blame::AGE_MS + 1;
+    show(judge, 24, 7, now, wait);
+    assert_eq!(judge.votes.len(), 1);
+    judge.on_network("cafe");
+    check(judge);
+    show(judge, 24, 7, now, ok);
+    assert!(judge.votes.is_empty(), "a sight from the old network");
+    judge.on_network(HOME);
+    show(judge, 24, 7, now, wait);
+    judge.settle(now);
+    check(judge);
+    show(judge, 24, 7, now, ok);
+    assert_eq!(judge.votes[0].over_ms, 0);
 }
