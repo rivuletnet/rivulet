@@ -280,7 +280,7 @@ impl Index {
             return false;
         };
         let of_site = |name: &DomainName| crate::sites::key_of(name.as_str()) == site;
-        let works = {
+        let mut works = {
             let mut completed = self.completed.lock().unwrap();
             completed.expire(super::window_start(now));
             if completed.reached(network, host) {
@@ -290,14 +290,23 @@ impl Index {
                 net == network && sample.through != 0 && sample.state != "failed" && of_site(name)
             })
         };
-        let open = table.select(|other| {
-            other.id != entry.id
-                && other.network_arc() == Some(network)
-                && other.received()
-                && other.domain().is_some_and(|(name, _)| of_site(name))
-        });
-        let itself = |e: &FlowEntry| e.domain().is_some_and(|(name, _)| name == host);
-        (works || !open.is_empty()) && !open.iter().any(|e| itself(e))
+        // Once a sibling has answered, only an exact host match can
+        // change the verdict. Avoid resolving more sites under the lock.
+        for other in table.flows.lock().unwrap().values() {
+            if other.id == entry.id || !other.received() || other.network_arc() != Some(network) {
+                continue;
+            }
+            let Some((name, _)) = other.domain() else {
+                continue;
+            };
+            if name == host {
+                return false;
+            }
+            if !works {
+                works = of_site(name);
+            }
+        }
+        works
     }
 
     pub fn report(
