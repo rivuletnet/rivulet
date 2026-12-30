@@ -76,7 +76,14 @@ impl FlowEntry {
 
 impl Inner {
     /// `entry` showed `what` on its way through `leaf`.
-    fn saw(&self, entry: &FlowEntry, selectors: &[(Tag, Tag)], leaf: &Instance, what: What) {
+    fn saw(
+        &self,
+        entry: &FlowEntry,
+        selectors: &[(Tag, Tag)],
+        leaf: &Instance,
+        what: What,
+        aside: impl FnOnce() -> bool,
+    ) {
         let direct = leaf.protocol == "direct";
         if leaf.is_block() || direct && entry.stays_near() {
             return;
@@ -93,7 +100,7 @@ impl Inner {
             What::Connecting(_) | What::Failed(_) | What::Broke(_) => !proxied,
             _ => false,
         };
-        if of_site && self.is_aside(entry) {
+        if of_site && aside() {
             return;
         }
         let snapshot = self.snapshot.load();
@@ -149,7 +156,7 @@ impl Inner {
                 _ => What::Failed(stage),
             },
         };
-        self.saw(entry, selectors, leaf, what);
+        self.saw(entry, selectors, leaf, what, || self.is_aside(entry));
     }
 
     /// `entry` ended.
@@ -161,7 +168,7 @@ impl Inner {
         let Some((selectors, leaf)) = entry.way() else {
             return;
         };
-        let mut saw = |what| self.saw(entry, &selectors, &leaf, what);
+        let mut saw = |what| self.saw(entry, &selectors, &leaf, what, || self.is_aside(entry));
         entry.look(Instant::now(), &mut saw);
         if entry.network != Network::Tcp {
             return;
@@ -222,11 +229,13 @@ impl Inner {
     /// Called once a second, while [`Inner::judging`].
     pub(crate) fn judge(&self) {
         let now = Instant::now();
-        for entry in self.flows.select(|_| true) {
+        let active = self.flows.all();
+        let mut batch = self.recent.activity.batch(&active, self.now_ms());
+        for entry in &active {
             let mut way = None;
             entry.look(now, |what| {
                 if let Some((selectors, leaf)) = way.get_or_insert_with(|| entry.way()) {
-                    self.saw(&entry, selectors, leaf, what);
+                    self.saw(entry, selectors, leaf, what, || batch.is_aside(entry));
                 }
             });
         }

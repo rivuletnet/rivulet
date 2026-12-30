@@ -125,6 +125,12 @@ impl Completed {
         }
     }
 
+    fn reached(&self, network: &Arc<String>, host: &DomainName) -> bool {
+        self.hosts
+            .get(&(network.clone(), host.clone()))
+            .is_some_and(|sample| sample.through != 0)
+    }
+
     fn add(&mut self, network: &Arc<String>, host: &DomainName, sample: Sample) {
         self.expire(super::window_start(sample.at));
         if sample.at < self.since {
@@ -251,34 +257,39 @@ impl Index {
         }
     }
 
+    /// Share evidence only within this pass over the active flows. A name
+    /// or a first reply learned later is visible on the next pass.
+    pub fn batch<'a>(&'a self, active: &'a [Arc<FlowEntry>], now: u64) -> Batch<'a> {
+        Batch {
+            index: self,
+            active,
+            now,
+            reached: None,
+            #[cfg(test)]
+            visits: Default::default(),
+        }
+    }
+
     /// Whether a failure to reach the host of `entry` says nothing of its
     /// site: the host has not been reached lately, while the site works
     /// through another. That is how it is with what the network or the node
     /// blocks, such as the statistics host of a site that opens fine. The
     /// site's own host always speaks for it.
     pub fn is_aside(&self, table: &FlowTable, entry: &FlowEntry, now: u64) -> bool {
-        let (Some(network), Some((host, _))) = (entry.network_arc(), entry.domain()) else {
+        let Some((network, host, site)) = candidate(entry) else {
             return false;
         };
-        let site = crate::sites::key_of(host.as_str());
-        if is_home(host.as_str(), site) {
-            return false;
-        }
         let of_site = |name: &DomainName| crate::sites::key_of(name.as_str()) == site;
-        let mut works = false;
-        {
+        let works = {
             let mut completed = self.completed.lock().unwrap();
             completed.expire(super::window_start(now));
-            for ((net, name), sample) in &completed.hosts {
-                if net != network || sample.through == 0 || !of_site(name) {
-                    continue;
-                }
-                if name == host {
-                    return false;
-                }
-                works |= sample.state != "failed";
+            if completed.reached(network, host) {
+                return false;
             }
-        }
+            completed.hosts.iter().any(|((net, name), sample)| {
+                net == network && sample.through != 0 && sample.state != "failed" && of_site(name)
+            })
+        };
         let open = table.select(|other| {
             other.id != entry.id
                 && other.network_arc() == Some(network)
@@ -381,6 +392,109 @@ impl Index {
     }
 }
 
+fn candidate(entry: &FlowEntry) -> Option<(&Arc<String>, &DomainName, &str)> {
+    let network = entry.network_arc()?;
+    let host = &entry.domain()?.0;
+    let site = crate::sites::key_of(host.as_str());
+    (!is_home(host.as_str(), site)).then_some((network, host, site))
+}
+
+/// What has been reached on one network. A sole active receiver is
+/// identified so it cannot testify for or against itself. None means a
+/// completed visit or more than one receiver.
+#[derive(Default)]
+struct Reached {
+    hosts: HashMap<DomainName, Option<u64>>,
+    sites: HashMap<String, Option<u64>>,
+}
+
+impl Reached {
+    fn note(&mut self, host: &DomainName, flow: Option<u64>, works: bool) {
+        self.hosts
+            .entry(host.clone())
+            .and_modify(|id| *id = None)
+            .or_insert(flow);
+        if works {
+            let site = crate::sites::key_of(host.as_str());
+            if let Some(id) = self.sites.get_mut(site) {
+                *id = None;
+            } else {
+                self.sites.insert(site.to_owned(), flow);
+            }
+        }
+    }
+}
+
+pub(crate) struct Batch<'a> {
+    index: &'a Index,
+    active: &'a [Arc<FlowEntry>],
+    now: u64,
+    reached: Option<HashMap<Arc<String>, Reached>>,
+    #[cfg(test)]
+    visits: (usize, usize),
+}
+
+impl Batch<'_> {
+    fn collect(
+        &mut self,
+        network: &Arc<String>,
+        host: &DomainName,
+    ) -> Option<HashMap<Arc<String>, Reached>> {
+        let mut reached = HashMap::<_, Reached>::new();
+        // Copy only successful hosts. Site lookups need neither table lock.
+        let mut history = Vec::new();
+        {
+            let mut completed = self.index.completed.lock().unwrap();
+            completed.expire(super::window_start(self.now));
+            // Avoid building either table if this host alone settles it.
+            if completed.reached(network, host) {
+                return None;
+            }
+            for ((net, host), sample) in &completed.hosts {
+                #[cfg(test)]
+                {
+                    self.visits.0 += 1;
+                }
+                if sample.through != 0 {
+                    history.push((net.clone(), host.clone(), sample.state != "failed"));
+                }
+            }
+        }
+        for (net, host, works) in history {
+            reached.entry(net).or_default().note(&host, None, works);
+        }
+        for entry in self.active {
+            #[cfg(test)]
+            {
+                self.visits.1 += 1;
+            }
+            if entry.received()
+                && let (Some(net), Some((host, _))) = (entry.network_arc(), entry.domain())
+            {
+                reached
+                    .entry(net.clone())
+                    .or_default()
+                    .note(host, Some(entry.id), true);
+            }
+        }
+        Some(reached)
+    }
+
+    pub fn is_aside(&mut self, entry: &FlowEntry) -> bool {
+        let Some((network, host, site)) = candidate(entry) else {
+            return false;
+        };
+        if self.reached.is_none() {
+            self.reached = self.collect(network, host);
+        }
+        let Some(net) = self.reached.as_ref().and_then(|r| r.get(network)) else {
+            return false;
+        };
+        let other = |id: &Option<u64>| *id != Some(entry.id);
+        !net.hosts.get(host).is_some_and(other) && net.sites.get(site).is_some_and(other)
+    }
+}
+
 /// Whether `host` is what a person opens of `site`: the site's own name, or
 /// `www.` before it.
 fn is_home(host: &str, site: &str) -> bool {
@@ -443,6 +557,107 @@ impl FlowEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn entry(id: u64) -> Arc<FlowEntry> {
+        let mut entry = crate::flows::tests::entry(id);
+        Arc::get_mut(&mut entry).unwrap().observed_ms = 100;
+        entry
+    }
+
+    fn named(table: &FlowTable, id: u64, host: &str, received: bool) -> Arc<FlowEntry> {
+        let e = entry(id);
+        e.learn_domain(DomainName::new(host).unwrap(), DomainSource::Request);
+        e.traffic.down.store(u64::from(received), Ordering::Relaxed);
+        table.insert(e.clone());
+        e
+    }
+
+    #[test]
+    fn simultaneous_timeouts_share_one_pass_over_hosts_and_receivers() {
+        let index = Index::default();
+        let table = FlowTable::default();
+        let wifi = Arc::new("wifi".to_owned());
+        table.set_network(Some(wifi.clone()));
+        let home = named(&table, 0, "www.example.org", true);
+        for id in 1..256 {
+            named(&table, id, &format!("h{id}.example.org"), id % 8 == 0);
+        }
+        for id in 1..=64 {
+            let host = DomainName::new(&format!("old{id}.example.org")).unwrap();
+            index.rejected(id, &wifi, &(host, DomainSource::Request), 100);
+        }
+        let active = table.all();
+        for timeouts in [0, 1, 32, 255] {
+            let mut batch = index.batch(&active, 101);
+            assert!(!batch.is_aside(&home));
+            for flow in active.iter().skip(1).take(timeouts) {
+                assert!(batch.is_aside(flow), "ignore its own replies");
+                assert!(index.is_aside(&table, flow, 101));
+            }
+            let expected = if timeouts == 0 { (0, 0) } else { (64, 256) };
+            assert_eq!(batch.visits, expected);
+        }
+    }
+
+    #[test]
+    fn batched_and_individual_evidence_agree_across_changes() {
+        let index = Index::default();
+        let table = FlowTable::default();
+        table.set_network(Some(Arc::new("wifi".to_owned())));
+        let failed = named(&table, 1, "img.example.org", true);
+        let other = entry(2);
+        other.traffic.down.store(1, Ordering::Relaxed);
+        table.insert(other.clone());
+        table.set_network(Some(Arc::new("cell".to_owned())));
+        let cellular = named(&table, 3, "img.example.org", true);
+        let check = |now, aside| {
+            let active = table.all();
+            let mut batch = index.batch(&active, now);
+            for flow in &active {
+                assert_eq!(batch.is_aside(flow), index.is_aside(&table, flow, now));
+            }
+            assert_eq!(batch.is_aside(&failed), aside);
+            assert!(!batch.is_aside(&cellular));
+        };
+        check(100, false);
+        other.learn_domain(
+            DomainName::new("api.example.org").unwrap(),
+            DomainSource::Request,
+        );
+        check(101, true);
+        table.set_network(Some(Arc::new("wifi".to_owned())));
+        let same = named(&table, 4, "img.example.org", true);
+        check(102, false);
+        table.remove(same.id);
+        check(103, true);
+        table.remove(other.id);
+        index.closed(&other, None, 104);
+        check(104, true);
+        index.closed(&same, None, 105);
+        check(105, false);
+        let active = table.all();
+        let mut batch = index.batch(&active, 105);
+        assert!(!batch.is_aside(&failed));
+        assert_eq!(batch.visits, (0, 0));
+        // A later failure does not erase that this host was reached, but
+        // it stops the host vouching for another one on this site.
+        {
+            let mut completed = index.completed.lock().unwrap();
+            for sample in completed.hosts.values_mut() {
+                sample.state = "failed";
+            }
+        }
+        let new = named(&table, 5, "new.example.org", false);
+        table.remove(failed.id);
+        check(106, false);
+        assert!(!index.batch(&table.all(), 106).is_aside(&new));
+        named(&table, 6, "www.example.org", true);
+        check(107, false);
+        check(
+            crate::insight::SLOT_MS * crate::insight::WINDOW_SLOTS as u64,
+            true,
+        );
+    }
 
     #[test]
     fn unfinished_routing_is_scoped_to_the_admission() {
