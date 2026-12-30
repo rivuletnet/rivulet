@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "mode": "global",
+  "selectors": {
+    "choose": "two"
+  }
+}
