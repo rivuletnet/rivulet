@@ -243,6 +243,7 @@ begin
     DesktopIcon := TNewCheckBox.Create(WizardForm);
     DesktopIcon.Parent := WizardForm.ReadyPage;
     DesktopIcon.Caption := '创建桌面快捷方式';
+    DesktopIcon.Checked := True;
     DesktopIcon.Left := WizardForm.ReadyMemo.Left;
     DesktopIcon.Width := WizardForm.ReadyMemo.Width;
     DesktopIcon.Height := WizardForm.NextButton.Height;
