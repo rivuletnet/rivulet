@@ -39,11 +39,21 @@ impl Fingerprint {
         if self.is_current()? {
             return Ok(true);
         }
-        let path = self.path.clone();
-        let now = tokio::task::spawn_blocking(|| Hashed::open(path)?.finish())
-            .await
-            .map_err(std::io::Error::other)??;
-        Ok(now.content == self.content)
+        Ok(self.recheck(&self.path).await?.is_some())
+    }
+
+    /// Reopen by name, including after a rename, taking the new identity
+    /// and the hash from the same file. Recent writes can share a stamp.
+    async fn recheck(&self, path: &Path) -> std::io::Result<Option<Self>> {
+        let path = path.to_owned();
+        let len = self.stamp.len;
+        let now = tokio::task::spawn_blocking(move || {
+            let file = Hashed::open(path)?;
+            (file.stamp.len == len).then(|| file.finish()).transpose()
+        })
+        .await
+        .map_err(std::io::Error::other)??;
+        Ok(now.filter(|now| now.content == self.content && now.stamp.len == len))
     }
 
     /// Reads the file at `path`, returning its content and fingerprint.
@@ -180,6 +190,11 @@ impl std::fmt::Display for Unusable {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Reads and checks a rule set, which may take `memory` bytes.
 pub(crate) async fn read_rule_set(
     path: PathBuf,
@@ -189,6 +204,8 @@ pub(crate) async fn read_rule_set(
     // One at a time: what reading takes beside the result is not multiplied.
     static READING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _one = READING.lock().await;
+    #[cfg(test)]
+    PARSES.set(PARSES.get() + 1);
     tokio::task::spawn_blocking(move || {
         let mut file = Hashed::open(path).map_err(Unusable::Read)?;
         let set = RuleSet::read(format, &mut file, memory).map_err(Unusable::Content)?;
@@ -294,6 +311,36 @@ impl From<CompileError> for String {
     }
 }
 
+/// The one download being installed. Never queued behind another parse.
+pub(crate) struct Verified {
+    pub tag: Tag,
+    pub format: RuleSetFormat,
+    pub path: PathBuf,
+    pub print: Fingerprint,
+    pub set: RuleSet,
+}
+
+impl Verified {
+    async fn reuse(
+        self,
+        tag: &Tag,
+        path: &Path,
+        format: RuleSetFormat,
+        memory: usize,
+    ) -> Option<(Fingerprint, RuleSet)> {
+        if self.tag != *tag
+            || self.format != format
+            || self.path != path
+            || self.set.memory() > memory
+        {
+            return None;
+        }
+        let print = self.print.recheck(path).await.ok()??;
+        (self.print.stamp.same_file(&print.stamp) && print.is_current().ok()?)
+            .then_some((print, self.set))
+    }
+}
+
 /// Parsed resources, before compiling the policies which use them.
 #[derive(Default)]
 pub(crate) struct Loaded {
@@ -314,7 +361,7 @@ pub(crate) struct Place<'a> {
     pub known: Option<(&'a BTreeMap<Tag, Fingerprint>, &'a crate::Snapshot)>,
 }
 impl Place<'_> {
-    fn known(
+    async fn known(
         &self,
         tag: &Tag,
         path: &Path,
@@ -323,8 +370,18 @@ impl Place<'_> {
         let (files, snapshot) = self.known?;
         let old = snapshot.config.route().rule_sets.get(tag)?;
         let print = files.get(tag)?;
-        let same = old.format == format && print.path == path && !stale([print]);
-        same.then(|| Some((print.clone(), snapshot.sets.get(tag)?.clone())))?
+        if old.format != format || print.path != path || !print.is_current().ok()? {
+            return None;
+        }
+        let print = if print.settled {
+            print.clone()
+        } else if matches!(old.source, RuleSetSource::Remote(_)) {
+            // A second update may immediately follow the first.
+            print.recheck(path).await.ok()??
+        } else {
+            return None;
+        };
+        Some((print, snapshot.sets.get(tag)?.clone()))
     }
 }
 
@@ -335,6 +392,14 @@ impl Loaded {
     }
 
     pub async fn read(config: &Config, place: Place<'_>) -> Result<Self, CompileError> {
+        Self::read_with(config, place, None).await
+    }
+
+    pub async fn read_with(
+        config: &Config,
+        place: Place<'_>,
+        mut verified: Option<Verified>,
+    ) -> Result<Self, CompileError> {
         use rivulet_control::RuleSetErrorKind::{InvalidContent, Read, TooLarge};
         let mut loaded = Self::default();
         let mut unread = Vec::new();
@@ -350,20 +415,28 @@ impl Loaded {
                     continue;
                 }
             };
-            if let Some((print, known)) = place.known(tag, &path, set.format) {
+            if let Some((print, known)) = place.known(tag, &path, set.format).await {
                 loaded.files.insert(tag.clone(), print);
                 loaded.sets.insert(tag.clone(), known);
+            } else if matches!(set.source, RuleSetSource::Remote(_)) && !path.exists() {
+                loaded.sets.insert(tag.clone(), RuleSet::empty());
             } else {
                 unread.push((tag, set, path));
             }
         }
+        // Respect the original file order and memory allowance. If an
+        // earlier file also changed, release the download before parsing it.
         for (tag, set, path) in unread {
             if matches!(set.source, RuleSetSource::Remote(_)) {
-                loaded
-                    .read_remote(tag, path, set.format, place.memory)
-                    .await;
+                if let Some(message) = loaded
+                    .read_remote(tag, path, set.format, place.memory, verified.take())
+                    .await
+                {
+                    loaded.refused.push((tag.clone(), message));
+                }
                 continue;
             }
+            drop(verified.take());
             let (print, parsed) =
                 read_rule_set(path.clone(), set.format, loaded.left(place.memory))
                     .await
@@ -384,27 +457,40 @@ impl Loaded {
         Ok(loaded)
     }
 
-    /// Reads a downloaded rule set, or leaves it empty.
+    /// Reads a downloaded rule set, or leaves it empty. Returns the
+    /// reason if the set was refused for lack of memory.
     pub async fn read_remote(
         &mut self,
         tag: &Tag,
         path: PathBuf,
         format: RuleSetFormat,
         memory: usize,
-    ) {
+        verified: Option<Verified>,
+    ) -> Option<String> {
         self.sets.remove(tag);
-        let parsed = match read_rule_set(path, format, self.left(memory)).await {
+        self.files.remove(tag);
+        let left = self.left(memory);
+        if let Some(verified) = verified
+            && let Some((print, parsed)) = verified.reuse(tag, &path, format, left).await
+        {
+            self.files.insert(tag.clone(), print);
+            self.sets.insert(tag.clone(), parsed);
+            return None;
+        }
+        let mut refused = None;
+        let parsed = match read_rule_set(path, format, left).await {
             Ok((print, parsed)) => {
                 self.files.insert(tag.clone(), print);
                 parsed
             }
             Err(Unusable::Content(e)) if e.is_too_large() => {
-                self.refused.push((tag.clone(), e.to_string()));
+                refused = Some(e.to_string());
                 RuleSet::empty()
             }
             Err(_) => RuleSet::empty(),
         };
         self.sets.insert(tag.clone(), parsed);
+        refused
     }
 
     pub fn compile(self, config: &Config) -> Result<Compiled, CompileError> {
@@ -454,4 +540,59 @@ pub(crate) fn stale<'a>(known: impl IntoIterator<Item = &'a Fingerprint>) -> boo
     known
         .into_iter()
         .any(|print| !print.settled || !print.is_current().unwrap_or(false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn verified_sets_recheck_the_published_file_and_remaining_budget() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cache");
+        let tag = Tag::new("feed").unwrap();
+        let format = RuleSetFormat::SurgeDomain;
+        let verify = async || {
+            let temporary = dir.path().join("body");
+            std::fs::write(&temporary, "one.test\n").unwrap();
+            let (print, set) = read_rule_set(temporary.clone(), format, usize::MAX)
+                .await
+                .unwrap();
+            std::fs::rename(temporary, &path).unwrap();
+            PARSES.set(0);
+            Verified {
+                tag: tag.clone(),
+                format,
+                path: path.clone(),
+                print,
+                set,
+            }
+        };
+        let mut loaded = Loaded::default();
+        for replace in [true, false] {
+            let verified = verify().await;
+            // Same length, both on a new inode and edited in place.
+            let bytes = b"a.io\nb.io";
+            if replace {
+                crate::remote::write_atomic_file(&path, bytes).unwrap();
+            } else {
+                std::fs::write(&path, bytes).unwrap();
+            }
+            loaded
+                .read_remote(&tag, path.clone(), format, usize::MAX, Some(verified))
+                .await;
+            assert_eq!(PARSES.get(), 1);
+            assert_eq!(loaded.sets[&tag].rules(), 2);
+            assert!(loaded.files[&tag].is_current().unwrap());
+        }
+        let verified = verify().await;
+        let mut loaded = Loaded::default();
+        let refused = loaded
+            .read_remote(&tag, path, format, 0, Some(verified))
+            .await;
+        assert_eq!(PARSES.get(), 1);
+        assert_eq!(loaded.sets[&tag].rules(), 0);
+        assert!(refused.is_some());
+        assert!(loaded.files.is_empty());
+    }
 }

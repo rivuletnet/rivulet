@@ -1930,15 +1930,28 @@ impl Inner {
     /// changes, and the failure is announced as a warning unless it repeats
     /// the previous one.
     pub(crate) async fn reload_files(&self, ctl: &mut ControlState) -> Result<bool, EngineError> {
+        self.reload_with(ctl, None).await
+    }
+
+    pub(crate) async fn reload_with(
+        &self,
+        ctl: &mut ControlState,
+        verified: Option<rulesets::Verified>,
+    ) -> Result<bool, EngineError> {
         let current = self.snapshot.load_full();
         let base = current.base_dir.as_deref();
+        // A component can read a whole certificate into memory. Do not
+        // overlap that allocation with a newly parsed set on a limited host.
+        let verified =
+            verified.filter(|_| self.env.options.memory_limit.is_none() || ctl.files.is_empty());
         let read = async {
             let used = files::read(&current.config, &self.env.registry, base)
                 .await
                 .map_err(|e| (EngineError::Policy(files::describe(&e)), None))?;
-            let compiled = rulesets::Loaded::read(
+            let compiled = rulesets::Loaded::read_with(
                 &current.config,
                 self.env.rule_sets(base, Some((&ctl.rule_sets, &current))),
+                verified,
             )
             .await
             .and_then(|loaded| loaded.compile(&current.config))
@@ -2153,11 +2166,10 @@ pub(crate) async fn follow_files(engine: Weak<Inner>, period: Duration) {
                 if rulesets::stale(&local_files(&inner, &ctl)) {
                     let _ = inner.reload_files(&mut ctl).await;
                 }
-                for (tag, entry) in &mut ctl.subscriptions {
-                    if entry.local_changed() {
-                        drop(inner.queue_subscription(tag, entry));
-                    }
-                }
+                inner.queue_subscriptions(
+                    &mut ctl.subscriptions,
+                    subscriptions::Entry::local_changed,
+                );
             }
             continue;
         }
