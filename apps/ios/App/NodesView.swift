@@ -181,10 +181,6 @@ private struct NodesRoot: View {
         .listStyle(.insetGrouped)
         .workspacePage()
         .toolbar {
-            if store.runs { ToolbarItem(placement: .primaryAction) {
-                Button("全部测速", systemImage: "speedometer") { store.test([]) }
-                    .disabled(!store.status.isOpen || empty)
-            } }
             ToolbarItem(placement: .primaryAction) {
                 Menu("添加", systemImage: "plus") {
                     AddNodeButton(model: model, scope: .all)
@@ -361,7 +357,7 @@ struct MemberPage: View {
         .unusedProfile(store)
         .pageSearch($search, prompt: "搜索节点", pushed: true)
         .toolbar {
-            if store.runs { ToolbarItem(placement: .primaryAction) {
+            if store.runs, scope != .all || filtered { ToolbarItem(placement: .primaryAction) {
                 let targets = NodeDirectory.probeTargets(group: group, shown: shown, filtered: filtered)
                 Button(filtered ? "测 \(targets?.count ?? 0) 个" : TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") {
                     if let targets { store.test(targets) }

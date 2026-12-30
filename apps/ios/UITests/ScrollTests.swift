@@ -231,21 +231,42 @@ final class ScrollTests: XCTestCase {
         try assertStays(read, in: sites(app), "another app")
     }
 
-    /// A list just longer than the page: the controls neither flicker nor push it.
+    /// Ten rows and the footer barely fill a phone. A hard pull can travel farther than
+    /// the controls are tall, but only in the bounce. The list should settle just once.
     @MainActor
-    func testShortListOfConnections() throws {
+    func testShortListOfConnections() {
         let app = launch("-tab", "insight", "-insightMode", "links", "-busy", "1", "-insightQuery", "site206")
-        let controls = app.segmentedControls.firstMatch
-        pass(3)
-        for _ in 0..<3 {
-            drag(app, -200)
+        defer { app.terminate() }
+        let first = app.buttons.matching(identifier: "connection-row").firstMatch
+        let filtered = expectation(for: NSPredicate(format: "label CONTAINS 'site2069'"), evaluatedWith: first)
+        wait(for: [filtered], timeout: 10)
+        let controls = app.segmentedControls.firstMatch, top = first.frame.minY
+        for distance in [200.0, app.frame.height / 2] {
+            drag(app, -distance)
+            let bottom = first.frame.minY
             pass(1)
-            let read = try sites(app)[1], shown = controls.exists
-            pass(1.5)
-            try assertStays(read, in: sites(app), "short list")
-            XCTAssertEqual(controls.exists, shown)
-            drag(app, 60)
+            XCTAssertEqual(first.frame.minY, bottom, accuracy: 1.5)
+            XCTAssertTrue(controls.isHittable)
+            drag(app, distance)
+            XCTAssertEqual(first.frame.minY, top, accuracy: 1.5)
+            XCTAssertTrue(controls.isHittable)
         }
+    }
+
+    /// A growing list that still fits keeps following new connections after a bounce.
+    @MainActor
+    func testConnectionsArriveDuringAPull() {
+        let app = launch("-tab", "insight", "-insightMode", "links", "-busy", "1", "-insightQuery", "site208")
+        defer { app.terminate() }
+        let rows = app.buttons.matching(identifier: "connection-row"), first = rows.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 8))
+        XCTAssertTrue(rows.element(boundBy: 9).waitForNonExistence(timeout: 10))
+        let top = first.frame.minY
+        drag(app, -app.frame.height / 2, hold: 1.5)
+        let latest = expectation(for: NSPredicate(format: "label CONTAINS 'site2089'"), evaluatedWith: first)
+        wait(for: [latest], timeout: 12)
+        XCTAssertEqual(first.frame.minY, top, accuracy: 1.5)
+        XCTAssertTrue(app.segmentedControls.firstMatch.isHittable)
     }
 
     /// The rules and a connection's page stay where they are read, and are found again there.

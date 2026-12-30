@@ -263,6 +263,8 @@ private struct LinkRows: View {
             if held { kept = kept ?? listing.pool.visible } else { release() }
         }
         .onChange(of: [AnyHashable(state.narrowing), AnyHashable(state.sort), AnyHashable(board.model.scope)]) {
+            travel.arriving?.cancel()
+            (travel.arriving, travel.led) = (nil, false)
             (kept, follows) = (nil, true)
             position.scrollTo(edge: .top)
         }
@@ -275,8 +277,8 @@ private struct LinkRows: View {
         .onChange(of: position.viewID(type: FlowRecord.self)) { _, id in if !follows, let id { state.anchor = id } }
         .onChange(of: follows) { if follows { state.anchor = nil } }
         .onScrollGeometryChange(for: Place.self) { area in
-            let y = area.contentOffset.y, end = area.contentSize.height + area.contentInsets.bottom - area.containerSize.height
-            return Place(y: y, down: y + area.contentInsets.top, bottom: y >= end - 1)
+            let down = area.distanceFromTop
+            return Place(y: area.contentOffset.y, down: down, bottom: down >= area.verticalTravel - 1)
         } action: { old, new in scrolled(from: old, to: new) }
     }
 
@@ -313,6 +315,10 @@ private struct LinkRows: View {
             if travel.down >= 1 || !state.controls { await settle() }
             guard !Task.isCancelled, !moving, travel.down < height else { return }
             let first = kept?.first?.id, rows = board.listing.pool.visible
+            if state.controls, travel.down < 1, first == rows.first?.id {
+                kept = nil
+                return
+            }
             kept = rows
             if let first, first != rows.first?.id, !reduceMotion, rows.contains(where: { $0.id == first }) {
                 position.scrollTo(id: first, anchor: .top)
