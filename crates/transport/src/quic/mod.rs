@@ -44,7 +44,7 @@ use rivulet_core::{
 use rivulet_tls::{ServerName, quic};
 use std::{
     fmt, io,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     pin::Pin,
     sync::{Arc, Mutex},
     task::{Context, Poll},
@@ -201,36 +201,24 @@ impl Client {
         strategy: ResolveStrategy,
     ) -> Result<Connection, FlowError> {
         use std::time::Duration;
-        use tokio::time::{sleep, timeout};
+        use tokio::time::timeout;
         let run = async {
-            let mut addresses = match &server.host {
+            let addresses = match &server.host {
                 Host::Ip(ip) => vec![*ip],
                 Host::Domain(domain) => resolver.resolve(domain, strategy).await?,
-            }
-            .into_iter();
-            let mut attempts = FuturesUnordered::new();
-            let mut first = None;
-            loop {
-                if attempts.len() < MAX_ATTEMPTS
-                    && let Some(ip) = addresses.next()
-                {
-                    let peer = Peer {
+            };
+            race_addresses(
+                addresses,
+                "no address for the QUIC server",
+                |ip| async move {
+                    self.connect(&Peer {
                         address: SocketAddr::new(ip, server.port),
                         name: name.clone(),
-                    };
-                    attempts.push(async move { self.connect(&peer).await });
-                }
-                tokio::select! {
-                    result = attempts.next() => match result {
-                        Some(Ok(connection)) => return Ok(connection),
-                        Some(Err(error)) => { first.get_or_insert(error); }
-                        None => return Err(first.unwrap_or_else(|| {
-                            FlowError::new(FlowErrorKind::Dns, "no address for the QUIC server")
-                        })),
-                    },
-                    _ = sleep(ATTEMPT_DELAY), if addresses.len() > 0 && attempts.len() < MAX_ATTEMPTS => {}
-                }
-            }
+                    })
+                    .await
+                },
+            )
+            .await
         };
         timeout(Duration::from_secs(10), run)
             .await
@@ -247,6 +235,40 @@ impl Client {
             local_addr,
             group,
         })
+    }
+}
+
+/// Race QUIC handshakes in resolver order, including protocol authentication
+/// when required. Each failure frees a slot immediately. Authentication
+/// rejection ends the entire race. The caller sets per-attempt or overall
+/// timeouts and dropping the race cancels every outstanding attempt.
+pub async fn race_addresses<T, F>(
+    addresses: Vec<IpAddr>,
+    no_address: &'static str,
+    mut connect: impl FnMut(IpAddr) -> F,
+) -> Result<T, FlowError>
+where
+    F: Future<Output = Result<T, FlowError>>,
+{
+    let mut addresses = addresses.into_iter();
+    let mut attempts = FuturesUnordered::new();
+    let mut first = None;
+    loop {
+        if attempts.len() < MAX_ATTEMPTS
+            && let Some(ip) = addresses.next()
+        {
+            attempts.push(connect(ip));
+        }
+        tokio::select! {
+            biased;
+            result = attempts.next() => match result {
+                Some(Ok(connection)) => return Ok(connection),
+                Some(Err(error)) if error.kind == FlowErrorKind::Auth => return Err(error),
+                Some(Err(error)) => { first.get_or_insert(error); }
+                None => return Err(first.unwrap_or_else(|| FlowError::new(FlowErrorKind::Dns, no_address))),
+            },
+            _ = tokio::time::sleep(ATTEMPT_DELAY), if addresses.len() > 0 && attempts.len() < MAX_ATTEMPTS => {}
+        }
     }
 }
 
