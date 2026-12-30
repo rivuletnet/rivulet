@@ -232,3 +232,147 @@ async fn answers_without_addresses_always_pass() {
     assert_eq!(report["members"][0]["accepted"], true);
     assert_eq!(fallback.calls(), 0);
 }
+
+fn nested(name: &str, settings: Value, servers: &[(&str, Arc<dyn Upstream>)]) -> Arc<dyn Upstream> {
+    build(
+        "group",
+        name,
+        settings,
+        CountingDialer::new(),
+        &Cache::default(),
+        servers,
+    )
+}
+
+struct Counted {
+    inner: Arc<dyn Upstream>,
+    starts: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Upstream for Counted {
+    fn info(&self) -> &rivulet_dns::ServerInfo {
+        self.inner.info()
+    }
+
+    fn exchange<'a>(
+        &'a self,
+        question: &'a Question,
+    ) -> rivulet_core::component::BoxFuture<'a, rivulet_dns::Exchange> {
+        self.starts
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.inner.exchange(question)
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn diamonds_expand_once_per_server_and_per_question() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let leaf = Fake::new(
+        "leaf",
+        FakeReply::ips(&["10.0.0.1", "2001:db8::1"]).after(100),
+    );
+    let starts = Arc::new(AtomicUsize::new(0));
+    let mut root: Arc<dyn Upstream> = leaf.clone();
+    const DEPTH: usize = 8;
+    for level in 0..DEPTH {
+        let child = root.info().tag.as_str();
+        let wrap = |side| {
+            let name = format!("{side}{level}");
+            let inner = nested(&name, json!({"servers": [child]}), &[(child, root.clone())]);
+            Arc::new(Counted {
+                inner,
+                starts: starts.clone(),
+            }) as Arc<dyn Upstream>
+        };
+        let (left, right) = (wrap("left"), wrap("right"));
+        let (a, b) = (left.info().tag.as_str(), right.info().tag.as_str());
+        root = nested(
+            &format!("root{level}"),
+            json!({"servers": [a, b]}),
+            &[(a, left.clone()), (b, right.clone())],
+        );
+    }
+    let v4 = q();
+    let v6 = Question::new(&name("site.test"), RecordType::AAAA);
+    let (a, b) = tokio::join!(root.exchange(&v4), root.exchange(&v6));
+    assert_eq!(addresses(&a.result.unwrap()), ips(&["10.0.0.1"]));
+    assert_eq!(addresses(&b.result.unwrap()), ips(&["2001:db8::1"]));
+    assert_eq!(a.group.unwrap().answer_server(), Some(&tag("leaf")));
+    assert_eq!(leaf.calls(), 2);
+    assert_eq!(starts.load(Ordering::Relaxed), 2 * 2 * DEPTH);
+    root.exchange(&v4).await.result.unwrap();
+    assert_eq!(leaf.calls(), 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn shared_fallback_judges_its_own_answer_and_keeps_its_report() {
+    for speculative in [true, false] {
+        let leaf = Fake::new("leaf", FakeReply::ips(&["10.0.0.1"]).after(50));
+        let fallback = nested(
+            "fallback",
+            json!({"servers": ["leaf"], "accept": {"all_ips": {"ip_cidr": "10.0.0.0/8"}}}),
+            &[("leaf", leaf.clone())],
+        );
+        let root = nested(
+            "root",
+            json!({"servers": ["leaf"], "accept": {"all_ips": {"ip_cidr": "192.168.0.0/16"}},
+                   "otherwise": "fallback", "speculative": speculative}),
+            &[("leaf", leaf.clone()), ("fallback", fallback)],
+        );
+        let start = Instant::now();
+        let exchange = root.exchange(&q()).await;
+        assert_eq!(leaf.calls(), 1);
+        assert_eq!(start.elapsed(), Duration::from_millis(50));
+        assert_eq!(addresses(&exchange.result.unwrap()), ips(&["10.0.0.1"]));
+        let report = exchange.group.unwrap();
+        assert_eq!(report.answer_server(), Some(&tag("leaf")));
+        assert!(matches!(
+            report.members[0].result,
+            MemberResult::Answer {
+                accepted: Some(false),
+                ..
+            }
+        ));
+        let otherwise = report.otherwise.unwrap();
+        assert!(otherwise.used);
+        assert_eq!(otherwise.speculative, speculative);
+        let fallback = otherwise.group.unwrap();
+        assert!(matches!(
+            fallback.members[0].result,
+            MemberResult::Answer {
+                accepted: Some(true),
+                ..
+            }
+        ));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn cancelling_one_branch_keeps_the_other_consumer_running() {
+    let slow = Fake::new("slow", FakeReply::ips(&["10.0.0.1"]).after(100));
+    let fast = Fake::new("fast", FakeReply::ips(&["203.0.113.1"]).after(10));
+    let race = nested(
+        "race",
+        json!({"servers": ["slow", "fast"]}),
+        &[("slow", slow.clone()), ("fast", fast)],
+    );
+    let root = nested(
+        "root",
+        json!({"servers": ["race", "slow"], "accept": {"all_ips": {"ip_cidr": "10.0.0.0/8"}}}),
+        &[("race", race), ("slow", slow.clone())],
+    );
+    let exchange = root.exchange(&q()).await;
+    let report = exchange.group.unwrap();
+    assert_eq!(report.members[0].answer_server, Some(tag("fast")));
+    assert_eq!(report.answer_server(), Some(&tag("slow")));
+    assert_eq!(slow.calls(), 1);
+    // The last consumer going away must release the whole unfinished graph.
+    let before = Arc::strong_count(&slow);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(1), root.exchange(&q()))
+            .await
+            .is_err()
+    );
+    assert_eq!(slow.calls(), 2);
+    assert_eq!(Arc::strong_count(&slow), before);
+}

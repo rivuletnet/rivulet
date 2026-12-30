@@ -4,7 +4,7 @@ use crate::{
     settings::{AcceptMode, Group},
     upstream::{Exchange, ServerContext, ServerInfo, Upstream},
 };
-use futures_util::{StreamExt, stream::FuturesUnordered};
+use futures_util::{FutureExt, StreamExt, future::WeakShared, stream::FuturesUnordered};
 use hickory_proto::op::{Message, ResponseCode};
 use rivulet_config::rules::{Action, Condition, Policy, Rule};
 use rivulet_core::{
@@ -15,7 +15,11 @@ use rivulet_core::{
 };
 use rivulet_route::{Facts, RuleSet, Step, Table};
 use serde::Serialize;
-use std::{collections::BTreeMap, net::IpAddr, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    net::IpAddr,
+    sync::{Arc, Mutex},
+};
 
 /// How one server of a group answered.
 #[derive(Clone, Debug, Serialize)]
@@ -198,7 +202,94 @@ pub(crate) fn rejects_private(
         .is_ok_and(|a| PRIVATE_PROBES.iter().any(|&ip| !a.passes(&[ip])))
 }
 
+// Each top-level exchange owns its own table. Share whole subgroups as well as
+// leaves, so a diamond expands by server, not by path. Only live consumers
+// keep work running; completed results remain available to lazy fallbacks.
+type Work = BoxFuture<'static, Arc<Exchange>>;
+enum Entry {
+    Running(WeakShared<Work>),
+    Done(Arc<Exchange>),
+}
+struct Query {
+    question: Question,
+    entries: Mutex<HashMap<usize, Entry>>,
+}
+
+tokio::task_local! {
+    // Pass the table only while constructing a direct subgroup's future.
+    // Neither polling a server nor a bootstrap lookup inherits the table.
+    static PARENT: Arc<Query>;
+}
+
+impl Query {
+    async fn ask(self: &Arc<Self>, server: &Arc<dyn Upstream>) -> Arc<Exchange> {
+        // The group graph keeps the configured instances alive for the query.
+        let key = Arc::as_ptr(server).cast::<()>() as usize;
+        let work = {
+            let mut entries = self.entries.lock().unwrap();
+            let running = match entries.get(&key) {
+                Some(Entry::Done(answer)) => return answer.clone(),
+                Some(Entry::Running(work)) => work.upgrade(),
+                None => None,
+            };
+            running.unwrap_or_else(|| {
+                let (query, server) = (self.clone(), server.clone());
+                let work: Work = Box::pin(async move {
+                    let exchange = if server.info().kind == crate::ServerKind::Group {
+                        PARENT
+                            .sync_scope(query.clone(), || server.exchange(&query.question))
+                            .await
+                    } else {
+                        server.exchange(&query.question).await
+                    };
+                    let answer = Arc::new(exchange);
+                    query
+                        .entries
+                        .lock()
+                        .unwrap()
+                        .insert(key, Entry::Done(answer.clone()));
+                    answer
+                });
+                let work = work.shared();
+                entries.insert(key, Entry::Running(work.downgrade().unwrap()));
+                work
+            })
+        };
+        work.await
+    }
+}
+
+async fn branch(
+    query: Option<&Arc<Query>>,
+    server: &Arc<dyn Upstream>,
+    question: &Question,
+) -> Exchange {
+    let Some(query) = query else {
+        return server.exchange(question).await;
+    };
+    let answer = query.ask(server).await;
+    Exchange {
+        result: answer.result.as_ref().cloned().map_err(|error| {
+            let cause = std::error::Error::source(error).unwrap().to_string();
+            let mut copy = FlowError::new(error.kind, cause);
+            if let Some(reason) = error.reason() {
+                copy = copy.with_reason(reason.clone());
+            }
+            if error.policy_denied() {
+                copy = copy.with_policy_decision();
+            }
+            if error.is_destination_reply() {
+                copy = copy.with_destination_reply();
+            }
+            copy
+        }),
+        path: answer.path.clone(),
+        group: answer.group.clone(),
+    }
+}
+
 pub(crate) struct GroupUpstream {
+    share: bool,
     info: ServerInfo,
     members: Vec<Arc<dyn Upstream>>,
     otherwise: Option<Arc<dyn Upstream>>,
@@ -219,7 +310,7 @@ impl GroupUpstream {
         ctx: &ServerContext,
         rule_sets: &BTreeMap<Tag, RuleSet>,
     ) -> Result<Self, BuildError> {
-        let members = settings
+        let members: Vec<_> = settings
             .servers
             .iter()
             .map(|t| ctx.server(t))
@@ -234,7 +325,14 @@ impl GroupUpstream {
             .as_ref()
             .map(|(mode, c)| Acceptor::new(*mode, c, rule_sets, &ctx.tag))
             .transpose()?;
+        // Flat groups with distinct members need no per-query table.
+        let mut seen = HashSet::new();
+        let share = members.iter().chain(&otherwise).any(|server| {
+            server.info().kind == crate::ServerKind::Group
+                || !seen.insert(server.info().tag.clone())
+        });
         Ok(Self {
+            share,
             info,
             members,
             otherwise,
@@ -268,7 +366,8 @@ impl GroupUpstream {
             .map(|a| a.passes(&message::addresses(&m)));
         Verdict::Usable(m, accepted)
     }
-    async fn run(&self, question: &Question) -> Exchange {
+    async fn run(&self, question: &Question, query: Option<Arc<Query>>) -> Exchange {
+        let query = query.as_ref();
         let mut members: Vec<MemberReport> = self
             .members
             .iter()
@@ -283,7 +382,7 @@ impl GroupUpstream {
             .members
             .iter()
             .enumerate()
-            .map(|(i, m)| async move { (i, m.exchange(question).await) })
+            .map(|(i, m)| async move { (i, branch(query, m, question).await) })
             .collect();
         // The speculative query runs on its own task so it progresses while
         // members are awaited; dropping the guard cancels it.
@@ -291,9 +390,9 @@ impl GroupUpstream {
         if self.speculative
             && let Some(o) = &self.otherwise
         {
-            let (o, question) = (o.clone(), question.clone());
+            let (o, question, query) = (o.clone(), question.clone(), query.cloned());
             speculative = Some(Abort(crate::router::spawn_query(async move {
-                o.exchange(&question).await
+                branch(query.as_ref(), &o, &question).await
             })));
         }
         // Best answer that failed validation, and the last failure response.
@@ -350,7 +449,7 @@ impl GroupUpstream {
                     Ok(exchange) => exchange,
                     Err(e) => Exchange::single(Err(FlowError::new(FlowErrorKind::Cancelled, e))),
                 },
-                None => o.exchange(question).await,
+                None => branch(query, o, question).await,
             };
             let result = match &exchange.result {
                 Ok(m) => MemberResult::Answer {
@@ -435,6 +534,18 @@ impl Upstream for GroupUpstream {
         &self.info
     }
     fn exchange<'a>(&'a self, question: &'a Question) -> BoxFuture<'a, Exchange> {
-        Box::pin(self.run(question))
+        let query = PARENT
+            .try_with(Arc::clone)
+            .ok()
+            .filter(|parent| parent.question == *question)
+            .or_else(|| {
+                self.share.then(|| {
+                    Arc::new(Query {
+                        question: question.clone(),
+                        entries: Mutex::default(),
+                    })
+                })
+            });
+        Box::pin(self.run(question, query))
     }
 }

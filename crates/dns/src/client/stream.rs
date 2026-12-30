@@ -4,6 +4,7 @@ use crate::{
     message::{self, Question},
     upstream::{Exchange, ServerContext, ServerInfo, Upstream},
 };
+use bytes::Bytes;
 use hickory_proto::op::Message;
 use ipnet::IpNet;
 use rivulet_core::{
@@ -19,10 +20,12 @@ use rivulet_core::{
 };
 use std::{
     collections::HashMap,
+    future::poll_fn,
     sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc,
+        atomic::{AtomicU64, Ordering},
     },
+    task::Poll,
 };
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
@@ -38,7 +41,6 @@ struct Request {
 struct Connection {
     egress: Option<String>,
     requests: mpsc::Sender<Request>,
-    alive: Arc<AtomicBool>,
     /// The `epoch` the connection was started in.
     epoch: u64,
 }
@@ -67,7 +69,7 @@ impl StreamUpstream {
         let mut slot = self.connection.lock().await;
         let epoch = self.epoch.load(Ordering::Acquire);
         if let Some(c) = slot.as_ref()
-            && c.alive.load(Ordering::Acquire)
+            && !c.requests.is_closed()
             && c.epoch == epoch
         {
             if let Some(tag) = &c.egress {
@@ -76,25 +78,23 @@ impl StreamUpstream {
             return Ok((c.requests.clone(), false));
         }
         let stream = self.transport.connect().await?;
-        let (requests, receiver) = mpsc::channel(64);
-        let alive = Arc::new(AtomicBool::new(true));
+        let (requests, receiver) = mpsc::channel(MAX_PENDING);
         tokio::spawn(drive(
             compat::into_tokio(stream, self.transport.pool.clone()),
             receiver,
-            alive.clone(),
+            connection_ids(random_id),
             self.cancel.clone(),
         ));
         *slot = Some(Connection {
             egress: super::observed_egress(),
             requests: requests.clone(),
-            alive,
             epoch,
         });
         Ok((requests, true))
     }
     async fn send(&self, question: &Question) -> Result<Message, FlowError> {
         let frame = frame(&question.to_query(0, self.common.subnet))?;
-        // A reused connection may have been closed by the server while idle; retry once.
+        // Retry once if the reused connection was idle-closed or ran out of ids.
         for _ in 0..2 {
             let (requests, fresh) = self.requests().await?;
             let (reply, response) = oneshot::channel();
@@ -126,7 +126,13 @@ impl Upstream for StreamUpstream {
         &self.common.info
     }
     fn exchange<'a>(&'a self, question: &'a Question) -> BoxFuture<'a, Exchange> {
-        Box::pin(self.common.bounded(self.send(question)))
+        Box::pin(self.common.bounded(async {
+            tokio::select! {
+                biased;
+                _ = self.cancel.cancelled() => Err(FlowError::new(FlowErrorKind::Cancelled, "DNS server stopped")),
+                result = self.send(question) => result,
+            }
+        }))
     }
     /// Stops reusing the connection, including one being opened right now
     /// (for example on the old network): queries already sent on it get
@@ -169,22 +175,84 @@ async fn read_frame<R: AsyncRead + Unpin>(mut read: R) -> (R, std::io::Result<Ve
     (read, result)
 }
 
+// Backpressure also bounds the work to check for cancelled callers.
+const MAX_PENDING: usize = 64;
+
+// Never reuse an id on the same stream, even after cancellation or a duplicate
+// answer. Rotate early on repeated collisions instead of searching a full set.
+fn connection_ids(mut next: impl FnMut() -> u16) -> impl Iterator<Item = u16> {
+    let mut used = vec![0u64; 1024];
+    std::iter::from_fn(move || {
+        (0..16).find_map(|_| {
+            let id = next();
+            let word = &mut used[usize::from(id / 64)];
+            let mask = 1 << (id % 64);
+            let available = *word & mask == 0;
+            *word |= mask;
+            available.then_some(id)
+        })
+    })
+}
+
+struct Writing {
+    id: u16,
+    bytes: Bytes,
+    // The peer can reply before the stream adapter finishes flushing.
+    answer: Option<Message>,
+}
+
 // Owns the connection: writes queries with unique ids and routes answers back.
 async fn drive(
     io: compat::TokioStream,
-    mut requests: mpsc::Receiver<Request>,
-    alive: Arc<AtomicBool>,
+    requests: mpsc::Receiver<Request>,
+    mut ids: impl Iterator<Item = u16>,
     cancel: CancellationToken,
 ) {
     let (read, mut write) = tokio::io::split(io);
-    let pending: Mutex<HashMap<u16, Reply>> = Mutex::default();
+    let mut pending = HashMap::<u16, Reply>::new();
+    let mut writing: Option<Writing> = None;
     let mut reading = Box::pin(read_frame(read));
     let mut idle_since = Some(Instant::now());
+    let mut requests = Some(requests);
     let error = loop {
+        if pending.is_empty() {
+            if requests.is_none() {
+                break closed();
+            }
+            idle_since.get_or_insert_with(Instant::now);
+        }
         let deadline = idle_since.map(|t| t + IDLE_TIMEOUT);
         tokio::select! {
             _ = cancel.cancelled() => break closed(),
             _ = async { sleep_until(deadline.unwrap()).await }, if deadline.is_some() => break closed(),
+            // Both an exchange timeout and dropping a losing group member
+            // close its receiver. A partial frame cannot be abandoned in place.
+            id = poll_fn(|cx| {
+                for (&id, reply) in &mut pending {
+                    if reply.poll_closed(cx).is_ready() {
+                        return Poll::Ready(id);
+                    }
+                }
+                Poll::Pending
+            }) => {
+                pending.remove(&id);
+                if writing.as_ref().is_some_and(|w| w.id == id) {
+                    break closed();
+                }
+            }
+            result = async {
+                // write_all_buf advances the buffer across select cancellations.
+                write.write_all_buf(&mut writing.as_mut().unwrap().bytes).await?;
+                write.flush().await
+            }, if writing.is_some() => {
+                if let Err(e) = result {
+                    break FlowError::new(FlowErrorKind::Io, e);
+                }
+                let w = writing.take().unwrap();
+                if let Some(answer) = w.answer {
+                    let _ = pending.remove(&w.id).unwrap().send(Ok((w.id, answer)));
+                }
+            }
             (read, frame) = &mut reading => {
                 let bytes = match frame {
                     Ok(bytes) => bytes,
@@ -193,52 +261,41 @@ async fn drive(
                 reading = Box::pin(read_frame(read));
                 let Ok(m) = message::decode(&bytes) else { continue };
                 let id = m.metadata.id;
-                let mut map = pending.lock().unwrap();
-                if let Some(reply) = map.remove(&id) {
+                if let Some(w) = writing.as_mut().filter(|w| w.id == id) {
+                    w.answer.get_or_insert(m);
+                } else if let Some(reply) = pending.remove(&id) {
                     let _ = reply.send(Ok((id, m)));
                 }
-                if map.is_empty() {
-                    idle_since = Some(Instant::now());
-                }
             }
-            request = requests.recv() => {
-                let Some(mut request) = request else { break closed() };
-                let id = {
-                    let mut map = pending.lock().unwrap();
-                    let mut id = random_id();
-                    while map.contains_key(&id) {
-                        id = random_id();
-                    }
-                    request.frame[2..4].copy_from_slice(&id.to_be_bytes());
-                    map.insert(id, request.reply);
-                    id
+            request = async { requests.as_mut().unwrap().recv().await },
+                if requests.is_some() && writing.is_none() && pending.len() < MAX_PENDING => {
+                let Some(mut request) = request else {
+                    requests = None;
+                    continue;
                 };
-                idle_since = None;
-                // The stream adapter buffers writes until flushed.
-                let written = async {
-                    write.write_all(&request.frame).await?;
-                    write.flush().await
-                };
-                if let Err(e) = written.await {
-                    if let Some(reply) = pending.lock().unwrap().remove(&id) {
-                        let _ = reply.send(Err(FlowError::new(FlowErrorKind::Io, e)));
-                    }
-                    break closed();
+                if request.reply.is_closed() {
+                    continue;
                 }
+                let Some(id) = ids.next() else {
+                    // Queued callers retry on a new connection. Keep reading
+                    // answers to the requests already sent on this one.
+                    requests = None;
+                    continue;
+                };
+                request.frame[2..4].copy_from_slice(&id.to_be_bytes());
+                pending.insert(id, request.reply);
+                idle_since = None;
+                writing = Some(Writing { id, bytes: request.frame.into(), answer: None });
             }
         }
     };
-    alive.store(false, Ordering::Release);
-    requests.close();
+    drop(requests);
     let kind = error.kind;
     let text = error.to_string();
-    for (_, reply) in pending.lock().unwrap().drain() {
+    for reply in pending.into_values() {
         let _ = reply.send(Err(FlowError::new(kind, text.clone())));
     }
-    while let Ok(request) = requests.try_recv() {
-        let _ = request.reply.send(Err(closed()));
-    }
-    let _ = write.shutdown().await;
+    // Drop both halves: shutdown would flush again on a stalled transport.
 }
 
 /// Sends one question over a new TCP connection, used when a UDP answer was truncated.
@@ -282,4 +339,138 @@ pub(crate) async fn exchange_message(
     let m = message::decode(&bytes.map_err(io_error)?)?;
     question.check(id, &m)?;
     Ok(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hickory_proto::{
+        op::ResponseCode,
+        rr::{Name, RecordType},
+    };
+    use tokio::{
+        io::DuplexStream,
+        time::{Duration, timeout},
+    };
+
+    type Response = oneshot::Receiver<Result<(u16, Message), FlowError>>;
+
+    fn start(
+        capacity: usize,
+        ids: impl Iterator<Item = u16> + Send + 'static,
+    ) -> (
+        mpsc::Sender<Request>,
+        DuplexStream,
+        CancellationToken,
+        tokio::task::JoinHandle<()>,
+    ) {
+        let (io, peer) = tokio::io::duplex(capacity);
+        let pool = BufPool::new(65536);
+        let io = compat::into_tokio(compat::from_tokio(io, pool.clone()), pool);
+        let (requests, receiver) = mpsc::channel(MAX_PENDING);
+        let cancel = CancellationToken::new();
+        let task = tokio::spawn(drive(io, receiver, ids, cancel.clone()));
+        (requests, peer, cancel, task)
+    }
+
+    fn question() -> Question {
+        Question::new(&Name::from_ascii("site.test").unwrap(), RecordType::A)
+    }
+
+    async fn submit(requests: &mpsc::Sender<Request>) -> Response {
+        let (reply, response) = oneshot::channel();
+        requests
+            .send(Request {
+                frame: frame(&question().to_query(0, None)).unwrap(),
+                reply,
+            })
+            .await
+            .unwrap();
+        response
+    }
+
+    async fn receive(peer: &mut DuplexStream) -> Message {
+        let (_, bytes) = read_frame(peer).await;
+        message::decode(&bytes.unwrap()).unwrap()
+    }
+
+    async fn answer(peer: &mut DuplexStream, request: &Message, code: ResponseCode) {
+        let mut m = Message::response(request.metadata.id, request.metadata.op_code);
+        m.metadata.response_code = code;
+        m.add_query(request.queries[0].clone());
+        peer.write_all(&frame(&m).unwrap()).await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn exhausted_ids_retire_the_stream_and_drain_live_answers() {
+        let mut attempts = 0;
+        let ids = connection_ids(move || {
+            attempts += 1;
+            assert!(attempts <= 18, "allocation must stop after 16 collisions");
+            attempts % 2
+        });
+        let (requests, mut peer, _, task) = start(4096, ids);
+        let lost = submit(&requests).await;
+        let old = receive(&mut peer).await;
+        assert!(timeout(Duration::from_secs(1), lost).await.is_err());
+        let live = submit(&requests).await;
+        let new = receive(&mut peer).await;
+        assert_ne!(old.metadata.id, new.metadata.id);
+        assert!(submit(&requests).await.await.is_err());
+        assert!(requests.is_closed());
+        answer(&mut peer, &old, ResponseCode::NXDomain).await;
+        answer(&mut peer, &new, ResponseCode::NoError).await;
+        let (id, message) = live.await.unwrap().unwrap();
+        question().check(id, &message).unwrap();
+        assert_eq!(message.metadata.response_code, ResponseCode::NoError);
+        task.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn cancelled_callers_release_capacity_and_allow_idle_expiry() {
+        let (requests, mut peer, _, task) = start(4096, 0..=u16::MAX);
+        let mut held = Vec::new();
+        for id in 0..MAX_PENDING {
+            held.push(submit(&requests).await);
+            assert_eq!(usize::from(receive(&mut peer).await.metadata.id), id);
+        }
+        let extra = submit(&requests).await;
+        assert!(
+            timeout(Duration::from_secs(1), peer.read_u8())
+                .await
+                .is_err()
+        );
+        held.pop();
+        assert_eq!(
+            usize::from(receive(&mut peer).await.metadata.id),
+            MAX_PENDING
+        );
+        drop((extra, held));
+        timeout(IDLE_TIMEOUT * 2, task).await.unwrap().unwrap();
+        assert!(requests.is_closed());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn blocked_flush_allows_reads_and_can_be_cancelled() {
+        for cancel_driver in [false, true] {
+            let (requests, mut peer, cancel, task) = start(4, connection_ids(random_id));
+            let first = submit(&requests).await;
+            let request = receive(&mut peer).await;
+            let blocked = submit(&requests).await;
+            peer.read_u16().await.unwrap();
+            // The peer no longer reads. The second frame cannot finish.
+            answer(&mut peer, &request, ResponseCode::NoError).await;
+            assert_eq!(first.await.unwrap().unwrap().0, request.metadata.id);
+            if cancel_driver {
+                cancel.cancel();
+            } else {
+                drop(blocked);
+            }
+            timeout(Duration::from_secs(1), task)
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(requests.is_closed());
+        }
+    }
 }
