@@ -117,6 +117,64 @@ async fn tcp_pipelines_on_one_connection() {
     assert_eq!(server.behavior.tcp_connections.load(Ordering::SeqCst), 1);
 }
 
+#[tokio::test(start_paused = true)]
+async fn tcp_timeout_during_flush_reconnects_without_waiting_for_the_peer() {
+    use rivulet_core::{
+        buf::BufPool,
+        compat,
+        component::{BoxFuture, Capabilities, UdpSupport},
+        datagram::DatagramSession,
+        error::{FlowError, FlowErrorKind},
+        flow::FlowContext,
+        stream::Duplex,
+    };
+    struct Memory(Mutex<Option<tokio::io::DuplexStream>>);
+    impl Dialer for Memory {
+        fn capabilities(&self) -> &Capabilities {
+            &Capabilities {
+                tcp: true,
+                udp: UdpSupport::None,
+                multiplexed: false,
+                requires_privilege: false,
+            }
+        }
+        fn connect<'a>(
+            &'a self,
+            _: &'a FlowContext,
+            _: &'a Target,
+        ) -> BoxFuture<'a, Result<Duplex, FlowError>> {
+            Box::pin(async {
+                let io = self.0.lock().unwrap().take().unwrap_or_else(|| {
+                    let (io, peer) = tokio::io::duplex(4096);
+                    let replies = Arc::new(Behavior::default());
+                    replies.set("site.test", Reply::ips(&["192.0.2.7"]));
+                    tokio::spawn(serve_stream(peer, replies));
+                    io
+                });
+                Ok(compat::from_tokio(io, BufPool::new(65536)))
+            })
+        }
+        fn open_datagrams<'a>(
+            &'a self,
+            _: &'a FlowContext,
+        ) -> BoxFuture<'a, Result<DatagramSession, FlowError>> {
+            unreachable!()
+        }
+    }
+    let (first, _blocked) = tokio::io::duplex(1);
+    let tcp = build(
+        "tcp",
+        "tcp",
+        json!({"server": "192.0.2.53", "timeout": "1s"}),
+        Arc::new(Memory(Mutex::new(Some(first)))),
+        &Cache::default(),
+        &[],
+    );
+    let error = tcp.exchange(&a("site.test")).await.result.unwrap_err();
+    assert_eq!(error.kind, FlowErrorKind::Timeout);
+    assert_eq!(ips(&tcp, "site.test").await, [ip("192.0.2.7")]);
+}
+
 #[tokio::test]
 async fn tcp_reset_stops_reusing_the_connection() {
     let server = TestServer::start().await;
