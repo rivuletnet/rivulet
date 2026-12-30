@@ -888,7 +888,7 @@ pub trait EventSource: Send + Sync + 'static {
 #[derive(Debug, Default)]
 struct Pending {
     lost: u64,
-    /// With what each takes, where the queue counts that.
+    /// Bytes charged on insertion, returned on delivery or eviction.
     events: VecDeque<(Arc<Notice>, usize)>,
     bytes: usize,
 }
@@ -908,19 +908,22 @@ impl Pending {
 #[derive(Debug)]
 struct Queue {
     kinds: Vec<EventKind>,
-    /// The most the queued events may take as JSON, if that is limited.
-    most: Option<usize>,
+    /// Device subscriptions have their own wire budget. Ordinary clients
+    /// use the estimated memory budget below.
+    json_limit: Option<usize>,
     ready: Notify,
     pending: Mutex<Pending>,
 }
 impl Queue {
-    /// Queues an event of `size` bytes, in place of the oldest where there is
-    /// no room.
-    fn push(&self, notice: &Arc<Notice>, size: usize, capacity: usize) {
+    /// Evict the oldest events until the new one fits both limits.
+    fn push(&self, notice: &Arc<Notice>, cost: Cost, capacity: usize) {
+        let (most, size) = match self.json_limit {
+            Some(limit) => (limit, cost.json),
+            None => (crate::DEFAULT_REPLY_LIMIT, cost.memory),
+        };
         let mut pending = self.pending.lock().unwrap();
-        let most = self.most.unwrap_or(usize::MAX);
         while !pending.events.is_empty()
-            && (pending.events.len() >= capacity || pending.bytes + size > most)
+            && (pending.events.len() >= capacity || size > most - pending.bytes)
         {
             pending.pop();
             pending.lost = pending.lost.saturating_add(1);
@@ -935,12 +938,40 @@ impl Queue {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct Cost {
+    json: usize,
+    memory: usize,
+}
+
+impl Cost {
+    fn of(notice: &Notice) -> Self {
+        // JSON accounts for variable data, but a sparse traffic sample
+        // can retain much more in the vector alone (including unused slots).
+        let json = json_size(notice);
+        let flows = match &notice.event {
+            Event::Traffic(sample) => {
+                sample.flows.capacity() * size_of::<crate::types::FlowTraffic>()
+            }
+            _ => 0,
+        };
+        Self {
+            json,
+            memory: size_of::<Notice>()
+                .saturating_add(flows)
+                .saturating_add(json),
+        }
+    }
+}
+
 /// What `notice` takes as JSON.
-fn size_of(notice: &Notice) -> usize {
+fn json_size(notice: &Notice) -> usize {
+    #[cfg(test)]
+    tests::COUNTS.set(tests::COUNTS.get() + 1);
     struct Count(usize);
     impl std::io::Write for Count {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0 += bytes.len();
+            self.0 = self.0.saturating_add(bytes.len());
             Ok(bytes.len())
         }
         fn flush(&mut self) -> std::io::Result<()> {
@@ -948,8 +979,10 @@ fn size_of(notice: &Notice) -> usize {
         }
     }
     let mut count = Count(0);
-    let _ = serde_json::to_writer(&mut count, notice);
-    count.0
+    match serde_json::to_writer(&mut count, notice) {
+        Ok(()) => count.0,
+        Err(_) => usize::MAX,
+    }
 }
 
 /// A subscriber's bounded queue. Dropping it releases its queued events.
@@ -1013,7 +1046,7 @@ impl EventSubscription {
 struct Subscribers {
     queues: Vec<Weak<Queue>>,
     /// New subscribers joining during cold start also receive this state.
-    managed_pending: Option<Arc<Notice>>,
+    managed_pending: Option<(Arc<Notice>, Cost)>,
 }
 
 /// Event source that evicts oldest entries without waiting for consumer progress.
@@ -1024,7 +1057,8 @@ pub struct EventHub {
     subscribed: Notify,
 }
 impl EventHub {
-    /// Creates a hub with the specified capacity per subscriber.
+    /// Creates a hub with the specified event count per subscriber. Ordinary
+    /// queues also budget one default reply's worth of estimated bytes.
     pub fn new(capacity: NonZeroUsize) -> Self {
         Self {
             capacity,
@@ -1043,6 +1077,10 @@ impl EventHub {
     /// what the calling task does ([`Requester`]), for matching
     /// subscribers without awaiting socket I/O.
     pub fn publish(&self, generation: u64, event: Event) {
+        let replay = matches!(event, Event::ManagedPending(_));
+        if !replay && !self.wants(event.kind()) {
+            return;
+        }
         let Requester { actor, account, .. } = Requester::current();
         let notice = Arc::new(Notice {
             generation,
@@ -1050,20 +1088,19 @@ impl EventHub {
             account,
             event,
         });
+        // Count once outside the subscribers lock, including for a notice
+        // replayed to clients arriving later. Enqueue in one common order.
+        let cost = Cost::of(&notice);
         let mut subscribers = self.subscribers.lock().unwrap();
-        if matches!(notice.event, Event::ManagedPending(_)) {
-            subscribers.managed_pending = Some(notice.clone());
+        if replay {
+            subscribers.managed_pending = Some((notice.clone(), cost));
         }
-        let mut size = None;
         subscribers.queues.retain(|weak| {
             let Some(queue) = weak.upgrade() else {
                 return false;
             };
             if accepts(&queue.kinds, &notice.event) {
-                let size = queue
-                    .most
-                    .map_or(0, |_| *size.get_or_insert_with(|| size_of(&notice)));
-                queue.push(&notice, size, self.capacity.get());
+                queue.push(&notice, cost, self.capacity.get());
             }
             true
         });
@@ -1112,16 +1149,15 @@ impl EventHub {
     fn queue(&self, kinds: &[EventKind], most: Option<usize>) -> EventSubscription {
         let queue = Arc::new(Queue {
             kinds: kinds.to_vec(),
-            most,
+            json_limit: most,
             pending: Mutex::default(),
             ready: Notify::new(),
         });
         let mut subscribers = self.subscribers.lock().unwrap();
-        if let Some(notice) = &subscribers.managed_pending
+        if let Some((notice, cost)) = &subscribers.managed_pending
             && accepts(kinds, &notice.event)
         {
-            let size = most.map_or(0, |_| size_of(notice));
-            queue.push(notice, size, self.capacity.get());
+            queue.push(notice, *cost, self.capacity.get());
         }
         subscribers.queues.retain(|q| q.strong_count() > 0);
         subscribers.queues.push(Arc::downgrade(&queue));
@@ -1134,6 +1170,65 @@ impl EventHub {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        pub(super) static COUNTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn slow_traffic_readers_lose_only_the_oldest_samples_and_resume() {
+        let hub = EventHub::new(NonZeroUsize::new(1024).unwrap());
+        let kinds = &[EventKind::Traffic];
+        let mut slow = hub.subscribe(kinds);
+        let mut fast = hub.subscribe(kinds);
+        let mut device = hub.subscribe_within(kinds, 1 << 20);
+        let flow: crate::types::FlowTraffic = serde_json::from_str(
+            r#"{"id":1,"uploaded_bytes":2,"downloaded_bytes":3,"upload_rate":4,"download_rate":5}"#,
+        )
+        .unwrap();
+        let limit = crate::DEFAULT_REPLY_LIMIT;
+        let slots = limit / 3 / size_of_val(&flow);
+        let sample = |capacity| {
+            let mut flows = Vec::with_capacity(capacity);
+            flows.resize(512, flow.clone());
+            Event::Traffic(TrafficSample {
+                point: TrafficPoint::default(),
+                flows,
+            })
+        };
+        let take = |sub: &mut EventSubscription| {
+            let Some(Update::Event(notice)) = sub.take() else {
+                panic!()
+            };
+            notice.generation
+        };
+        COUNTS.set(0);
+        hub.publish(0, Event::RuleSetUpdated("unused".into()));
+        for generation in 1..=8 {
+            hub.publish(generation, sample(slots));
+            let Feed::Hub(queue) = &slow.0 else { panic!() };
+            let pending = queue.pending.lock().unwrap();
+            assert!(pending.bytes <= limit);
+            assert!(pending.bytes >= pending.events.len() * slots * size_of_val(&flow));
+            drop(pending);
+            assert_eq!(take(&mut fast), generation);
+        }
+        assert_eq!(COUNTS.get(), 8, "one size computation per matching notice");
+        assert!(matches!(slow.take(), Some(Update::Lost(6))));
+        assert_eq!([take(&mut slow), take(&mut slow)], [7, 8]);
+        assert!(slow.take().is_none());
+        for generation in 1..=8 {
+            assert_eq!(take(&mut device), generation);
+        }
+        // One oversized vector cannot stay queued. A client can refresh
+        // its state after the loss report and keep the same subscription.
+        hub.publish(9, sample(slots * 4));
+        assert!(matches!(slow.take(), Some(Update::Lost(1))));
+        hub.publish(10, sample(slots));
+        assert_eq!(take(&mut slow), 10);
+        let Feed::Hub(queue) = &slow.0 else { panic!() };
+        assert_eq!(queue.pending.lock().unwrap().bytes, 0);
+    }
 
     #[test]
     fn who_takes_nothing_holds_no_more_than_allowed() {
