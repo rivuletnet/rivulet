@@ -26,7 +26,7 @@ use std::{
     path::PathBuf,
     pin::Pin,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     task::{Context, Poll},
@@ -171,6 +171,8 @@ pub struct Hub {
     sinks: Mutex<HashMap<String, Running>>,
     sinks_changed: Notify,
     pub inbound_builds: Mutex<Vec<InboundBuild>>,
+    /// Latest fake dialer for each label, without keeping old builds alive.
+    pub outbounds: Mutex<HashMap<String, Weak<dyn Dialer>>>,
     pub outbound_builds: Mutex<HashMap<String, usize>>,
     pub datagram_opens: Mutex<HashMap<String, usize>>,
     remotes_tx: mpsc::UnboundedSender<Remote>,
@@ -215,6 +217,7 @@ impl Hub {
             sinks: Mutex::default(),
             sinks_changed: Notify::new(),
             inbound_builds: Mutex::default(),
+            outbounds: Mutex::default(),
             outbound_builds: Mutex::default(),
             datagram_opens: Mutex::default(),
             remotes_tx: tx,
@@ -616,9 +619,9 @@ impl OutboundFactory for FakeOutboundFactory {
             .unwrap()
             .entry(name.clone())
             .or_default() += 1;
-        Ok(Arc::new(FakeOutbound {
+        let outbound: Arc<dyn Dialer> = Arc::new(FakeOutbound {
             hub: self.0.clone(),
-            name,
+            name: name.clone(),
             refuse: mode == "refuse",
             mode: mode.clone(),
             delay: Duration::from_millis(
@@ -639,7 +642,13 @@ impl OutboundFactory for FakeOutboundFactory {
                 })
                 .unwrap_or_default(),
             caps: outbound_caps(settings),
-        }))
+        });
+        self.0
+            .outbounds
+            .lock()
+            .unwrap()
+            .insert(name, Arc::downgrade(&outbound));
+        Ok(outbound)
     }
 }
 struct FakeOutbound {

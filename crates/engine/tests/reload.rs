@@ -100,6 +100,86 @@ async fn keep_leaves_flows_on_replaced_components() {
 }
 
 #[tokio::test]
+async fn kept_streams_release_unselected_members_but_keep_their_detours() {
+    let version = |rev| {
+        json!({
+            "nodes": [
+                {"type":"fake", "name":"leaf", "label":"leaf", "detour":"hop", "rev":rev},
+                {"type":"fake", "name":"hop", "label":"hop", "rev":rev},
+                {"type":"fake", "name":"spare", "label":"spare", "rev":rev},
+            ],
+            "groups": [
+                {"name":"outer", "members":["inner"]},
+                {"type":"fallback", "name":"inner", "members":["leaf","spare"]},
+            ],
+            "final":"outer",
+            "latency_test":{"url":"http://127.0.0.1/test"},
+        })
+        .to_string()
+    };
+    let f = start_listening(&version(0)).await;
+    let mut streams = Vec::new();
+    for rev in 1..=3 {
+        let (client, remote) = f.connect("L1", domain("example.com", 443)).await;
+        assert_eq!(remote.name, "leaf");
+        let old = f.hub.outbounds.lock().unwrap().clone();
+        streams.push((client, remote, old));
+        f.apply(&version(rev), Some(FlowPolicy::Keep))
+            .await
+            .unwrap();
+        for (client, remote, old) in &mut streams {
+            // A retiring automatic group's probe task may still be exiting.
+            tokio::time::timeout(WAIT, async {
+                while old["spare"].upgrade().is_some() {
+                    tokio::time::sleep(Duration::from_millis(1)).await;
+                }
+            })
+            .await
+            .expect("the old group kept its unused member");
+            assert!(old["leaf"].upgrade().is_some());
+            assert!(old["hop"].upgrade().is_some());
+            assert_relays(client, remote).await;
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn replacing_only_a_group_interrupts_or_drains_its_own_streams() {
+    let version = |members: &[&str]| {
+        json!({
+            "nodes":[a(1), {"type":"fake", "name":"b", "label":"b"}],
+            "groups":[{"name":"s", "members":members}],
+            "final":"s",
+        })
+        .to_string()
+    };
+    let first = version(&["a", "b"]);
+    let second = version(&["a"]);
+    let f = start_with_listener(&first, |o| o.drain_timeout = Duration::from_secs(10)).await;
+    let (mut kept, mut remote) = f.connect("L1", domain("example.com", 443)).await;
+    f.apply(&second, Some(FlowPolicy::Keep)).await.unwrap();
+    let (mut cancelled, _other) = f.connect("L1", domain("example.com", 443)).await;
+    assert_eq!(
+        f.engine
+            .plan(&ConfigInput::Config(first.clone()))
+            .await
+            .unwrap()
+            .affected_flows,
+        1
+    );
+    f.apply(&first, Some(FlowPolicy::Interrupt)).await.unwrap();
+    assert!(read_to_end(&mut cancelled).await.is_empty());
+    assert_relays(&mut kept, &mut remote).await;
+    let (mut draining, mut other) = f.connect("L1", domain("example.com", 443)).await;
+    f.apply(&second, Some(FlowPolicy::Drain)).await.unwrap();
+    assert_relays(&mut draining, &mut other).await;
+    tokio::time::advance(Duration::from_secs(11)).await;
+    assert!(read_to_end(&mut draining).await.is_empty());
+    assert_relays(&mut kept, &mut remote).await;
+    assert_eq!(f.engine.flow_count(), 1);
+}
+
+#[tokio::test]
 async fn interrupt_cancels_flows_on_replaced_components() {
     let f = start_listening(&config(a(1))).await;
     let mut events = f.engine.events().subscribe(&[EventKind::FlowClosed]);

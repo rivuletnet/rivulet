@@ -4,7 +4,10 @@ pub(crate) mod detail;
 pub(crate) mod groups;
 pub(crate) mod origin;
 
-use crate::{snapshot::Instance, transfer::Dir};
+use crate::{
+    snapshot::{Instance, Role},
+    transfer::Dir,
+};
 use rivulet_control::{
     FlowEndReason,
     types::{
@@ -129,7 +132,7 @@ pub(crate) enum TrafficRole {
 impl Instance {
     pub(crate) fn traffic_role(&self) -> TrafficRole {
         match self.role {
-            crate::snapshot::Role::Endpoint(_) => TrafficRole::Mesh,
+            Role::Endpoint(_) => TrafficRole::Mesh,
             _ if self.protocol == "direct" => TrafficRole::Direct,
             _ => TrafficRole::Proxy,
         }
@@ -216,6 +219,30 @@ impl Routes {
     }
 }
 
+/// A stream uses the resolved leaf and its dependencies. Keeping a group
+/// as well would pin all its other members until the stream ends.
+#[derive(Debug)]
+enum FlowInstance {
+    Held(Arc<Instance>),
+    StreamGroup(u64),
+}
+
+impl FlowInstance {
+    fn id(&self) -> u64 {
+        match self {
+            Self::Held(instance) => instance.id,
+            Self::StreamGroup(id) => *id,
+        }
+    }
+
+    fn held(&self) -> Option<&Arc<Instance>> {
+        match self {
+            Self::Held(instance) => Some(instance),
+            Self::StreamGroup(_) => None,
+        }
+    }
+}
+
 /// One tracked flow.
 #[derive(Debug)]
 pub(crate) struct FlowEntry {
@@ -261,8 +288,8 @@ pub(crate) struct FlowEntry {
     /// only the engine's root token fired, which means shutdown.
     cancelled_for: OnceLock<FlowEndReason>,
     route: Mutex<Routes>,
-    /// Instances the flow passes through; holding them implements "keep".
-    instances: Mutex<Vec<Arc<Instance>>>,
+    /// Instances the flow has used, including earlier routes.
+    instances: Mutex<Vec<FlowInstance>>,
     /// What the flow's outbound sockets were bound to, if to anything.
     egress: Mutex<Option<Arc<crate::network::Binding>>>,
     /// When the flow reached each point of its setup.
@@ -490,13 +517,26 @@ impl FlowEntry {
             tags,
         }
     }
-    /// Retains every instance used by the flow, even across route changes.
+    /// Track every instance for reload policies. Datagram sessions can
+    /// still select other members when routing another destination.
     pub fn retain_instances(&self, instances: &[Arc<Instance>]) {
         let mut held = self.instances.lock().unwrap();
+        if held.is_empty() && self.network == Network::Tcp {
+            held.reserve_exact(instances.len());
+        }
         for i in instances {
-            if !held.iter().any(|h| h.id == i.id) {
-                held.push(i.clone());
+            if held.iter().any(|h| h.id() == i.id) {
+                continue;
             }
+            held.push(
+                if self.network == Network::Tcp
+                    && matches!(i.role, Role::Selector(_) | Role::AutoGroup(_))
+                {
+                    FlowInstance::StreamGroup(i.id)
+                } else {
+                    FlowInstance::Held(i.clone())
+                },
+            );
         }
     }
     /// Records what the flow's outbound sockets are bound to: at its start,
@@ -515,7 +555,8 @@ impl FlowEntry {
         let instances = self.instances.lock().unwrap();
         instances
             .iter()
-            .any(|i| matches!(i.role, crate::snapshot::Role::Endpoint(_)))
+            .filter_map(FlowInstance::held)
+            .any(|i| matches!(i.role, Role::Endpoint(_)))
     }
     /// Counts all of the flow's traffic toward `outbound` (a stream flow's
     /// dialing outbound).
@@ -777,7 +818,11 @@ impl FlowEntry {
         };
         let instances = self.instances.lock().unwrap();
         // The latest of a name: a retry may have been routed anew.
-        let leaf = instances.iter().rev().find(|i| i.component.tag == leaf)?;
+        let leaf = instances
+            .iter()
+            .rev()
+            .filter_map(FlowInstance::held)
+            .find(|i| i.component.tag == leaf)?;
         Some((selectors, leaf.clone()))
     }
     /// It goes to the local network: how that does says nothing of what is
@@ -815,14 +860,14 @@ impl FlowEntry {
             .lock()
             .unwrap()
             .iter()
-            .any(|instance| instance.id == id)
+            .any(|instance| instance.id() == id)
     }
     pub fn uses_any(&self, ids: &BTreeSet<u64>) -> bool {
         self.instances
             .lock()
             .unwrap()
             .iter()
-            .any(|i| ids.contains(&i.id))
+            .any(|i| ids.contains(&i.id()))
     }
     /// Whether the flow went through `group` on a member other than `current`.
     pub fn uses_other_member(&self, group: &Tag, current: &Tag) -> bool {
