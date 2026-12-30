@@ -19,7 +19,7 @@ use rivulet_control::{
 use rivulet_core::{addr::DomainName, cancel::CancellationToken, tag::Tag};
 use rivulet_route::{Facts, ProcessIdentity, Table, WeakTable};
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     net::SocketAddr,
     sync::{
         Arc, Mutex, OnceLock,
@@ -290,6 +290,8 @@ pub(crate) struct FlowEntry {
     route: Mutex<Routes>,
     /// Instances the flow has used, including earlier routes.
     instances: Mutex<Vec<FlowInstance>>,
+    #[cfg(test)]
+    instance_reads: AtomicU64,
     /// What the flow's outbound sockets were bound to, if to anything.
     egress: Mutex<Option<Arc<crate::network::Binding>>>,
     /// When the flow reached each point of its setup.
@@ -415,6 +417,8 @@ impl FlowEntry {
                 earlier_choices: BTreeSet::new(),
             }),
             instances: Mutex::default(),
+            #[cfg(test)]
+            instance_reads: AtomicU64::new(0),
             egress: Mutex::default(),
             timing: crate::timing::Timing::new(std::time::Instant::now()),
             locality: origin::Locality::of(false, source.ip(), true, |_| false),
@@ -552,7 +556,7 @@ impl FlowEntry {
     /// Whether the flow goes through an endpoint, which moves to another
     /// network with its flows.
     pub fn roams(&self) -> bool {
-        let instances = self.instances.lock().unwrap();
+        let instances = self.instances();
         instances
             .iter()
             .filter_map(FlowInstance::held)
@@ -816,7 +820,7 @@ impl FlowEntry {
             let route = &self.route.lock().unwrap().current;
             (route.chain.last()?.clone(), route.selectors.clone())
         };
-        let instances = self.instances.lock().unwrap();
+        let instances = self.instances();
         // The latest of a name: a retry may have been routed anew.
         let leaf = instances
             .iter()
@@ -855,19 +859,16 @@ impl FlowEntry {
     pub fn by_kernel(&self) -> bool {
         self.route.lock().unwrap().current.summary.kernel.is_some()
     }
+    fn instances(&self) -> std::sync::MutexGuard<'_, Vec<FlowInstance>> {
+        #[cfg(test)]
+        self.instance_reads.fetch_add(1, Ordering::Relaxed);
+        self.instances.lock().unwrap()
+    }
     pub fn uses_instance(&self, id: u64) -> bool {
-        self.instances
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|instance| instance.id() == id)
+        self.instances().iter().any(|instance| instance.id() == id)
     }
     pub fn uses_any(&self, ids: &BTreeSet<u64>) -> bool {
-        self.instances
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|i| ids.contains(&i.id()))
+        self.instances().iter().any(|i| ids.contains(&i.id()))
     }
     /// Whether the flow went through `group` on a member other than `current`.
     pub fn uses_other_member(&self, group: &Tag, current: &Tag) -> bool {
@@ -1653,6 +1654,14 @@ impl FlowTable {
     /// Every active flow.
     pub fn all(&self) -> Vec<Arc<FlowEntry>> {
         self.flows.lock().unwrap().values().cloned().collect()
+    }
+    /// All instance identities in use, including previous UDP destinations.
+    pub fn active_instance_ids(&self) -> HashSet<u64> {
+        let mut ids = HashSet::new();
+        for flow in self.flows.lock().unwrap().values() {
+            ids.extend(flow.instances().iter().map(FlowInstance::id));
+        }
+        ids
     }
     pub fn application_count(&self) -> usize {
         self.flows

@@ -228,6 +228,7 @@ impl Engine {
         let mut selectors = std::collections::BTreeMap::new();
         let subscriptions = crate::nodes::of(&snapshot.effective);
         let whole = crate::nodes::Whole::of(&subscriptions);
+        let mut active = None;
         let groups = snapshot
             .components
             .values()
@@ -249,11 +250,9 @@ impl Engine {
                                 .udp_member(current.as_ref())
                                 .map(|(tag, _)| tag.to_string()),
                             last_probe_ms: None,
-                            in_use: !self
-                                .inner
-                                .flows
-                                .select(|flow| flow.uses_instance(instance.id))
-                                .is_empty(),
+                            in_use: active
+                                .get_or_insert_with(|| self.inner.flows.active_instance_ids())
+                                .contains(&instance.id),
                         }
                     }
                     Role::AutoGroup(group) => group.status(),
