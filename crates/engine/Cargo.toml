@@ -23,6 +23,8 @@ flate2.workspace = true
 futures-core.workspace = true
 futures-util = { workspace = true, features = ["channel"] }
 h2.workspace = true
+# Index aggregate rows by slot without duplicating their keys.
+hashbrown = { version = "0.17", default-features = false }
 http.workspace = true
 httparse.workspace = true
 # Bounded favicon discovery and decoding, without browser or system libraries.

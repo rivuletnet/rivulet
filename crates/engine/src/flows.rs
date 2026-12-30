@@ -11,9 +11,9 @@ use crate::{
 use rivulet_control::{
     FlowEndReason,
     types::{
-        DomainSource, Flow, FlowDetail, FlowEndInfo, FlowFilter, FlowOrigin, FlowOriginKind,
-        FlowScope, FlowState, FlowTarget, InsightServices, InsightSite, InsightSubjectKind,
-        Network, ProtocolObservation, RouteSummary, TrafficBytes,
+        DomainSource, Flow, FlowDetail, FlowEndInfo, FlowFilter, FlowList, FlowOrigin,
+        FlowOriginKind, FlowPage, FlowScope, FlowState, FlowTarget, InsightServices, InsightSite,
+        InsightSubjectKind, Network, ProtocolObservation, RouteSummary, TrafficBytes,
     },
 };
 use rivulet_core::{addr::DomainName, cancel::CancellationToken, tag::Tag};
@@ -1494,6 +1494,39 @@ impl RecentFlows {
             }
         }
         None
+    }
+
+    /// Check coverage and select under one lock: a close between the two
+    /// could otherwise evict a match. Counts need neither sorting nor copies.
+    pub fn closed_page(&self, page: &FlowPage, since: u64, until: u64) -> Option<FlowList> {
+        let ring = self.closed.lock().unwrap();
+        if ring.complete_after_ms >= since {
+            return None;
+        }
+        let mut total = 0;
+        let mut flows = Vec::new();
+        let mut see = |f: &RecentFlow| {
+            if f.flow
+                .ended_ms
+                .is_some_and(|at| (since..until).contains(&at))
+                && f.matches(&page.filter)
+            {
+                if total >= page.offset && flows.len() < page.limit as usize {
+                    flows.push(f.flow.clone());
+                }
+                total += 1;
+            }
+        };
+        if page.limit == 0 {
+            ring.applications.iter().chain(&ring.rivulet).for_each(see);
+        } else {
+            ring.iter().rev().for_each(&mut see);
+        }
+        Some(FlowList {
+            flows,
+            total,
+            trace: None,
+        })
     }
 
     /// The kept flows of `scope` (closed or rejected) matching `filter` that

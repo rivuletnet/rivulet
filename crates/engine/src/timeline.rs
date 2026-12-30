@@ -23,14 +23,16 @@ use rivulet_control::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    io::{self, BufRead, Write},
+    io::{self, BufRead, Read, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
 };
 use tokio::sync::Notify;
 
 mod incidents;
 mod review;
+mod snapshot;
+pub(crate) use snapshot::Kind;
 
 /// Directory in the state directory.
 pub(crate) const DIR: &str = "timeline";
@@ -85,8 +87,15 @@ pub(crate) fn restore_product(service: &mut Option<String>) {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static DECODES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl Line {
     fn read(bytes: &[u8]) -> serde_json::Result<Self> {
+        #[cfg(test)]
+        DECODES.set(DECODES.get() + 1);
         let mut line = serde_json::from_slice(bytes)?;
         if let Self::Flow {
             flow, atlas: true, ..
@@ -250,7 +259,7 @@ pub(crate) fn rows(entries: Vec<TimelineEntry>) -> Vec<TimelineEntry> {
 }
 
 /// Lines of one interval, encoded.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Batch {
     slot_ms: u64,
     bytes: Vec<u8>,
@@ -265,7 +274,7 @@ struct State {
     running: Batch,
     running_rivulet: Batch,
     /// Batches the writer has not saved yet, oldest first.
-    unsaved: Vec<Batch>,
+    unsaved: Vec<Arc<Batch>>,
     /// Batches dropped since the last save because the writer fell behind.
     dropped: u64,
     /// Another process owns the files: record nothing, write nothing.
@@ -299,6 +308,12 @@ impl State {
     }
 }
 
+enum Save {
+    Pending,
+    Close,
+    Detach,
+}
+
 /// What the writer knows of the files.
 #[derive(Debug, Default)]
 struct Files {
@@ -314,8 +329,10 @@ pub(crate) struct Timeline {
     /// files, when there are.
     rivulet_cap: usize,
     state: Mutex<State>,
-    /// Serializes the work on the files.
+    /// Serializes changes and taking a snapshot, never decoding it.
     files: Mutex<Files>,
+    /// Bound open descriptors and copies of pending batches across queries.
+    reader: Mutex<()>,
     wake: Notify,
 }
 
@@ -356,6 +373,7 @@ impl Timeline {
                 ..State::default()
             }),
             files: Mutex::new(Files::default()),
+            reader: Mutex::new(()),
             wake: Notify::new(),
         }
     }
@@ -502,7 +520,7 @@ impl Timeline {
                 .remove(oldest.expect("a batch of the stream waits"));
             state.dropped += 1;
         }
-        state.unsaved.push(batch);
+        state.unsaved.push(Arc::new(batch));
         self.wake.notify_one();
     }
 
@@ -514,14 +532,34 @@ impl Timeline {
     /// Saves the batches handed over and removes the files older than an
     /// hour before `now_ms`. Reports the batches the writer fell behind on.
     pub fn flush(&self, now_ms: u64) -> io::Result<()> {
+        self.save(now_ms, Save::Pending)
+    }
+
+    fn save(&self, now_ms: u64, mode: Save) -> io::Result<()> {
         let mut files = self.files.lock().unwrap();
         let (batches, dropped, incidents) = {
             let mut state = self.state.lock().unwrap();
             if state.detached {
                 return Ok(());
             }
+            let mut batches = std::mem::take(&mut state.unsaved);
+            if !matches!(mode, Save::Pending) {
+                // Take the tails directly, even if the queue was already
+                // full. Stop accepting new records at the same boundary.
+                state.detached = matches!(mode, Save::Detach);
+                for rivulet in [false, true] {
+                    let running = state.running(rivulet);
+                    if !running.bytes.is_empty() {
+                        batches.push(Arc::new(Batch {
+                            slot_ms: running.slot_ms,
+                            bytes: std::mem::take(&mut running.bytes),
+                            rivulet,
+                        }));
+                    }
+                }
+            }
             (
-                std::mem::take(&mut state.unsaved),
+                batches,
                 std::mem::take(&mut state.dropped),
                 state.incidents.snapshot(now_ms),
             )
@@ -573,24 +611,13 @@ impl Timeline {
 
     /// Saves everything recorded, for a shutdown.
     pub fn close(&self, now_ms: u64) -> io::Result<()> {
-        {
-            let mut state = self.state.lock().unwrap();
-            if state.detached {
-                return Ok(());
-            }
-            self.hand_over(&mut state, false);
-            self.hand_over(&mut state, true);
-        }
-        self.flush(now_ms)
+        self.save(now_ms, Save::Close)
     }
 
     /// Saves everything and stops recording and writing: another process
     /// takes over the files.
     pub fn detach(&self, now_ms: u64) -> io::Result<()> {
-        let result = self.close(now_ms);
-        let _files = self.files.lock().unwrap();
-        self.state.lock().unwrap().detached = true;
-        result
+        self.save(now_ms, Save::Detach)
     }
 
     /// Records and writes again, after [`Timeline::detach`] or a start
@@ -608,9 +635,7 @@ impl Timeline {
         incident_warning
     }
 
-    /// The kept lines from `since_ms` up to `until_ms`, oldest first, with
-    /// a warning per file of another format or that cannot be read (which
-    /// is removed).
+    #[cfg(test)]
     pub fn read(
         &self,
         since_ms: u64,
@@ -619,8 +644,7 @@ impl Timeline {
         self.read_matching(since_ms, until_ms, |_| true)
     }
 
-    /// Discard unrelated records as they are decoded, before retaining and
-    /// sorting the matches. The predicate runs under the timeline file lock.
+    /// Discard unrelated records before retaining and sorting the matches.
     pub fn read_matching(
         &self,
         since_ms: u64,
@@ -635,64 +659,6 @@ impl Timeline {
         });
         lines.sort_by_key(Line::at_ms);
         (lines, warnings)
-    }
-
-    /// Calls `visit` with each kept line from `since_ms` up to `until_ms`
-    /// as written, a line at a time: the files oldest first, then what is
-    /// still in memory. Warns like [`Timeline::read`]. The files stay
-    /// locked meanwhile, so the writer waits.
-    pub fn visit(
-        &self,
-        since_ms: u64,
-        until_ms: u64,
-        visit: &mut dyn FnMut(Line),
-    ) -> Vec<rivulet_control::StateProblem> {
-        let mut warnings = Vec::new();
-        let mut keep = |line: Line| {
-            // Older versions wrote events we no longer keep.
-            if (since_ms..until_ms).contains(&line.at_ms())
-                && !matches!(&line, Line::Event(entry) if !kept(&entry.event))
-            {
-                visit(line);
-            }
-        };
-        let _files = self.files.lock().unwrap();
-        for dir in [self.dir.clone(), self.dir.join(RIVULET_DIR)] {
-            for slot in slots(&dir) {
-                if slot + SLOT_MS <= since_ms || slot >= until_ms {
-                    continue;
-                }
-                let path = file(&dir, slot);
-                if let Err(e) = visit_file(&path, &mut keep)
-                    && e.kind() != io::ErrorKind::NotFound
-                {
-                    warnings.push(rivulet_control::StateProblem::unreadable(
-                        rivulet_control::StateStore::Timeline,
-                        e,
-                    ));
-                    let _ = std::fs::remove_file(&path);
-                }
-            }
-        }
-        let memory: Vec<Vec<u8>> = {
-            let state = self.state.lock().unwrap();
-            state
-                .unsaved
-                .iter()
-                .chain([&state.running, &state.running_rivulet])
-                .filter(|b| b.slot_ms + SLOT_MS > since_ms && b.slot_ms < until_ms)
-                .map(|b| b.bytes.clone())
-                .collect()
-        };
-        for bytes in memory {
-            // Lines in memory were encoded here; skip any that are not.
-            bytes
-                .split(|b| *b == b'\n')
-                .filter(|l| !l.is_empty())
-                .filter_map(|l| Line::read(l).ok())
-                .for_each(&mut keep);
-        }
-        warnings
     }
 }
 
@@ -709,6 +675,7 @@ fn slots(dir: &Path) -> Vec<u64> {
         .filter_map(|e| e.file_name().to_str()?.strip_suffix(".jsonl")?.parse().ok())
         .collect();
     slots.sort_unstable();
+    slots.dedup();
     slots
 }
 
@@ -723,54 +690,46 @@ fn header() -> Vec<u8> {
 
 /// Whether `path` starts with the header of this format.
 fn has_header(path: &Path) -> io::Result<bool> {
-    let mut first = String::new();
-    io::BufReader::new(std::fs::File::open(path)?).read_line(&mut first)?;
-    Ok(serde_json::from_str::<Header>(&first).is_ok_and(|h| h.rivulet_timeline == VERSION))
+    let mut reader = io::BufReader::new(std::fs::File::open(path)?);
+    read_header(&mut reader)
+}
+
+fn read_header(reader: &mut impl BufRead) -> io::Result<bool> {
+    // A corrupt file need not have a newline at all.
+    let mut first = Vec::new();
+    reader.take(4096).read_until(b'\n', &mut first)?;
+    Ok(first.ends_with(b"\n")
+        && serde_json::from_slice::<Header>(&first).is_ok_and(|h| h.rivulet_timeline == VERSION))
 }
 
 /// Appends a batch to the file of its interval, starting it (or replacing
 /// one of another format) with the header.
 fn append(dir: &Path, batch: &Batch) -> io::Result<()> {
     let path = file(dir, batch.slot_ms);
-    let fresh = !has_header(&path).unwrap_or(false);
-    if fresh {
-        let mut bytes = header();
-        bytes.extend_from_slice(&batch.bytes);
-        return crate::state::write_atomic(&path, &bytes);
-    }
-    // One write, so a crash leaves at most a torn last line.
-    std::fs::OpenOptions::new()
+    use io::{Seek, SeekFrom};
+    match std::fs::OpenOptions::new()
+        .read(true)
         .append(true)
-        .open(&path)?
-        .write_all(&batch.bytes)
-}
-
-/// Reads the lines of a file into `out`; an error for a file of another
-/// format. A line this build does not decode is skipped on its own: an
-/// event of a kind another build wrote (one since removed, or a newer
-/// one) or a torn last line a crash in an append leaves.
-/// Calls `visit` with each line of a file, reading a line at a time.
-fn visit_file(path: &Path, visit: &mut dyn FnMut(Line)) -> io::Result<()> {
-    let mut reader = io::BufReader::new(std::fs::File::open(path)?);
-    let mut line = Vec::new();
-    reader.read_until(b'\n', &mut line)?;
-    if !serde_json::from_slice::<Header>(&line).is_ok_and(|h| h.rivulet_timeline == VERSION) {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "not a timeline file of this version",
-        ));
-    }
-    loop {
-        line.clear();
-        if reader.read_until(b'\n', &mut line)? == 0 {
-            return Ok(());
+        .open(&path)
+    {
+        Ok(mut file) => {
+            if read_header(&mut io::BufReader::new(&file))? {
+                // Separate a torn last line from the first new record.
+                file.seek(SeekFrom::End(-1))?;
+                let mut last = [0];
+                file.read_exact(&mut last)?;
+                if last[0] != b'\n' {
+                    file.write_all(b"\n")?;
+                }
+                return file.write_all(&batch.bytes);
+            }
         }
-        // A line cut short by a crash, or of an event kind this version
-        // does not know, is skipped.
-        if let Ok(parsed) = Line::read(&line) {
-            visit(parsed);
-        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
     }
+    let mut bytes = header();
+    bytes.extend_from_slice(&batch.bytes);
+    crate::state::write_atomic(&path, &bytes)
 }
 
 /// Removes the files of intervals that ended more than an hour before
@@ -778,10 +737,26 @@ fn visit_file(path: &Path, visit: &mut dyn FnMut(Line)) -> io::Result<()> {
 /// that went back).
 fn prune(dir: &Path, now_ms: u64) {
     for slot in slots(dir) {
-        if slot + SLOT_MS + KEEP_MS <= now_ms || slot > now_ms + SLOT_MS {
+        if slot
+            .checked_add(SLOT_MS + KEEP_MS)
+            .is_some_and(|end| end <= now_ms)
+            || slot > now_ms.saturating_add(SLOT_MS)
+        {
             let _ = std::fs::remove_file(file(dir, slot));
         }
     }
+}
+
+fn count_file(path: &Path) -> io::Result<usize> {
+    let mut reader = io::BufReader::new(std::fs::File::open(path)?);
+    if !read_header(&mut reader)? {
+        return Ok(0);
+    }
+    let mut count = 0;
+    while reader.skip_until(b'\n')? != 0 {
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// Lines in each file of `dir`, the header not counted.
@@ -789,15 +764,7 @@ fn count_lines(dir: &Path) -> std::collections::BTreeMap<u64, usize> {
     slots(dir)
         .into_iter()
         .map(|slot| {
-            let lines = std::fs::read(file(dir, slot))
-                .map(|bytes| {
-                    bytes
-                        .iter()
-                        .filter(|b| **b == b'\n')
-                        .count()
-                        .saturating_sub(1)
-                })
-                .unwrap_or(0);
+            let lines = count_file(&file(dir, slot)).unwrap_or(0);
             (slot, lines)
         })
         .collect()
