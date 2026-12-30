@@ -309,7 +309,7 @@ async fn stun_probes_are_the_kernels_and_groups_count_what_flows_list_lists() {
     engine.shutdown();
 }
 
-fn entry(id: u64) -> Arc<FlowEntry> {
+pub(super) fn entry(id: u64) -> Arc<FlowEntry> {
     Arc::new(
         FlowEntry::new(
             id,
