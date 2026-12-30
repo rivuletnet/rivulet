@@ -35,6 +35,9 @@ public sealed partial class KernelStore
     private bool _changedPosted, _latencyPosted;
     // A read that a newer one or an event overtook is dropped.
     private int _infoRead, _stateRead, _configRead, _secondsRead;
+    private readonly Func<NetworkIdentity, Task<string?>>? _readNetworkName;
+    private int _networkRead;
+    private string? _localName;
     private string? _catalogBuild;
     private string? _proxyInbound;
 
@@ -81,7 +84,8 @@ public sealed partial class KernelStore
     /// <summary>The last failed action in words, until the next one.</summary>
     public string? ActionError { get; private set; }
 
-    public KernelStore(IKernelConnection connection) => Connection = connection;
+    public KernelStore(IKernelConnection connection, Func<NetworkIdentity, Task<string?>>? readNetworkName = null) =>
+        (Connection, _readNetworkName) = (connection, readNetworkName);
 
     public void Start()
     {
@@ -181,9 +185,22 @@ public sealed partial class KernelStore
         return null;
     }
 
-    /// <summary>The name people see for a network, when the kernel knows it.</summary>
-    public string? NetworkName(string id) => NetworkOf(id) is { } n ? NetworkNames.Label(n) : null;
+    /// <summary>Only the current network has a local name. Never send it to the kernel: a reported Wi-Fi name would also change routing.</summary>
+    public string? NetworkName(string id) => NetworkOf(id) is { } n ? NetworkNames.Label(n, LocalName(n)) : null;
+    public string NetworkFallback(NetworkIdentity n) => NetworkNames.Fallback(n, LocalName(n));
+    private string? LocalName(NetworkIdentity n) => Info?.Network?.Id == n.Id ? _localName : null;
     public NetworkIdentity? NetworkOf(string id) => Info?.Network?.Id == id ? Info.Network : Networks.GetValueOrDefault(id);
+
+    /// <summary>Windows can finish identifying a connection after the kernel, or change its name on the same route.</summary>
+    public async Task RefreshNetworkName()
+    {
+        int read = ++_networkRead;
+        if (_readNetworkName is null || !Status.IsOpen || Info?.Network is not { Kind: NetworkKind.Wifi or NetworkKind.Wired } n) return;
+        var name = await _readNetworkName(n);
+        if (read != _networkRead || _localName == name) return;
+        _localName = name;
+        Raise();
+    }
 
     // Demand
 
@@ -531,6 +548,8 @@ public sealed partial class KernelStore
                 Status = s.Value;
                 if (!Status.IsOpen)
                 {
+                    _networkRead++;
+                    _localName = null;
                     _infoRead++;
                     _stateRead++;
                     _configRead++;
@@ -615,7 +634,10 @@ public sealed partial class KernelStore
                 // An earlier read can still be in flight across a wake.
                 _infoRead++;
                 if (Info is { } old) Info = old with { Network = change.Network, NetworkResolving = false };
+                else _ = LoadInfo();
                 if (change.Network is { } n) Remember(n);
+                _localName = null;
+                _ = RefreshNetworkName();
                 Raise();
                 _ = LoadState();
                 break;
@@ -729,8 +751,11 @@ public sealed partial class KernelStore
     {
         int read = ++_infoRead;
         if (await Try(Methods.DaemonInfo) is not { } info || read != _infoRead) return;
+        bool changed = Info?.Network?.Id != info.Network?.Id;
         Info = info;
         if (info.Network is { } n) Remember(n);
+        if (changed) _localName = null;
+        _ = RefreshNetworkName();
         Raise();
     }
 

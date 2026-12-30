@@ -222,7 +222,7 @@ Android 还可以指定哪些应用进入 VPN。没有进入的应用完全不�
 
 <!-- /fields -->
 
-macOS 和 Android 需要允许 App 使用定位才能读取 Wi-Fi 名称，Linux 和 iOS 不需要，Windows 目前无法读取。`network_type` 不需要定位权限。
+macOS 和 Android 需要允许 App 使用定位才能读取 Wi-Fi 名称，Linux 和 iOS 不需要。Windows 客户端读取的 Wi-Fi 名称仅用于显示，内核不支持按此名称分流。`network_type` 不需要定位权限。
 
 使用有线或移动数据时，`wifi_ssid` 不成立，写在 `not` 中则成立。读不到名称，或者无法确定当前网络时，两种写法都不成立。
 
