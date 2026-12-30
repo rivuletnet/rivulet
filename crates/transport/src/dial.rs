@@ -14,6 +14,7 @@ use rivulet_core::{
     datagram::DatagramSession,
     error::{FlowError, FlowErrorKind},
     flow::FlowContext,
+    path::PathSource,
     stream::Duplex,
 };
 use socket2::{Domain, Protocol};
@@ -237,9 +238,11 @@ impl SystemDialer {
             }
         })?;
         ctx.reached(rivulet_core::flow::Milestone::Connected);
-        let ends = stream.local_addr().ok().zip(stream.peer_addr().ok());
         let (duplex, path) = tcp::duplex(stream, self.pool.clone(), self.options.compact);
-        if let (Some(runtime), Some((local, remote))) = (&self.options.egress.runtime, ends) {
+        if let Some(runtime) = &self.options.egress.runtime
+            && let Some(local) = duplex.send.local_addr()
+            && let Some(remote) = path.remote()
+        {
             runtime.connections.made(&path, local.ip(), remote.ip());
         }
         ctx.path(path, false);
