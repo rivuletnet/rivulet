@@ -11,18 +11,17 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     private IReadOnlyList<TrafficPoint> _minutes = [], _quarters = [];
     private InsightOutbounds? _outbounds;
     private InsightServices? _services;
-    private InsightTimeline? _timeline;
     private IReadOnlyList<Conclusion> _conclusions = [];
     private int _ticks;
     /// <summary><see cref="KernelStore.Turns"/> when the insight was last read for it.</summary>
     private int _turns;
-    private bool _open;
+    private int _historyRead, _insightRead;
     private Task _seconds = Task.CompletedTask;
 
     /// <summary>The history, figures or insight were read again.</summary>
     public event Action? Changed;
-    /// <summary>A second passed: the chart and the totals moved.</summary>
-    public event Action? Ticked;
+    /// <summary>A second arrived or the history was read again.</summary>
+    public event Action? TrafficChanged;
 
     public Stats? Stats { get; private set; }
     /// <summary>The figures were asked for once, so there is all there can be to show.</summary>
@@ -32,7 +31,7 @@ public sealed class HomeModel(KernelStore store) : IDisposable
 
     public void Open()
     {
-        _open = true;
+        _ticks = 0;
         store.Ticked += Tick;
         store.Reopened += Reload;
         store.Changed += Turned;
@@ -44,7 +43,8 @@ public sealed class HomeModel(KernelStore store) : IDisposable
 
     public void Dispose()
     {
-        _open = false;
+        _historyRead++;
+        _insightRead++;
         store.Ticked -= Tick;
         store.Reopened -= Reload;
         store.Changed -= Turned;
@@ -54,31 +54,34 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     private async void Reload()
     {
         if (!store.Status.IsOpen) return;
+        int read = ++_historyRead;
         // A day and a bit covers local midnight across daylight saving.
         ulong since = Clock.Now - 26 * 60 * Traffic.MinuteMs;
         var minutes = store.Try(Methods.TrafficHistory, new TrafficQuery { Resolution = TrafficResolution.Minute });
         var quarters = store.Try(Methods.TrafficHistory, new TrafficQuery { Resolution = TrafficResolution.QuarterHour, SinceMs = since });
         await Task.WhenAll(minutes, quarters, LoadInsight(), _seconds);
-        if (!_open) return;
+        if (read != _historyRead) return;
         _minutes = (await minutes)?.Points ?? _minutes;
         _quarters = (await quarters)?.Points ?? _quarters;
         (Ready, Reading) = (true, false);
+        TrafficChanged?.Invoke();
         Changed?.Invoke();
     }
 
-    private async Task LoadInsight()
+    private async Task<bool> LoadInsight()
     {
+        int read = ++_insightRead;
         var stats = store.Try(Methods.StatsGet);
         var outbounds = store.Try(Methods.InsightOutbounds, new InsightOutboundsQuery());
         var services = store.Try(Methods.InsightServices, new InsightServicesQuery());
         var conclusions = store.Try(Methods.ConclusionsList, new ConclusionsQuery());
-        var timeline = store.Try(Methods.InsightTimeline, new InsightTimelineQuery());
-        await Task.WhenAll(stats, outbounds, services, conclusions, timeline);
+        await Task.WhenAll(stats, outbounds, services, conclusions);
+        if (read != _insightRead) return false;
         Stats = await stats ?? Stats;
         _outbounds = await outbounds ?? _outbounds;
         _services = await services ?? _services;
         _conclusions = await conclusions ?? _conclusions;
-        _timeline = await timeline ?? _timeline;
+        return true;
     }
 
     /// <summary>Connections may go another way now, and with them the sites on the page.</summary>
@@ -86,26 +89,30 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     {
         if (_turns == store.Turns) return;
         _turns = store.Turns;
-        await LoadInsight();
-        if (_open) Changed?.Invoke();
+        if (await LoadInsight()) Changed?.Invoke();
     }
 
     private async void Tick(TrafficPoint second)
     {
         _minutes = Traffic.Accumulate(_minutes, second, Traffic.MinuteMs, 60 * Traffic.MinuteMs);
         _quarters = Traffic.Accumulate(_quarters, second, Traffic.QuarterMs, 48 * 60 * Traffic.MinuteMs);
-        Ticked?.Invoke();
+        if (!Reading) TrafficChanged?.Invoke();
         if (++_ticks % InsightEverySeconds != 0) return;
-        await LoadInsight();
-        if (_open) Changed?.Invoke();
+        if (await LoadInsight()) Changed?.Invoke();
     }
 
-    public IReadOnlyList<RatePoint> Rates(TrafficRange range) => range switch
+    public RatePoint? Current => store.Seconds.Count == 0 ? null : store.Current;
+
+    public IReadOnlyList<RatePoint> Rates(TrafficRange range)
     {
-        TrafficRange.Minute => [.. store.Seconds.Select(p => Traffic.Rate(p, Clock.Now))],
-        TrafficRange.Hour => [.. _minutes.Select(p => Traffic.Rate(p, Clock.Now))],
-        _ => Traffic.HourlyToday(_quarters, Clock.Now),
-    };
+        ulong now = Clock.Now;
+        return range switch
+        {
+            TrafficRange.Minute => [.. store.Seconds.Select(p => Traffic.Rate(p, now))],
+            TrafficRange.Hour => [.. _minutes.Select(p => Traffic.Rate(p, now))],
+            _ => Traffic.HourlyToday(_quarters, now),
+        };
+    }
 
     /// <summary>The fastest second in the range.</summary>
     public (double Down, double Up) Peak(TrafficRange range) => Traffic.Peak(range switch
@@ -127,9 +134,6 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     public (ulong Down, ulong Up) Today => Traffic.TodayTotals(_quarters, Clock.Now);
     public TrafficClasses TodayClasses => Traffic.TodayClasses(_quarters, Clock.Now);
 
-    /// <summary>The newest things that happened, the newest first.</summary>
-    public IReadOnlyList<TimelineEntry> Timeline => _timeline?.Entries ?? [];
-
     /// <summary>What the panels list while the pointer is over them, which then keeps its place.</summary>
     public IReadOnlyList<string> Held { get; set; } = [];
 
@@ -138,6 +142,6 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     private HomeInput Input => new()
     {
         Info = store.Info, Runtime = store.Runtime, Latency = store.Latencies, Roles = store.Summary.Roles, Conclusions = _conclusions,
-        NetworkName = store.NetworkName, Outbounds = _outbounds, Services = _services, Timeline = Timeline, Now = Clock.Now,
+        NetworkName = store.NetworkName, Outbounds = _outbounds, Services = _services, Now = Clock.Now,
     };
 }

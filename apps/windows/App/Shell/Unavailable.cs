@@ -15,7 +15,7 @@ public sealed partial class Unavailable : Grid
     private readonly ProgressRing _busy = new() { Width = 26, Height = 26, IsActive = true };
     /// <summary>A kernel mostly answers at once, and a sign that flashes says nothing.</summary>
     private readonly Ticker _late;
-    private bool _says;
+    private bool _says, _inSight;
     private readonly ComboBox _start = new() { MinWidth = 180 };
     private readonly Grid _choice;
     private readonly Button _act, _again, _go = new() { Content = "继续设置", Style = Build.Style("AccentButtonStyle"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 8, 0, 0), MinWidth = 132 };
@@ -61,15 +61,20 @@ public sealed partial class Unavailable : Grid
         {
             _says = false;
             _late.Start();
-            _service.Refresh();
             Update();
-            _looking.Start();
         };
         Unloaded += (_, _) =>
         {
             _looking.Stop();
             _late.Stop();
         };
+    }
+
+    /// <summary>Hiding or minimizing the window leaves its controls loaded.</summary>
+    public void Watch(bool inSight)
+    {
+        if (_inSight == inSight) return;
+        _inSight = inSight;
         Update();
     }
 
@@ -81,6 +86,18 @@ public sealed partial class Unavailable : Grid
 
     private void Update()
     {
+        if (!_inSight || !IsLoaded)
+        {
+            _looking.Stop();
+            return;
+        }
+        // In standby the kernel itself tells us when it starts again.
+        if (_store.Status.IsOpen && _store.Loaded) _looking.Stop();
+        else if (!_looking.Runs)
+        {
+            _looking.Start();
+            _service.Refresh();
+        }
         static Visibility On(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
         var phase = _service.Phase;
         bool busy = _service.Busy is not null;

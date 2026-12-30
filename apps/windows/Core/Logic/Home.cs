@@ -20,7 +20,6 @@ public sealed record HomeInput
     public Func<string, string?> NetworkName { get; init; } = _ => null;
     public InsightOutbounds? Outbounds { get; init; }
     public InsightServices? Services { get; init; }
-    public IReadOnlyList<TimelineEntry> Timeline { get; init; } = [];
     public ulong Now { get; init; }
 
     /// <summary>What an outbound is. The kernel may run a group the configuration does not list, and the nodes of a subscription.</summary>

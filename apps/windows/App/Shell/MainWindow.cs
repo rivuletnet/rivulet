@@ -220,6 +220,7 @@ public sealed partial class MainWindow : Window
     {
         if (_ended) return;
         _app.Nearby.Place(_frame.IsOpen, _frame.InSight);
+        _unavailable.Watch(_frame.InSight);
         if (!_frame.InSight) _counting.Stop(); else if (!_counting.Runs) _counting.Start();
         if (_shown is null || _frame.InSight == _reading) return;
         _reading = !_reading;
