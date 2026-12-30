@@ -1399,6 +1399,44 @@ fn process_lookup_waits_for_other_conditions_and_is_reused() {
 }
 
 #[test]
+fn unavailable_process_fields_follow_first_use_across_resumed_lookups() {
+    for count in [1, 32, 512] {
+        let mut rules = vec![json!({"process_name":["other"],"action":"reject"}); count];
+        // The first field is visited again after the lookup. A successful
+        // alternative skips its sibling, and a winning rule stops the scan.
+        rules.push(json!({"any":[{"port":443},{"process_path":["hidden"]}],"action":"reject"}));
+        rules.push(json!({"process_name":["hidden"],"action":"reject"}));
+        let table = compile(Value::Array(rules), None).unwrap();
+        let mut f = facts("198.51.100.1", 443);
+        f.can_lookup_process = true;
+        for explain in [false, true] {
+            let mut eval = table.evaluate(&f, explain);
+            eval.track_process_support(false, true);
+            assert_eq!(eval.step(), Step::Need(Need::Process));
+            eval.supply(Answer::Process(
+                ProcessObservation {
+                    result: Ok(ProcessIdentity {
+                        package: Some("dev.app".into()),
+                        ..Default::default()
+                    }),
+                    elapsed_ms: 1,
+                }
+                .into(),
+            ))
+            .unwrap();
+            let decision = done(&mut eval);
+            assert_eq!(decision.rule, Some(count));
+            let paths = eval.take_unavailable_fields();
+            assert_eq!(paths.len(), count);
+            for (i, path) in paths.iter().enumerate() {
+                assert_eq!(path, &format!("/route/rules/{i}/process_name"));
+            }
+            assert!(eval.take_unavailable_fields().is_empty());
+        }
+    }
+}
+
+#[test]
 fn a_failed_process_lookup_is_a_miss_with_an_explanation() {
     let table = compile(
         json!([
