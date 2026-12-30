@@ -1,6 +1,6 @@
 //! What the routing table, the neighbor table and the interfaces say.
 use crate::{
-    Error, Iface, LinkKind,
+    Iface, LinkKind,
     monitor::{DefaultInterface, DefaultRoutes},
 };
 use ipnet::IpNet;
@@ -46,27 +46,25 @@ impl RouteSocket {
     pub(crate) fn open() -> io::Result<Self> {
         Ok(Self)
     }
-    pub(crate) fn add(&mut self, iface: &Iface, net: IpNet) -> Result<(), Error> {
-        // Windows takes the same prefix on several interfaces and would
-        // split the traffic between them.
-        let taken = routes(net.addr().is_ipv6())
-            .map_err(Error::at("read the routes"))?
-            .into_iter()
-            .any(|route| {
-                route.index != iface.index
-                    && route.destination == net.network()
-                    && route.prefix == net.prefix_len()
-            });
-        if taken {
-            return Err(Error::Conflict(format!(
-                "there is already a route to {net} through another interface"
-            )));
-        }
-        adapter::add_route(iface.index, net.network(), net.prefix_len())
-            .map_err(Error::at("add a route"))
-    }
     pub(crate) fn delete(&mut self, iface: &Iface, net: IpNet) -> io::Result<()> {
         adapter::delete_route(iface.index, net.network(), net.prefix_len())
+    }
+}
+
+impl crate::route_batch::Backend for RouteSocket {
+    fn rows(&mut self, v6: bool) -> io::Result<impl Iterator<Item = (IpNet, u32, bool)>> {
+        Ok(routes(v6)?.into_iter().filter_map(|route| {
+            let net = IpNet::new(route.destination, route.prefix).ok()?;
+            Some((net, route.index, route.gateway.is_none()))
+        }))
+    }
+
+    fn create(&mut self, index: u32, net: IpNet) -> io::Result<bool> {
+        adapter::add_route(index, net.network(), net.prefix_len())
+    }
+
+    fn remove(&mut self, index: u32, net: IpNet) -> io::Result<()> {
+        adapter::delete_route(index, net.network(), net.prefix_len())
     }
 }
 
