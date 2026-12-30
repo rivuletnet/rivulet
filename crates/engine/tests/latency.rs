@@ -415,7 +415,7 @@ async fn a_network_change_separates_in_flight_tests_and_discards_the_old_result(
         test(&f, slow()).await.unwrap()
     };
     let (old, fresh) = tokio::join!(test(&f, slow()), next);
-    assert!(old.unwrap()[0].error.is_none());
+    assert_eq!(kind(&old.unwrap()[0]), Some(LatencyErrorKind::Connect));
     assert!(fresh[0].error.is_none());
     assert_eq!(server.connections.load(Ordering::SeqCst), 2);
     let Update::Event(Notice {

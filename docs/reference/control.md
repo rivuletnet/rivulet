@@ -116,7 +116,7 @@ HTTP 端口默认关闭，在本机设置的 [`control`](device.md#控制接口)
  "params":{"event":{"generation":42,"kind":"mode_changed","data":{"previous":"rule","mode":"global"}}}}
 ```
 
-客户端读取过慢时，内核丢弃部分事件，并发送 `{"lost":N}`。此时应重新读取完整状态。
+本机和 WebSocket 订阅各自缓存的事件默认最多 1024 条，估算占用上限为 16 MiB。达到任一上限时，内核先丢弃最早的事件。单条事件超过上限时也会丢弃。收到 `{"lost":N}` 表示漏了 N 条事件，应重新读取完整状态，原订阅继续有效。
 
 维护一份状态时，先订阅，再读取当前值，之后逐条合并事件。`tailscale_status` 等事件只包含有变化的部分，`complete` 为真时才是全部内容。
 

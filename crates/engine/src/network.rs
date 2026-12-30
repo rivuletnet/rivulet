@@ -863,6 +863,7 @@ pub(crate) async fn watch(
         // Waking from sleep often changes the network first.
         inner.power.check_clock_gap(&inner);
         let Some((previous, failure)) = inner.env.network.update(routes.clone()) else {
+            inner.latency.path_changed();
             continue;
         };
         if let Some(failure) = failure {
@@ -873,6 +874,9 @@ pub(crate) async fn watch(
         let received = inner.flows.received();
         if inner.network_changed(&previous, &routes) {
             settling = Some((tokio::time::Instant::now() + DESERTED_FOR, received));
+        } else {
+            // Even a route reading with no visible change advanced egress.
+            inner.latency.path_changed();
         }
     }
 }
@@ -1055,6 +1059,7 @@ impl Inner {
         // cannot come in between.
         self.probe_when_verified
             .store(true, std::sync::atomic::Ordering::Relaxed);
+        self.latency.path_changed();
         self.env.dns_cache.flush();
         self.env.network.upstream_ranges.lock().unwrap().clear();
         self.network_unverified();

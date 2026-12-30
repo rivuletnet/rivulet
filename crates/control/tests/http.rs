@@ -483,6 +483,53 @@ async fn websocket_matches_the_local_socket() {
         matches!(update, Update::Event(rivulet_control::Notice { event: rivulet_control::Event::RuleSetUpdated(ref m), .. }) if m == "careful")
     );
 
+    // No writer can run during this burst. Both transports must report
+    // the same loss from retained flow capacity, even for tiny wire frames.
+    let subscribe =
+        json!({"jsonrpc":"2.0","id":12,"method":"events.subscribe","params":{"kinds":["traffic"]}});
+    assert_eq!(call(&mut ws, subscribe.clone()).await["result"], json!({}));
+    local
+        .get_mut()
+        .write_all(format!("{subscribe}\n").as_bytes())
+        .await
+        .unwrap();
+    let mut line = String::new();
+    local.read_line(&mut line).await.unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&line).unwrap()["result"],
+        json!({})
+    );
+    let slots = rivulet_control::DEFAULT_REPLY_LIMIT / 2 / size_of::<FlowTraffic>() + 1;
+    for generation in 1..=4 {
+        fx.hub.publish(
+            generation,
+            rivulet_control::Event::Traffic(TrafficSample {
+                point: TrafficPoint::default(),
+                flows: Vec::with_capacity(slots),
+            }),
+        );
+    }
+    for i in 0..2 {
+        line.clear();
+        timeout(Duration::from_secs(5), local.read_line(&mut line))
+            .await
+            .unwrap()
+            .unwrap();
+        let on_socket: Value = serde_json::from_str(&line).unwrap();
+        let Some(Ok(Message::Text(text))) =
+            timeout(Duration::from_secs(5), ws.next()).await.unwrap()
+        else {
+            panic!("expected traffic notification")
+        };
+        let on_ws: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(on_socket, on_ws);
+        if i == 0 {
+            assert_eq!(on_ws["params"], json!({"lost":3}));
+        } else {
+            assert_eq!(on_ws["params"]["event"]["generation"], 4);
+        }
+    }
+
     // An oversized reply fails only its request; the connection stays.
     let reply = call(
         &mut ws,

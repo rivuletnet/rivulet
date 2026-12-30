@@ -193,6 +193,7 @@ pub struct Hub {
     pub retries: Mutex<HashMap<String, usize>>,
     /// Probe starts, timestamped with Tokio's clock for paused-time tests.
     pub probes: Mutex<Vec<(String, tokio::time::Instant)>>,
+    pub stall_probes: AtomicBool,
     pub probe_failures: Mutex<std::collections::HashSet<String>>,
     /// Fake outbounds, by name, whose datagram sessions opened from now on
     /// swallow what is sent and never answer.
@@ -231,6 +232,7 @@ impl Hub {
             network_changes: Mutex::default(),
             retries: Mutex::default(),
             probes: Mutex::default(),
+            stall_probes: AtomicBool::new(false),
             probe_failures: Mutex::default(),
             udp_blackholes: Mutex::default(),
             failing: Mutex::default(),
@@ -697,12 +699,15 @@ impl FakeOutbound {
     }
 }
 impl FakeOutbound {
-    fn probe(&self) -> Result<Duplex, FlowError> {
+    async fn probe(&self) -> Result<Duplex, FlowError> {
         self.hub
             .probes
             .lock()
             .unwrap()
             .push((self.name.clone(), tokio::time::Instant::now()));
+        if self.hub.stall_probes.load(Ordering::Relaxed) {
+            std::future::pending::<()>().await;
+        }
         if self.hub.probe_failures.lock().unwrap().contains(&self.name) {
             return Err(FlowError::new(
                 FlowErrorKind::Refused,
@@ -743,7 +748,7 @@ impl Dialer for FakeOutbound {
     ) -> BoxFuture<'a, Result<Duplex, FlowError>> {
         Box::pin(async move {
             if ctx.latency_probe {
-                return self.probe();
+                return self.probe().await;
             }
             tokio::time::sleep(self.delay).await;
             self.walk(ctx).await?;
