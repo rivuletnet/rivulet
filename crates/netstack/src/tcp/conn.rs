@@ -442,6 +442,8 @@ pub(crate) struct Conn {
 
     /// Bookkeeping of the connection table.
     pub(crate) dirty: bool,
+    /// Position in the output queue, zero when not queued.
+    pub(crate) output_ticket: u64,
     pub(crate) timer_key: Option<Instant>,
     pub(crate) wake_recv_queued: bool,
     pub(crate) wake_send_queued: bool,
@@ -593,6 +595,7 @@ impl Conn {
             last_rx: now,
             linger_at: None,
             dirty: false,
+            output_ticket: 0,
             timer_key: None,
             defer_at: None,
             wake_recv_queued: false,
@@ -1407,11 +1410,13 @@ impl Conn {
     }
 
     /// The earliest time something must happen.
-    pub(crate) fn next_deadline(&self, env: &Env) -> Option<Instant> {
+    pub(crate) fn next_deadline(&self, now: Instant, env: &Env) -> Option<Instant> {
         [
             self.rtx_at,
             self.delack_at,
-            self.defer_at,
+            // An expired deferral is consumed by the next data pass.
+            // Do not rearm it while that pass waits for device space.
+            self.defer_at.filter(|at| *at > now),
             self.linger_at,
             self.keepalive_at(env),
         ]
@@ -1641,7 +1646,7 @@ impl Conn {
             && self.shared.notify_at.swap(u64::MAX, SeqCst) != u64::MAX
         {
             self.window_check = true;
-            env.mark_dirty(self.id);
+            env.mark_dirty(self);
         }
     }
 
@@ -1659,7 +1664,11 @@ impl Conn {
             State::Offered | State::Dropped | State::Closed => return false,
             State::SynSent | State::SynReceived => {
                 let due = self.snd_nxt == self.iss || self.lost.contains(self.iss);
-                if due && allow_data {
+                if due && (!allow_data || *budget == 0) {
+                    return true;
+                }
+                if due {
+                    *budget -= 1;
                     if self.snd_nxt > self.iss {
                         env.count(|c| &c.tcp_retransmits);
                     }
@@ -1693,7 +1702,7 @@ impl Conn {
             }
         }
         let mut sent_any = false;
-        let mut more = false;
+        let mut more = !allow_data && (self.has_unsent() || !self.lost.is_empty());
         if allow_data {
             let cwnd = self.cc.window() as u64;
             let mss = self.data_mss() as u64;

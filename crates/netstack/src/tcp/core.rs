@@ -206,8 +206,11 @@ impl Env {
     }
     /// Asks for another pass over a connection the caller is not already
     /// processing.
-    pub(crate) fn mark_dirty(&mut self, id: ConnId) {
-        self.dirty.push(id);
+    pub(crate) fn mark_dirty(&mut self, conn: &mut Conn) {
+        if !conn.dirty {
+            conn.dirty = true;
+            self.dirty.push(conn.id);
+        }
     }
     pub(crate) fn pressure_limited(&mut self, id: ConnId) {
         self.global.pressure.store(true, Ordering::SeqCst);
@@ -241,12 +244,12 @@ pub(crate) struct TcpCore {
     free: Vec<u32>,
     by_key: HashMap<FlowKey, u32>,
     timers: BTreeSet<(Instant, ConnId)>,
-    /// Connections that ran out of output budget, or were passed over
-    /// while the device was full.
-    ready: Vec<ConnId>,
-    /// Connections that lost packets to a full device, retried once it
-    /// takes packets again.
-    blocked: Vec<ConnId>,
+    /// FIFO of connections waiting for device space or another output
+    /// budget. A ticket per connection lets close unlink it during a stall.
+    ready: BTreeSet<(u64, ConnId)>,
+    last_ticket: u64,
+    #[cfg(test)]
+    pub(crate) output_visits: usize,
     pub(crate) env: Env,
     data_tx: MailboxSender<Outgoing>,
     data_rx: MailboxReceiver<Outgoing>,
@@ -301,8 +304,10 @@ impl TcpCore {
             free: Vec::new(),
             by_key: HashMap::new(),
             timers: BTreeSet::new(),
-            ready: Vec::new(),
-            blocked: Vec::new(),
+            ready: BTreeSet::new(),
+            last_ticket: 0,
+            #[cfg(test)]
+            output_visits: 0,
             env: Env {
                 config,
                 counters,
@@ -355,11 +360,8 @@ impl TcpCore {
     }
 
     fn mark(&mut self, id: ConnId) {
-        if let Some(conn) = self.get(id)
-            && !conn.dirty
-        {
-            conn.dirty = true;
-            self.env.dirty.push(id);
+        if let Some(conn) = slot_conn(&mut self.slots, id) {
+            self.env.mark_dirty(conn);
         }
     }
 
@@ -776,26 +778,24 @@ impl TcpCore {
         }
     }
 
-    /// The device refused packets: mark what they carried lost.
-    pub(crate) fn on_tx_dropped(&mut self, conn: ConnId, start: u64, end: u64) {
-        let Some(slot) = self.slots.get_mut(conn.slot as usize) else {
-            return;
-        };
-        if slot.generation != conn.generation {
-            return;
-        }
-        if let Some(c) = slot.conn.as_deref_mut() {
-            c.local_loss(start, end, &mut self.env);
-            if !self.blocked.contains(&conn) {
-                self.blocked.push(conn);
+    /// The device refused packets. A full queue gets a writable wakeup,
+    /// whereas a hard error must wait for normal TCP recovery.
+    pub(crate) fn on_tx_dropped(&mut self, id: ConnId, start: u64, end: u64, full: bool) {
+        if let Some(conn) = slot_conn(&mut self.slots, id) {
+            conn.local_loss(start, end, &mut self.env);
+            if full {
+                self.schedule_output(id);
             }
         }
     }
 
-    /// The device takes packets again.
-    pub(crate) fn unblocked(&mut self) {
-        for id in std::mem::take(&mut self.blocked) {
-            self.mark(id);
+    fn schedule_output(&mut self, id: ConnId) {
+        if let Some(conn) = slot_conn(&mut self.slots, id)
+            && conn.output_ticket == 0
+        {
+            self.last_ticket = self.last_ticket.wrapping_add(1).max(1);
+            conn.output_ticket = self.last_ticket;
+            self.ready.insert((conn.output_ticket, id));
         }
     }
 
@@ -815,39 +815,45 @@ impl TcpCore {
         device_full: bool,
     ) {
         self.env.now_ms = self.env.ms(now);
-        for id in std::mem::take(&mut self.ready) {
-            self.mark(id);
-        }
         let mut budget = budget;
+        // Give existing waiters the first turn. Leave the rest parked
+        // when the device or the budget fills, even across unrelated wakes.
+        let mut waiting = self.ready.len();
         let mut i = 0;
-        // Marks may be added while processing (window notifications).
-        while i < self.env.dirty.len() {
-            let id = self.env.dirty[i];
-            i += 1;
-            let Some(slot) = self.slots.get_mut(id.slot as usize) else {
+        loop {
+            let retry = !device_full && budget > 0 && waiting > 0;
+            let id = if retry {
+                waiting -= 1;
+                self.ready.pop_first().unwrap().1
+            } else if let Some(&id) = self.env.dirty.get(i) {
+                // Window notifications can append marks during this pass.
+                i += 1;
+                id
+            } else {
+                break;
+            };
+            let Some(conn) = slot_conn(&mut self.slots, id) else {
                 continue;
             };
-            if slot.generation != id.generation {
+            if retry {
+                conn.output_ticket = 0;
+            } else if !conn.dirty {
+                // A queued turn already handled this event.
                 continue;
             }
-            let Some(conn) = slot.conn.as_deref_mut() else {
-                continue;
-            };
+            #[cfg(test)]
+            {
+                self.output_visits += 1;
+            }
             conn.dirty = false;
             let mut conn_budget = CONN_BUDGET.min(budget);
             let more = conn.output(now, &mut self.env, tx, &mut conn_budget, !device_full);
             budget -= CONN_BUDGET.min(budget) - conn_budget;
-            // A connection passed over while the device is full may have
-            // data it could not send: it gets another pass once the device
-            // takes packets again, like one that ran out of budget.
-            if more || device_full {
-                self.ready.push(id);
-            }
             if conn.state == State::Closed {
                 self.remove(id);
                 continue;
             }
-            let next = conn.next_deadline(&self.env);
+            let next = conn.next_deadline(now, &self.env);
             if next != conn.timer_key {
                 if let Some(old) = conn.timer_key {
                     self.timers.remove(&(old, id));
@@ -856,6 +862,9 @@ impl TcpCore {
                     self.timers.insert((at, id));
                 }
                 conn.timer_key = next;
+            }
+            if more {
+                self.schedule_output(id);
             }
         }
         self.env.dirty.clear();
@@ -920,6 +929,9 @@ impl TcpCore {
         slot.generation = slot.generation.wrapping_add(1);
         self.free.push(id.slot);
         conn.finish(&self.env.global);
+        if conn.output_ticket != 0 {
+            self.ready.remove(&(conn.output_ticket, id));
+        }
         if let Some(at) = conn.timer_key {
             self.timers.remove(&(at, id));
         }

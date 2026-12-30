@@ -26,7 +26,7 @@ use rivulet_control::{
 use rivulet_core::reason::Reason;
 use rivulet_core::{
     addr::{DomainName, Target},
-    buf::AllocHint,
+    buf::{AllocHint, BufPool},
     component::UdpSupport,
     datagram::{Datagram, DatagramSession, RecvDatagrams, SendDatagrams},
     error::{FlowError, FlowErrorKind},
@@ -36,7 +36,7 @@ use rivulet_core::{
 };
 use rivulet_route::Need;
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{HashMap, VecDeque, hash_map::Entry},
     future::poll_fn,
     io,
     pin::Pin,
@@ -49,8 +49,12 @@ use tokio::{
     time::{Instant, timeout},
 };
 
-/// Destinations whose routing result a session remembers before starting over.
+/// Pending, refused and open destinations share a session limit.
 const ROUTE_CACHE: usize = 4096;
+/// Bound slow lookups separately from the number of established peers.
+const MAX_ROUTING: usize = 256;
+const PENDING_PACKETS: usize = 4096;
+const PENDING_BYTES: usize = 4 << 20;
 /// Replies buffered from outbound sessions toward the client.
 const REPLY_QUEUE: usize = 256;
 /// Datagrams kept per destination while its route is being decided; later
@@ -138,13 +142,107 @@ enum Next {
     Sweep,
 }
 
-/// What a session knows about one destination.
+struct Waiting {
+    packets: Vec<Datagram>,
+    bytes: usize,
+}
+
 enum Route {
-    /// Being decided in the background; its datagrams wait here, so a
-    /// routing lookup never holds up datagrams to other destinations.
-    Pending(Vec<Datagram>),
-    /// Decided; `None` drops its datagrams.
+    Pending(Waiting),
+    /// A decided route, or None to drop the peer's datagrams.
     Ready(Option<Arc<OutboundRoute>>),
+}
+
+#[derive(Default)]
+struct Routes {
+    entries: HashMap<Target, Route>,
+    pending: usize,
+    packets: usize,
+    bytes: usize,
+    /// Only refusals can be displaced before the outbound goes idle.
+    refused: VecDeque<Target>,
+    /// Original FakeIP addresses, for replies and routing observations.
+    unfaked: HashMap<Target, Target>,
+}
+
+impl Routes {
+    /// Queues a packet for an undecided destination. Returns the first
+    /// packet of a newly admitted route so its lookup can start.
+    fn queue(
+        &mut self,
+        mut packet: Datagram,
+        pool: &BufPool,
+        sniff: bool,
+        fake: Option<Target>,
+    ) -> Option<&Datagram> {
+        let new = match self.entries.get(&packet.peer) {
+            Some(Route::Pending(w)) if w.packets.len() < PENDING_LIMIT => false,
+            Some(_) => return None,
+            None => true,
+        };
+        let full = self.entries.len() >= ROUTE_CACHE;
+        if self.packets >= PENDING_PACKETS
+            || (new && (self.pending >= MAX_ROUTING || (full && self.refused.is_empty())))
+        {
+            return None;
+        }
+        // A short SOCKS datagram may own an entire receive slab. Count
+        // backing allocations (even for split views) and the sniffer's copy.
+        let len = packet.payload.as_slice().len();
+        if len < packet.payload.storage_len() / 8 {
+            let mut compact = pool.allocate(0, len, 0);
+            compact.append(packet.payload.as_slice());
+            packet.payload = compact;
+        }
+        let bytes = packet.payload.storage_len() + if new && sniff { len } else { 0 };
+        if bytes > PENDING_BYTES - self.bytes {
+            return None;
+        }
+        if new && full {
+            let old = self.refused.pop_front().unwrap();
+            self.forget(&old);
+        }
+        if let Some(fake) = fake {
+            self.unfaked.insert(packet.peer.clone(), fake);
+        }
+        self.packets += 1;
+        self.bytes += bytes;
+        let route = self.entries.entry(packet.peer.clone()).or_insert_with(|| {
+            self.pending += 1;
+            Route::Pending(Waiting {
+                packets: Vec::with_capacity(1),
+                bytes: 0,
+            })
+        });
+        let Route::Pending(waiting) = route else {
+            unreachable!()
+        };
+        waiting.bytes += bytes;
+        waiting.packets.push(packet);
+        if new { waiting.packets.first() } else { None }
+    }
+
+    fn take(&mut self, peer: &Target) -> Vec<Datagram> {
+        let Some(Route::Pending(waiting)) = self.entries.remove(peer) else {
+            unreachable!()
+        };
+        self.pending -= 1;
+        self.packets -= waiting.packets.len();
+        self.bytes -= waiting.bytes;
+        waiting.packets
+    }
+
+    fn decided(&mut self, peer: Target, route: Option<Arc<OutboundRoute>>) {
+        if route.is_none() {
+            self.refused.push_back(peer.clone());
+        }
+        self.entries.insert(peer, Route::Ready(route));
+    }
+
+    fn forget(&mut self, peer: &Target) {
+        self.entries.remove(peer);
+        self.unfaked.remove(peer);
+    }
 }
 
 struct OutboundRoute {
@@ -175,16 +273,13 @@ struct Session {
     ctx: FlowContext,
     entry: Arc<FlowEntry>,
     /// Routing state per destination.
-    routes: HashMap<Target, Route>,
+    routes: Routes,
     /// Routing decisions in progress, one per pending destination.
     routing: JoinSet<(Target, Result<Routed, Refusal>)>,
     outbound: HashMap<Key, OutSession>,
     /// Traffic counters per dialing instance, for per-outbound statistics.
     legs: HashMap<u64, Arc<Traffic>>,
     hinted: bool,
-    /// Destinations that were FakeIP addresses, by the name they stand
-    /// for, so replies come back from the address the client used.
-    unfaked: HashMap<Target, Target>,
     /// The peer of an established TUN tuple survives a change of inferred prefix.
     tun_fake: Option<(Target, Target)>,
     /// Whether destinations may be sniffed: the session came through a TUN
@@ -341,12 +436,11 @@ impl Inner {
             snapshot: Some(snapshot),
             ctx,
             entry: entry.clone(),
-            routes: HashMap::new(),
+            routes: Routes::default(),
             routing: JoinSet::new(),
             outbound: HashMap::new(),
             legs: HashMap::new(),
             hinted: false,
-            unfaked: HashMap::new(),
             tun_fake: None,
             sniffable: inbound_sniffable,
             process,
@@ -390,7 +484,7 @@ impl Session {
     /// The host name shown for a refused destination `peer` (after FakeIP
     /// translation), reusing the reverse mapping routing looked up.
     fn peer_domain(&self, peer: &Target, facts: &rivulet_route::Facts) -> Option<KnownDomain> {
-        let original = self.unfaked.get(peer).unwrap_or(peer);
+        let original = self.routes.unfaked.get(peer).unwrap_or(peer);
         Inner::known_domain(original, peer, None, |_| reverse_name(&facts.domain))
     }
 
@@ -437,13 +531,18 @@ impl Session {
                 self.entry.activity.since(last);
             }
             let next = tokio::select! {
-                biased;
                 reply = rx.recv() => Next::Reply(reply),
-                Some(Ok((peer, routed))) = self.routing.join_next(), if !self.routing.is_empty() => {
-                    Next::Routed(Box::new((peer, routed)))
+                Some(result) = self.routing.join_next(), if !self.routing.is_empty() => {
+                    match result {
+                        Ok(decision) => Next::Routed(Box::new(decision)),
+                        Err(error) => {
+                            let error = io::Error::other(error);
+                            return End::Failed(Failure::new(Side::Upload, Peer::Remote, &error));
+                        }
+                    }
                 }
-                packet = poll_fn(|cx| client_recv.as_mut().poll_recv(cx)) => Next::Outgoing(packet),
                 () = &mut sweep => Next::Sweep,
+                packet = poll_fn(|cx| client_recv.as_mut().poll_recv(cx)) => Next::Outgoing(packet),
             };
             if track_idle {
                 self.entry.activity.busy();
@@ -455,7 +554,7 @@ impl Session {
                     return End::Failed(Failure::new(Side::Client, Peer::App, &e));
                 }
                 Next::Reply(Some((key, mut packet))) => {
-                    if let Some(fake) = self.unfaked.get(&key.1) {
+                    if let Some(fake) = self.routes.unfaked.get(&key.1) {
                         packet.peer = fake.clone();
                     }
                     let n = packet.payload.as_slice().len() as u64;
@@ -514,10 +613,7 @@ impl Session {
                 Next::Routed(decided) => {
                     let (peer, routed) = *decided;
                     self.quic.remove(&peer);
-                    let waiting = match self.routes.remove(&peer) {
-                        Some(Route::Pending(waiting)) => waiting,
-                        _ => Vec::new(),
-                    };
+                    let waiting = self.routes.take(&peer);
                     let Decided {
                         route: leaf,
                         refusal,
@@ -527,7 +623,7 @@ impl Session {
                         self.snapshot = None;
                         client_recv.as_mut().finish_route(refusal);
                     }
-                    self.routes.insert(peer.clone(), Route::Ready(leaf.clone()));
+                    self.routes.decided(peer.clone(), leaf.clone());
                     if let Some((path, id, leaf)) = shadow {
                         let ctx = FlowContext::new(
                             rivulet_core::flow::Network::Udp,
@@ -551,6 +647,8 @@ impl Session {
                                     self.entry.activity.ms(sent) as u32,
                                 );
                                 last = sent;
+                            } else {
+                                break;
                             }
                         }
                     }
@@ -564,15 +662,20 @@ impl Session {
                         sweep.as_mut().reset(last + DNS_REPLY_GRACE);
                         continue;
                     }
-                    self.outbound.retain(|_, s| now - s.last < idle);
                     if now - last >= idle {
                         return End::Idle;
                     }
-                    let oldest = self
-                        .outbound
-                        .values()
-                        .map(|s| s.last)
-                        .fold(last, Instant::min);
+                    let mut oldest = last;
+                    self.outbound.retain(|(_, peer), s| {
+                        if now - s.last < idle {
+                            oldest = oldest.min(s.last);
+                            return true;
+                        }
+                        if !self.sniffable {
+                            self.routes.forget(peer);
+                        }
+                        false
+                    });
                     sweep.as_mut().reset(oldest + idle);
                 }
             }
@@ -859,7 +962,7 @@ impl Session {
                     .as_ref()
                     .expect("routing in progress")
                     .dns
-                    .confirmation_for(peer, self.unfaked.contains_key(peer));
+                    .confirmation_for(peer, self.routes.unfaked.contains_key(peer));
                 let quic = path.map(|path| (path, self.quic_destination(peer)));
                 Ok(Arc::new(OutboundRoute {
                     leaf,
@@ -886,7 +989,7 @@ impl Session {
         {
             self.entry.multi_peer.store(true, Ordering::Relaxed);
         }
-        let mut fake_peer = false;
+        let mut fake_peer = None;
         if let Some((original, name)) = &self.tun_fake
             && *original == packet.peer
         {
@@ -894,7 +997,6 @@ impl Session {
                 self.fake_pool.lookup(addr.ip());
             }
             packet.peer = name.clone();
-            fake_peer = true;
         } else if self.snapshot.is_some()
             && let Target::Socket(addr) = &packet.peer
             && self.fake_pool.contains(addr.ip())
@@ -917,7 +1019,7 @@ impl Session {
                         true,
                         None,
                     );
-                    self.routes.insert(fake, Route::Ready(None));
+                    self.routes.decided(fake, None);
                     self.snapshot = None;
                     client_recv.finish_route(None);
                 }
@@ -936,42 +1038,39 @@ impl Session {
                 self.ctx.observe(Observation::FakeIp(name.clone()));
             }
             packet.peer = Target::Domain(name, addr.port());
-            if self.unfaked.len() >= ROUTE_CACHE {
-                self.unfaked.clear();
-            }
             if self.sniffable {
                 self.tun_fake = Some((fake.clone(), packet.peer.clone()));
             }
-            self.unfaked.insert(packet.peer.clone(), fake);
-            fake_peer = true;
+            fake_peer = Some(fake);
         }
-        let leaf = match self.routes.get_mut(&packet.peer) {
-            Some(Route::Ready(Some(leaf))) => leaf.clone(),
-            Some(Route::Ready(None)) => return None,
-            Some(Route::Pending(waiting)) => {
-                let peer = packet.peer.clone();
-                let bytes = packet.payload.as_slice().to_vec();
-                if waiting.len() < PENDING_LIMIT {
-                    waiting.push(packet);
-                }
-                self.sniff_more(&peer, &bytes);
-                return None;
+        if let Some(Route::Ready(route)) = self.routes.entries.get(&packet.peer) {
+            let leaf = route.clone()?;
+            let drain = fake_peer.is_none() && self.tun_fake.is_none();
+            if let Some(fake) = fake_peer {
+                self.routes.unfaked.insert(packet.peer.clone(), fake);
             }
-            None => {
-                let snapshot = self.snapshot.clone()?;
-                if self.routes.len() >= ROUTE_CACHE {
-                    self.routes.retain(|_, r| matches!(r, Route::Pending(_)));
-                }
-                let peer = packet.peer.clone();
-                let first = packet.payload.as_slice().to_vec();
-                self.routes
-                    .insert(peer.clone(), Route::Pending(vec![packet]));
-                self.start_routing(snapshot, peer, first);
-                return None;
-            }
+            return self
+                .send_via(&leaf, packet, tx, client_recv, client_hint, drain)
+                .await;
+        }
+
+        let sniff = self.snapshot.as_ref()?.route_table.has_protocol();
+        if !self.quic.is_empty() {
+            self.sniff_more(&packet.peer, packet.payload.as_slice());
+        }
+        let first = self
+            .routes
+            .queue(packet, &self.engine.env.pool, sniff, fake_peer)?;
+        let peer = first.peer.clone();
+        let first = if sniff
+            || (self.sniffable && matches!(&peer, Target::Socket(addr) if addr.port() == 443))
+        {
+            first.payload.as_slice().to_vec()
+        } else {
+            Vec::new()
         };
-        self.send_via(&leaf, packet, tx, client_recv, client_hint, !fake_peer)
-            .await
+        self.start_routing(self.snapshot.clone()?, peer, first);
+        None
     }
 
     /// Sends a datagram through `leaf`, opening the outbound session for
@@ -1040,7 +1139,7 @@ impl Session {
                                 &e,
                             );
                         }
-                        self.routes.insert(peer, Route::Ready(None));
+                        self.routes.decided(peer, None);
                         return None;
                     }
                 };
@@ -1156,6 +1255,9 @@ impl Session {
                 self.engine
                     .confirm_negative(route.confirmation.clone(), leaf);
                 entry.remove();
+                if !self.sniffable {
+                    self.routes.forget(&peer);
+                }
                 return None;
             }
             if let Some((path, sent)) = initial.take() {
@@ -1225,6 +1327,92 @@ async fn unanswered(left: &mut oneshot::Receiver<Attempt>) -> Option<Attempt> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn peer(port: usize) -> Target {
+        Target::Socket(([192, 0, 2, 1], port as u16).into())
+    }
+
+    fn packet(pool: &BufPool, port: usize, size: usize) -> Datagram {
+        let mut payload = pool.allocate(0, size, 0);
+        payload.commit(size);
+        Datagram {
+            peer: peer(port),
+            payload,
+        }
+    }
+
+    #[test]
+    fn pending_limits_charge_storage_and_release_it_on_decision() {
+        let pool = BufPool::new(8 << 20);
+        let mut routes = Routes::default();
+        // A split prefix still owns the full receive buffer.
+        for i in 0..=PENDING_PACKETS {
+            let mut p = packet(&pool, i / PENDING_LIMIT + 1, 65536);
+            p.payload = p.payload.split_to(1);
+            routes.queue(p, &pool, false, None);
+        }
+        assert_eq!(routes.packets, PENDING_PACKETS);
+        assert_eq!(routes.bytes, PENDING_PACKETS);
+        assert_eq!(pool.stats().used, PENDING_PACKETS);
+        assert_eq!(pool.heap_bytes(), 0);
+        for i in 1..=PENDING_PACKETS / PENDING_LIMIT {
+            assert_eq!(routes.take(&peer(i)).len(), PENDING_LIMIT);
+        }
+        assert_eq!((routes.pending, routes.packets, routes.bytes), (0, 0, 0));
+        assert_eq!(pool.stats().used, 0);
+
+        // A first packet retained by the protocol sniffer costs two copies.
+        let count = PENDING_BYTES / (2 * 32768);
+        for i in 1..=count {
+            assert!(
+                routes
+                    .queue(packet(&pool, i, 32768), &pool, true, None)
+                    .is_some()
+            );
+        }
+        assert_eq!(routes.bytes, PENDING_BYTES);
+        assert!(
+            routes
+                .queue(packet(&pool, count + 1, 1), &pool, false, None)
+                .is_none()
+        );
+        routes.queue(packet(&pool, 1, 1), &pool, false, None);
+        assert_eq!(routes.take(&peer(1)).len(), 1);
+        assert!(
+            routes
+                .queue(packet(&pool, count + 1, 1), &pool, false, None)
+                .is_some()
+        );
+        drop(routes);
+        assert_eq!(pool.stats().used, 0);
+    }
+
+    #[test]
+    fn a_full_table_replaces_only_one_refusal_per_new_lookup() {
+        let pool = BufPool::new(1 << 20);
+        let mut routes = Routes::default();
+        for i in 1..=ROUTE_CACHE {
+            routes.decided(peer(i), None);
+            routes.unfaked.insert(peer(i), peer(i));
+        }
+        for i in 1..=2 * ROUTE_CACHE {
+            let p = packet(&pool, i + ROUTE_CACHE, 1);
+            let admitted = routes.queue(p, &pool, false, Some(peer(i))).is_some();
+            assert_eq!(admitted, i <= MAX_ROUTING);
+            assert_eq!(routes.entries.len(), ROUTE_CACHE);
+            assert_eq!(routes.unfaked.len(), ROUTE_CACHE);
+            assert_eq!(routes.refused.len(), ROUTE_CACHE - i.min(MAX_ROUTING));
+        }
+        assert_eq!(routes.pending, MAX_ROUTING);
+        assert_eq!(routes.refused.front(), Some(&peer(MAX_ROUTING + 1)));
+        assert_eq!(routes.take(&peer(ROUTE_CACHE + 1)).len(), 1);
+        routes.decided(peer(ROUTE_CACHE + 1), None);
+        assert!(
+            routes
+                .queue(packet(&pool, 1, 1), &pool, false, None)
+                .is_some()
+        );
+    }
 
     #[tokio::test(start_paused = true)]
     async fn an_initial_goes_unanswered_only_once_it_left() {
