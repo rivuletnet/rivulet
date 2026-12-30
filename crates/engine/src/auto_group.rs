@@ -383,8 +383,18 @@ impl AutoGroup {
                     return;
                 }
                 if path != inner.probe_path() {
-                    // The previous probe may have absorbed a request for the new path.
-                    state.pending.get_or_insert(reason);
+                    // Verification schedules active groups. Until then even a
+                    // past-due timer must not restart the interrupted round.
+                    if inner
+                        .probe_when_verified
+                        .load(std::sync::atomic::Ordering::Relaxed)
+                    {
+                        state.pending = None;
+                        state.next = None;
+                    } else {
+                        // Identity settled, or verification already raced us.
+                        state.pending.get_or_insert(reason);
+                    }
                     continue;
                 }
                 state.last_probe_ms = Some(now_ms());

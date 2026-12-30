@@ -48,7 +48,7 @@ use std::{
 };
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
-    sync::{Semaphore, watch},
+    sync::{Notify, Semaphore, watch},
 };
 
 /// File of the last results in the state directory.
@@ -103,6 +103,7 @@ pub(crate) struct Latency {
     store: LatencyStore,
     in_flight: Mutex<InFlight>,
     permits: Arc<Semaphore>,
+    path_changed: Arc<Notify>,
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     trim_scheduled: std::sync::atomic::AtomicBool,
 }
@@ -115,11 +116,16 @@ impl Latency {
                 store,
                 in_flight: Mutex::default(),
                 permits: Arc::new(Semaphore::new(CONCURRENT_TESTS)),
+                path_changed: Arc::default(),
                 #[cfg(all(target_os = "linux", target_env = "gnu"))]
                 trim_scheduled: Default::default(),
             },
             warning,
         )
+    }
+    /// Wake both queued and running tests to recheck the path they pinned.
+    pub(crate) fn path_changed(&self) {
+        self.path_changed.notify_waiters();
     }
     /// The last result of each outbound, by tag.
     pub fn results(&self) -> BTreeMap<String, LatencyResult> {
@@ -412,13 +418,37 @@ impl Inner {
         in_flight.insert(key.clone(), result.clone());
         let weak = self.weak.clone();
         let permits = self.latency.permits.clone();
+        let changes = self.latency.path_changed.clone();
         drop(in_flight);
         let tls = self.http_tls.standard().cloned();
         let pool = self.env.pool.clone();
         let stop = self.env.root.clone();
         tokio::spawn(async move {
+            let stale = || {
+                weak.upgrade()
+                    .is_none_or(|inner| path != inner.probe_path())
+            };
+            let changed = async {
+                loop {
+                    // Register before checking, including on the first poll:
+                    // the path may have changed before the task even started.
+                    let notified = changes.notified();
+                    if stale() {
+                        return;
+                    }
+                    notified.await;
+                }
+            };
+            let cancelled = || {
+                Measured::failed(failure(
+                    LatencyErrorKind::Connect,
+                    "network changed during latency test",
+                    Reason::outbound_cancelled(),
+                ))
+            };
             let test = async {
                 match permits.acquire_owned().await {
+                    Ok(_) if stale() => cancelled(),
                     // Keep the handshake future out of every queued task.
                     // Only the tests holding permits need space for it.
                     Ok(_permit) => Box::pin(run(&leaf, local.as_ref(), &probe, tls, &pool)).await,
@@ -430,8 +460,10 @@ impl Inner {
                 }
             };
             let measured = tokio::select! {
-                measured = test => measured,
+                biased;
                 () = stop.cancelled() => Measured::failed(failure(LatencyErrorKind::Connect, "shutting down", Reason::flow_shutdown())),
+                () = changed => cancelled(),
+                measured = test => measured,
             };
             let result = measured.into_result(&instance, &probe.url);
             if let Some(inner) = weak.upgrade() {
@@ -1380,6 +1412,52 @@ pub(crate) mod tests {
     use rivulet_tls::{RootStore, ServerConfig};
     use std::net::SocketAddr;
     use tokio::net::{TcpListener, TcpStream};
+
+    #[tokio::test(start_paused = true)]
+    async fn a_change_of_identity_cancels_tests_even_before_their_first_poll() {
+        use crate::{Engine, EngineOptions, Registry, fingerprint::Settlement};
+        let dir = tempfile::tempdir().unwrap();
+        let mut options = EngineOptions::new(dir.path().join("state"), dir.path().join("cache"));
+        options.clock = Some(crate::Clock(Arc::new(|| 1_700_000_000_000)));
+        let engine = Engine::start(
+            Registry::new(),
+            options,
+            r#"{"nodes":[{"type":"block","name":"no"}],"final":"no"}"#,
+        )
+        .await
+        .unwrap();
+        let inner = &engine.inner;
+        let request = LatencyTest {
+            outbounds: vec!["no".into()],
+            ..LatencyTest::default()
+        };
+        let _held = inner
+            .latency
+            .permits
+            .acquire_many(CONCURRENT_TESTS as u32)
+            .await
+            .unwrap();
+        for queued in [false, true] {
+            inner.flows.set_network(Some(Arc::new("wifi".into())));
+            let test = inner.test_latency(&request);
+            tokio::pin!(test);
+            assert!(futures_util::poll!(&mut test).is_pending());
+            if queued {
+                tokio::task::yield_now().await;
+            }
+            inner.network_settled(Settlement::Resolving);
+            let results = tokio::time::timeout(Duration::from_millis(1), test)
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                results[0].error.as_ref().unwrap().details,
+                Some(Reason::outbound_cancelled())
+            );
+            assert!(inner.latency.results().is_empty());
+            assert!(inner.latency.in_flight.lock().unwrap().is_empty());
+        }
+    }
 
     /// Connects every flow to `addr`.
     struct Fixed {

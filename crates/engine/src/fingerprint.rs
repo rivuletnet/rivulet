@@ -888,11 +888,13 @@ impl crate::engine::Inner {
         } = settlement
         else {
             self.flows.set_network(None);
+            self.latency.path_changed();
             self.insight.on_network(None);
             return;
         };
         self.flows
             .set_network(network.as_ref().map(|n| Arc::new(n.id.clone())));
+        self.latency.path_changed();
         self.insight
             .on_network(network.as_ref().map(|n| n.id.as_str()));
         let path = self.env.network.direct_path();

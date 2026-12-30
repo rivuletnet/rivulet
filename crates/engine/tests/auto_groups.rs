@@ -393,3 +393,67 @@ async fn the_first_member_that_answers_takes_over_from_one_that_does_not() {
     }
     assert_eq!(count(&f), MEMBERS, "a round measures each member once");
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_path_change_releases_all_permits_and_waits_for_verification() {
+    use std::sync::atomic::Ordering;
+
+    let mut config = config("urltest", "ok");
+    let names: Vec<_> = (0..32).map(|i| format!("n{i}")).collect();
+    config["nodes"] = names
+        .iter()
+        .map(|name| json!({"type":"fake","name":name,"label":name}))
+        .collect();
+    config["groups"][0]["members"] = json!(names);
+    let f = start_listening(&config.to_string()).await;
+    let mut events = f.engine.events().subscribe(&[EventKind::LatencyTested]);
+    f.hub.stall_probes.store(true, Ordering::Relaxed);
+    let _ = f.connect("L1", domain("example.com", 443)).await;
+    settle().await;
+    assert_eq!(count(&f), 10);
+
+    // Join the same tests in another order, including ones without a permit.
+    let reversed: Vec<_> = names.iter().rev().cloned().collect();
+    let manual = || {
+        f.engine.handle(Request::OutboundsTest(LatencyTest {
+            outbounds: reversed.clone(),
+            ..LatencyTest::default()
+        }))
+    };
+    let (first, second) = (manual(), manual());
+    tokio::pin!(first, second);
+    assert!(futures_util::poll!(&mut first).is_pending());
+    assert!(futures_util::poll!(&mut second).is_pending());
+    let now = Instant::now();
+    f.engine.report_network_change();
+    f.hub.stall_probes.store(false, Ordering::Relaxed);
+    let (Ok(Reply::OutboundsTest(a)), Ok(Reply::OutboundsTest(b))) = tokio::join!(first, second)
+    else {
+        panic!()
+    };
+    assert_eq!(a, b);
+    assert!(a.iter().map(|r| &r.outbound).eq(&reversed));
+    assert!(a.iter().all(|r| {
+        r.error
+            .as_ref()
+            .is_some_and(|e| e.message.contains("network changed"))
+    }));
+    settle().await;
+    assert_eq!(Instant::now(), now, "no timeout needed to free the permits");
+    assert_eq!(count(&f), 10, "no further dials on the old path");
+    assert!(events.take().is_none());
+    assert!(status(&f, "auto").await.last_probe_ms.is_none());
+
+    let _ = f.connect("L1", domain("example.com", 443)).await;
+    let verified = Instant::now();
+    settle().await;
+    assert_eq!(Instant::now(), verified);
+    assert_eq!(count(&f), 10 + names.len());
+    assert!(status(&f, "auto").await.last_probe_ms.is_some());
+    for _ in &names {
+        assert!(matches!(events.take(), Some(Update::Event(Notice {
+            event: Event::LatencyTested(r), ..
+        })) if r.error.is_none()));
+    }
+    assert!(events.take().is_none());
+}
