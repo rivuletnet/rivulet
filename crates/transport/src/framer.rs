@@ -116,16 +116,20 @@ impl Framer {
             };
 
             let mut frame = if let Some((mut prefix, need)) = self.partial.take() {
-                // Only reserve the declared length once more input arrives.
-                // A split header can grow again, but once measured, the body
-                // goes straight into the buffer returned to the caller.
+                // Assemble ordinary frames in one buffer. A large declared
+                // length alone must not reserve megabytes on a slow stream.
+                const DIRECT: usize = 64 * 1024;
                 let remaining = need - prefix.as_slice().len();
+                let take = remaining.min(chunk.as_slice().len());
+                let required = if need <= DIRECT { remaining } else { take };
                 if prefix.headroom() < self.hint.headroom
-                    || prefix.tailroom().saturating_sub(self.hint.tailroom) < remaining
+                    || prefix.tailroom().saturating_sub(self.hint.tailroom) < required
                 {
-                    let mut buf = self
-                        .pool
-                        .allocate(self.hint.headroom, need, self.hint.tailroom);
+                    let received = prefix.as_slice().len() + take;
+                    let capacity = need.min(received.saturating_mul(4).max(DIRECT));
+                    let mut buf =
+                        self.pool
+                            .allocate(self.hint.headroom, capacity, self.hint.tailroom);
                     buf.append(prefix.as_slice());
                     #[cfg(test)]
                     {
@@ -133,7 +137,6 @@ impl Framer {
                     }
                     prefix = buf;
                 }
-                let take = remaining.min(chunk.as_slice().len());
                 prefix.append(&chunk.as_slice()[..take]);
                 #[cfg(test)]
                 {

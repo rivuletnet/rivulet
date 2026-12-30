@@ -223,6 +223,18 @@ mod tests {
                 drop(tail);
             } else {
                 peer.write_all(&[10, 1, 42]).await.unwrap();
+                if error == Some(io::ErrorKind::UnexpectedEof) {
+                    assert!(
+                        poll_fn(|cx| recv.as_mut().poll_recv(cx))
+                            .now_or_never()
+                            .is_none()
+                    );
+                    let waiting = pool.heap_bytes();
+                    assert!(
+                        waiting <= 64 * 1024,
+                        "stalled gRPC frame held {waiting} bytes"
+                    );
+                }
                 peer.shutdown().await.unwrap();
                 for _ in 0..2 {
                     let err = poll_fn(|cx| recv.as_mut().poll_recv(cx)).await.unwrap_err();
