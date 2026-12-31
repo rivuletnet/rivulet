@@ -772,6 +772,23 @@ impl Env {
         .with_compact(self.options.memory_limit.is_some());
         ctx.detoured = comp.detour.is_some();
         ctx.node_resolver = self.node_resolver.clone();
+        let destination = if matches!(id.kind, ComponentKind::Outbound | ComponentKind::Endpoint)
+            && matches!(comp.settings, ComponentSettings::Protocol(_))
+        {
+            let resolver = Arc::new(dns::LiveResolver {
+                dns: self.live_dns.clone(),
+                origin: rivulet_config::rules::Origin::Outbound,
+                purpose: rivulet_core::flow::ResolvePurpose::Destination,
+                proxy: Some(dns::ProxyBinding {
+                    instance: Default::default(),
+                    engine: self.engine.clone(),
+                }),
+            });
+            ctx.destination_resolver = resolver.clone();
+            Some(resolver)
+        } else {
+            None
+        };
         if let Some(dir) = base_dir {
             ctx = ctx.with_base_dir(dir);
         }
@@ -1013,7 +1030,7 @@ impl Env {
                 dial_facts.extend_from_slice(&next.dial_facts);
             }
         }
-        Ok(Arc::new(Instance {
+        let instance = Arc::new(Instance {
             observations: Default::default(),
             dial_facts,
             id: self
@@ -1030,7 +1047,14 @@ impl Env {
             draining: AtomicBool::new(false),
             role,
             _deps: deps,
-        }))
+        });
+        if let Some(proxy) = destination.as_ref().and_then(|r| r.proxy.as_ref()) {
+            proxy
+                .instance
+                .set(Arc::downgrade(&instance))
+                .expect("bind once");
+        }
+        Ok(instance)
     }
 }
 

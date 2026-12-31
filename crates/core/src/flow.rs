@@ -57,6 +57,8 @@ pub struct LookupFacts {
     pub query_type: &'static str,
     /// The server that answered; none for a fixed answer.
     pub server: Option<Tag>,
+    /// Outbound carrying a destination lookup through an implicit resolver.
+    pub via: Option<Tag>,
     /// The answer's addresses.
     pub addresses: Vec<IpAddr>,
     /// The smallest TTL of the answer.

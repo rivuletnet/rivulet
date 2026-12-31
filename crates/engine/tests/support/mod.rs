@@ -622,6 +622,7 @@ impl OutboundFactory for FakeOutboundFactory {
             .entry(name.clone())
             .or_default() += 1;
         let outbound: Arc<dyn Dialer> = Arc::new(FakeOutbound {
+            resolve: (mode == "ip_only").then_some(ctx.destination_resolver),
             hub: self.0.clone(),
             name: name.clone(),
             refuse: mode == "refuse",
@@ -654,6 +655,7 @@ impl OutboundFactory for FakeOutboundFactory {
     }
 }
 struct FakeOutbound {
+    resolve: Option<Arc<dyn rivulet_core::component::Resolver>>,
     hub: Arc<Hub>,
     name: String,
     refuse: bool,
@@ -747,6 +749,9 @@ impl Dialer for FakeOutbound {
         target: &'a Target,
     ) -> BoxFuture<'a, Result<Duplex, FlowError>> {
         Box::pin(async move {
+            if let (Some(resolver), Target::Domain(name, _)) = (&self.resolve, target) {
+                resolver.resolve(name, ResolveStrategy::Ipv4Only).await?;
+            }
             if ctx.latency_probe {
                 return self.probe().await;
             }

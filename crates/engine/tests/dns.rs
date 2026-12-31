@@ -1013,3 +1013,62 @@ async fn local_names_keep_their_resolver_unless_an_explicit_rule_matches() {
     }
     engine.shutdown();
 }
+
+#[tokio::test]
+async fn a_restored_name_uses_the_selected_leaf_even_when_its_dns_fails() {
+    let local = DnsServer::start().await;
+    let host = "video.example";
+    local.set(host, &["192.0.2.99"]);
+    let mut network = on_interface(4);
+    network.dns_servers.push(local.addr);
+    let config = json!({
+        "nodes":[{"name":"a","type":"fake","label":"a","mode":"ip_only"},
+                 {"name":"b","type":"fake","label":"b","mode":"ip_only"}],
+        "groups":[{"name":"pick","type":"selector","members":["a","b"]}],
+        "final":"pick"
+    });
+    let f = start_with_listener(&config.to_string(), |opts| {
+        opts.platform = Some(Platform::new(Arc::new(|_| Ok(())), None, network));
+    })
+    .await;
+    let answer = query(&f.engine, host).await;
+    assert_eq!(answer["result"]["kind"], "fake_ip");
+    let ip: IpAddr = answer["result"]["addresses"][0]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let (_, sink) = f.hub.sink("L1", None).await;
+    for member in ["a", "b"] {
+        f.engine.select("pick", member).await.unwrap();
+        let (_client, mut reply) = offer_stream(
+            &f.hub,
+            &sink,
+            "in",
+            rivulet_core::addr::Target::Socket((ip, 80).into()),
+        );
+        let mut attempts = 0;
+        loop {
+            tokio::select! {
+                result = &mut reply => {
+                    assert!(matches!(result.unwrap(), Outcome::Rejected(_)));
+                    break;
+                }
+                remote = f.hub.remote() => {
+                    if matches!(remote.target, rivulet_core::addr::Target::Socket(a) if a.port() == 53) {
+                        continue; // Background negative confirmation.
+                    }
+                    assert_eq!(remote.name, member);
+                    let bootstrap = [socket("1.1.1.1:443"), socket("[2606:4700:4700::1111]:443")];
+                    assert!(bootstrap.contains(&remote.target), "{:?}", remote.target);
+                    attempts += 1;
+                    assert!(attempts < 8);
+                    // Close the mock transport during the TLS handshake.
+                }
+            }
+        }
+        assert!(attempts > 0);
+        assert_eq!(local.queries(host), 0);
+        assert_eq!(local.queries("cloudflare-dns.com"), 0);
+    }
+}

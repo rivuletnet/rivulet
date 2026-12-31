@@ -146,7 +146,7 @@ impl EndpointFactory for WireGuardFactory {
                 tag,
                 way,
                 direct,
-                resolver: ctx.resolver.clone(),
+                resolver: ctx.destination_resolver.clone(),
                 peer_resolver: ctx.node_resolver.clone(),
                 strategy: ctx.strategy,
                 pool: ctx.pool.clone(),

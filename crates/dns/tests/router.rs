@@ -834,3 +834,118 @@ async fn a_name_a_working_server_turns_away_is_blocked() {
         .await;
     assert_eq!(code(error).as_deref(), Some("dns.response_error"));
 }
+
+#[tokio::test]
+async fn implicit_proxy_dns_is_scoped_to_the_concrete_dialer() {
+    use rivulet_core::flow::ResolvePurpose;
+    use rivulet_dns::{Destination, DestinationPolicy, FakeIpStore};
+    let local = Fake::new("network-dns", FakeReply::ips(&["192.0.2.99"]));
+    let options = DnsOptions {
+        network_dns: Some(local.clone()),
+        destination: Some(DestinationPolicy {
+            routes: rivulet_route::Table::traffic(
+                &rivulet_config::rules::Policy {
+                    fallback: Some(tag("one")),
+                    ..Default::default()
+                },
+                &BTreeMap::new(),
+            )
+            .unwrap(),
+            pool: Arc::new(FakeIpStore::destination_pool()),
+            outbound: Arc::new(|_| Destination::Proxy),
+        }),
+        ..Default::default()
+    };
+    let dns = Dns::new(
+        &Default::default(),
+        &BTreeMap::new(),
+        Default::default(),
+        Default::default(),
+        Cache::default(),
+        options,
+    )
+    .unwrap();
+    let a = Fake::new(
+        "doh",
+        FakeReply::ips(&["192.0.2.1", "2001:db8::1"]).after(10),
+    );
+    let b = Fake::new("doh", FakeReply::ips(&["192.0.2.2"]).after(10));
+    let name = DomainName::new("video.example").unwrap();
+    let bind = |id, via, server: Arc<Fake>| {
+        dns.clone()
+            .for_proxy(id, &tag(via), || Ok(server))
+            .unwrap()
+            .resolver(Origin::Outbound)
+    };
+    let lookup = async |resolver: Arc<dyn rivulet_core::component::Resolver>| {
+        resolver.resolve(&name, ResolveStrategy::Ipv4Only).await
+    };
+    let direct = dns.resolver(Origin::Outbound);
+    assert_eq!(lookup(direct.clone()).await.unwrap(), [ip("192.0.2.99")]);
+    let first = bind(1, "one", a.clone());
+    let second = bind(2, "two", b.clone());
+    let (left, right) = tokio::join!(lookup(first.clone()), lookup(second));
+    assert_eq!(left.unwrap(), [ip("192.0.2.1")]);
+    assert_eq!(right.unwrap(), [ip("192.0.2.2")]);
+    let trace: rivulet_core::flow::LookupTrace = Arc::new(|facts| {
+        assert_eq!(facts.server, Some(tag("doh")));
+        assert_eq!(facts.via, Some(tag("one")));
+        assert!(facts.cached);
+    });
+    assert_eq!(
+        first
+            .resolve_traced(&name, ResolveStrategy::Ipv4Only, Some(trace))
+            .await
+            .unwrap(),
+        [ip("192.0.2.1")]
+    );
+    assert_eq!(
+        first
+            .resolve(&name, ResolveStrategy::Ipv6Only)
+            .await
+            .unwrap(),
+        [ip("2001:db8::1")]
+    );
+    assert_eq!((local.calls(), a.calls(), b.calls()), (1, 2, 1));
+    assert_eq!(
+        lookup(bind(3, "one", b.clone())).await.unwrap(),
+        [ip("192.0.2.2")]
+    );
+    assert_eq!(lookup(direct).await.unwrap(), [ip("192.0.2.99")]);
+    assert_eq!(dns.cache().export().len(), 1);
+    let failed = Fake::new(
+        "doh",
+        FakeReply {
+            error: Some(FlowErrorKind::Timeout),
+            ..FakeReply::ips(&[])
+        },
+    );
+    assert!(lookup(bind(4, "offline", failed)).await.is_err());
+    assert_eq!(local.calls(), 1);
+    let node = dns
+        .for_purpose(ResolvePurpose::NodeServer)
+        .resolver(Origin::Outbound);
+    assert_eq!(lookup(node).await.unwrap(), [ip("192.0.2.99")]);
+    assert_eq!(local.calls(), 2);
+}
+
+#[tokio::test]
+async fn explicit_dns_does_not_build_an_implicit_proxy_server() {
+    let (local, _remote, text) = servers().await;
+    local
+        .behavior
+        .set("explicit.test", Reply::ips(&["192.0.2.17"]));
+    let dns = setup(&text, DnsOptions::default())
+        .dns
+        .for_proxy(1, &tag("leaf"), || panic!("unexpected default"))
+        .unwrap();
+    let answer = dns
+        .resolver(Origin::Outbound)
+        .resolve(
+            &DomainName::new("explicit.test").unwrap(),
+            ResolveStrategy::Ipv4Only,
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer, [ip("192.0.2.17")]);
+}

@@ -344,7 +344,15 @@ impl rivulet_route::ClaimLookup for ServerClaims {
     }
 }
 
+struct Proxy {
+    id: u64,
+    via: Tag,
+    server: Arc<dyn Upstream>,
+}
+
 struct Inner {
+    // Only populated for nodes which actually need destination addresses.
+    proxies: std::sync::Mutex<BTreeMap<u64, Arc<Proxy>>>,
     confirmations: arc_swap::ArcSwap<crate::Confirmations>,
     table: Table,
     fallback: Option<Tag>,
@@ -359,7 +367,11 @@ struct Inner {
 
 /// The DNS query path of one configuration snapshot. Cloning shares it.
 #[derive(Clone)]
-pub struct Dns(Arc<Inner>, rivulet_core::flow::ResolvePurpose);
+pub struct Dns(
+    Arc<Inner>,
+    rivulet_core::flow::ResolvePurpose,
+    Option<Arc<Proxy>>,
+);
 impl fmt::Debug for Dns {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Dns")
@@ -414,6 +426,7 @@ impl Dns {
         }
         Self(
             Arc::new(Inner {
+                proxies: Default::default(),
                 confirmations: Default::default(),
                 table,
                 fallback,
@@ -424,6 +437,7 @@ impl Dns {
                 options,
             }),
             rivulet_core::flow::ResolvePurpose::Destination,
+            None,
         )
     }
     /// Capture the policy for a failed connection to a name with an issued FakeIP.
@@ -450,7 +464,33 @@ impl Dns {
     }
     /// Selects the policy for a specific dialing purpose within this snapshot.
     pub fn for_purpose(&self, purpose: rivulet_core::flow::ResolvePurpose) -> Self {
-        Self(self.0.clone(), purpose)
+        Self(self.0.clone(), purpose, None)
+    }
+
+    /// Bind default destination queries to a concrete outbound instance.
+    /// Explicit DNS servers keep their own routing and bootstrap policy.
+    pub fn for_proxy(
+        mut self,
+        id: u64,
+        via: &Tag,
+        build: impl FnOnce() -> Result<Arc<dyn Upstream>, FlowError>,
+    ) -> Result<Self, FlowError> {
+        if self.1 == rivulet_core::flow::ResolvePurpose::Destination
+            && self.0.options.destination.is_some()
+        {
+            use std::collections::btree_map::Entry;
+            let mut proxies = self.0.proxies.lock().unwrap();
+            let proxy = match proxies.entry(id) {
+                Entry::Occupied(entry) => entry.into_mut(),
+                Entry::Vacant(entry) => entry.insert(Arc::new(Proxy {
+                    id,
+                    via: via.clone(),
+                    server: build()?,
+                })),
+            };
+            self.2 = Some(proxy.clone());
+        }
+        Ok(self)
     }
     fn current_network(&self) -> Option<Arc<CurrentNetwork>> {
         self.0.options.current_network.as_ref()?()
@@ -478,6 +518,13 @@ impl Dns {
     /// system configuration. The engine calls this on network changes.
     pub fn network_changed(&self) {
         self.0.cache.flush();
+        self.reset_servers();
+    }
+    /// Discard transports without changing the cache's network verification policy.
+    pub fn reset_servers(&self) {
+        for proxy in self.0.proxies.lock().unwrap().values() {
+            proxy.server.reset();
+        }
         for server in self.0.servers.values().chain(&self.0.options.network_dns) {
             server.reset();
         }
@@ -730,7 +777,7 @@ impl Dns {
         // By destination, the system's hosts file only speaks for direct names.
         if let Some(name) = &domain
             && !self.is_node()
-            && (!by_route || self.0.options.hosts.contains_key(name.as_str()))
+            && ((!by_route && self.2.is_none()) || self.0.options.hosts.contains_key(name.as_str()))
             && let Some(answer) = self.fixed_answer(query, name)
         {
             return answer;
@@ -839,7 +886,7 @@ impl Dns {
                 crate::Destination::Direct => action = None,
             }
         }
-        if by_route
+        if (by_route || (self.2.is_some() && lan))
             && let Some(answer) = domain
                 .as_ref()
                 .and_then(|name| self.fixed_answer(query, name))
@@ -849,7 +896,15 @@ impl Dns {
             }
             return answer;
         }
-        let network = if bootstrap
+        // The leaf is already chosen. Re-evaluating a selector here could send
+        // the query through a different node from the application's connection.
+        let proxy = self
+            .2
+            .as_deref()
+            .filter(|_| query.origin == Origin::Outbound && !lan && action.is_none());
+        let network = if proxy.is_some() {
+            None
+        } else if bootstrap
             || lan
             || ((self.is_node() || policy.is_some() || unreal) && action.is_none())
         {
@@ -857,8 +912,9 @@ impl Dns {
         } else {
             None
         };
+        let implicit = proxy.map(|p| &p.server).or(network);
         let selection = match &action {
-            None if let Some(server) = network => {
+            None if let Some(server) = implicit => {
                 if self.is_node()
                     && let Some(e) = explain.as_deref_mut()
                 {
@@ -889,7 +945,7 @@ impl Dns {
                 ));
             }
         };
-        let Some(server) = network.or_else(|| self.0.servers.get(&tag)) else {
+        let Some(server) = implicit.or_else(|| self.0.servers.get(&tag)) else {
             return Outcome::Failed(FlowError::new(
                 FlowErrorKind::Dns,
                 format!("DNS server '{tag}' is not available"),
@@ -927,9 +983,13 @@ impl Dns {
             };
         }
         if let Some(e) = explain.as_deref_mut() {
-            if network.is_some() {
-                e.servers
-                    .push(ServerView::new(server.as_ref(), self.is_node()));
+            if implicit.is_some() {
+                let mut view = ServerView::new(server.as_ref(), self.is_node());
+                if let Some(p) = proxy {
+                    view.info.detour = Some(p.via.clone());
+                    view.egress = p.via.to_string();
+                }
+                e.servers.push(view);
             } else {
                 self.involved(&tag, &mut e.servers);
             }
@@ -937,7 +997,13 @@ impl Dns {
         match self
             .0
             .cache
-            .query_scoped(server, &query.question, network.is_some(), self.is_node())
+            .query_scoped(
+                server,
+                &query.question,
+                network.is_some(),
+                self.is_node(),
+                proxy.map(|p| p.id),
+            )
             .await
         {
             Ok(mut cached) => {
@@ -1056,6 +1122,11 @@ impl Dns {
             trace(rivulet_core::flow::LookupFacts {
                 query_type: if family == RecordType::A { "A" } else { "AAAA" },
                 server: server.clone(),
+                via: self
+                    .2
+                    .as_ref()
+                    .filter(|p| server.as_ref() == Some(&p.server.info().tag))
+                    .map(|p| p.via.clone()),
                 ttl: answers.iter().map(|(_, ttl)| *ttl).min(),
                 addresses: answers.into_iter().map(|(ip, _)| ip).collect(),
                 elapsed: started.elapsed(),

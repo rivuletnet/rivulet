@@ -394,6 +394,9 @@ pub struct BuildContext {
     pub node_resolver: Arc<dyn Resolver>,
     /// The lower dialer was selected by a configured detour.
     pub detoured: bool,
+    /// Application destinations that this dialer must convert to IP addresses.
+    /// Do not use for the node itself, service discovery or control traffic.
+    pub destination_resolver: Arc<dyn Resolver>,
     /// Snapshot's resolver.
     pub resolver: Arc<dyn Resolver>,
     /// Shared buffer allocator.
@@ -449,6 +452,7 @@ impl BuildContext {
         Self {
             dialer,
             node_resolver: resolver.clone(),
+            destination_resolver: resolver.clone(),
             detoured: false,
             resolver,
             pool,

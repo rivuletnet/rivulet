@@ -70,7 +70,7 @@ rivulet diagnose example.com
 rivulet dns query example.com --origin hijack
 ```
 
-经代理的域名得到虚拟地址是正常情况，域名由节点解析，见 [DNS](../reference/config/dns/index.md)。
+经代理的域名得到虚拟地址是正常情况。节点只接受 IP 时，Rivulet 会在连接时通过该节点[查询地址](../reference/config/dns/index.md)。连接详情里可以看到使用的 DNS 服务器和出口。
 
 ## 试算新的规则
 

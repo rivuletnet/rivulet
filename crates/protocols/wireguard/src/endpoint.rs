@@ -959,7 +959,9 @@ impl WireGuardEndpoint {
         let (resolver, strategy) = (self.resolver.clone(), self.strategy);
         let routes = self.peer_routes.clone();
         let observer = ctx.dial_observer.clone();
+        let trace = ctx.lookup_trace();
         let resolve: Resolve = Arc::new(move |name: DomainName| {
+            let trace = trace.clone();
             let (resolver, locals, routes, observer) = (
                 resolver.clone(),
                 locals.clone(),
@@ -968,7 +970,7 @@ impl WireGuardEndpoint {
             );
             Box::pin(async move {
                 let ip = resolver
-                    .resolve(&name, strategy)
+                    .resolve_traced(&name, strategy, trace)
                     .await?
                     .into_iter()
                     .find(|ip| locals.iter().any(|l| l.is_ipv4() == ip.is_ipv4()))
