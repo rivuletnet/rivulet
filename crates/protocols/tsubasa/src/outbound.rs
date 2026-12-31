@@ -411,8 +411,8 @@ impl Packets {
             let ready = loop {
                 tokio::select! {
                     biased;
-                    packet = self.from_tunnel.recv() => if packet.is_none() { return },
                     result = &mut requested => break result,
+                    packet = self.from_tunnel.recv() => if packet.is_none() { return },
                 }
             };
             let Ok((stack, port)) = ready else { return };

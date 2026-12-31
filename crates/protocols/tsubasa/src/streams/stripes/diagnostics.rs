@@ -1,6 +1,7 @@
 //! One window per stream session. Only count numbered packets accepted by
 //! Received, before delivery. An original and a repair may share a packet.
 use super::Packet;
+use std::io::Write;
 use std::time::{Duration, Instant};
 
 const WINDOW: usize = 1024 * 1024;
@@ -82,7 +83,8 @@ impl Stats {
         if self.packets == 0 {
             return;
         }
-        eprintln!(
+        let _ = writeln!(
+            std::io::stderr().lock(),
             "TSUBASA_RX packets={} bytes={} originals={} repairs={} recovered={} \
              stripes={} max_k={} max_missing={} solves={} solve_us={} max_solve_us={} \
              max_batch_rows={} max_solve_missing={} max_groups={} max_rows={} \
