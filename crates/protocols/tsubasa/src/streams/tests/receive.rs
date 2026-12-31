@@ -130,3 +130,49 @@ fn a_full_stripe_completes_on_originals_with_early_or_late_repair() {
         assert_eq!(report, [2, 128, 2, 0]);
     }
 }
+
+#[test]
+fn idle_trim_never_drops_unread_bytes_or_reallocates_between_bursts() {
+    let (mut duplex, mut s) = pair();
+    let pipe = s.flows[&1].pipe.clone();
+    let capacity = || pipe.lock().unwrap().input.capacity();
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    let mut read = || {
+        let std::task::Poll::Ready(Ok(Some(buf))) = duplex.recv.as_mut().poll_recv(&mut cx) else {
+            panic!("expected buffered data")
+        };
+        buf
+    };
+    let data = vec![42; 64 * 1024];
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(0, &data, false, TOTAL)
+        .unwrap();
+    let peak = capacity();
+    s.trim_idle_inputs();
+    s.trim_idle_inputs();
+    for part in data.chunks(16384) {
+        assert_eq!(read().as_slice(), part);
+    }
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), peak);
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(data.len() as u64, b"ok", false, TOTAL)
+        .unwrap();
+    assert_eq!(read().as_slice(), b"ok");
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), peak);
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), 0);
+    assert_eq!(pipe.lock().unwrap().consumed, data.len() as u64 + 2);
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(data.len() as u64 + 2, b"fin", true, TOTAL)
+        .unwrap();
+    assert_eq!(read().as_slice(), b"fin");
+    assert_eq!(capacity(), 0);
+}

@@ -11,12 +11,15 @@ use std::{
 };
 use tokio::sync::Notify;
 
+const READ_CHUNK: usize = 16 * 1024;
+
 #[derive(Default)]
 pub(super) struct State {
     pub write: Option<Buf>,
     pub closing: bool,
     pub closed: bool,
     pub input: std::collections::VecDeque<u8>,
+    idle_input: bool,
     pub consumed: u64,
     pub eof: bool,
     pub aborted: bool,
@@ -51,17 +54,37 @@ impl State {
         }
     }
 }
+impl super::Streams {
+    // Sample on the tunnel's existing keepalive. Retain burst capacity
+    // while reads continue, even if the reader repeatedly catches up.
+    pub(crate) fn trim_idle_inputs(&self) {
+        for flow in self.flows.values() {
+            let mut p = flow.pipe.lock().unwrap();
+            if p.input.is_empty() && p.input.capacity() > READ_CHUNK {
+                if p.idle_input {
+                    p.input = Default::default();
+                }
+                p.idle_input = true;
+            }
+        }
+    }
+}
+
 impl RecvStream for Rx {
     fn poll_recv(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<Option<Buf>>> {
         let mut p = self.0.lock().unwrap();
         if !p.input.is_empty() {
-            let len = p.input.len().min(16384);
+            let len = p.input.len().min(READ_CHUNK);
             let mut chunk = self.2.allocate(0, len, 0);
             let (a, b) = p.input.as_slices();
             let first = a.len().min(len);
             chunk.append(&a[..first]);
             chunk.append(&b[..len - first]);
             p.input.drain(..len);
+            p.idle_input = false;
+            if p.input.is_empty() && (p.eof || p.aborted) {
+                p.input = Default::default();
+            }
             let notify = p.consumed == 0;
             p.consumed += len as u64;
             drop(p);
@@ -85,7 +108,7 @@ impl Drop for Rx {
         let mut p = self.0.lock().unwrap();
         p.discard = true;
         p.consumed += p.input.len() as u64;
-        p.input.clear();
+        p.input = Default::default();
         self.1.notify_one();
     }
 }

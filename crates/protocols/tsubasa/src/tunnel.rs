@@ -466,6 +466,9 @@ impl Peer {
                         self.write(0, &announcement).await?;
                     }
                     if now >= keep {
+                        if let Some(streams) = &link.streams {
+                            streams.trim_idle_inputs();
+                        }
                         for index in 0..self.paths.len() {
                             self.write(index, &[0x43]).await?;
                         }
