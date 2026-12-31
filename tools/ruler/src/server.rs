@@ -194,6 +194,11 @@ fn start_minimal(
 
 /// The server executable of `protocol` and its verified SHA-256.
 pub fn program(root: &Path, protocol: Protocol) -> Result<(PathBuf, String), String> {
+    if matches!(protocol, Protocol::Tsubasa | Protocol::TsubasaStreams) {
+        let path = root.join(fetch::FIXTURES).join("tsubasa-tun");
+        let sha256 = fetch::verify_installed(&path)?;
+        return Ok((path, sha256));
+    }
     if protocol.is_vless() || protocol.is_hysteria2() {
         let path = if protocol.is_vless() {
             fetch::xray_path(root)
@@ -253,6 +258,9 @@ pub fn start(
         .prefix(&crate::guard::temp_prefix())
         .tempdir()
         .map_err(|e| format!("temporary directory: {e}"))?;
+    if matches!(protocol, Protocol::Tsubasa | Protocol::TsubasaStreams) {
+        return crate::tsubasa::start(&path, protocol, cpus, log, work, ip);
+    }
     if protocol == Protocol::Naive {
         return Err("the Naive server runs in the TUN suite's namespace".into());
     }

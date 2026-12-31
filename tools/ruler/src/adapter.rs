@@ -585,7 +585,7 @@ impl Adapter for Rivulet {
         &self.program
     }
     fn supports(&self, route: &Route, link: &Link) -> bool {
-        proxy_or_direct(route, link)
+        proxy_or_direct(route, link) || crate::tsubasa::supports(route, link)
     }
     fn params(&self, routes: &[Route]) -> Vec<Param> {
         let mut params = common(
@@ -664,6 +664,12 @@ impl Adapter for Rivulet {
             // An endpoint instead, below.
             Some(u) if u.protocol.is_tailnet() || u.protocol == Protocol::WireGuard => {
                 serde_json::Value::Null
+            }
+            Some(u) if matches!(u.protocol, Protocol::Tsubasa | Protocol::TsubasaStreams) => {
+                serde_json::json!({
+                    "type":"tsubasa", "tag":"out", "password":u.secret, "address":u.client_address,
+                    "streams":u.protocol == Protocol::TsubasaStreams, "fec":true, "pq":true, "obfs":false, "paths":1,
+                })
             }
             Some(u) if u.protocol.is_vless() || u.protocol.is_hysteria2() => {
                 protocols::outbound(u, false)

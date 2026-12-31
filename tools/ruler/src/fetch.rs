@@ -119,9 +119,13 @@ fn digest_path(executable: &Path) -> PathBuf {
 /// Checks that `executable` is the one [`fetch`] extracted from the verified
 /// archive and returns its SHA-256.
 pub fn verify_installed(executable: &Path) -> Result<String, String> {
+    let command = match executable.file_name().and_then(|name| name.to_str()) {
+        Some("tsubasa-tun" | "yamabiko" | "meow") => "rivulet-ruler fetch --tsubasa",
+        _ => "rivulet-ruler fetch",
+    };
     let recorded = fs::read_to_string(digest_path(executable)).map_err(|_| {
         format!(
-            "{} is missing or was not installed by `rivulet-ruler fetch`; run it first",
+            "{} is missing or unverified; run `{command}` first",
             executable.display()
         )
     })?;
@@ -129,7 +133,7 @@ pub fn verify_installed(executable: &Path) -> Result<String, String> {
         .map_err(|e| format!("cannot hash {}: {e}", executable.display()))?;
     if recorded.trim() != actual {
         return Err(format!(
-            "{} does not match the verified release; run `rivulet-ruler fetch` again",
+            "{} does not match the verified release; run `{command}` again",
             executable.display()
         ));
     }
@@ -414,7 +418,12 @@ fn install_member(dir: &Path, expected: &str, member: &str) -> Result<Option<Pat
     Ok(Some(destination))
 }
 
-fn install(dir: &Path, program: &str, url: &str, expected: &str) -> Result<PathBuf, String> {
+pub(crate) fn install(
+    dir: &Path,
+    program: &str,
+    url: &str,
+    expected: &str,
+) -> Result<PathBuf, String> {
     fs::create_dir_all(dir).map_err(io("create fixtures directory"))?;
     // Every archive is stored under this name whatever its compression
     // (gzip for sing-box, xz for shadowsocks-rust); tar detects it.
