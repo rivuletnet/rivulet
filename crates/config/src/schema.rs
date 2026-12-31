@@ -875,7 +875,7 @@ fn tsubasa() -> Value {
                         &["强制使用可靠流", "只用 IP 包"],
                         json!({
                             "type": "boolean",
-                            "description": "省略时根据认证握手自动选择，服务端支持可靠流就用它转发 TCP，否则使用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包",
+                            "description": "省略时，服务端支持可靠流就用它转发 TCP，否则用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包",
                         }),
                     ),
                 ),
@@ -925,7 +925,7 @@ fn tsubasa() -> Value {
                 ),
                 (
                     "fec",
-                    boolean("启用前向纠错，每组 8 个数据帧配 2 个纠错帧", true),
+                    boolean("为 IP 包添加纠错帧。Rivulet 根据服务端报告的收包情况调整数量，丢包少时少发，丢包多时多发。没有报告时，每 8 个数据帧配 2 个纠错帧", true),
                 ),
                 (
                     "paths",
