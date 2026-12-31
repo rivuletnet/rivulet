@@ -81,7 +81,7 @@ def tcp():
             assert receive(client, len(data)) == data
 
 
-def udp():
+def udp(wrong_key=False):
     with (socket.socket(type=socket.SOCK_DGRAM) as peer,
           socket.socket(type=socket.SOCK_DGRAM) as client,
           socket.create_connection(PROXY) as control):
@@ -91,6 +91,13 @@ def udp():
         for size in (32, 1210, 1352):
             data = os.urandom(size)
             client.sendto(header + data, relay)
+            if wrong_key:
+                peer.settimeout(7)  # Longer than one complete handshake attempt.
+                try:
+                    peer.recvfrom(4096)
+                except TimeoutError:
+                    return
+                raise AssertionError("UDP reached the destination with the wrong key")
             got, addr = peer.recvfrom(4096)
             assert addr[0] == CLIENT and got == data, addr
             peer.sendto(got, addr)
@@ -136,7 +143,7 @@ def lossy_relay():
             thread.join()
 
 
-def check(binary, upstream, fec, obfs, paths, loss=False):
+def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False):
     password = secrets.token_hex(24)
     args = [upstream, "-mode", "server", "-listen", "127.0.0.1:15300",
             "-tun-addr", SERVER + "/24", "-multi", "-streams", "-firewall=false"]
@@ -151,11 +158,20 @@ def check(binary, upstream, fec, obfs, paths, loss=False):
             env[f"RIVULET_{directory.upper()}_DIR"] = str(path)
         node = dict(name="tunnel", type="tsubasa", server=f"{LOCAL}:{15301 if loss else 15300}",
                     password=password, address=CLIENT + "/24", paths=paths, obfs=obfs, fec=fec)
-        Path(root, "config/config.jsonc").write_text(json.dumps({"nodes": [node], "rules": [{"ip_cidr": SERVER + "/32", "to": "tunnel"}], "final": "block"}))
+        if wrong_key:
+            node["password"] += "-wrong"
+        # A private address would otherwise use the default local bypass.
+        config = {"nodes": [node], "rules": [{"ip_cidr": SERVER + "/32", "to": "tunnel"}],
+                  "final": "block"}
+        Path(root, "config/config.jsonc").write_text(json.dumps(config))
         Path(root, "state/device.jsonc").write_text(json.dumps({"proxy": {"name": "mixed", "port": PROXY[1]}}))
         with process([binary, "run", "--log-level", "debug"], env) as app:
             wait_for(app, lambda: Path(root, "runtime/control.sock").exists())
-            if loss:
+            if wrong_key:
+                udp(wrong_key=True)
+                assert app.poll() is None and server.poll() is None
+                print("Wrong key delivered no UDP traffic", flush=True)
+            elif loss:
                 with lossy_relay():
                     udp()
                 print("UDP recovered a lost packet each way", flush=True)
@@ -174,3 +190,4 @@ if __name__ == "__main__":
     check(*sys.argv[1:], fec=False, obfs=False, paths=1)
     check(*sys.argv[1:], fec=True, obfs=True, paths=3)
     check(*sys.argv[1:], fec=True, obfs=False, paths=1, loss=True)
+    check(*sys.argv[1:], fec=False, obfs=False, paths=1, wrong_key=True)
