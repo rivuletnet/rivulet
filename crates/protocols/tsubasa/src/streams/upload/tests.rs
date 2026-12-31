@@ -36,7 +36,10 @@ fn long_reports_have_a_bounded_entry_count_and_validate_the_whole_list() {
     let stripes = (1..=1025).collect::<Vec<_>>();
     let valid = report(1024, 1, &stripes[..1024], false);
     let ack = packet::parse(&valid).unwrap().ack.unwrap();
-    assert_eq!(ack.complete, &stripes[..1024]);
+    assert_eq!(
+        ack.stripes,
+        stripes[..1024].iter().map(|&n| (n, 2)).collect::<Vec<_>>()
+    );
     assert!(packet::parse(&report(1025, 1, &stripes, false)).is_none());
     let mut duplicate = stripes[..40].to_vec();
     duplicate[39] = 39;
@@ -79,7 +82,7 @@ fn limited_flight_grows_on_delivery_but_a_persistent_gap_stops_it() {
             next: last + 1,
             truncated: false,
             settled: last + 1,
-            complete: vec![],
+            stripes: vec![],
         };
         s.acknowledge(&ack, s.outgoing[&last].sent + Duration::from_millis(50));
     }
@@ -95,7 +98,7 @@ fn limited_flight_grows_on_delivery_but_a_persistent_gap_stops_it() {
             next: gap,
             truncated: false,
             settled: last + 1,
-            complete: vec![last],
+            stripes: vec![(last, 2)],
         };
         s.acknowledge(&ack, s.outgoing[&last].sent + Duration::from_millis(50));
         assert!(last - gap < MAX_SPAN);
@@ -161,7 +164,7 @@ fn queue_delay_reduces_the_window_once_per_flight_and_the_baseline_expires() {
             next: n + 1,
             truncated: false,
             settled: n + 1,
-            complete: vec![],
+            stripes: vec![],
         };
         let delay = if n == 1 { 10 } else { 100 };
         s.acknowledge(&ack, s.outgoing[&n].sent + Duration::from_millis(delay));
@@ -172,7 +175,7 @@ fn queue_delay_reduces_the_window_once_per_flight_and_the_baseline_expires() {
         next: 65,
         truncated: false,
         settled: 65,
-        complete: vec![],
+        stripes: vec![],
     };
     s.upload.minimum_at -= Duration::from_secs(11);
     s.acknowledge(&ack, s.outgoing[&64].sent + Duration::from_millis(100));
@@ -238,4 +241,48 @@ fn cumulative_gap_survives_a_truncated_list_of_old_stripes() {
     assert_eq!(s.outgoing[&43].due, tail);
     assert_eq!(s.outgoing.len(), 23);
     assert_eq!(s.upload.deadlines.len(), 23);
+}
+
+#[test]
+fn partial_stripe_counts_are_not_per_packet_receipts() {
+    let mut s = sender();
+    for _ in 0..40 {
+        s.issue(vec![6]);
+    }
+    s.input(&s.frame(&report(40, 3, &[1, 2], true)));
+    s.input(&s.frame(&report(40, 41, &[], false)));
+    for i in 0..16 {
+        let frame = s.issue(vec![6]);
+        let p = packet::parse(&frame[7..]).unwrap();
+        assert_eq!(p.member, Some((41 + (i / 8) * 8, (i % 8) as usize)));
+        assert_eq!(p.floor, 41);
+    }
+    let mut ack = Ack {
+        last: 56,
+        next: 44,
+        settled: 57,
+        truncated: false,
+        stripes: vec![(41, 8), (49, 9)],
+    };
+    s.acknowledge(&ack, Instant::now());
+    assert_eq!(
+        s.outgoing.keys().copied().collect::<Vec<_>>(),
+        [44, 45, 46, 47, 48]
+    );
+    let next = s.issue(vec![6]);
+    assert_eq!(packet::parse(&next[7..]).unwrap().floor, 41);
+    ack.stripes = vec![(41, 9)];
+    s.acknowledge(&ack, Instant::now());
+    assert_eq!(s.outgoing.len(), 1);
+    let next = s.issue(vec![6]);
+    let p = packet::parse(&next[7..]).unwrap();
+    assert_eq!(p.floor, 57);
+    assert_eq!(p.member, Some((57, 1)));
+    // An older report cannot release the new member.
+    ack.last = 57;
+    ack.next = 58;
+    ack.stripes = vec![(57, 2)];
+    s.acknowledge(&ack, Instant::now());
+    assert_eq!(s.outgoing.keys().copied().collect::<Vec<_>>(), [58]);
+    assert_eq!(s.upload.deadlines.len(), 1);
 }

@@ -1,5 +1,5 @@
 //! Client-initiated TCP streams. Connection and credit survive wire rekeying.
-//! Only long headers are negotiated. Each upload stripe holds one packet.
+//! Only long headers are negotiated.
 mod flow;
 mod packet;
 mod pipe;

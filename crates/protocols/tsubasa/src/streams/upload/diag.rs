@@ -42,7 +42,7 @@ pub(in crate::streams) struct Stats {
     reports: u64,
     truncated: u64,
     uncovered: u64,
-    complete: u64,
+    entries: u64,
     highest: u64,
     covered: u64,
     samples: u64,
@@ -105,7 +105,7 @@ impl Stats {
         self.reports += 1;
         self.truncated += u64::from(ack.truncated);
         self.uncovered += ack.last + 1 - ack.settled;
-        self.complete += ack.complete.len() as u64;
+        self.entries += ack.stripes.len() as u64;
         self.highest = self.highest.max(ack.last);
         self.covered = self.covered.max(ack.settled);
         if let Some(rtt) = sample {
@@ -122,7 +122,7 @@ impl Stats {
         self.reported = sent;
         let _ = writeln!(
             std::io::stderr().lock(),
-            "TSUBASA_UPLOAD flow={} flow_bytes={} bytes={} window={} pending={} peak={} span_peak={} full={} full_ms={} pinned={} pinned_ms={} flow_credit={} total_credit={} srtt_us={} min_us={} max_us={} rto_us={} samples={} acks={} truncated={} complete={} uncovered={} last={} settled={} next={} fast={} fast_bytes={} timeout={} timeout_bytes={} tail={} unconfirmed={} repeated={}",
+            "TSUBASA_UPLOAD flow={} flow_bytes={} bytes={} window={} pending={} peak={} span_peak={} full={} full_ms={} pinned={} pinned_ms={} flow_credit={} total_credit={} srtt_us={} min_us={} max_us={} rto_us={} samples={} acks={} truncated={} entries={} uncovered={} last={} settled={} next={} fast={} fast_bytes={} timeout={} timeout_bytes={} tail={} unconfirmed={} repeated={}",
             self.writer,
             self.written,
             sent,
@@ -147,7 +147,7 @@ impl Stats {
             self.samples,
             self.reports,
             self.truncated,
-            self.complete,
+            self.entries,
             self.uncovered,
             ack.last,
             ack.settled,

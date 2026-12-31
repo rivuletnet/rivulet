@@ -49,7 +49,7 @@ pub(super) struct Ack {
     pub last: u64,
     pub next: u64,
     pub settled: u64,
-    pub complete: Vec<u64>,
+    pub stripes: Vec<(u64, u16)>,
     pub truncated: bool,
 }
 pub(super) struct Packet<'a> {
@@ -104,7 +104,7 @@ fn report(bytes: &[u8]) -> Option<Ack> {
     if entries > 1024 || entries > (c.0.len() / 2) as u64 {
         return None;
     }
-    let mut complete = Vec::with_capacity(entries as usize);
+    let mut stripes = Vec::with_capacity(entries as usize);
     let mut first = 0u64;
     for i in 0..entries {
         let delta = c.number()?;
@@ -126,10 +126,9 @@ fn report(bytes: &[u8]) -> Option<Ack> {
         if state != 0 && c.number()? > 1024 {
             return None;
         }
-        // Every local stripe has exactly one original.
-        if state == 0 || state == 2 {
-            complete.push(first)
-        }
+        // Zero means complete, otherwise the state is one plus the
+        // number of original members. It is not a receipt bitmap.
+        stripes.push((first, state as u16));
     }
     c.0.is_empty().then_some(Ack {
         last,
@@ -143,7 +142,7 @@ fn report(bytes: &[u8]) -> Option<Ack> {
             // from truncation, or cross the peer's reordering boundary.
             settled.min(first.max(next) + 1)
         },
-        complete,
+        stripes,
     })
 }
 

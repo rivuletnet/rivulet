@@ -1,4 +1,4 @@
-//! Outstanding one-packet stripes, indexed by number and by retry time.
+//! Outstanding stream packets, indexed by number and by retry time.
 pub(super) mod diag;
 use super::{
     Streams,
@@ -34,6 +34,7 @@ pub(super) struct Upload {
     minimum_at: Instant,
     reduced_at: u64,
     sampled: u64,
+    grouped_from: u64,
 }
 
 impl Default for Upload {
@@ -46,6 +47,7 @@ impl Default for Upload {
             minimum_at: Instant::now(),
             reduced_at: 0,
             sampled: 0,
+            grouped_from: u64::MAX,
         }
     }
 }
@@ -53,6 +55,25 @@ impl Default for Upload {
 impl Upload {
     pub(super) fn deadline(&self) -> Option<Instant> {
         self.deadlines.first().map(|&(time, _)| time)
+    }
+
+    // A peer may fit only 32 stripes in a report. Once that hides a
+    // gap, pack subsequent flights into eight-member stripes. Never
+    // change the membership of packets already issued.
+    fn stripe(&self, n: u64) -> u64 {
+        if n < self.grouped_from {
+            n
+        } else {
+            n - (n - self.grouped_from) % 8
+        }
+    }
+
+    fn end(&self, first: u64, sent: u64) -> u64 {
+        if first < self.grouped_from {
+            first
+        } else {
+            (first + 7).min(sent)
+        }
     }
 
     fn timeout(&self) -> Duration {
@@ -103,7 +124,7 @@ impl Streams {
         let pinned = self
             .outgoing
             .first_key_value()
-            .is_some_and(|(&first, _)| self.number + 1 - first >= MAX_SPAN);
+            .is_some_and(|(&first, _)| self.number + 1 - self.upload.stripe(first) >= MAX_SPAN);
         if let Some(stats) = &mut self.diag {
             stats.blocked(full, pinned);
         }
@@ -114,10 +135,13 @@ impl Streams {
         self.number += 1;
         let mut out = Vec::with_capacity(body.len() + 23);
         put(&mut out, self.number);
-        let floor = self.outgoing.keys().next().copied().unwrap_or(self.number);
+        let floor = self
+            .upload
+            .stripe(self.outgoing.keys().next().copied().unwrap_or(self.number));
         put(&mut out, self.number - floor);
         out.extend(body);
-        out.extend([11, 0, 0]);
+        let index = (self.number - self.upload.stripe(self.number)) as u8;
+        out.extend([11, index, index]);
         let frame = self.frame(&out);
         let sent = Instant::now();
         let due = sent + self.upload.timeout();
@@ -175,12 +199,25 @@ impl Streams {
         }
         // Reports can repeat a long prefix already covered by the cumulative ACK.
         if let Some((&first, _)) = self.outgoing.first_key_value() {
-            let start = ack.complete.partition_point(|&n| n < first);
-            for &n in &ack.complete[start..] {
-                if let Some(p) = self.outgoing.remove(&n) {
-                    self.upload.deadlines.remove(&(p.due, n));
+            let floor = self.upload.stripe(first);
+            let start = ack.stripes.partition_point(|&(n, _)| n < floor);
+            for &(n, state) in &ack.stripes[start..] {
+                let end = self.upload.end(n, self.number);
+                if n != self.upload.stripe(n)
+                    || end > ack.last
+                    || (state != 0 && u64::from(state) != end - n + 2)
+                {
+                    continue;
+                }
+                for i in n..=end {
+                    if let Some(p) = self.outgoing.remove(&i) {
+                        self.upload.deadlines.remove(&(p.due, i));
+                    }
                 }
             }
+        }
+        if ack.truncated && ack.next <= ack.last && self.upload.grouped_from == u64::MAX {
+            self.upload.grouped_from = self.number + 1;
         }
         if let Some(rtt) = sample {
             self.upload.feedback(
@@ -199,6 +236,9 @@ impl Streams {
 
         // Only confirmed gaps qualify, never the tail of a truncated report.
         for (&n, p) in self.outgoing.range_mut(..ack.settled) {
+            if n != ack.next && self.upload.end(self.upload.stripe(n), self.number) >= ack.settled {
+                continue;
+            }
             if p.attempts < 2 && p.after + 3 <= ack.last && p.due > now {
                 self.upload.deadlines.remove(&(p.due, n));
                 p.fast = true;
