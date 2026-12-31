@@ -454,6 +454,77 @@ describe('surge lines', () => {
   });
 });
 
+describe('Tsubasa share links', () => {
+  const enabled = new Catalog({
+    $defs: { node: { oneOf: [{ properties: { type: { const: 'tsubasa' } } }] } },
+  });
+
+  it('keeps client networks, escaped credentials and explicit transport settings', () => {
+    expect(
+      parsePaste(
+        'tsubasa://p%40ss%3A%23%2F%25%2B@Server.example:15300?obfs=tls&ip=10.9.0.0%2F24&transport=udp&fec=false&paths=16#%E5%AE%B6%20A',
+        enabled,
+      ),
+    ).toEqual({
+      outbound: {
+        type: 'tsubasa',
+        name: '家 A',
+        server: 'server.example:15300',
+        password: 'p@ss:#/%+',
+        address: '10.9.0.0/24',
+        obfs: true,
+        fec: false,
+        paths: 16,
+      },
+      source: 'Tsubasa 分享链接',
+      dropped: [],
+    });
+    expect(parsePaste('tsubasa://secret@[2001:db8::1]:80', enabled)).toEqual({
+      outbound: {
+        type: 'tsubasa',
+        password: 'secret',
+        server: '[2001:db8::1]:80',
+        obfs: false,
+        fec: true,
+        paths: 1,
+      },
+      source: 'Tsubasa 分享链接',
+      dropped: [],
+    });
+  });
+
+  it('rejects malformed or unsupported settings without quoting secrets', () => {
+    for (const body of [
+      'secret@host',
+      'secret@host:0',
+      'secret%gg@host:1',
+      'secret%ff@host:1',
+      'secret@host:1/../',
+      'x:secret@host:1',
+      'secret@other@host:1',
+      'secret@host:1?paths=17',
+      'secret@host:1?paths=0',
+      'secret@host:1?fec=',
+      'secret@host:1?ip=10.9.0.0/33',
+      'secret@host:1?ip=10.9.0.256/24',
+      'secret@host:1?ip=010.9.0.2/24',
+      'secret@host:1?tr\tansport=udp',
+      'secret@host:1?ip=10.9.0.0/24,fd00::2/64',
+      'secret@host:1?obfs=tls&%6Fbfs=tls',
+      'secret@host:1?transform=secret',
+      'secret@host:1?via=secret',
+      'secret@host:1?transport=faketcp',
+      'secret@host:1?obfs=quic',
+      'secret@host:1?look=quic',
+      'secret@host:1?secret-key=secret',
+    ]) {
+      const result = parsePaste('tsubasa://' + body, enabled);
+      expect(result).toHaveProperty('error');
+      expect(JSON.stringify(result)).not.toContain('secret');
+    }
+  });
+});
+
 describe('shadowsocks and anytls', () => {
   const ok = (text: string) => {
     const r = parsePaste(text, catalog);

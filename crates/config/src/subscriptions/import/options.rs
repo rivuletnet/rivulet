@@ -186,7 +186,7 @@ fn text(value: &mut Value) {
 /// link formats names, for reports to call them by.
 #[rustfmt::skip]
 pub(super) const KNOWN: &[&str] = &[
-    "allow-other-interface", "allowInsecure", "allow_insecure", "allowed-ips", "alpn",
+    "allow-other-interface", "allowInsecure", "allow_insecure", "allowed-ips", "alpn", "also",
     "alterId", "alter_id", "always-use-connect", "amnezia-wg-option", "anytls", "auth", "auth-
     str", "auth_str", "authenticated-length", "authenticated_length", "authority",
     "bind_address_no_port", "bind_interface", "block-quic", "brutal_debug", "ca", "ca-str",
@@ -198,20 +198,20 @@ pub(super) const KNOWN: &[&str] = &[
     "disable_sni", "dns", "domain_resolver", "domain_strategy", "down", "down-speed",
     "down_mbps", "download-bandwidth", "downmbps", "ech", "ech-opts", "ecn", "enabled",
     "encrypt-method", "encryption", "executable_path", "external", "extra", "extra_args",
-    "extra_headers", "fallback_delay", "fallback_network_type", "fast-open", "fingerprint",
+    "extra_headers", "fallback_delay", "fallback_network_type", "fast-open", "fec", "fingerprint",
     "flow", "fp", "fragment", "fragment_fallback_delay", "global-padding", "global_padding",
-    "group", "grpc-opts", "h2-opts", "headerType", "headers", "heartbeat", "heartbeat-interval",
+    "group", "grpc-opts", "h2-opts", "headerType", "headers", "heartbeat", "heartbeat-interval", "hello",
     "hop-interval", "hop_interval", "host", "host-key", "host-key-algorithms", "host_key",
     "host_key_algorithms", "http", "http-opts", "https", "httpupgrade-opts", "hy2", "hybrid",
     "hysteria", "hysteria2", "idle-session-check-interval", "idle-session-timeout", "idle-
     timeout", "idle_session_check_interval", "idle_session_timeout", "inet4_bind_address",
     "inet6_bind_address", "insecure", "insecure_concurrency", "interface", "interface-name",
-    "ip", "ip-version", "ipv6", "juicity", "keepalive", "kernel_rx", "kernel_tx", "masque",
+    "ip", "ip-version", "ipv6", "juicity", "keepalive", "kernel_rx", "kernel_tx", "look", "masque",
     "max-open-streams", "max-udp-relay-packet-size", "max_version", "method", "mieru", "min-
     idle-session", "min_idle_session", "min_version", "mode", "mport", "mptcp", "mtu",
     "multiplex", "multiplexing", "naive", "name", "netns", "network", "network_strategy",
     "network_type", "obfs", "obfs-host", "obfs-opts", "obfs-param", "obfs-password", "obfs-uri",
-    "openvpn", "packet-addr", "packet-encoding", "packet_encoding", "password", "path", "pbk",
+    "openvpn", "packet-addr", "packet-encoding", "packet_encoding", "password", "path", "paths", "pbk",
     "peer", "peers", "persistent-keepalive", "pinSHA256", "plugin", "plugin-opts",
     "plugin_opts", "port", "port-hopping", "port-hopping-interval", "port-range", "ports",
     "pqv", "pre-shared-key", "private-key", "private-key-passphrase", "private_key",
@@ -226,10 +226,10 @@ pub(super) const KNOWN: &[&str] = &[
     "smux", "snell", "sni", "socks", "socks4", "socks4a", "socks5", "spx", "ss", "ss-opts",
     "ssh", "ssr", "sudoku", "tailscale", "tcp_fast_open", "tcp_multi_path", "test-timeout",
     "test-udp", "test-url", "tfo", "tls", "tls13", "token", "tor", "torrc", "tos", "transport",
-    "trojan", "trojan-go", "tuic", "type", "udp", "udp-over-stream", "udp-over-stream-version",
+    "trojan", "trojan-go", "tsubasa", "tuic", "type", "udp", "udp-over-stream", "udp-over-stream-version",
     "udp-over-tcp", "udp-over-tcp-version", "udp-port", "udp-relay", "udp-relay-mode",
     "udp_fragment", "udp_over_stream", "udp_over_tcp", "udp_relay_mode", "underlying-proxy",
-    "up", "up-speed", "up_mbps", "upmbps", "user", "username", "utls", "uuid", "version",
+    "up", "up-speed", "up_mbps", "upmbps", "user", "username", "utls", "uuid", "version", "via",
     "vless", "vmess", "vmess-aead", "wg", "wireguard", "workers", "ws", "ws-headers", "ws-opts",
     "ws-path", "xhttp-opts", "xudp", "zero_rtt_handshake",
 ];
