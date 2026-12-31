@@ -158,6 +158,23 @@ impl Streams {
         }
         None
     }
+    // A bounded burst can reuse the outer readiness decision. Never
+    // bypass a pending receipt, a due retry or a newly opened flow.
+    pub(super) fn try_data(&mut self) -> Option<Vec<u8>> {
+        if self.ended
+            || self.report
+            || !self.open.is_empty()
+            || !self.can_send()
+            || self
+                .upload
+                .deadline()
+                .is_some_and(|due| due <= Instant::now())
+        {
+            return None;
+        }
+        self.send_one()
+    }
+
     pub fn take_report(&mut self) -> Option<Vec<u8>> {
         std::mem::take(&mut self.report).then(|| self.received.ack(&self.stripes, self.token))
     }

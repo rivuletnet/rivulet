@@ -123,8 +123,11 @@ impl Control {
             reply.extend(seen);
         }
         stats.record(&packet);
-        if body[0] == 15
-            || ty & REPORT != 0
+        // Ordinary STREAM receipts are cumulative within one read burst.
+        // Explicit probes and control fields still get an immediate response.
+        stats.stream |= body[0] == 15;
+        if ty & REPORT != 0
+            || (body[0] == 15 && !reply.is_empty())
             || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)))
         {
             stats.report(&mut reply, packet.now);
@@ -155,6 +158,7 @@ pub(super) struct Stats {
     packets: u64,
     bytes: u64,
     reported: u64,
+    stream: bool,
 }
 
 impl Stats {
@@ -167,6 +171,7 @@ impl Stats {
             packets: 0,
             bytes: 0,
             reported: 0,
+            stream: false,
         }
     }
 
@@ -185,7 +190,23 @@ impl Stats {
             && (self.bytes - self.reported >= 3200 || elapsed >= Duration::from_millis(250))
     }
 
+    pub(super) fn stream_receipt(&mut self, ack: Option<Vec<u8>>) -> Option<Vec<u8>> {
+        if !self.stream {
+            return ack;
+        }
+        let mut out = ack.unwrap_or_else(|| Vec::with_capacity(42));
+        if out.is_empty() {
+            out.push(0);
+        }
+        out[0] |= FIELDS;
+        let start = out.len();
+        self.report(&mut out, Instant::now());
+        out.extend(((out.len() - start) as u16).to_be_bytes());
+        Some(out)
+    }
+
     fn report(&mut self, out: &mut Vec<u8>, now: Instant) {
+        self.stream = false;
         out.extend([1, 37, ((self.counter >> 56) as u8) & 0x7f]);
         for n in [
             self.counter,
@@ -227,6 +248,38 @@ mod tests {
         c.accept(&mut wrap(0, vec![SEEN, 3, SIZES, 0, 1]), &mut stats, pkt())
             .unwrap();
         assert!(c.next.is_none());
+    }
+
+    #[test]
+    fn burst_receipt_keeps_the_latest_counter_and_flushes_even_without_inner_data() {
+        let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
+        let now = Instant::now();
+        let mut stats = Stats::new(now);
+        let pkt = |counter| Packet {
+            counter,
+            bytes: 1200,
+            now,
+        };
+        for n in [1, 3, 2] {
+            assert!(c.accept(&mut [15], &mut stats, pkt(n)).unwrap().1.is_none());
+        }
+        let receipt = stats.stream_receipt(Some(vec![15, 1, 2])).unwrap();
+        assert_eq!(&receipt[..6], &[FIELDS | 15, 1, 2, 1, 37, 0]);
+        assert_eq!(&receipt[6..14], &3u64.to_be_bytes());
+        assert_eq!(&receipt[14..22], &3u64.to_be_bytes());
+        assert_eq!(&receipt[22..30], &3600u64.to_be_bytes());
+        assert_eq!(&receipt[42..], &[0, 39]);
+        assert!(stats.stream_receipt(None).is_none());
+        c.accept(&mut [15], &mut stats, pkt(4)).unwrap();
+        assert_eq!(stats.stream_receipt(None).unwrap()[0], FIELDS);
+        assert!(
+            c.accept(&mut [REPORT | 15], &mut stats, pkt(5))
+                .unwrap()
+                .1
+                .is_some()
+        );
+        assert!(stats.stream_receipt(None).is_none());
+        assert_eq!(stats.stream_receipt(Some(vec![15])), Some(vec![15]));
     }
 
     #[test]

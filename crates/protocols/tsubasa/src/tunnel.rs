@@ -337,11 +337,11 @@ impl Peer {
             && let Some(driver) = &mut link.streams
         {
             driver.input(body);
-            if let Some(mut ack) = driver.take_report() {
-                if let Some(fields) = reply {
-                    ack[0] |= 0x80;
-                    ack.extend_from_slice(&fields[1..]);
-                }
+            if let Some(fields) = &reply
+                && let Some(mut ack) = driver.take_report()
+            {
+                ack[0] |= 0x80;
+                ack.extend_from_slice(&fields[1..]);
                 return self.write(index, &ack).await;
             }
         }
@@ -402,6 +402,9 @@ impl Peer {
             // Carry the packet that woke us across an interface change, even when
             // it is a one-shot UDP datagram with no TCP retransmit to follow.
             if let Some(packet) = first.take() {
+                let burst = matches!(packet, Payload::Stream(_))
+                    && self.paths.len() == 1
+                    && matches!(self.paths[0].wire, Wire::Datagram(_));
                 let frames = match packet {
                     Payload::Stream(frame) => vec![frame],
                     Payload::Packet(ip) if self.carry => {
@@ -410,6 +413,14 @@ impl Peer {
                     Payload::Packet(ip) => self.frames.send(&ip),
                 };
                 self.send(frames).await?;
+                if burst && let Some(driver) = &mut link.streams {
+                    for _ in 1..8 {
+                        let Some(frame) = driver.try_data() else {
+                            break;
+                        };
+                        self.write(0, &frame).await?;
+                    }
+                }
                 if tcp {
                     check.get_or_insert_with(|| Instant::now() + FEEDBACK);
                 }
@@ -463,6 +474,20 @@ impl Peer {
                     let (index, n) = read?;
                     start = (index + 1) % self.paths.len();
                     self.input(link, index, &buf[..n]).await?;
+                    // Only drain datagrams already queued on this path. Never
+                    // wait for another packet or starve timers and other paths.
+                    if link.streams.is_some() {
+                        for _ in 1..8 {
+                            let Some(len) = self.paths[index].wire.try_datagram(&mut buf)? else {
+                                break;
+                            };
+                            self.input(link, index, &buf[..len]).await?;
+                        }
+                    }
+                    let ack = link.streams.as_mut().and_then(|s| s.take_report());
+                    if let Some(reply) = self.paths[index].stats.stream_receipt(ack) {
+                        self.write(index, &reply).await?;
+                    }
                 }
             }
         }

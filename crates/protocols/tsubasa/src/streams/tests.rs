@@ -141,3 +141,35 @@ fn truncated_report_does_not_trigger_retransmit_of_unlisted_tail() {
     assert!(s.outgoing[&1].due < original);
     assert_eq!(s.outgoing[&3].due, original);
 }
+
+#[test]
+fn burst_yields_to_receipts_retries_and_new_connections() {
+    let (mut duplex, mut s) = pair();
+    let mut buf = s.pool.allocate(0, 6, 0);
+    buf.append(b"queued");
+    duplex.send.as_mut().start_send(buf).unwrap();
+    s.input(&s.frame(&[1, 0, 6]));
+    assert!(s.try_data().is_none());
+    assert!(s.take_report().is_some());
+
+    // The three higher numbers expose a hole at the OPEN frame.
+    for _ in 0..3 {
+        s.issue(vec![6]);
+    }
+    s.input(&s.frame(&[0, 11, 13, 4, 0, 4, 6, 2, 0, 1, 0, 1, 0]));
+    assert!(s.try_data().is_none());
+    assert_eq!(s.retry(Instant::now()).unwrap()[7], 1);
+    let (tx, mut rx) = oneshot::channel();
+    let (handle, open) = mpsc::channel(1);
+    s.open = open;
+    handle
+        .try_send(Open("192.0.2.2:80".parse().unwrap(), tx))
+        .unwrap();
+    assert!(s.try_data().is_none());
+    let request = s.open.try_recv().unwrap();
+    s.accept(request).unwrap();
+    let _other = rx.try_recv().unwrap();
+    assert_eq!(s.sent, 0);
+    assert!(s.try_data().is_some());
+    assert_eq!(s.sent, 6);
+}

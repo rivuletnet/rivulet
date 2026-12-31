@@ -17,6 +17,8 @@ impl Datagram {
             .bind_for_peer(addr)?
             .ok_or(io::ErrorKind::AddrNotAvailable)?;
         let socket = UdpSocket::from_std(direct.socket)?;
+        #[cfg(target_os = "linux")]
+        rivulet_transport::batch_udp::tune_recv_buffer(&socket);
         socket.connect(addr).await?;
         Ok(Self {
             socket,
@@ -94,6 +96,17 @@ impl Wire {
                 .map_err(|_| io::ErrorKind::BrokenPipe)?,
         }
         Ok(())
+    }
+
+    pub(super) fn try_datagram(&self, buf: &mut [u8]) -> io::Result<Option<usize>> {
+        let Self::Datagram(path) = self else {
+            return Ok(None);
+        };
+        match path.socket.try_recv(buf) {
+            Ok(n) => Ok(Some(n)),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     async fn recv(&mut self, buf: &mut [u8]) -> io::Result<usize> {
