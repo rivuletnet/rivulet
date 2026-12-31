@@ -34,6 +34,14 @@ impl Frames {
         }
     }
 
+    /// Smoothed loss reported by the peer for our outgoing traffic.
+    /// Pass None when feedback is unavailable or stale.
+    pub(crate) fn set_loss(&mut self, loss_per_mille: Option<u16>) {
+        if let Some(fec) = &mut self.fec {
+            fec.set_loss(loss_per_mille);
+        }
+    }
+
     pub(crate) fn send(&mut self, packet: &[u8]) -> Vec<Vec<u8>> {
         if packet.is_empty() || packet.len() > MTU {
             return Vec::new();
