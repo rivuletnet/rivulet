@@ -291,7 +291,7 @@ impl Out {
             self.received = Vec::new();
             self.phase = Phase::Open;
             self.answered = true;
-            self.queue.extend(self.held.drain(..));
+            self.queue.append(&mut self.held);
             self.held_bytes = 0;
             std::task::Wake::wake_by_ref(&self.wakers);
             return Poll::Ready(Ok(()));

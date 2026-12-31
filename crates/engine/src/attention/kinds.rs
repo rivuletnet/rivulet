@@ -235,7 +235,7 @@ fn mean(values: impl Iterator<Item = (f64, u64)>) -> Option<f64> {
     let (sum, of) = values.fold((0.0, 0), |(sum, of), (value, n)| {
         (sum + value * n as f64, of + n)
     });
-    (of > 0).then(|| sum / of as f64)
+    if of == 0 { None } else { Some(sum / of as f64) }
 }
 
 /// How often what `evidence` is of fails.
