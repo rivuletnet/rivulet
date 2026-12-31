@@ -175,7 +175,13 @@ fn malformed_headers_and_repairs_do_not_complete_packets() {
         bad[at..at + 2].copy_from_slice(&value.to_be_bytes());
         assert!(rx.receive(&bad).is_empty());
     }
-    for (at, value) in [(7, 65535u16), (9, 0), (9, 1281), (11, 0), (11, 65535)] {
+    for (at, value) in [
+        (7, 65535u16),
+        (9, 0),
+        (9, MTU as u16 + 1),
+        (11, 0),
+        (11, 65535),
+    ] {
         let mut bad = frames[0].clone();
         bad[7 + at..9 + at].copy_from_slice(&value.to_be_bytes());
         assert!(rx.receive(&bad).is_empty());

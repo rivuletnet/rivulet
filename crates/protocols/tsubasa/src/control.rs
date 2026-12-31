@@ -81,7 +81,7 @@ impl Control {
             let (value, tail) = tail.split_at_checked(len as usize)?;
             rest = tail;
             if tag == SEEN {
-                for ack in value.chunks_exact(3) {
+                for ack in value.as_chunks::<3>().0 {
                     match ack {
                         [ADDRESS, 0, 1] => self.address = false,
                         [REPAIRS, 0, 1] => self.repairs = false,

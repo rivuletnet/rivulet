@@ -34,7 +34,7 @@ use std::{
 };
 use tokio::sync::{mpsc, watch};
 
-const MTU: usize = 1280;
+use crate::frame::MTU;
 const CAPABILITIES: Capabilities = Capabilities {
     tcp: true,
     udp: UdpSupport::Native,

@@ -90,6 +90,24 @@ vless://123e4567-e89b-12d3-a456-426614174000@proxy.example:443/?type=httpupgrade
 }
 
 #[test]
+fn tsubasa_links_are_checked_by_the_packet_mode_factory() {
+    let registry = rivulet_cli::registry();
+    let input = "tsubasa://a%40b@proxy.example:15300?ip=10.9.0.0%2F24&paths=3&obfs=tls#Tunnel
+tsubasa://password@proxy.example:15300?ip=10.9.0.255%2F24#Broadcast";
+    let parsed = parse(input, &registry).unwrap();
+    assert_eq!(parsed.nodes.len(), 1, "{:?}", parsed.skipped);
+    assert_eq!(
+        parsed.nodes[0].outbound,
+        json!({
+            "type":"tsubasa", "server":"proxy.example", "server_port":15300,
+            "password":"a@b", "address":"10.9.0.0/24", "paths":3, "fec":true, "obfs":true
+        })
+    );
+    assert_eq!(parsed.skipped.len(), 1);
+    assert_eq!(parsed.skipped[0].reason, SkipReason::InvalidField);
+}
+
+#[test]
 fn imports_reality_from_all_three_subscription_formats() {
     let registry = rivulet_cli::registry();
     let public_key = "hSDwCYkwp1R0i33LQ-daDb86DSY4GvTrSpjqqbTmagI";

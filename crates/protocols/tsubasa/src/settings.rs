@@ -73,18 +73,25 @@ impl Settings {
 fn client_address(text: &str) -> Option<Ipv4Addr> {
     let net = text.parse::<Ipv4Net>().ok()?;
     let mut ip = net.addr();
+    // Don't sample from a range that can yield loopback, reserved or
+    // multicast addresses. Validation must not depend on a random draw.
+    if net.to_string() != text || !matches!(ip.octets()[0], 1..=126 | 128..=223) {
+        return None;
+    }
     if net.prefix_len() <= 30 {
         if ip == net.broadcast() {
             return None;
         }
         if ip == net.network() {
+            if net.contains(&Ipv4Addr::LOCALHOST) || net.broadcast().octets()[0] >= 224 {
+                return None;
+            }
             let count = u32::from(net.hostmask()) - 2;
             let offset = (rivulet_tls::crypto::random_u64() % u64::from(count)) as u32;
             ip = Ipv4Addr::from(u32::from(ip) + 2 + offset);
         }
     }
-    (!ip.is_unspecified() && !ip.is_broadcast() && !ip.is_multicast() && !ip.is_loopback())
-        .then_some(ip)
+    Some(ip)
 }
 
 #[cfg(test)]
@@ -103,6 +110,10 @@ mod tests {
             "127.0.0.1/8",
             "bad",
             "0.0.0.0/32",
+            "0.0.0.0/0",
+            "126.0.0.0/7",
+            "192.0.0.0/2",
+            "224.0.0.0/24",
         ] {
             assert_eq!(client_address(bad), None);
         }

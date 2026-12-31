@@ -62,7 +62,7 @@ struct Link {
 
 impl Link {
     async fn serve(&mut self) {
-        let Some(mut first) = self.outgoing.recv().await else {
+        let Some(first) = self.outgoing.recv().await else {
             return;
         };
         let settings = self.settings.clone();
@@ -78,6 +78,7 @@ impl Link {
             tracing::warn!("Tsubasa key setup failed");
             return;
         };
+        let mut first = Some(first);
         let mut attempt = 0;
         loop {
             let generation = self.egress.generation();
@@ -87,20 +88,23 @@ impl Link {
                 && self.egress.generation() == generation
             {
                 attempt = 0;
-                match peer.transfer(self, generation, &first).await {
+                match peer.transfer(self, generation, &mut first).await {
                     Ok(()) => return,
-                    Err(e) => tracing::debug!(%e,"Tsubasa session ended"),
+                    Err(e) => tracing::debug!(%e, "Tsubasa session ended"),
                 }
-            } else {
+            } else if self.egress.generation() == generation {
+                first = None;
                 tracing::debug!("Tsubasa handshake failed");
                 attempt = attempt.wrapping_add(1);
                 time::sleep(Duration::from_millis(250)).await;
             }
             // Don't retry in the background when no connection needs the tunnel.
-            let Some(packet) = self.outgoing.recv().await else {
-                return;
-            };
-            first = packet;
+            if first.is_none() {
+                first = self.outgoing.recv().await;
+                if first.is_none() {
+                    return;
+                }
+            }
         }
     }
 
@@ -237,7 +241,46 @@ impl Peer {
         Ok(())
     }
 
-    async fn transfer(&mut self, link: &mut Link, generation: u64, first: &[u8]) -> io::Result<()> {
+    async fn input(&mut self, link: &Link, index: usize, data: &[u8]) -> io::Result<()> {
+        let Ok((path, number, mut plain)) = self.session.open(data) else {
+            return Ok(());
+        };
+        if usize::from(path) != index {
+            return Ok(());
+        }
+        let now = Instant::now();
+        self.paths[index].last = now;
+        let meta = Packet {
+            counter: (u64::from(path) << 56) | number,
+            bytes: data.len() - if link.settings.obfs { 17 } else { 0 },
+            now,
+        };
+        let Some((body, reply)) =
+            self.control
+                .accept(&mut plain, &mut self.paths[index].stats, meta)
+        else {
+            return Ok(());
+        };
+        if body.starts_with(&[3, 2]) {
+            return Err(io::ErrorKind::ConnectionReset.into());
+        }
+        if let Some(reply) = reply {
+            self.write(index, &reply).await?;
+        }
+        for ip in self.frames.receive(body) {
+            if ip.len() >= 20 && ip[0] >> 4 == 4 && ip[16..20] == link.settings.address.octets() {
+                let _ = link.incoming.try_send(ip);
+            }
+        }
+        Ok(())
+    }
+
+    async fn transfer(
+        &mut self,
+        link: &mut Link,
+        generation: u64,
+        first: &mut Option<Vec<u8>>,
+    ) -> io::Result<()> {
         let mut buf = vec![0; 65536];
         let mut start = 0;
         let announcement = self.control.announce(Instant::now());
@@ -245,8 +288,6 @@ impl Peer {
         for i in 1..self.paths.len() {
             self.write(i, &[0x43]).await?;
         }
-        let frames = self.frames.send(first);
-        self.send(frames).await?;
         let mut keep = Instant::now() + KEEP;
         let mut flush = None;
         loop {
@@ -255,6 +296,12 @@ impl Peer {
             }
             if self.paths.iter().all(|path| path.last.elapsed() >= DEAD) {
                 return Err(io::ErrorKind::TimedOut.into());
+            }
+            // Carry the packet that woke us across an interface change, even when
+            // it is a one-shot UDP datagram with no TCP retransmit to follow.
+            if let Some(packet) = first.take() {
+                let frames = self.frames.send(&packet);
+                self.send(frames).await?;
             }
             if self.frames.pending() {
                 flush.get_or_insert_with(|| Instant::now() + FLUSH);
@@ -265,44 +312,32 @@ impl Peer {
                 .min(self.control.next.unwrap_or(keep))
                 .min(flush.unwrap_or(keep));
             tokio::select! {
-                _=time::sleep_until(deadline)=>{
-                    let now=Instant::now();
-                    if flush.is_some_and(|t|now>=t){
-                        let frames=self.frames.flush();
+                _ = time::sleep_until(deadline) => {
+                    let now = Instant::now();
+                    if flush.is_some_and(|t| now >= t) {
+                        let frames = self.frames.flush();
                         self.send(frames).await?;
-                        flush=None;
+                        flush = None;
                     }
-                    if self.control.next.is_some_and(|t|now>=t){
-                        let announcement=self.control.announce(now);
-                        self.write(0,&announcement).await?;
+                    if self.control.next.is_some_and(|t| now >= t) {
+                        let announcement = self.control.announce(now);
+                        self.write(0, &announcement).await?;
                     }
-                    if now>=keep {
-                        for index in 0..self.paths.len(){ self.write(index,&[0x43]).await?; }
-                        keep=now+KEEP;
-                    }
-                }
-                packet=link.outgoing.recv()=>{
-                    let Some(packet)=packet else {return Ok(())};
-                    if link.egress.generation()!=generation {return Err(io::ErrorKind::NetworkUnreachable.into());}
-                    let frames=self.frames.send(&packet);
-                    self.send(frames).await?;
-                }
-                read=receive(&self.paths,start,&mut buf)=>{
-                    let (index,n)=read?;
-                    start=(index+1)%self.paths.len();
-                    let Ok((path,number,mut plain))=self.session.open(&buf[..n]) else {continue};
-                    if usize::from(path)!=index {continue;}
-                    let now=Instant::now();
-                    self.paths[index].last=now;
-                    let meta=Packet{counter:(u64::from(path)<<56)|number,bytes:n.saturating_sub(if link.settings.obfs{17}else{0}),now};
-                    let Some((body,reply))=self.control.accept(&mut plain,&mut self.paths[index].stats,meta) else {continue};
-                    if body.starts_with(&[3,2]) {return Err(io::ErrorKind::ConnectionReset.into());}
-                    if let Some(reply)=reply{ self.write(index,&reply).await?; }
-                    for ip in self.frames.receive(body){
-                        if ip.len()>=20 && ip[0]>>4==4 && ip[16..20]==link.settings.address.octets() {
-                            let _=link.incoming.try_send(ip);
+                    if now >= keep {
+                        for index in 0..self.paths.len() {
+                            self.write(index, &[0x43]).await?;
                         }
+                        keep = now + KEEP;
                     }
+                }
+                packet = link.outgoing.recv() => {
+                    let Some(packet) = packet else { return Ok(()) };
+                    *first = Some(packet);
+                }
+                read = receive(&self.paths, start, &mut buf) => {
+                    let (index, n) = read?;
+                    start = (index + 1) % self.paths.len();
+                    self.input(link, index, &buf[..n]).await?;
                 }
             }
         }

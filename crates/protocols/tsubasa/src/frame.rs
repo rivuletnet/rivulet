@@ -5,7 +5,9 @@ mod reassembly;
 #[cfg(test)]
 mod tests;
 
-const MTU: usize = 1280;
+// Inner IP MTU matches the server's default TUN. Larger packets are
+// fragmented at the protocol layer to stay inside the wire budget.
+pub(super) const MTU: usize = 1380;
 const MAX_FRAME: usize = 1200;
 const DATA: u8 = 1;
 const FRAG: u8 = 2;
