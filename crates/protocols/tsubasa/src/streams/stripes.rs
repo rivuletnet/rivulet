@@ -1,8 +1,12 @@
 //! Long-form streams code the two halves of each numbered section separately.
 //! A late repair can describe the group before its first original arrives.
+mod diagnostics;
+
 use super::packet::{self, Packet, put};
 use crate::coding::Generation;
+use diagnostics::Stats;
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
 const MAX_SYMBOL: usize = 1024;
 const MAX_GROUPS: usize = 128;
@@ -25,10 +29,20 @@ struct Stripe {
     slots: usize,
     done: bool,
 }
-#[derive(Default)]
 pub(super) struct Stripes {
+    stats: Option<Box<Stats>>,
     groups: BTreeMap<u64, Stripe>,
     slots: usize,
+}
+
+impl Default for Stripes {
+    fn default() -> Self {
+        Self {
+            stats: std::env::var_os("RIVULET_TSUBASA_DIAG").map(|_| Box::default()),
+            groups: BTreeMap::new(),
+            slots: 0,
+        }
+    }
 }
 
 // Section 5.12 supplies coefficients, in member order, low byte first.
@@ -52,20 +66,29 @@ fn coefficients(seed: u32, count: usize) -> Vec<u8> {
     out
 }
 impl Stripes {
-    fn group(&mut self, first: u64, size: usize) -> Option<&mut Stripe> {
+    fn group(&mut self, first: u64, size: usize) -> Option<(&mut Stripe, Option<&mut Stats>)> {
         if self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&first) {
+            if let Some(stats) = &mut self.stats {
+                stats.group_rejects += 1;
+            }
             return None;
         }
         let group = self.groups.entry(first).or_default();
         let extra = size.saturating_sub(group.slots);
         if self.slots + extra > MAX_ROWS {
+            if let Some(stats) = &mut self.stats {
+                stats.row_rejects += 1;
+            }
             return None;
         }
         group.slots += extra;
         self.slots += extra;
-        Some(group)
+        Some((group, self.stats.as_deref_mut()))
     }
     pub fn accept(&mut self, p: &Packet<'_>, floor: u64) -> Vec<Vec<u8>> {
+        if let Some(stats) = &mut self.stats {
+            stats.begin(p);
+        }
         while self
             .groups
             .first_key_value()
@@ -77,17 +100,17 @@ impl Stripes {
         if let Some((first, i)) = p.member
             && first >= floor
             && p.numbered.len() <= 2 * (MAX_SYMBOL - 2)
-            && let Some(s) = self.group(first, 2 * (i + 1))
+            && let Some((s, stats)) = self.group(first, 2 * (i + 1))
             && !s.done
             && s.shape.is_none_or(|(_, k, _)| i < k)
             && s.mark(i)
         {
-            s.accept(first, Symbol::Original(i, p.numbered), &mut out);
+            s.accept(first, Symbol::Original(i, p.numbered), &mut out, stats);
         }
         if let Some(r) = &p.repair
             && r.first >= floor
             && (3..=MAX_SYMBOL).contains(&r.data.len())
-            && let Some(s) = self.group(r.first, 2 * r.count)
+            && let Some((s, stats)) = self.group(r.first, 2 * r.count)
             && !s.done
             && s.slots <= 2 * r.count
             && s.repairs.len() < 2 * r.count + 8
@@ -95,7 +118,11 @@ impl Stripes {
                 == (r.span, r.count, r.data.len())
             && (s.known == r.count || s.repairs.insert(r.seed))
         {
-            s.accept(r.first, Symbol::Repair(r.seed, r.data), &mut out);
+            s.accept(r.first, Symbol::Repair(r.seed, r.data), &mut out, stats);
+        }
+        if let Some(stats) = &mut self.stats {
+            stats.reserve(self.groups.len(), self.slots);
+            stats.end(out.len());
         }
         out
     }
@@ -147,7 +174,20 @@ impl Stripe {
 
     // Two symbols per missing packet. Until there are enough equations,
     // keep whole originals and skip elimination entirely if they all arrive.
-    fn accept(&mut self, first: u64, symbol: Symbol<'_>, out: &mut Vec<Vec<u8>>) {
+    fn accept(
+        &mut self,
+        first: u64,
+        symbol: Symbol<'_>,
+        out: &mut Vec<Vec<u8>>,
+        mut stats: Option<&mut Stats>,
+    ) {
+        if let Some(stats) = stats.as_deref_mut()
+            && matches!(symbol, Symbol::Repair(..))
+            && self.repairs.len() <= 1
+            && let Some((_, k, _)) = self.shape
+        {
+            stats.shape(k, k - self.known);
+        }
         if self
             .shape
             .is_none_or(|(_, k, _)| self.repairs.len() < 2 * (k - self.known))
@@ -168,6 +208,16 @@ impl Stripe {
         }
         // Insert originals first, including the one that closed the gap.
         // Keep the matrix for further input if some repairs are dependent.
+        let timing = stats.map(|stats| {
+            let rows = 2 * self.originals.len()
+                + self.waiting.len()
+                + if matches!(symbol, Symbol::Original(..)) {
+                    2
+                } else {
+                    1
+                };
+            (stats, rows, Instant::now())
+        });
         let matrix = self.matrix.get_or_insert_default();
         for (i, bytes) in std::mem::take(&mut self.originals) {
             source(matrix, i, &bytes);
@@ -178,6 +228,9 @@ impl Stripe {
         };
         for (seed, bytes) in std::mem::take(&mut self.waiting) {
             rows.extend(matrix.repair(coefficients(seed, 2 * k), &bytes));
+        }
+        if let Some((stats, batch, start)) = timing {
+            stats.solve(start.elapsed(), batch, k - self.known);
         }
         // Each original contributes two rows together. Never deliver a half,
         // or allow malformed repairs to inject a member into another stripe.
