@@ -21,20 +21,14 @@ pub(super) struct Stats {
     solves: usize,
     solve_time: Duration,
     max_solve: Duration,
+    background_solves: usize,
+    max_inline_solve: Duration,
     max_batch_rows: usize,
     max_solve_missing: usize,
     max_groups: usize,
     max_rows: usize,
     pub group_rejects: usize,
     pub row_rejects: usize,
-}
-
-impl Drop for super::Stripes {
-    fn drop(&mut self) {
-        if let Some(stats) = &mut self.stats {
-            stats.flush();
-        }
-    }
 }
 
 impl Stats {
@@ -54,7 +48,19 @@ impl Stats {
         self.max_missing = self.max_missing.max(missing);
     }
 
-    pub fn solve(&mut self, elapsed: Duration, batch_rows: usize, k: usize, missing: usize) {
+    pub fn solve(
+        &mut self,
+        elapsed: Duration,
+        batch_rows: usize,
+        k: usize,
+        missing: usize,
+        background: bool,
+    ) {
+        if background {
+            self.background_solves += 1;
+        } else {
+            self.max_inline_solve = self.max_inline_solve.max(elapsed);
+        }
         self.max_k = self.max_k.max(k);
         self.max_missing = self.max_missing.max(missing);
         self.solves += 1;
@@ -79,8 +85,8 @@ impl Stats {
         }
     }
 
-    fn flush(&mut self) {
-        if self.packets == 0 {
+    pub fn flush(&mut self) {
+        if self.packets == 0 && self.solves == 0 {
             return;
         }
         let _ = writeln!(
@@ -88,7 +94,7 @@ impl Stats {
             "TSUBASA_RX packets={} bytes={} originals={} repairs={} recovered={} \
              stripes={} max_k={} max_missing={} solves={} solve_us={} max_solve_us={} \
              max_batch_rows={} max_solve_missing={} max_groups={} max_rows={} \
-             group_rejects={} row_rejects={}",
+             group_rejects={} row_rejects={} background_solves={} max_inline_solve_us={}",
             self.packets,
             self.bytes,
             self.originals,
@@ -106,6 +112,8 @@ impl Stats {
             self.max_rows,
             self.group_rejects,
             self.row_rejects,
+            self.background_solves,
+            self.max_inline_solve.as_micros(),
         );
         *self = Self::default();
     }
@@ -121,6 +129,7 @@ mod tests {
         let mut rx = super::super::Stripes {
             stats: Some(Box::default()),
             groups: Default::default(),
+            job: None,
             slots: 0,
         };
         let a = [

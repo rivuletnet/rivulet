@@ -34,7 +34,8 @@ fn encode(originals: &[Vec<u8>], seed: u32) -> Vec<u8> {
             coding::add(&mut bytes[2..], part, factor);
         }
     }
-    repair(1, originals.len() as u64, seed, &bytes)
+    let first = packet::parse(&originals[0]).unwrap().number;
+    repair(first, originals.len() as u64, seed, &bytes)
 }
 
 fn receive(rx: &mut Stripes, bytes: &[u8]) -> Vec<Vec<u8>> {
@@ -53,8 +54,8 @@ fn large_gap_eliminates_in_stages_and_accepts_a_late_original() {
             assert!(receive(&mut rx, &encode(&originals, seed)).is_empty());
             if seed == 15 {
                 let stripe = &rx.groups[&1];
-                assert!(stripe.matrix.is_some());
-                assert!(stripe.originals.is_empty() && stripe.waiting.is_empty());
+                assert!(stripe.batch.matrix.is_some());
+                assert!(stripe.batch.originals.is_empty() && stripe.batch.waiting.is_empty());
             }
         }
         // The odd repair must not trigger recovery between the two halves
@@ -68,7 +69,7 @@ fn large_gap_eliminates_in_stages_and_accepts_a_late_original() {
         assert_eq!(rx.slots, 0);
         assert!(rx.groups[&1].done);
         assert!(rx.groups[&1].repairs.is_empty());
-        assert!(rx.groups[&1].matrix.is_none());
+        assert!(rx.groups[&1].batch.matrix.is_none());
     }
 }
 
@@ -87,8 +88,8 @@ fn completed_stripe_returns_its_budget_but_still_reports_completion() {
         receive(&mut rx, &original(1, i));
     }
     assert_eq!(rx.slots, MAX_ROWS - 512);
-    assert_eq!(rx.groups[&1].originals.capacity(), 0);
-    assert_eq!(rx.groups[&1].waiting.capacity(), 0);
+    assert_eq!(rx.groups[&1].batch.originals.capacity(), 0);
+    assert_eq!(rx.groups[&1].batch.waiting.capacity(), 0);
     receive(&mut rx, &repair);
     receive(&mut rx, &original(1, 255));
     assert_eq!(rx.slots, MAX_ROWS - 512);
@@ -101,4 +102,124 @@ fn completed_stripe_returns_its_budget_but_still_reports_completion() {
     rx.accept(&packet::parse(&[3, 1, 6]).unwrap(), 2);
     assert_eq!(rx.slots, MAX_ROWS);
     assert!(!rx.groups.contains_key(&1));
+}
+
+#[tokio::test]
+async fn a_batch_of_late_originals_can_cross_full_rank() {
+    let originals: Vec<_> = (0..32).map(|i| original(1, i)).collect();
+    let mut rx = Stripes::default();
+    for seed in 0..32 {
+        assert!(receive(&mut rx, &encode(&originals, seed)).is_empty());
+    }
+    assert!(rx.busy());
+    // The first batch has 32 equations. The next 36 rows close the gap
+    // before the last two originals have been installed.
+    for p in &originals[..18] {
+        assert!(receive(&mut rx, p).is_empty());
+    }
+    assert!(rx.finish().await.unwrap().is_empty());
+    assert_eq!(rx.finish().await.unwrap(), originals[18..]);
+    assert!(!rx.busy());
+    assert_eq!(rx.slots, 0);
+}
+
+#[tokio::test]
+async fn duplicate_floor_advance_retires_work_and_resumes_the_next_group() {
+    let (_handle, mut streams) = crate::streams::channel(rivulet_core::buf::BufPool::new(1 << 20));
+    let first: Vec<_> = (0..32).map(|i| original(1, i)).collect();
+    let second: Vec<_> = (0..32).map(|i| original(200, i)).collect();
+    for seed in 0..32 {
+        streams.input(&streams.frame(&encode(&first, seed)));
+    }
+    let job = streams.stripes.job.as_ref().unwrap().id();
+    for seed in 0..64 {
+        streams.input(&streams.frame(&encode(&second, seed)));
+    }
+    assert_eq!(streams.stripes.job.as_ref().unwrap().id(), job);
+    assert_eq!(streams.stripes.slots, 128);
+    // Packet 33 is already present, but now advances the floor to 2.
+    streams.input(&streams.frame(&[33, 31, 6]));
+    let rx = &mut streams.stripes;
+    assert_eq!(rx.slots, 64);
+    assert!(!rx.groups.contains_key(&1));
+    assert!(rx.finish().await.unwrap().is_empty());
+    assert_eq!(rx.finish().await.unwrap(), second);
+    assert!(!rx.busy());
+    assert_eq!(rx.slots, 0);
+}
+
+#[tokio::test]
+async fn late_original_is_delivered_while_busy_and_recovery_wakes_an_idle_driver() {
+    use crate::streams::{Open, channel};
+    use tokio::sync::oneshot;
+
+    let (_handle, mut streams) = channel(rivulet_core::buf::BufPool::new(1 << 20));
+    let (reply, mut opened) = oneshot::channel();
+    streams
+        .accept(Open("192.0.2.1:80".parse().unwrap(), reply))
+        .unwrap();
+    let _duplex = opened.try_recv().unwrap();
+    streams.input(&streams.frame(&[0, 5, 13, 1, 0, 0, 0]));
+    let originals: Vec<_> = (0..32u8)
+        .map(|i| vec![i + 1, i, 1, u8::from(i == 31), 1, i, 1, i, 11, i, i])
+        .collect();
+    for seed in 0..64 {
+        streams.input(&streams.frame(&encode(&originals, seed)));
+    }
+    assert!(streams.stripes.finish().await.unwrap().is_empty());
+    assert!(streams.stripes.busy());
+    for i in [31, 0, 0] {
+        streams.input(&streams.frame(&originals[i]));
+    }
+    assert_eq!(streams.received.next, 2);
+    assert_eq!(streams.flows[&1].pipe.lock().unwrap().input, [0]);
+    assert!(streams.take_report().is_some());
+
+    let ack = tokio::time::timeout(std::time::Duration::from_secs(2), streams.next())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(ack, streams.frame(&[0, 5, 13, 96, 0, 0, 0]));
+    assert_eq!(streams.received.next, 97);
+    assert_eq!(streams.used, 32);
+    assert_eq!(streams.stripes.slots, 0);
+    let p = streams.flows[&1].pipe.lock().unwrap();
+    assert!(p.eof);
+    assert!(p.input.iter().copied().eq(0..32));
+}
+
+#[test]
+fn cancelling_a_wait_keeps_the_job_but_dropping_the_session_retires_it() {
+    // Keep the only worker occupied so the wait deterministically loses
+    // a select, just as it can when the tunnel switches networks.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (started, ready) = tokio::sync::oneshot::channel();
+        let (release, blocked) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            started.send(()).unwrap();
+            let _ = blocked.recv();
+        });
+        ready.await.unwrap();
+
+        let mut rx = Stripes::default();
+        let originals: Vec<_> = (0..32).map(|i| original(1, i)).collect();
+        for seed in 0..32 {
+            receive(&mut rx, &encode(&originals, seed));
+        }
+        tokio::select! {
+            biased;
+            _ = rx.finish() => panic!("worker is blocked"),
+            _ = std::future::ready(()) => {}
+        }
+        let token = Arc::downgrade(rx.groups[&1].background.as_ref().unwrap());
+        assert!(rx.busy());
+        drop(rx);
+        assert!(token.upgrade().is_none());
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+    });
 }

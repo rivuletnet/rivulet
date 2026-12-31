@@ -55,16 +55,32 @@ static PRODUCT: [[u8; 256]; 256] = {
 
 impl Generation {
     pub(crate) fn source(&mut self, index: usize, frame: &[u8]) -> Vec<(usize, Vec<u8>)> {
+        self.sources([(index, frame)])
+    }
+
+    // A batch of late originals can reach full rank partway through a
+    // packet. Install both halves of every original before recovering.
+    pub(super) fn sources<'a>(
+        &mut self,
+        frames: impl IntoIterator<Item = (usize, &'a [u8])>,
+    ) -> Vec<(usize, Vec<u8>)> {
+        for (index, frame) in frames {
+            self.insert_source(index, frame);
+        }
+        self.recover()
+    }
+
+    fn insert_source(&mut self, index: usize, frame: &[u8]) {
         if self.width == 0 && index >= self.rows.len() {
             self.rows.resize_with(index + 1, || None);
         }
         let Some(slot) = self.rows.get_mut(index) else {
-            return Vec::new();
+            return;
         };
         if (self.width != 0 && frame.len() + 2 > self.width)
             || slot.as_ref().is_some_and(Row::original)
         {
-            return Vec::new();
+            return;
         }
         // Prefer an original over a repair with the same pivot. The displaced
         // row can still supply an independent equation for a later column.
@@ -77,7 +93,6 @@ impl Generation {
         } else {
             self.rank += 1;
         }
-        self.recover()
     }
 
     pub(crate) fn repair(&mut self, coefficients: Vec<u8>, bytes: &[u8]) -> Vec<(usize, Vec<u8>)> {

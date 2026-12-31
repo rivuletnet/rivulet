@@ -190,6 +190,11 @@ impl Streams {
             if self.ended {
                 return None;
             }
+            // A busy sender may never reach the idle select below.
+            if self.stripes.finished() {
+                let recovered = self.stripes.finish().await.ok()?;
+                self.recover(recovered);
+            }
             if let Some(reply) = self.take_report() {
                 return Some(reply);
             }
@@ -215,6 +220,7 @@ impl Streams {
                 request=self.open.recv(), if ready=>{
                     if let Some(packet)=self.accept(request?){return Some(packet)}
                 }
+                result=self.stripes.finish(), if self.stripes.busy()=>self.recover(result.ok()?),
                 ()=self.wake.notified()=>{}
                 ()=tokio::time::sleep_until(deadline),if !self.outgoing.is_empty()=>{}
             }
@@ -260,10 +266,16 @@ impl Streams {
         }
         self.report = true;
         if !self.received.mark(packet.number, packet.floor) {
+            // Even a duplicate can retire an in-flight repair.
+            self.stripes.retire(self.received.floor);
             return;
         }
         let recovered = self.stripes.accept(&packet, self.received.floor);
         self.deliver(packet);
+        self.recover(recovered);
+    }
+    fn recover(&mut self, recovered: Vec<Vec<u8>>) {
+        self.report |= !recovered.is_empty();
         for bytes in recovered {
             if let Some(repaired) = packet::parse(&bytes)
                 && self.received.mark(repaired.number, self.received.floor)

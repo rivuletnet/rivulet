@@ -8,12 +8,17 @@ use super::packet::{self, Packet, put};
 use crate::coding::Generation;
 use diagnostics::Stats;
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
-use std::time::Instant;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::task::{JoinError, JoinHandle};
 
 const MAX_SYMBOL: usize = 1024;
 const MAX_GROUPS: usize = 128;
 const MAX_ROWS: usize = 4096;
 const MIN_BATCH: usize = 16;
+// Keep small gaps on the receive path. At 32 missing packets even
+// the first half-rank batch has at least 32 dense repair equations.
+const BACKGROUND_MISSING: usize = 32;
 
 enum Symbol<'a> {
     Original(usize, &'a [u8]),
@@ -21,10 +26,26 @@ enum Symbol<'a> {
 }
 
 #[derive(Default)]
-struct Stripe {
+struct Batch {
     originals: Vec<(usize, Box<[u8]>)>,
     waiting: Vec<(u32, Box<[u8]>)>,
     matrix: Option<Generation>,
+}
+
+struct Solution {
+    first: u64,
+    k: usize,
+    missing: usize,
+    matrix: Generation,
+    rows: Vec<(usize, Vec<u8>)>,
+    timing: Option<(Duration, usize)>,
+}
+
+#[derive(Default)]
+struct Stripe {
+    batch: Batch,
+    // Dropping this token retires the outstanding work with the group.
+    background: Option<Arc<()>>,
     members: [u64; 4],
     known: usize,
     repairs: BTreeSet<u32>,
@@ -35,7 +56,20 @@ struct Stripe {
 pub(super) struct Stripes {
     stats: Option<Box<Stats>>,
     groups: BTreeMap<u64, Stripe>,
+    job: Option<JoinHandle<Option<Solution>>>,
     slots: usize,
+}
+
+impl Drop for Stripes {
+    fn drop(&mut self) {
+        if let Some(job) = &self.job {
+            // Abort queued work. A running batch checks its stripe token.
+            job.abort();
+        }
+        if let Some(stats) = &mut self.stats {
+            stats.flush();
+        }
+    }
 }
 
 impl Default for Stripes {
@@ -43,6 +77,7 @@ impl Default for Stripes {
         Self {
             stats: std::env::var_os("RIVULET_TSUBASA_DIAG").map(|_| Box::default()),
             groups: BTreeMap::new(),
+            job: None,
             slots: 0,
         }
     }
@@ -98,10 +133,7 @@ impl Stripes {
         }
         Some((group, self.stats.as_deref_mut()))
     }
-    pub fn accept(&mut self, p: &Packet<'_>, floor: u64) -> Vec<Vec<u8>> {
-        if let Some(stats) = &mut self.stats {
-            stats.begin(p);
-        }
+    pub fn retire(&mut self, floor: u64) {
         while self
             .groups
             .first_key_value()
@@ -109,7 +141,15 @@ impl Stripes {
         {
             self.slots -= self.groups.pop_first().unwrap().1.slots;
         }
+    }
+
+    pub fn accept(&mut self, p: &Packet<'_>, floor: u64) -> Vec<Vec<u8>> {
+        if let Some(stats) = &mut self.stats {
+            stats.begin(p);
+        }
+        self.retire(floor);
         let mut out = Vec::new();
+        let mut schedule = false;
         if let Some((first, i)) = p.member
             && first >= floor
             && p.numbered.len() <= 2 * (MAX_SYMBOL - 2)
@@ -117,9 +157,8 @@ impl Stripes {
             && s.shape.is_none_or(|(_, k, _)| i < k)
             && s.mark(i)
         {
-            s.accept(first, Symbol::Original(i, p.numbered), &mut out, stats);
-            let freed = s.release_completed();
-            self.slots -= freed;
+            schedule = s.accept(first, Symbol::Original(i, p.numbered), &mut out, stats);
+            self.slots -= s.release_completed();
         }
         if let Some(r) = &p.repair
             && r.first >= floor
@@ -131,15 +170,72 @@ impl Stripes {
                 == (r.span, r.count, r.data.len())
             && (s.known == r.count || s.repairs.insert(r.seed))
         {
-            s.accept(r.first, Symbol::Repair(r.seed, r.data), &mut out, stats);
-            let freed = s.release_completed();
-            self.slots -= freed;
+            schedule |= s.accept(r.first, Symbol::Repair(r.seed, r.data), &mut out, stats);
+            self.slots -= s.release_completed();
+        }
+        if schedule {
+            self.start_next();
         }
         if let Some(stats) = &mut self.stats {
             stats.end(out.len(), self.groups.len(), self.slots);
         }
         out
     }
+    // Only one batch leaves the receive loop. Other ready groups keep
+    // their input in the existing bounded stripe table, oldest gap first.
+    fn start_next(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        for (&first, stripe) in &mut self.groups {
+            let Some(token) = &stripe.background else {
+                continue;
+            };
+            let (_, k, _) = stripe.shape.unwrap();
+            let missing = k - stripe.known;
+            let batch = &stripe.batch;
+            let rows = 2 * batch.originals.len() + batch.waiting.len();
+            if rows == 0 || (rows < MIN_BATCH && stripe.repairs.len() < 2 * missing) {
+                continue;
+            }
+            let token = Arc::downgrade(token);
+            let batch = std::mem::take(&mut stripe.batch);
+            let timed = self.stats.is_some();
+            self.job = Some(tokio::task::spawn_blocking(move || {
+                batch.solve(first, k, missing, timed, || token.strong_count() == 0)
+            }));
+            break;
+        }
+    }
+
+    pub fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+
+    pub fn finished(&self) -> bool {
+        self.job.as_ref().is_some_and(JoinHandle::is_finished)
+    }
+
+    // Await by reference so that losing a select to a read, timer or
+    // network change leaves the job attached to the stream session.
+    pub async fn finish(&mut self) -> Result<Vec<Vec<u8>>, JoinError> {
+        let result = self.job.as_mut().unwrap().await?;
+        self.job = None;
+        let mut out = Vec::new();
+        if let Some(solution) = result
+            && let Some(s) = self.groups.get_mut(&solution.first)
+            && !s.done
+        {
+            s.apply(solution, &mut out, self.stats.as_deref_mut());
+            self.slots -= s.release_completed();
+            if let Some(stats) = &mut self.stats {
+                stats.end(out.len(), self.groups.len(), self.slots);
+            }
+        }
+        self.start_next();
+        Ok(out)
+    }
+
     pub fn report(&self, next: u64, last: u64, out: &mut Vec<u8>) {
         let mut prev = None;
         let header = out.len();
@@ -167,11 +263,44 @@ impl Stripes {
         out[header] = count * 2 + u8::from(more);
     }
 }
-fn source(matrix: &mut Generation, i: usize, bytes: &[u8]) -> Vec<(usize, Vec<u8>)> {
-    let (a, b) = bytes.split_at(bytes.len().div_ceil(2));
-    let mut rows = matrix.source(2 * i, a);
-    rows.extend(matrix.source(2 * i + 1, b));
-    rows
+impl Batch {
+    fn solve(
+        self,
+        first: u64,
+        k: usize,
+        missing: usize,
+        timed: bool,
+        cancelled: impl Fn() -> bool,
+    ) -> Option<Solution> {
+        if cancelled() {
+            return None;
+        }
+        let count = 2 * self.originals.len() + self.waiting.len();
+        let start = timed.then(Instant::now);
+        let mut matrix = self.matrix.unwrap_or_default();
+        let mut rows = matrix.sources(self.originals.iter().flat_map(|(i, bytes)| {
+            let (a, b) = bytes.split_at(bytes.len().div_ceil(2));
+            [(2 * i, a), (2 * i + 1, b)]
+        }));
+        drop(self.originals);
+        for (seed, bytes) in self.waiting {
+            if cancelled() {
+                return None;
+            }
+            if !rows.is_empty() {
+                break;
+            }
+            rows = matrix.repair(coefficients(seed, 2 * k), &bytes);
+        }
+        Some(Solution {
+            first,
+            k,
+            missing,
+            matrix,
+            rows,
+            timing: start.map(|t| (t.elapsed(), count)),
+        })
+    }
 }
 
 impl Stripe {
@@ -203,8 +332,7 @@ impl Stripe {
 
     // Defer small or sparse repair sets: reordered originals may fill the
     // gap for free. For larger gaps, start forward elimination halfway to
-    // full rank. Feed repairs in pairs while short so a late original's
-    // first half cannot alone complete the matrix.
+    // full rank.
     fn defer(&self) -> bool {
         let Some((_, k, _)) = self.shape else {
             return true;
@@ -221,7 +349,7 @@ impl Stripe {
         symbol: Symbol<'_>,
         out: &mut Vec<Vec<u8>>,
         mut stats: Option<&mut Stats>,
-    ) {
+    ) -> bool {
         if let Some(stats) = stats.as_deref_mut()
             && matches!(symbol, Symbol::Repair(..))
             && self.repairs.len() <= 1
@@ -229,47 +357,50 @@ impl Stripe {
         {
             stats.shape(k, k - self.known);
         }
-        if self.defer() {
-            match symbol {
-                Symbol::Original(i, bytes) => self.originals.push((i, bytes.into())),
-                Symbol::Repair(seed, bytes) => self.waiting.push((seed, bytes.into())),
-            }
-            return;
-        }
-        let (span, k, _) = self.shape.unwrap();
-        if self.known == k {
+        if self.shape.is_some_and(|(_, k, _)| self.known == k) {
             self.done = true;
-            return;
+            return false;
         }
-        // Insert originals first, including the one that closed the gap.
-        // Keep the matrix for further input if some repairs are dependent.
-        let timing = stats.map(|stats| {
-            let rows = 2 * self.originals.len()
-                + self.waiting.len()
-                + if matches!(symbol, Symbol::Original(..)) {
-                    2
-                } else {
-                    1
-                };
-            (stats, rows, Instant::now())
-        });
-        let matrix = self.matrix.get_or_insert_default();
-        for (i, bytes) in std::mem::take(&mut self.originals) {
-            source(matrix, i, &bytes);
+        match symbol {
+            Symbol::Original(i, bytes) => self.batch.originals.push((i, bytes.into())),
+            Symbol::Repair(seed, bytes) => self.batch.waiting.push((seed, bytes.into())),
         }
-        let mut rows = match symbol {
-            Symbol::Original(i, bytes) => source(matrix, i, bytes),
-            Symbol::Repair(seed, bytes) => matrix.repair(coefficients(seed, 2 * k), bytes),
-        };
-        for (seed, bytes) in std::mem::take(&mut self.waiting) {
-            rows.extend(matrix.repair(coefficients(seed, 2 * k), &bytes));
+        if self.background.is_some() {
+            return true;
         }
-        if let Some((stats, batch, start)) = timing {
-            stats.solve(start.elapsed(), batch, k, k - self.known);
+        if self.defer() {
+            return false;
         }
+        let (_, k, _) = self.shape.unwrap();
+        let missing = k - self.known;
+        if missing >= BACKGROUND_MISSING {
+            self.background = Some(Arc::new(()));
+            return true;
+        }
+        let solution = std::mem::take(&mut self.batch)
+            .solve(first, k, missing, stats.is_some(), || false)
+            .unwrap();
+        self.apply(solution, out, stats);
+        false
+    }
+
+    fn apply(&mut self, solution: Solution, out: &mut Vec<Vec<u8>>, stats: Option<&mut Stats>) {
+        let Solution {
+            first,
+            k,
+            missing,
+            matrix,
+            rows,
+            timing,
+        } = solution;
+        if let (Some(stats), Some((elapsed, count))) = (stats, timing) {
+            stats.solve(elapsed, count, k, missing, self.background.is_some());
+        }
+        self.batch.matrix = Some(matrix);
+        let (span, _, _) = self.shape.unwrap();
         // Each original contributes two rows together. Never deliver a half,
         // or allow malformed repairs to inject a member into another stripe.
-        if rows.len() != 2 * (k - self.known) {
+        if rows.len() != 2 * missing {
             return;
         }
         let mut pairs = rows.into_iter();
@@ -282,8 +413,10 @@ impl Stripe {
             if p.ack.is_some() || p.member != Some((first, i / 2)) || p.number > first + span {
                 return;
             }
-            self.mark(i / 2);
-            out.push(a);
+            // An original may have arrived while this batch was running.
+            if self.mark(i / 2) {
+                out.push(a);
+            }
         }
         self.done = self.known == k;
     }
