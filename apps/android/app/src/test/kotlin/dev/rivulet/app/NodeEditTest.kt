@@ -189,6 +189,13 @@ class NodeEditTest {
         assertEquals("填上服务器", nodes.problem(nodes.editing!!))
         nodes.setType("socks")
         assertEquals("the name stays", "anytls", nodes.editing!!.name)
+        nodes.beginNewNode("tsubasa")
+        nodes.setField("obfs", JsonPrimitive(true))
+        nodes.setType("hysteria2")
+        assertNull(nodes.editing!!.value["obfs"])
+        nodes.setField("obfs", json("type" to "salamander", "password" to "private"))
+        nodes.setType("tsubasa")
+        assertEquals(JsonPrimitive(true), nodes.editing!!.value["obfs"])
         // A new group of another type keeps its members when the type changes.
         val types = nodes.groupTypes.map { it.type }
         assertTrue(types.toString(), types.size >= 2)

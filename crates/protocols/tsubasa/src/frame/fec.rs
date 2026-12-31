@@ -1,0 +1,107 @@
+use crate::coding::{Generation, add, coefficients};
+use std::collections::VecDeque;
+
+use super::{
+    DATA_HEADER, FECDATA, FECREPAIR, FRAG_HEADER, MTU, REPAIR_HEADER, SOURCE_HEADER, short, word,
+};
+
+const GROUP: usize = 8;
+const MAX_SOURCES: usize = 128;
+const GENERATIONS: usize = 64;
+const MAX_SYMBOL: usize = 2 + FRAG_HEADER + MTU;
+
+#[derive(Default)]
+pub(super) struct Fec {
+    generation: u32,
+    sources: Vec<Vec<u8>>,
+    incoming: VecDeque<(u32, Generation)>,
+}
+
+impl Fec {
+    pub(super) fn send(&mut self, source: Vec<u8>, out: &mut Vec<Vec<u8>>) {
+        let mut wrapped = Vec::with_capacity(SOURCE_HEADER + source.len());
+        wrapped.push(FECDATA);
+        wrapped.extend(self.generation.to_be_bytes());
+        wrapped.extend((self.sources.len() as u16).to_be_bytes());
+        wrapped.extend_from_slice(&source);
+        out.push(wrapped);
+        self.sources.push(source);
+        if self.sources.len() == GROUP {
+            self.flush(out);
+        }
+    }
+
+    pub(super) fn pending(&self) -> bool {
+        !self.sources.is_empty()
+    }
+
+    pub(super) fn flush(&mut self, out: &mut Vec<Vec<u8>>) {
+        let Some(longest) = self.sources.iter().map(Vec::len).max() else {
+            return;
+        };
+        let width = longest + 2;
+        let k = self.sources.len();
+        // For k <= 8 the two rows for seeds 0 and 1 are independent
+        // on every pair of missing columns. Seeds are local to a generation.
+        for seed in 0..k.div_ceil(4) as u32 {
+            let mut repair = Vec::with_capacity(REPAIR_HEADER + width);
+            repair.push(FECREPAIR);
+            repair.extend(self.generation.to_be_bytes());
+            repair.extend((k as u16).to_be_bytes());
+            repair.extend((width as u16).to_be_bytes());
+            repair.extend(seed.to_be_bytes());
+            repair.resize(REPAIR_HEADER + width, 0);
+            let (length, bytes) = repair[REPAIR_HEADER..].split_at_mut(2);
+            for (source, c) in self.sources.iter().zip(coefficients(seed)) {
+                add(length, &(source.len() as u16).to_be_bytes(), c);
+                add(bytes, source, c);
+            }
+            out.push(repair);
+        }
+        self.generation = self.generation.wrapping_add(1);
+        self.sources.clear();
+    }
+
+    fn incoming(&mut self, id: u32) -> &mut Generation {
+        if let Some(i) = self.incoming.iter().rposition(|(n, _)| *n == id) {
+            return &mut self.incoming[i].1;
+        }
+        if self.incoming.len() == GENERATIONS {
+            self.incoming.pop_front();
+        }
+        self.incoming.push_back((id, Generation::default()));
+        &mut self.incoming.back_mut().unwrap().1
+    }
+
+    pub(super) fn source(&mut self, id: u32, index: usize, frame: &[u8]) -> Vec<Vec<u8>> {
+        if index >= MAX_SOURCES {
+            return Vec::new();
+        }
+        let group = self.incoming(id);
+        group
+            .source(index, frame)
+            .into_iter()
+            .map(|(_, bytes)| bytes)
+            .collect()
+    }
+
+    pub(super) fn repair(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
+        let k = short(frame, 5);
+        let width = short(frame, 7);
+        if !(1..=MAX_SOURCES).contains(&k)
+            || !(DATA_HEADER + 3..=MAX_SYMBOL).contains(&width)
+            || frame.len() < REPAIR_HEADER + width
+        {
+            return Vec::new();
+        }
+        let group = self.incoming(word(frame, 1));
+        group
+            .repair(
+                coefficients(word(frame, 9)).take(k).collect(),
+                &frame[REPAIR_HEADER..REPAIR_HEADER + width],
+            )
+            .into_iter()
+            .map(|(_, bytes)| bytes)
+            .collect()
+    }
+}

@@ -435,10 +435,7 @@ public final class NodesModel {
     /// Switches the edited node's type, keeping the fields both types have.
     public func setType(_ type: String) {
         guard var e = editing, let next = catalog.spec(type), type != e.type else { return }
-        let fields = Set((next.primary + next.more).map(\.name))
-        var kept = catalog.newComponent(next, name: e.name)
-        for (k, v) in e.value where k != "type" && fields.contains(k) { kept[k] = v }
-        e.value = kept
+        e.value = catalog.retyped(e, as: next)
         editing = e
         schedulePlan()
     }

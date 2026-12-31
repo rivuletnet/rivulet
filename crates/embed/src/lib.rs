@@ -32,12 +32,14 @@
 mod announce;
 mod convert;
 mod dns;
+mod prepare;
 mod share;
 pub use announce::{
     Announcer, AttentionChange, AttentionChangeKind, LogLine, ReceivedFile, SubscriptionExpiry,
     network_name, subscription_expiries,
 };
 pub use dns::{DnsCompletion, DnsRecord, DnsResult, NetworkDns};
+pub use prepare::prepare_vpn_keys;
 pub use share::{
     Nearby, NearbyFinder, NearbyListener, OpenedShare, SealedShare, ShareError, share_open,
     share_seal,
@@ -495,6 +497,10 @@ fn registry_on(name: Option<&str>) -> Registry {
     #[cfg(feature = "hysteria2")]
     registry
         .register_outbound(rivulet_proto_hysteria2::Hysteria2Factory)
+        .expect("protocol type names are distinct");
+    #[cfg(feature = "tsubasa")]
+    registry
+        .register_outbound(rivulet_proto_tsubasa::TsubasaFactory)
         .expect("protocol type names are distinct");
     #[cfg(feature = "snell")]
     registry

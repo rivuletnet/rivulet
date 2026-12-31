@@ -606,6 +606,8 @@ fn adapters(options: &RunOptions, root: &Path) -> Result<Vec<Arc<dyn Adapter>>, 
                 SingBox::new(root, options.sing_box.clone())?
                     .with_tun_stack(options.sing_box_tun_stack.clone()),
             ),
+            "yamabiko" => Arc::new(crate::tsubasa::Client::new(root, "yamabiko")?),
+            "meow" => Arc::new(crate::tsubasa::Client::new(root, "meow")?),
             "xray" => Arc::new(crate::protocols::Official::new(root, true)?),
             "hysteria" => Arc::new(crate::protocols::Official::new(root, false)?),
             "minimal" => Arc::new(Minimal::new(
@@ -620,7 +622,7 @@ fn adapters(options: &RunOptions, root: &Path) -> Result<Vec<Arc<dyn Adapter>>, 
             "wg-kernel" => Arc::new(crate::wgnet::KernelWireGuard::new()?),
             other => {
                 return Err(format!(
-                    "unknown client {other:?}; known: rivulet, sing-box, xray, hysteria, tailscaled, minimal, min-splice and wg-kernel (Linux)"
+                    "unknown client {other:?}; known: rivulet, sing-box, xray, hysteria, yamabiko, meow, tailscaled, minimal, min-splice and wg-kernel (Linux)"
                 ));
             }
         };
@@ -642,6 +644,13 @@ fn adapters(options: &RunOptions, root: &Path) -> Result<Vec<Arc<dyn Adapter>>, 
 
 /// Runs the whole measurement and writes the results.
 pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
+    if options.suite.is_tsubasa()
+        && (!cfg!(target_os = "linux") || !rustix::process::geteuid().is_root())
+    {
+        return Err(
+            "Tsubasa requires Linux root for isolated namespaces and the server TUN".into(),
+        );
+    }
     if options.wg_peer_rps && options.suite != Suite::WireGuard {
         return Err("--wg-peer-rps requires --suite wireguard".into());
     }
@@ -849,6 +858,9 @@ pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
             format!("{source}-shared-idle-helpers-v2"),
         );
     }
+    if profile.suite.is_tsubasa() {
+        extra.insert("download_start".into(), "all-connections-ready".into());
+    }
     let has_udp_rate = profile
         .scenarios
         .iter()
@@ -954,7 +966,8 @@ pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
     let mut ports = PortBudget::new()?;
     runtime.block_on(ports.wait(128))?;
     #[cfg(target_os = "linux")]
-    let simulated = (options.link.shaped() && options.suite.link() == Link::Loopback)
+    let simulated = (options.suite.is_tsubasa()
+        || (options.link.shaped() && options.suite.link() == Link::Loopback))
         .then(|| simulated_setup(slots.len(), routes.len(), options.link))
         .transpose()?;
     #[cfg(target_os = "macos")]
@@ -1055,14 +1068,20 @@ pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
             None => {
                 #[cfg(target_os = "linux")]
                 if let Some((net, _)) = &simulated {
-                    let ip = if profile.suite == Suite::Direct {
-                        crate::tunnet::NODE
+                    if profile.suite.is_tsubasa() {
+                        net.server
+                            .run(|| Target::tsubasa(4, profile.suite == Suite::TsubasaStreams))
+                            .map_err(|e| format!("enter target namespace: {e}"))?
                     } else {
-                        Ipv4Addr::LOCALHOST
-                    };
-                    net.server
-                        .run(|| Target::start_on(4, tls, ip))
-                        .map_err(|e| format!("enter target namespace: {e}"))?
+                        let ip = if profile.suite == Suite::Direct {
+                            crate::tunnet::NODE
+                        } else {
+                            Ipv4Addr::LOCALHOST
+                        };
+                        net.server
+                            .run(|| Target::start_on(4, tls, ip))
+                            .map_err(|e| format!("enter target namespace: {e}"))?
+                    }
                 } else {
                     Target::start(4, tls)
                 }
@@ -1269,6 +1288,15 @@ async fn run_round(
             let upstream = route
                 .protocol()
                 .and_then(|p| upstreams.iter().find(|u| u.protocol == p));
+            // Each simultaneous session (including A/A) needs its own inner address.
+            let mut assigned;
+            let upstream = if profile.suite.is_tsubasa() {
+                assigned = upstream.ok_or("missing Tsubasa server")?.clone();
+                assigned.client_address = Some(crate::tsubasa::client_address(slot_index)?);
+                Some(&assigned)
+            } else {
+                upstream
+            };
             let placement = placements.map(|p| &p[slot_index][route_index]);
             let route_name = route.protocol().map_or("direct", Protocol::name);
             let mut failed = blank_named(round, &slot.id, &format!("{route_name}/start"));
@@ -1989,6 +2017,9 @@ async fn measure(
         } => {
             let op = match direction {
                 Direction::Upload => Op::Upload,
+                // Earlier flows on a shared tunnel can otherwise buffer entire
+                // downloads while the last connection is still opening.
+                Direction::Download if profile.suite.is_tsubasa() => Op::BurstDownload,
                 Direction::Download => Op::Download,
             };
             let t = driver::transfer(

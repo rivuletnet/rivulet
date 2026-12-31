@@ -53,7 +53,7 @@ Rivulet 不提供节点，需要自备服务器或订阅。当前为预发布版
 
 | 类别 | 支持 |
 | --- | --- |
-| [代理](https://rivuletnet.github.io/rivulet/reference/config/nodes/) | Naive、VLESS（REALITY、Vision、Encryption）、VMess、Trojan、Hysteria2、TUIC、Snell v4 到 v6、AnyTLS、Shadowsocks、TrustTunnel、MASQUE、SOCKS、HTTP |
+| [代理](https://rivuletnet.github.io/rivulet/reference/config/nodes/) | Naive、VLESS（REALITY、Vision、Encryption）、VMess、Trojan、Hysteria2、TUIC、Tsubasa、Snell v4 到 v6、AnyTLS、Shadowsocks、TrustTunnel、MASQUE、SOCKS、HTTP |
 | [组网](https://rivuletnet.github.io/rivulet/reference/config/endpoints/) | Tailscale、WireGuard |
 | [规则集](https://rivuletnet.github.io/rivulet/reference/config/rule-sets) | sing-box、mihomo、Surge |
 | [导入](https://rivuletnet.github.io/rivulet/guide/import) | Clash、mihomo、sing-box、Surge 的完整配置，以及节点链接和订阅 |

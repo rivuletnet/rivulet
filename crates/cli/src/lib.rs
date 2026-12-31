@@ -71,7 +71,7 @@ static ALLOCATOR: rivulet_engine::LargeAllocator = rivulet_engine::LargeAllocato
 pub const BUILD: &str = env!("RIVULET_BUILD");
 
 /// Protocol registry of this build: SOCKS5, HTTP and mixed inbounds, the
-/// SOCKS5, HTTP, Naive, Snell, Shadowsocks, AnyTLS, VLESS, Trojan, VMess, TUIC and Hysteria2 outbounds, the
+/// SOCKS5, HTTP, Naive, Snell, Shadowsocks, AnyTLS, VLESS, Trojan, VMess, TUIC, Hysteria2 and Tsubasa outbounds, the
 /// Tailscale endpoint, plus the engine's built-in direct, block and group
 /// outbounds.
 pub fn registry() -> Registry {
@@ -89,6 +89,7 @@ pub fn registry() -> Registry {
         .and_then(|r| r.register_outbound(rivulet_proto_masque::MasqueFactory))
         .and_then(|r| r.register_outbound(rivulet_proto_trusttunnel::TrustTunnelFactory))
         .and_then(|r| r.register_outbound(rivulet_proto_vless::VlessFactory))
+        .and_then(|r| r.register_outbound(rivulet_proto_tsubasa::TsubasaFactory))
         .and_then(|r| r.register_outbound(rivulet_proto_hysteria2::Hysteria2Factory))
         .and_then(|r| r.register_outbound(rivulet_proto_snell::SnellFactory))
         .and_then(|r| r.register_outbound(rivulet_proto_shadowsocks::ShadowsocksFactory))

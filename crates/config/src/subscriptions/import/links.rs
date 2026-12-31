@@ -24,6 +24,10 @@ pub(super) fn query(url: &Url) -> Result<Object, Rejected> {
 pub(super) fn name(line: &str) -> Option<String> {
     let (scheme, rest) = line.split_once("://")?;
     if let Some((_, name)) = rest.rsplit_once('#') {
+        // An unescaped '#' in a broken password is not a display name.
+        if scheme.eq_ignore_ascii_case("tsubasa") {
+            tsubasa_password(rest).ok()?;
+        }
         return decoded(name).ok().filter(|name| !name.is_empty());
     }
     if scheme.eq_ignore_ascii_case("ssr") {
@@ -38,6 +42,90 @@ pub(super) fn name(line: &str) -> Option<String> {
     }
     let node = serde_json::from_slice::<Object>(&decode_base64(rest)?).ok()?;
     Some(node.get("ps")?.as_str()?.to_owned())
+}
+
+fn tsubasa_password(rest: &str) -> Result<&str, Rejected> {
+    let authority = rest.split(['?', '#']).next().unwrap_or_default();
+    let (password, server) = authority
+        .strip_suffix('/')
+        .unwrap_or(authority)
+        .split_once('@')
+        .ok_or_else(|| invalid("password"))?;
+    if password.is_empty()
+        || password.contains([':', '/', '\\'])
+        || password.contains(char::is_whitespace)
+    {
+        return Err(invalid("password"));
+    }
+    if server.contains(['@', '/', '\\']) || rest.contains(char::is_control) {
+        return Err(invalid("link"));
+    }
+    // URL parsers accept stray percent signs literally.
+    if rest.split('%').skip(1).any(|s| {
+        !s.as_bytes()
+            .get(..2)
+            .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+    }) {
+        return Err(invalid("link"));
+    }
+    Ok(password)
+}
+
+/// yamabiko's share link. The server can supply a client network or a
+/// specific client address. Keep the CIDR as supplied in both cases.
+pub(super) fn tsubasa(
+    rest: &str,
+    url: &Url,
+    name: Option<Value>,
+    mut outbound: Object,
+) -> Result<(String, Object), Rejected> {
+    outbound.insert("password".into(), decoded(tsubasa_password(rest)?)?.into());
+    // query_pairs replaces bad UTF-8 with U+FFFD. A relay password must be exact.
+    decoded(url.query().unwrap_or_default())?;
+    let mut options = query(url)?;
+    if let Some(hello) = options.remove("hello") {
+        if hello != "browser" {
+            return Err(unsupported("hello"));
+        }
+        if !options.contains_key("look") {
+            return Err(invalid("hello"));
+        }
+    }
+    for (key, value) in options {
+        let text = value.as_str().unwrap_or_default();
+        match key.as_str() {
+            "transport" | "look" | "sni" => {
+                outbound.insert(key, value);
+            }
+            "via" => {
+                outbound.insert("relay_password".into(), value);
+            }
+            "obfs" if text == "tls" => {
+                outbound.insert("obfs".into(), true.into());
+            }
+            "ip" => {
+                outbound.insert("address".into(), value);
+            }
+            "fec" | "pq" | "streams" => {
+                let enabled = match text {
+                    "true" | "1" => true,
+                    "false" | "0" => false,
+                    _ => return Err(invalid(&key)),
+                };
+                outbound.insert(key, enabled.into());
+            }
+            "paths" => {
+                let paths = text
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|n| (1..=16).contains(n) && !text.starts_with('+'))
+                    .ok_or_else(|| invalid("paths"))?;
+                outbound.insert("paths".into(), paths.into());
+            }
+            _ => return Err(unsupported(word(&key, "link option"))),
+        }
+    }
+    finish("tsubasa", name, outbound)
 }
 
 pub(super) fn tuic(

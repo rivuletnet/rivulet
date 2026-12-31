@@ -2465,6 +2465,7 @@ dependencies = [
  "rivulet-proto-tailscale",
  "rivulet-proto-trojan",
  "rivulet-proto-trusttunnel",
+ "rivulet-proto-tsubasa",
  "rivulet-proto-tuic",
  "rivulet-proto-vless",
  "rivulet-proto-vmess",
@@ -2671,6 +2672,7 @@ dependencies = [
  "rivulet-proto-tailscale",
  "rivulet-proto-trojan",
  "rivulet-proto-trusttunnel",
+ "rivulet-proto-tsubasa",
  "rivulet-proto-tuic",
  "rivulet-proto-vless",
  "rivulet-proto-vmess",
@@ -2941,6 +2943,23 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "rivulet-proto-tsubasa"
+version = "0.6.1"
+dependencies = [
+ "ipnet",
+ "rivulet-core",
+ "rivulet-netstack",
+ "rivulet-tls",
+ "rivulet-transport",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "zeroize",
 ]
 
 [[package]]

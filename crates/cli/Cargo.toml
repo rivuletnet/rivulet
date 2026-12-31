@@ -43,6 +43,7 @@ rivulet-proto-trusttunnel.workspace = true
 rivulet-proto-vmess.workspace = true
 rivulet-proto-trojan.workspace = true
 rivulet-proto-hysteria2.workspace = true
+rivulet-proto-tsubasa.workspace = true
 rivulet-proto-shadowsocks.workspace = true
 rivulet-proto-socks = { path = "../protocols/socks" }
 rivulet-proto-tailscale = { path = "../protocols/tailscale" }

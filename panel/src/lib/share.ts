@@ -21,7 +21,7 @@ export interface Pasted {
 
 export type PasteResult = Pasted | { error: string };
 
-const LINKS = 'ss://、anytls://、naive+https://、vless://、hysteria2://、hy2:// 链接';
+const LINKS = 'ss://、anytls://、naive+https://、vless://、hysteria2://、hy2://、tsubasa:// 链接';
 
 function supported(catalog: Catalog): string {
   return catalog
@@ -248,6 +248,80 @@ function fromAnyTls(text: string, catalog: Catalog): PasteResult {
     else if (k !== 'insecure' || v !== '0') dropped.push(k);
   }
   return { outbound: out, source: 'AnyTLS 分享链接', dropped };
+}
+
+function fromTsubasa(text: string, catalog: Catalog): PasteResult {
+  if (!catalog.spec('tsubasa')) return unknownType(catalog, 'tsubasa');
+  const rest = text.slice('tsubasa://'.length);
+  const invalid = { error: 'tsubasa:// 链接需要密码、服务器和端口，请检查链接格式和转义' };
+  // Check the authority before URL normalization can hide a path or extra credentials.
+  if (/\p{Cc}/u.test(rest) || !/^[^:@/?#\\\s]+@[^@/?#\\\s]+:\d+\/?(?:[?#]|$)/.test(rest)) return invalid;
+  let u: URL;
+  try {
+    decodeURIComponent(rest);
+    u = new URL('http://' + rest);
+  } catch {
+    return invalid;
+  }
+  if (!u.hostname || u.port === '0') return invalid;
+  const out: Obj = {
+    type: 'tsubasa',
+    server: unbracket(u.hostname),
+    server_port: Number(u.port || 80), // HTTP elides an explicit :80.
+    password: decodeURIComponent(u.username),
+    obfs: false,
+    fec: true,
+    paths: 1,
+  };
+  const name = tagOf(u);
+  if (name) out.tag = name;
+  const seen = new Set<string>();
+  for (const [key, value] of u.searchParams) {
+    if (seen.has(key)) return { error: 'Tsubasa 链接里有重复参数' };
+    seen.add(key);
+    switch (key) {
+      case 'transport':
+      case 'look':
+      case 'sni':
+        out[key] = value;
+        break;
+      case 'via':
+        out.relay_password = value;
+        break;
+      case 'hello':
+        if (value !== 'browser' || !u.searchParams.has('look'))
+          return { error: 'Tsubasa 的 hello 只支持与 look 一起使用的 browser' };
+        break;
+      case 'obfs':
+        if (value !== 'tls') return { error: 'Tsubasa 只支持 obfs=tls 混淆' };
+        out.obfs = true;
+        break;
+      case 'ip': {
+        const parts = value.split(/[./]/);
+        if (
+          !/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(value) ||
+          parts.some((n, i) => Number(n) > (i === 4 ? 32 : 255) || /^0\d/.test(n))
+        )
+          return { error: 'Tsubasa 的 ip 只支持单个 IPv4 CIDR 地址' };
+        out.address = value;
+        break;
+      }
+      case 'pq':
+      case 'streams':
+      case 'fec':
+        if (!['true', 'false', '0', '1'].includes(value)) return { error: `Tsubasa 的 ${key} 需要布尔值` };
+        out[key] = value === 'true' || value === '1';
+        break;
+      case 'paths':
+        if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 16)
+          return { error: 'Tsubasa 的 paths 需要 1 到 16 之间的整数' };
+        out.paths = Number(value);
+        break;
+      default:
+        return { error: 'Tsubasa 链接包含不支持的参数' };
+    }
+  }
+  return { outbound: out, source: 'Tsubasa 分享链接', dropped: [] };
 }
 
 /** Surge's proxy types and the outbound each is read as. */
@@ -545,6 +619,17 @@ function fromClashHysteria2(o: Obj, catalog: Catalog): PasteResult {
 }
 
 function fromClash(o: Obj, catalog: Catalog): PasteResult {
+  if (o.type === 'tsubasa') {
+    if ('server_port' in o || ('relay-password' in o && 'relay_password' in o))
+      return { error: 'Tsubasa 节点里有重复参数' };
+    const { port, 'relay-password': relay, ...fields } = o;
+    const node: Obj = { ...fields, server_port: port };
+    if (relay !== undefined) node.relay_password = relay;
+    for (const key of ['password', 'relay_password']) {
+      if (typeof node[key] === 'number') node[key] = String(node[key]);
+    }
+    return { outbound: node, source: 'Clash Tsubasa 节点', dropped: [] };
+  }
   return o.type === 'hysteria2' ? fromClashHysteria2(o, catalog) : fromClashVless(o, catalog);
 }
 
@@ -554,8 +639,9 @@ function clashNode(value: unknown): Obj | undefined {
   return nodes.find(
     (node): node is Obj =>
       isObj(node) &&
-      ((node.type === 'vless' &&
-        ['name', 'port', 'network', 'reality-opts', 'ws-opts'].some((key) => Object.hasOwn(node, key))) ||
+      ((node.type === 'tsubasa' && Object.hasOwn(node, 'port')) ||
+        (node.type === 'vless' &&
+          ['name', 'port', 'network', 'reality-opts', 'ws-opts'].some((key) => Object.hasOwn(node, key))) ||
         (node.type === 'hysteria2' &&
           ['name', 'port', 'ports', 'obfs-password'].some((key) => Object.hasOwn(node, key)))),
   );
@@ -698,7 +784,19 @@ function fromSurge(line: string, catalog: Catalog): PasteResult | null {
 /** The first node in the pasted text, or why there is none. */
 export function parsePaste(raw: string, catalog: Catalog): PasteResult {
   const r = parseAny(raw, catalog);
-  return 'error' in r ? r : { ...r, outbound: rivuletNode(r.outbound) };
+  if ('error' in r) return r;
+  const outbound = rivuletNode(r.outbound);
+  if (outbound.type === 'tsubasa') {
+    // Dropping an unknown option could change the handshake or bypass a relay.
+    const spec = catalog.spec('tsubasa');
+    if (!spec || !catalog.index) return unknownType(catalog, 'tsubasa');
+    if (
+      r.dropped.length ||
+      catalog.index.validateAs({ $ref: '#/$defs/node' }, { name: 'node', ...outbound }).length
+    )
+      return { error: 'Tsubasa 节点参数无效或组合不受支持，请检查传输方式、握手外观和路径数' };
+  }
+  return { ...r, outbound };
 }
 
 function parseAny(raw: string, catalog: Catalog): PasteResult {
@@ -719,6 +817,7 @@ function parseAny(raw: string, catalog: Catalog): PasteResult {
   if (/^naive\+/i.test(link)) return fromNaive(link);
   if (/^ss:\/\//i.test(link)) return fromShadowsocks(link, catalog);
   if (/^anytls:\/\//i.test(link)) return fromAnyTls(link, catalog);
+  if (/^tsubasa:\/\//i.test(link)) return fromTsubasa(text.split('\n')[0]?.trim() ?? '', catalog);
   if (/^vless:\/\//i.test(link)) return fromVless(link, catalog);
   if (/^(hysteria2|hy2):\/\//i.test(link)) return fromHysteria2(link, catalog);
   if (/^[a-z][\w+.-]*:\/\//i.test(text)) {

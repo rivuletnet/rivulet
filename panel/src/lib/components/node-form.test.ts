@@ -37,6 +37,19 @@ const NODES: Obj[] = [
   { type: 'snell', name: 's', server: 'snell.example.com:6160', psk: 'sp', version: 6 },
   { type: 'socks', name: 'socks', server: '192.0.2.1:1080', username: 'u', password: 'sop' },
   { type: 'http', name: 'h', server: 'proxy.example.com:443', password: 'hp', username: 'u' },
+  {
+    type: 'tsubasa',
+    name: 't',
+    server: 'server.example:15300',
+    password: 'tp',
+    relay_password: 'entry-secret',
+    pq: false,
+    streams: true,
+    address: '10.9.0.3/24',
+    obfs: true,
+    fec: false,
+    paths: 1,
+  },
 ];
 const config = {
   nodes: NODES,
@@ -163,6 +176,44 @@ describe('NodeForm', () => {
     button(el, '显示').click();
     flushSync();
     expect((input(el, 'PSK') as HTMLInputElement).type).toBe('text');
+  });
+
+  it('checks the outer port, inner IPv4 prefix and path count separately', () => {
+    const node = { type: 'tsubasa', name: 't', server: '[2001:db8::1]:65535', password: 'p' };
+    expect(valid(node)).toEqual([]);
+    expect(valid({ ...node, server: 'host:1', address: '10.9.0.0/24', paths: 16 })).toEqual([]);
+    for (const field of [
+      { server: 'host' },
+      { server: 'host:0' },
+      { server: 'host:65536' },
+      { address: '::1/128' },
+      { address: '10.9.0.256/24' },
+      { address: '10.9.0.1/33' },
+      { paths: 0 },
+      { paths: 17 },
+      { password: '' },
+      { detour: 'direct' },
+    ]) {
+      expect(valid({ ...node, ...field }), JSON.stringify(field)).not.toEqual([]);
+    }
+  });
+
+  it('drops incompatible obfs settings when changing the type of a template', () => {
+    const node = {
+      name: 'new-t',
+      type: 'hysteria2',
+      server: 'server.example:15300',
+      password: 'tp',
+      obfs: { type: 'salamander', password: 'private' },
+    };
+    const el = render(null, { template: { node, from: 'old' } });
+    pick(el, 'tsubasa');
+    expect(saved(el)).toEqual({
+      name: 'new-t',
+      type: 'tsubasa',
+      server: node.server,
+      password: node.password,
+    });
   });
 
   it('says what is missing before it can be saved', () => {

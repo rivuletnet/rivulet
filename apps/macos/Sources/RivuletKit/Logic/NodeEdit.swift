@@ -112,6 +112,19 @@ extension Catalog {
         }
         return out
     }
+
+    /// A switch can share a name with a nested password. Only copy fields with matching types.
+    func retyped(_ edit: ComponentEditing, as next: TypeSpec) -> [String: JSONValue] {
+        let fields = spec(edit.type).map { $0.primary + $0.more } ?? []
+        var kept = newComponent(next, name: edit.name)
+        for field in next.primary + next.more {
+            guard let value = edit.value[field.name], let old = fields.first(where: { $0.name == field.name }),
+                old.schema["type"] == field.schema["type"]
+            else { continue }
+            kept[field.name] = value
+        }
+        return kept
+    }
 }
 
 /// Changes to nodes, groups and endpoints, as patch operations against the configuration in

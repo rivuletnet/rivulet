@@ -2,7 +2,7 @@
 //! nodes keep coming from there.
 use rivulet_config::{
     ComponentSettings, Config, FactoryLookup, import, managed, parse_config, resolve_subscriptions,
-    subscriptions::{Import, parse},
+    subscriptions::{Import, Process, ProcessStep, SkipReason, parse},
 };
 use rivulet_core::{component::*, tag::Tag};
 use serde_json::{Value, json};
@@ -13,7 +13,8 @@ impl FactoryLookup for Registry {
     fn lookup(&self, kind: ComponentKind, name: &str) -> Option<&dyn SettingsFactory> {
         matches!(
             (kind, name),
-            (ComponentKind::Outbound, "socks") | (ComponentKind::DnsServer, "doh" | "udp")
+            (ComponentKind::Outbound, "socks" | "tsubasa")
+                | (ComponentKind::DnsServer, "doh" | "udp")
         )
         .then_some(self)
     }
@@ -40,6 +41,245 @@ impl SettingsFactory for Registry {
 
 fn tag(name: &str) -> Tag {
     Tag::new(name).unwrap()
+}
+
+#[test]
+fn tsubasa_links_preserve_the_client_network_and_credentials() {
+    use base64ct::{Base64, Encoding};
+    let text =
+        "tsubasa://p%40ss%3A%23%2F%25%2B@Server.example:15300?obfs=tls&ip=10.9.0.0/24#%E5%AE%B6%20A
+tsubasa://secret@[2001:db8::1]:80
+tsubasa://secret@[2001:db8::1]:80/?transport=udp&fec=0&paths=16&ip=10.9.0.2%2F24
+tsubasa://secret@[2001:db8::1]:80?ip=10.9.0.2/24";
+    let imported = parse(text, &Registry).unwrap();
+    assert_eq!(
+        imported,
+        parse(&Base64::encode_string(text.as_bytes()), &Registry).unwrap()
+    );
+    assert!(imported.skipped.is_empty());
+    let nodes = &imported.nodes;
+    assert_eq!(nodes.len(), 4);
+    assert_eq!(nodes[0].name, "家 A");
+    assert_eq!(
+        nodes[0].outbound,
+        json!({
+            "type":"tsubasa","server":"server.example","server_port":15300,
+            "password":"p@ss:#/%+","address":"10.9.0.0/24","obfs":true,"fec":true,"paths":1
+        })
+    );
+    assert_eq!(
+        nodes[1].outbound,
+        json!({
+            "type":"tsubasa","server":"2001:db8::1","server_port":80,
+            "password":"secret","obfs":false,"fec":true,"paths":1
+        })
+    );
+    assert_eq!(nodes[2].outbound["address"], "10.9.0.2/24");
+    assert_eq!(nodes[2].outbound["fec"], false);
+    assert_eq!(nodes[2].outbound["paths"], 16);
+    assert_ne!(nodes[1].fingerprint(), nodes[3].fingerprint());
+    assert_ne!(nodes[2].fingerprint(), nodes[3].fingerprint());
+    let preview = import::parse(text, &Registry).unwrap();
+    assert_eq!(preview.fragment.nodes[0]["address"], "10.9.0.0/24");
+    assert_eq!(preview.fragment.nodes[1]["server"], "[2001:db8::1]:80");
+    let structured = json!({"outbounds": [nodes[0].outbound]}).to_string();
+    assert_eq!(
+        parse(&structured, &Registry).unwrap().nodes[0].outbound,
+        nodes[0].outbound
+    );
+}
+
+#[test]
+fn tsubasa_deduplication_distinguishes_handshakes_and_entry_passwords() {
+    let text = [
+        "",
+        "?pq=1&transport=udp",
+        "?pq=false",
+        "?pq=0",
+        "?look=quic",
+        "?look=quic&hello=browser&pq=true&sni=www.example.com",
+        "?look=quic&sni=site.example",
+        "?transport=faketcp&look=tls",
+        "?via=relay%2B%26%40",
+        "?via=another",
+    ]
+    .map(|options| format!("tsubasa://end@host:15300{options}"))
+    .join("\n");
+    let mut imported = parse(&text, &Registry).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let nodes = &imported.nodes;
+    assert_eq!(nodes[8].outbound["relay_password"], "relay+&@");
+    assert_eq!(nodes[8].outbound["password"], "end");
+    assert_eq!(nodes[2].outbound["pq"], false);
+    assert_eq!(nodes[7].outbound["transport"], "faketcp");
+    assert_eq!(nodes[7].outbound["look"], "tls");
+    assert_eq!(nodes[0].fingerprint(), nodes[1].fingerprint());
+    assert_eq!(nodes[2].fingerprint(), nodes[3].fingerprint());
+    assert_eq!(nodes[4].fingerprint(), nodes[5].fingerprint());
+    let unique: std::collections::HashSet<_> = nodes.iter().map(|n| n.fingerprint()).collect();
+    assert_eq!(unique.len(), 7);
+    Process::compile(vec![ProcessStep::Dedupe(true)])
+        .unwrap()
+        .apply(&mut imported);
+    assert_eq!(
+        imported
+            .nodes
+            .iter()
+            .map(|n| n.source_index())
+            .collect::<Vec<_>>(),
+        [1, 3, 5, 7, 8, 9, 10]
+    );
+}
+
+#[test]
+fn tsubasa_streams_distinguishes_tcp_modes_and_normalizes_boolean_spellings() {
+    let links = [
+        "",
+        "?streams=0",
+        "?streams=false",
+        "?streams=1",
+        "?streams=true",
+    ]
+    .map(|query| format!("tsubasa://end@server.example:15300{query}"))
+    .join("\n");
+    let mut imported = parse(&links, &Registry).unwrap();
+    assert!(imported.skipped.is_empty());
+    let nodes = &imported.nodes;
+    assert_eq!(nodes[1].outbound["streams"], false);
+    assert_eq!(nodes[3].outbound["streams"], true);
+    assert_eq!(nodes[0].fingerprint(), nodes[2].fingerprint());
+    assert_ne!(nodes[0].fingerprint(), nodes[3].fingerprint());
+    Process::compile(vec![ProcessStep::Dedupe(true)])
+        .unwrap()
+        .apply(&mut imported);
+    assert_eq!(imported.nodes.len(), 2);
+    assert_eq!(imported.nodes[1].outbound["streams"], true);
+}
+
+#[test]
+fn tsubasa_structured_sources_keep_the_relay_and_reject_conflicting_options() {
+    let text = "proxies:
+  - {type: tsubasa, name: home, server: host, port: 15300, password: end, relay-password: entry, transport: faketcp, look: tls, sni: site.example, streams: true}
+  - {type: tsubasa, name: bad, server: host, port: 15300, password: end, relay_password: secret, paths: 2}
+  - {type: tsubasa, name: ambiguous, server: host, port: 15300, password: end, relay_password: secret, relay-password: other}
+  - {type: tsubasa, name: invalid, server: host, port: 15300, password: end, streams: 1}";
+    let imported = parse(text, &Registry).unwrap();
+    assert_eq!(imported.nodes.len(), 1);
+    assert_eq!(imported.skipped.len(), 3);
+    assert!(
+        !serde_json::to_string(&imported.skipped)
+            .unwrap()
+            .contains("secret")
+    );
+    let outbound = &imported.nodes[0].outbound;
+    assert_eq!(outbound["relay_password"], "entry");
+    assert_eq!(outbound["sni"], "site.example");
+    assert_eq!(outbound["streams"], true);
+    let structured =
+        json!({"outbounds": [outbound, {"type": "tsubasa", "server": "host", "server_port": 1,
+        "password": "end", "look": "quic", "pq": false}]})
+        .to_string();
+    let parsed = parse(&structured, &Registry).unwrap();
+    assert_eq!(parsed.nodes[0].outbound, *outbound);
+    assert_eq!(parsed.skipped.len(), 1);
+    let profile = import::parse(text, &Registry).unwrap();
+    assert_eq!(profile.fragment.nodes[0]["relay_password"], "entry");
+    assert_eq!(profile.fragment.nodes[0]["transport"], "faketcp");
+}
+
+#[test]
+fn tsubasa_cannot_be_carried_by_an_imported_proxy_chain() {
+    let text = "proxies:
+  - {type: socks5, name: first, server: proxy.example, port: 1080}
+  - {type: tsubasa, name: second, server: host, port: 15300, password: end}
+proxy-groups:
+  - {type: relay, name: chain, proxies: [first, second]}
+rules: ['MATCH,chain']";
+    let profile = import::parse(text, &Registry).unwrap();
+    assert_eq!(profile.fragment.nodes.len(), 2);
+    assert!(
+        profile
+            .fragment
+            .nodes
+            .iter()
+            .all(|n| n.get("detour").is_none())
+    );
+    assert!(
+        profile
+            .report
+            .items
+            .iter()
+            .any(|i| i.name.as_deref() == Some("chain") && i.status == import::Status::Skipped)
+    );
+}
+
+#[test]
+fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets() {
+    for option in [
+        "transport=faketcp-auto",
+        "also=secret",
+        "look=unknown",
+        "hello=legacy&look=quic",
+        "obfs=quic",
+        "ip=fd00::2/64",
+        "ip=10.9.0.2/24%2Cfd00::2/64",
+        "ip=10.9.0.2/24,10.9.0.3/24",
+        "secret-key=secret",
+        "insecure=",
+        "network=tcp",
+    ] {
+        let link = format!("tsubasa://secret@host:15300?{option}#test");
+        let imported = parse(&link, &Registry).unwrap();
+        assert!(imported.nodes.is_empty());
+        assert_eq!(imported.skipped[0].reason, SkipReason::UnsupportedField);
+        assert_eq!(imported.skipped[0].name.as_deref(), Some("test"));
+        assert!(!format!("{imported:?}").contains("secret"));
+    }
+    for body in [
+        "secret@host",
+        "@host:15300",
+        "secret@host:0",
+        "secret@host:65536",
+        "secret@host:1?paths=0",
+        "secret@host:1?paths=17",
+        "secret@host:1?fec=",
+        "secret@host:1?pq=off",
+        "secret@host:1?streams=on",
+        "secret@host:1?streams=",
+        "secret@host:1?streams=0&streams=1",
+        "secret@host:1?transport=faketcp",
+        "secret@host:1?transport=faketcp&look=quic",
+        "secret@host:1?transport=udp&look=tls",
+        "secret@host:1?look=tls",
+        "secret@host:1?look=quic&paths=2",
+        "secret@host:1?look=quic&pq=0",
+        "secret@host:1?look=quic&obfs=tls",
+        "secret@host:1?hello=browser",
+        "secret@host:1?sni=secret",
+        "secret@host:1?look=quic&sni=127.0.0.1",
+        "secret@host:1?look=quic&sni=site.example,other.example",
+        "secret@host:1?via=",
+        "secret@host:1?via=%ff",
+        "end@host:1?via=secret&paths=2",
+        "end@host:1?via=secret&%76ia=other",
+        "secret@host:1?ip=10.9.0.2",
+        "secret@host:1?ip=10.9.0.2/33",
+        "secret@host:1?ip=010.9.0.2/24",
+        "secret@host:1?obfs=tls&%6Fbfs=tls",
+        "secret@host:1?ip=10.9.0.0/24&ip=10.9.0.1/24",
+        "secret%GG@host:1",
+        "secret%ff@host:1",
+        "x#secret@host:1",
+        "secret@host:1/../",
+        "secret@a@host:1",
+        "x:secret@host:1",
+    ] {
+        let link = format!("tsubasa://{body}");
+        let imported = parse(&link, &Registry).unwrap();
+        assert!(imported.nodes.is_empty());
+        assert_eq!(imported.skipped[0].reason, SkipReason::InvalidField);
+        assert!(!format!("{imported:?}").contains("secret"));
+    }
 }
 
 /// The configuration once its subscription `name` holds what `text` has.

@@ -739,7 +739,7 @@ impl Builder<'_> {
                 node["http_version"] != "h3"
                     && !matches!(
                         node["type"].as_str(),
-                        Some("direct" | "block" | "tuic" | "hysteria2")
+                        Some("direct" | "block" | "tuic" | "hysteria2" | "tsubasa")
                     )
             };
             let node = node.filter(carried).ok_or_else(|| {

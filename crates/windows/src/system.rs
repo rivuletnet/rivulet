@@ -187,8 +187,11 @@ pub fn local_offset_s(unix_ms: u64) -> Option<i32> {
             && SystemTimeToTzSpecificLocalTimeEx(ptr::null(), &system, &mut local) != 0
             && SystemTimeToFileTime(&local, &mut shifted) != 0
     };
+    if !ok {
+        return None;
+    }
     let shifted = u64::from(shifted.dwHighDateTime) << 32 | u64::from(shifted.dwLowDateTime);
-    ok.then(|| ((shifted as i64 - utc as i64) / 10_000_000) as i32)
+    Some(((shifted as i64 - utc as i64) / 10_000_000) as i32)
 }
 
 /// Memory only this process uses that is in RAM, as Task Manager shows it;

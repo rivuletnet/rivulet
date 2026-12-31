@@ -10,7 +10,11 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+bridge = ["dep:tokio"]
+
 [dependencies]
+tokio = { workspace = true, optional = true, features = ["macros", "sync"] }
 rivulet-core.workspace = true
 futures-util.workspace = true
 tracing.workspace = true
