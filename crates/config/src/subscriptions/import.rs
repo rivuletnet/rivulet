@@ -60,7 +60,7 @@ impl NodeDefinition {
 
     pub(super) fn identity(&self) -> [&Value; 12] {
         let node = &self.outbound;
-        [
+        let mut identity = [
             &node["type"],
             &node["server"],
             &node["server_port"],
@@ -80,7 +80,17 @@ impl NodeDefinition {
             } else {
                 &node["tls"]["reality"]["short_id"]
             },
-        ]
+        ];
+        if node["type"] == "tsubasa" {
+            // A server can issue different client addresses with one password.
+            identity[8..].copy_from_slice(&[
+                &node["address"],
+                &node["obfs"],
+                &node["fec"],
+                &node["paths"],
+            ]);
+        }
+        identity
     }
 }
 
@@ -400,6 +410,7 @@ fn canonical_type(kind: &str) -> Result<&'static str, Rejected> {
         "trojan" => "trojan",
         "vmess" => "vmess",
         "tuic" => "tuic",
+        "tsubasa" => "tsubasa",
         "hysteria2" | "hy2" => "hysteria2",
         "naive" | "naive+https" | "naive+quic" => "naive",
         _ => return Err(unsupported_type(kind)),
@@ -436,7 +447,9 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
     if clash && matches!(protocol, "vless" | "vmess" | "trojan") {
         transport::clash(&mut input, &mut outbound)?;
     }
-    input.retain(|key, value| !options::moot(protocol, key, value));
+    if protocol != "tsubasa" {
+        input.retain(|key, value| !options::moot(protocol, key, value));
+    }
     let clash_reality = if clash && protocol == "vless" {
         let encoding = input.remove("packet-encoding").unwrap_or_else(|| {
             if input
@@ -489,6 +502,7 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
     for (key, value) in input {
         let field = match (clash, protocol, key.as_str()) {
             (_, _, "server") => "server",
+            (_, "tsubasa", "password" | "address" | "obfs" | "fec" | "paths") => key.as_str(),
             (_, "vless" | "vmess" | "tuic", "uuid") => "uuid",
             (false, "vless" | "vmess", "packet_encoding")
             | (false, "vless" | "vmess" | "trojan", "multiplex") => key.as_str(),
@@ -772,6 +786,27 @@ fn finish(
     name: Option<Value>,
     mut outbound: Object,
 ) -> Result<(String, Object), Rejected> {
+    if protocol == "tsubasa" {
+        if !outbound.contains_key("server_port") {
+            return Err(invalid("port"));
+        }
+        if let Some(address) = outbound.get("address") {
+            let cidr = address.as_str().ok_or_else(|| invalid("address"))?;
+            if cidr.contains([',', ':']) {
+                return Err(unsupported("address"));
+            }
+            let network = cidr
+                .parse::<ipnet::Ipv4Net>()
+                .map_err(|_| invalid("address"))?;
+            // ipnet accepts leading zeroes in octets. Avoid ambiguous addresses.
+            if network.to_string() != cidr {
+                return Err(invalid("address"));
+            }
+        }
+        outbound.entry("obfs").or_insert(false.into());
+        outbound.entry("fec").or_insert(true.into());
+        outbound.entry("paths").or_insert(1.into());
+    }
     if protocol == "shadowsocks" {
         match outbound.get("plugin").and_then(Value::as_str) {
             Some("obfs") => {
@@ -957,6 +992,8 @@ fn map_link(line: &str) -> Result<(String, Object), Rejected> {
         outbound.insert("password".into(), password.into());
     } else if protocol == "tuic" {
         return links::tuic(&url, name, outbound);
+    } else if protocol == "tsubasa" {
+        return links::tsubasa(rest, &url, name, outbound);
     } else if matches!(protocol, "vless" | "vmess") {
         if protocol == "vless" && url.password().is_some() {
             return Err(invalid("uuid"));
