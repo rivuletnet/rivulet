@@ -259,6 +259,20 @@ impl Peer {
         obfs: bool,
     ) -> Self {
         let mut control = Control::new(settings.address, fec);
+        if let Some(payload) = paths
+            .iter()
+            .filter_map(|path| path.wire.udp_payload())
+            .min()
+        {
+            let wrapper = if obfs {
+                17
+            } else if matches!(paths[0].wire, Wire::Look(..)) {
+                9
+            } else {
+                0
+            };
+            control.mtu = crate::mtu::Sizes::new(payload, wrapper);
+        }
         if carry {
             control.omit_address();
         }
@@ -273,8 +287,20 @@ impl Peer {
         }
     }
 
+    fn apply_sizes(&mut self, link: &mut Link) {
+        let limit = self.control.mtu.frame_limit();
+        self.frames.set_limit(limit);
+        if let Some(driver) = &mut link.streams {
+            driver.set_frame_limit(limit);
+        }
+    }
+
+    fn seal(&mut self, path: u8, frame: &[u8]) -> io::Result<Vec<u8>> {
+        self.session.seal(path, &self.control.mtu.pad(frame))
+    }
+
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
-        let bytes = self.session.seal(index as u8, frame)?;
+        let bytes = self.seal(index as u8, frame)?;
         if frame[0] & 0x3f == 15
             && let Wire::Relay(pipe) = &self.paths[index].wire
         {
@@ -322,12 +348,16 @@ impl Peer {
             bytes: data.len() - if self.obfs { 17 } else { 0 },
             now,
         };
+        let limit = self.control.mtu.frame_limit();
         let Some((body, reply)) =
             self.control
                 .accept(&mut plain, &mut self.paths[index].stats, meta)
         else {
             return Ok(());
         };
+        if self.control.mtu.frame_limit() != limit {
+            self.apply_sizes(link);
+        }
         if body.starts_with(&[3, 2]) {
             return Err(io::ErrorKind::ConnectionReset.into());
         }
@@ -340,9 +370,12 @@ impl Peer {
             if let Some(fields) = &reply
                 && let Some(mut ack) = driver.take_report()
             {
-                ack[0] |= 0x80;
-                ack.extend_from_slice(&fields[1..]);
-                return self.write(index, &ack).await;
+                if ack.len() + fields.len() - 1 <= self.control.mtu.frame_limit() {
+                    ack[0] |= 0x80;
+                    ack.extend_from_slice(&fields[1..]);
+                    return self.write(index, &ack).await;
+                }
+                self.write(index, &ack).await?;
             }
         }
         if let Some(reply) = reply {
@@ -378,6 +411,7 @@ impl Peer {
     ) -> io::Result<()> {
         let mut buf = vec![0; 65536];
         let mut start = 0;
+        self.apply_sizes(link);
         let announcement = self.control.announce(Instant::now());
         self.write(0, &announcement).await?;
         for i in 1..self.paths.len() {
@@ -405,12 +439,12 @@ impl Peer {
                             && matches!(self.paths[0].wire, Wire::Datagram(_)) =>
                     {
                         let mut packets = Vec::with_capacity(8);
-                        packets.push(self.session.seal(0, &frame)?);
+                        packets.push(self.seal(0, &frame)?);
                         for _ in 1..8 {
                             let Some(frame) = driver.try_data() else {
                                 break;
                             };
-                            packets.push(self.session.seal(0, &frame)?);
+                            packets.push(self.seal(0, &frame)?);
                         }
                         self.paths[0].wire.send_burst(&packets).await?;
                     }

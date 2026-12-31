@@ -173,3 +173,22 @@ fn burst_yields_to_receipts_retries_and_new_connections() {
     assert!(s.try_data().is_some());
     assert_eq!(s.sent, 6);
 }
+
+#[tokio::test]
+async fn smaller_frames_preserve_numbered_retries_and_split_only_new_stream_bytes() {
+    let (mut duplex, mut s) = pair();
+    let mut data = s.pool.allocate(0, 2300, 0);
+    data.append(&[42; 2300]);
+    duplex.send.as_mut().start_send(data).unwrap();
+    let before = s.send_one().unwrap();
+    assert_eq!(s.sent, 1080);
+    s.set_frame_limit(480);
+    while s.sent < 2300 {
+        let frame = s.send_one().unwrap();
+        assert!(frame.len() <= 480);
+    }
+    assert_eq!(s.sent, 2300);
+    let now = Instant::now() + Duration::from_secs(5);
+    s.retry(now).unwrap(); // OPEN
+    assert_eq!(s.retry(now).unwrap(), before);
+}

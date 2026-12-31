@@ -1,5 +1,5 @@
 //! v2 declarations and feedback (sections 5.2, 5.3 and 5.10).
-use crate::settings::Addresses;
+use crate::{mtu, settings::Addresses};
 use std::{
     net::{Ipv4Addr, Ipv6Addr},
     time::Duration,
@@ -20,6 +20,7 @@ pub(super) struct Control {
     address6: Option<Ipv6Addr>,
     repairs: bool,
     sizes: bool,
+    pub(super) mtu: mtu::Sizes,
     retry: Duration,
     pub(super) next: Option<Instant>,
     interval: Option<Duration>,
@@ -33,6 +34,7 @@ impl Control {
             address6: local.v6,
             repairs: fec,
             sizes: true,
+            mtu: mtu::Sizes::new(mtu::DEFAULT, 0),
             retry: Duration::from_millis(250),
             next: None,
             interval: None,
@@ -62,7 +64,7 @@ impl Control {
         }
         if self.sizes {
             fields.extend([SIZES, 8, 0, 1, 0, 0, 0, 0]);
-            fields.extend(1280u16.to_be_bytes());
+            fields.extend(self.mtu.local.to_be_bytes());
         }
         self.next = Some(now + self.retry);
         self.retry = (self.retry * 2).min(Duration::from_secs(15));
@@ -93,6 +95,7 @@ impl Control {
         };
         body[0] &= 0x3f;
         let mut seen = Vec::new();
+        let mut mtu = self.mtu;
         let mut rest = &fields[..];
         while !rest.is_empty() {
             let (&[tag, len], tail) = rest.split_first_chunk::<2>()?;
@@ -113,6 +116,9 @@ impl Control {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {
+                if tag == SIZES && !mtu.accept(value) {
+                    continue;
+                }
                 seen.extend([tag, value[0], value[1]]);
                 if tag == 0x17
                     && let Ok(bytes) = <[u8; 4]>::try_from(&value[2..])
@@ -130,6 +136,7 @@ impl Control {
                 }
             }
         }
+        self.mtu = mtu;
         let mut reply = Vec::new();
         if !seen.is_empty() {
             reply.extend([SEEN, seen.len() as u8]);
@@ -289,6 +296,27 @@ mod tests {
         let mut relay = Control::new(local, false);
         relay.omit_address();
         assert_eq!(relay.announce(now)[1], SIZES);
+    }
+
+    #[test]
+    fn sizes_are_advertised_per_session_and_only_applied_after_a_complete_declaration() {
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        c.mtu = mtu::Sizes::new(1232, 0);
+        let now = Instant::now();
+        let mut stats = Stats::new(now);
+        let pkt = || Packet {
+            counter: 0,
+            bytes: 64,
+            now,
+        };
+        assert!(c.announce(now).ends_with(&[4, 208, 0, 19]));
+        let mut bad = wrap(0, vec![SIZES, 8, 0, 1, 0, 0, 0, 0, 4, 0, SEEN, 3]);
+        assert!(c.accept(&mut bad, &mut stats, pkt()).is_none());
+        assert_eq!(c.mtu.frame_limit(), 1232 - 28);
+        let mut good = wrap(0, vec![SIZES, 8, 0, 1, 0, 0, 0, 0, 4, 0]);
+        let (_, reply) = c.accept(&mut good, &mut stats, pkt()).unwrap();
+        assert_eq!(reply, Some(wrap(0, vec![SEEN, 3, SIZES, 0, 1])));
+        assert_eq!(c.mtu.frame_limit(), 1024 - 28);
     }
 
     #[test]

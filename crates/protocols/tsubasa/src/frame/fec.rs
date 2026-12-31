@@ -31,6 +31,19 @@ impl Fec {
         }
     }
 
+    // These originals have already gone out. A repair for the old width
+    // cannot fit, and the next generation must never reuse its identifier.
+    pub(super) fn retire_oversized(&mut self, limit: usize) {
+        if self
+            .sources
+            .iter()
+            .any(|s| s.len() + 2 + REPAIR_HEADER > limit)
+        {
+            self.sources.clear();
+            self.generation = self.generation.wrapping_add(1);
+        }
+    }
+
     pub(super) fn pending(&self) -> bool {
         !self.sources.is_empty()
     }

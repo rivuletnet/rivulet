@@ -21,6 +21,7 @@ const REPAIR_HEADER: usize = 13;
 
 pub(crate) struct Frames {
     sequence: u32,
+    limit: usize,
     fec: Option<fec::Fec>,
     packets: reassembly::Packets,
 }
@@ -29,9 +30,20 @@ impl Frames {
     pub(crate) fn new(fec: bool) -> Self {
         Self {
             sequence: 0,
+            limit: MAX_FRAME,
             fec: fec.then(fec::Fec::default),
             packets: reassembly::Packets::default(),
         }
+    }
+
+    pub(super) fn set_limit(&mut self, limit: usize) {
+        let limit = limit.min(MAX_FRAME);
+        if limit < self.limit
+            && let Some(fec) = &mut self.fec
+        {
+            fec.retire_oversized(limit);
+        }
+        self.limit = limit;
     }
 
     pub(crate) fn send(&mut self, packet: &[u8]) -> Vec<Vec<u8>> {
@@ -42,9 +54,9 @@ impl Frames {
         self.sequence = seq.wrapping_add(1);
         // The repair must fit even with the two-byte symbol length.
         let limit = if self.fec.is_some() {
-            MAX_FRAME - REPAIR_HEADER - 2
+            self.limit - REPAIR_HEADER - 2
         } else {
-            MAX_FRAME
+            self.limit
         };
         let mut out = Vec::new();
         let mut emit = |frame| match &mut self.fec {
