@@ -79,7 +79,7 @@ impl Stats {
 
     pub(super) fn retry(&mut self, n: u64, p: &Sent) {
         self.repeated += u64::from(p.attempts > 0);
-        if p.fast {
+        if matches!(p.due, super::Retry::Fast(_)) {
             self.fast += 1;
             self.fast_bytes += p.bytes.len() as u64;
         } else {
