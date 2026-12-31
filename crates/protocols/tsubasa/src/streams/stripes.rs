@@ -1,16 +1,19 @@
 //! Long-form streams code the two halves of each numbered section separately.
 //! A late repair can describe the group before its first original arrives.
 mod diagnostics;
+#[cfg(test)]
+mod tests;
 
 use super::packet::{self, Packet, put};
 use crate::coding::Generation;
 use diagnostics::Stats;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::time::Instant;
 
 const MAX_SYMBOL: usize = 1024;
 const MAX_GROUPS: usize = 128;
 const MAX_ROWS: usize = 4096;
+const MIN_BATCH: usize = 16;
 
 enum Symbol<'a> {
     Original(usize, &'a [u8]),
@@ -67,22 +70,32 @@ fn coefficients(seed: u32, count: usize) -> Vec<u8> {
 }
 impl Stripes {
     fn group(&mut self, first: u64, size: usize) -> Option<(&mut Stripe, Option<&mut Stats>)> {
-        if self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&first) {
-            if let Some(stats) = &mut self.stats {
-                stats.group_rejects += 1;
+        let full = self.groups.len() >= MAX_GROUPS;
+        let entry = self.groups.entry(first);
+        let extra = match &entry {
+            Entry::Occupied(e) if e.get().done => return None,
+            Entry::Occupied(e) => size.saturating_sub(e.get().slots),
+            Entry::Vacant(_) if full => {
+                if let Some(stats) = &mut self.stats {
+                    stats.group_rejects += 1;
+                }
+                return None;
             }
-            return None;
-        }
-        let group = self.groups.entry(first).or_default();
-        let extra = size.saturating_sub(group.slots);
+            Entry::Vacant(_) => size,
+        };
         if self.slots + extra > MAX_ROWS {
             if let Some(stats) = &mut self.stats {
                 stats.row_rejects += 1;
             }
             return None;
         }
+        // A rejected reservation must not leave an empty group in reports.
+        let group = entry.or_default();
         group.slots += extra;
         self.slots += extra;
+        if let Some(stats) = &mut self.stats {
+            stats.reserve_rows(self.slots);
+        }
         Some((group, self.stats.as_deref_mut()))
     }
     pub fn accept(&mut self, p: &Packet<'_>, floor: u64) -> Vec<Vec<u8>> {
@@ -101,17 +114,17 @@ impl Stripes {
             && first >= floor
             && p.numbered.len() <= 2 * (MAX_SYMBOL - 2)
             && let Some((s, stats)) = self.group(first, 2 * (i + 1))
-            && !s.done
             && s.shape.is_none_or(|(_, k, _)| i < k)
             && s.mark(i)
         {
             s.accept(first, Symbol::Original(i, p.numbered), &mut out, stats);
+            let freed = s.release_completed();
+            self.slots -= freed;
         }
         if let Some(r) = &p.repair
             && r.first >= floor
             && (3..=MAX_SYMBOL).contains(&r.data.len())
             && let Some((s, stats)) = self.group(r.first, 2 * r.count)
-            && !s.done
             && s.slots <= 2 * r.count
             && s.repairs.len() < 2 * r.count + 8
             && *s.shape.get_or_insert((r.span, r.count, r.data.len()))
@@ -119,10 +132,11 @@ impl Stripes {
             && (s.known == r.count || s.repairs.insert(r.seed))
         {
             s.accept(r.first, Symbol::Repair(r.seed, r.data), &mut out, stats);
+            let freed = s.release_completed();
+            self.slots -= freed;
         }
         if let Some(stats) = &mut self.stats {
-            stats.reserve(self.groups.len(), self.slots);
-            stats.end(out.len());
+            stats.end(out.len(), self.groups.len(), self.slots);
         }
         out
     }
@@ -172,8 +186,35 @@ impl Stripe {
         true
     }
 
-    // Two symbols per missing packet. Until there are enough equations,
-    // keep whole originals and skip elimination entirely if they all arrive.
+    // Keep the report entry until the floor passes it, but return the row
+    // budget and drop all heap storage as soon as this stripe is complete.
+    fn release_completed(&mut self) -> usize {
+        if !self.done {
+            return 0;
+        }
+        let slots = self.slots;
+        *self = Self {
+            shape: self.shape,
+            done: true,
+            ..Self::default()
+        };
+        slots
+    }
+
+    // Defer small or sparse repair sets: reordered originals may fill the
+    // gap for free. For larger gaps, start forward elimination halfway to
+    // full rank. Feed repairs in pairs while short so a late original's
+    // first half cannot alone complete the matrix.
+    fn defer(&self) -> bool {
+        let Some((_, k, _)) = self.shape else {
+            return true;
+        };
+        let missing = k - self.known;
+        let repairs = self.repairs.len();
+        repairs < 2 * missing
+            && (repairs < MIN_BATCH || repairs < missing || !repairs.is_multiple_of(2))
+    }
+
     fn accept(
         &mut self,
         first: u64,
@@ -188,10 +229,7 @@ impl Stripe {
         {
             stats.shape(k, k - self.known);
         }
-        if self
-            .shape
-            .is_none_or(|(_, k, _)| self.repairs.len() < 2 * (k - self.known))
-        {
+        if self.defer() {
             match symbol {
                 Symbol::Original(i, bytes) => self.originals.push((i, bytes.into())),
                 Symbol::Repair(seed, bytes) => self.waiting.push((seed, bytes.into())),
@@ -201,9 +239,6 @@ impl Stripe {
         let (span, k, _) = self.shape.unwrap();
         if self.known == k {
             self.done = true;
-            self.originals.clear();
-            self.waiting.clear();
-            self.matrix = None;
             return;
         }
         // Insert originals first, including the one that closed the gap.
@@ -230,7 +265,7 @@ impl Stripe {
             rows.extend(matrix.repair(coefficients(seed, 2 * k), &bytes));
         }
         if let Some((stats, batch, start)) = timing {
-            stats.solve(start.elapsed(), batch, k - self.known);
+            stats.solve(start.elapsed(), batch, k, k - self.known);
         }
         // Each original contributes two rows together. Never deliver a half,
         // or allow malformed repairs to inject a member into another stripe.

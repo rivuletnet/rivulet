@@ -1,0 +1,104 @@
+use super::*;
+use crate::coding;
+
+fn original(first: u64, i: u64) -> Vec<u8> {
+    let mut out = Vec::new();
+    for n in [first + i, first + i - 1, 11, i, i] {
+        put(&mut out, n);
+    }
+    // Mix even and odd lengths, including implicit padding in the equations.
+    out.extend(std::iter::repeat_n(6, i as usize % 5));
+    out
+}
+
+fn repair(first: u64, k: u64, seed: u32, bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let n = first + k + u64::from(seed);
+    for field in [n, n - 1, 7, first, k - 1, k] {
+        put(&mut out, field);
+    }
+    out.extend(seed.to_be_bytes());
+    put(&mut out, bytes.len() as u64);
+    out.extend(bytes);
+    out
+}
+
+fn encode(originals: &[Vec<u8>], seed: u32) -> Vec<u8> {
+    let mut bytes = [0; 16];
+    let mut factors = coefficients(seed, 2 * originals.len()).into_iter();
+    for packet in originals {
+        let (a, b) = packet.split_at(packet.len().div_ceil(2));
+        for part in [a, b] {
+            let factor = factors.next().unwrap();
+            coding::add(&mut bytes, &(part.len() as u16).to_be_bytes(), factor);
+            coding::add(&mut bytes[2..], part, factor);
+        }
+    }
+    repair(1, originals.len() as u64, seed, &bytes)
+}
+
+fn receive(rx: &mut Stripes, bytes: &[u8]) -> Vec<Vec<u8>> {
+    rx.accept(&packet::parse(bytes).unwrap(), 1)
+}
+
+#[test]
+fn large_gap_eliminates_in_stages_and_accepts_a_late_original() {
+    let originals: Vec<_> = (0..32).map(|i| original(1, i)).collect();
+    for late in [false, true] {
+        let mut rx = Stripes::default();
+        for p in &originals[16..] {
+            assert!(receive(&mut rx, p).is_empty());
+        }
+        for seed in 0..31 {
+            assert!(receive(&mut rx, &encode(&originals, seed)).is_empty());
+            if seed == 15 {
+                let stripe = &rx.groups[&1];
+                assert!(stripe.matrix.is_some());
+                assert!(stripe.originals.is_empty() && stripe.waiting.is_empty());
+            }
+        }
+        // The odd repair must not trigger recovery between the two halves
+        // of an original. A duplicate seed must not supply another row.
+        assert!(receive(&mut rx, &encode(&originals, 30)).is_empty());
+        if late {
+            assert_eq!(receive(&mut rx, &originals[0]), originals[1..16]);
+        } else {
+            assert_eq!(receive(&mut rx, &encode(&originals, 31)), originals[..16]);
+        }
+        assert_eq!(rx.slots, 0);
+        assert!(rx.groups[&1].done);
+        assert!(rx.groups[&1].repairs.is_empty());
+        assert!(rx.groups[&1].matrix.is_none());
+    }
+}
+
+#[test]
+fn completed_stripe_returns_its_budget_but_still_reports_completion() {
+    let mut rx = Stripes::default();
+    for first in (1..=2048).step_by(256) {
+        receive(&mut rx, &original(first, 255));
+    }
+    assert_eq!(rx.slots, MAX_ROWS);
+    receive(&mut rx, &original(2049, 255));
+    assert!(!rx.groups.contains_key(&2049));
+    let repair = repair(1, 256, 0, &[0; 16]);
+    receive(&mut rx, &repair);
+    for i in 0..255 {
+        receive(&mut rx, &original(1, i));
+    }
+    assert_eq!(rx.slots, MAX_ROWS - 512);
+    assert_eq!(rx.groups[&1].originals.capacity(), 0);
+    assert_eq!(rx.groups[&1].waiting.capacity(), 0);
+    receive(&mut rx, &repair);
+    receive(&mut rx, &original(1, 255));
+    assert_eq!(rx.slots, MAX_ROWS - 512);
+    let mut report = Vec::new();
+    rx.report(1, 256, &mut report);
+    assert_eq!(report, [2, 255, 1, 0]);
+    receive(&mut rx, &original(2049, 255));
+    assert_eq!(rx.groups[&2049].known, 1);
+    assert_eq!(rx.slots, MAX_ROWS);
+    rx.accept(&packet::parse(&[3, 1, 6]).unwrap(), 2);
+    assert_eq!(rx.slots, MAX_ROWS);
+    assert!(!rx.groups.contains_key(&1));
+}

@@ -53,7 +53,9 @@ impl Stats {
         self.max_missing = self.max_missing.max(missing);
     }
 
-    pub fn solve(&mut self, elapsed: Duration, batch_rows: usize, missing: usize) {
+    pub fn solve(&mut self, elapsed: Duration, batch_rows: usize, k: usize, missing: usize) {
+        self.max_k = self.max_k.max(k);
+        self.max_missing = self.max_missing.max(missing);
         self.solves += 1;
         self.solve_time += elapsed;
         self.max_solve = self.max_solve.max(elapsed);
@@ -61,12 +63,13 @@ impl Stats {
         self.max_solve_missing = self.max_solve_missing.max(missing);
     }
 
-    pub fn reserve(&mut self, groups: usize, rows: usize) {
-        self.max_groups = self.max_groups.max(groups);
+    pub fn reserve_rows(&mut self, rows: usize) {
         self.max_rows = self.max_rows.max(rows);
     }
 
-    pub fn end(&mut self, recovered: usize) {
+    pub fn end(&mut self, recovered: usize, groups: usize, rows: usize) {
+        self.max_groups = self.max_groups.max(groups);
+        self.reserve_rows(rows);
         self.recovered += recovered;
         if self.bytes >= WINDOW {
             self.flush();
