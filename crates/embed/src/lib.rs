@@ -496,6 +496,10 @@ fn registry_on(name: Option<&str>) -> Registry {
     registry
         .register_outbound(rivulet_proto_hysteria2::Hysteria2Factory)
         .expect("protocol type names are distinct");
+    #[cfg(feature = "tsubasa")]
+    registry
+        .register_outbound(rivulet_proto_tsubasa::TsubasaFactory)
+        .expect("protocol type names are distinct");
     #[cfg(feature = "snell")]
     registry
         .register_outbound(rivulet_proto_snell::SnellFactory)

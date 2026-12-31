@@ -1,0 +1,128 @@
+use ipnet::Ipv4Net;
+use rivulet_core::component::SettingsError;
+use rivulet_transport::carrier::Server;
+use serde::Deserialize;
+use std::net::Ipv4Addr;
+use zeroize::Zeroizing;
+
+pub(crate) struct Settings {
+    pub(crate) server: Server,
+    pub(crate) password: Zeroizing<String>,
+    pub(crate) address: Ipv4Addr,
+    pub(crate) paths: u8,
+    pub(crate) fec: bool,
+    pub(crate) obfs: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Raw {
+    server: String,
+    server_port: u16,
+    password: String,
+    address: Option<String>,
+    paths: Option<u8>,
+    fec: Option<bool>,
+    obfs: Option<bool>,
+}
+
+fn error(path: &str, message: &str) -> Vec<SettingsError> {
+    vec![SettingsError {
+        path: path.into(),
+        message: message.into(),
+    }]
+}
+
+impl Settings {
+    pub(crate) fn from_json(value: &serde_json::Value) -> Result<Self, Vec<SettingsError>> {
+        // Don't echo a serde error that may contain a password.
+        let raw = Raw::deserialize(value).map_err(|_| error("", "invalid Tsubasa settings"))?;
+        let password = Zeroizing::new(raw.password);
+        if password.is_empty() {
+            return Err(error("/password", "expected a nonempty password"));
+        }
+        if raw.server_port == 0 {
+            return Err(error("/server_port", "expected a nonzero port"));
+        }
+        let server =
+            Server::parse(&raw.server, raw.server_port).map_err(|e| error("/server", e))?;
+        let paths = raw.paths.unwrap_or(1);
+        if !(1..=16).contains(&paths) {
+            return Err(error("/paths", "expected 1 to 16 paths"));
+        }
+        let address =
+            client_address(raw.address.as_deref().unwrap_or("10.9.0.2/24")).ok_or_else(|| {
+                error(
+                    "/address",
+                    "expected a usable IPv4 tunnel address with prefix",
+                )
+            })?;
+        Ok(Self {
+            server,
+            password,
+            address,
+            paths,
+            fec: raw.fec.unwrap_or(true),
+            obfs: raw.obfs.unwrap_or(false),
+        })
+    }
+}
+
+// A multi-client link names a subnet. Reserve the network, gateway and broadcast.
+// A fixed host on that subnet (including a /32) is used as given.
+fn client_address(text: &str) -> Option<Ipv4Addr> {
+    let net = text.parse::<Ipv4Net>().ok()?;
+    let mut ip = net.addr();
+    if net.prefix_len() <= 30 {
+        if ip == net.broadcast() {
+            return None;
+        }
+        if ip == net.network() {
+            let count = u32::from(net.hostmask()) - 2;
+            let offset = (rivulet_tls::crypto::random_u64() % u64::from(count)) as u32;
+            ip = Ipv4Addr::from(u32::from(ip) + 2 + offset);
+        }
+    }
+    (!ip.is_unspecified() && !ip.is_broadcast() && !ip.is_multicast() && !ip.is_loopback())
+        .then_some(ip)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn a_subnet_reserves_gateway_and_broadcast() {
+        let host = Some(Ipv4Addr::new(10, 9, 0, 2));
+        assert_eq!(client_address("10.9.0.0/30"), host);
+        assert_eq!(client_address("10.9.0.2/24"), host);
+        assert_eq!(client_address("10.9.0.2/32"), host);
+        for bad in [
+            "10.9.0.255/24",
+            "::1/128",
+            "127.0.0.1/8",
+            "bad",
+            "0.0.0.0/32",
+        ] {
+            assert_eq!(client_address(bad), None);
+        }
+    }
+    #[test]
+    fn settings_reject_unsupported_options() {
+        let valid = json!({"server":"host.example","server_port":15300,"password":"test-only"});
+        let s = Settings::from_json(&valid).unwrap();
+        assert!(s.fec && !s.obfs && s.paths == 1);
+        for (k, v) in [
+            ("password", json!("")),
+            ("paths", json!(17)),
+            ("paths", json!(0)),
+            ("server_port", json!(0)),
+            ("streams", json!(true)),
+            ("obfs", json!("quic")),
+        ] {
+            let mut bad = valid.clone();
+            bad[k] = v;
+            assert!(Settings::from_json(&bad).is_err());
+        }
+    }
+}
