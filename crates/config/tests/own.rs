@@ -157,6 +157,34 @@ fn tsubasa_streams_distinguishes_tcp_modes_and_normalizes_boolean_spellings() {
 }
 
 #[test]
+fn tsubasa_also_keeps_multiple_entries_in_links_and_structured_sources() {
+    let imported = parse(
+        "tsubasa://end@host:15300?also=2001:db8::7%2Cforward.example:9000&paths=2
+tsubasa://end@host:15300?paths=2",
+        &Registry,
+    )
+    .unwrap();
+    assert!(imported.skipped.is_empty());
+    let [node, single] = imported.nodes.as_slice() else {
+        panic!()
+    };
+    assert_eq!(
+        node.outbound["also"],
+        json!(["2001:db8::7", "forward.example:9000"])
+    );
+    assert_ne!(node.fingerprint(), single.fingerprint());
+    let json = json!({"outbounds":[node.outbound]}).to_string();
+    let yaml = "proxies:
+  - {type: tsubasa, server: host, port: 15300, password: end, paths: 2, also: ['2001:db8::7', 'forward.example:9000']}
+  - {type: tsubasa, server: host, port: 15300, password: end, also: []}";
+    for input in [&json[..], yaml] {
+        let data = parse(input, &Registry).unwrap();
+        assert_eq!(data.nodes.len(), 1);
+        assert_eq!(data.nodes[0].outbound, node.outbound);
+    }
+}
+
+#[test]
 fn tsubasa_structured_sources_keep_the_relay_and_reject_conflicting_options() {
     let text = "proxies:
   - {type: tsubasa, name: home, server: host, port: 15300, password: end, relay-password: entry, transport: faketcp, look: tls, sni: site.example, streams: true}
@@ -217,7 +245,6 @@ rules: ['MATCH,chain']";
 fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets() {
     for option in [
         "transport=faketcp-auto",
-        "also=secret",
         "look=unknown",
         "hello=legacy&look=quic",
         "obfs=quic",
@@ -242,6 +269,14 @@ fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets()
         "secret@host:65536",
         "secret@host:1?paths=0",
         "secret@host:1?paths=17",
+        "secret@host:1?also=",
+        "secret@host:1?also=secret,",
+        "secret@host:1?also=bad%40secret",
+        "secret@host:1?also=host:1",
+        "secret@host:1?also=secret&also=other",
+        "secret@host:1?also=secret&via=entry",
+        "secret@host:1?also=secret&look=quic",
+        "secret@host:1?also=secret&paths=16",
         "secret@host:1?fec=",
         "secret@host:1?pq=off",
         "secret@host:1?streams=on",

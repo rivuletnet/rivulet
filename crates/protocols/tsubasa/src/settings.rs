@@ -1,5 +1,8 @@
 use ipnet::Ipv4Net;
-use rivulet_core::{addr::DomainName, component::SettingsError};
+use rivulet_core::{
+    addr::{DomainName, Target},
+    component::SettingsError,
+};
 use rivulet_transport::carrier::Server;
 use serde::Deserialize;
 use std::net::Ipv4Addr;
@@ -20,13 +23,14 @@ pub(crate) struct Settings {
     pub(crate) password: Zeroizing<String>,
     pub(crate) address: Ipv4Addr,
     pub(crate) paths: u8,
+    pub(crate) also: Vec<Target>,
     pub(crate) fec: bool,
     pub(crate) obfs: bool,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Raw {
+struct Raw<'a> {
     transport: Option<String>,
     look: Option<String>,
     sni: Option<String>,
@@ -38,6 +42,8 @@ struct Raw {
     password: String,
     address: Option<String>,
     paths: Option<u8>,
+    #[serde(borrow, default)]
+    also: Vec<&'a str>,
     fec: Option<bool>,
     obfs: Option<bool>,
 }
@@ -51,6 +57,13 @@ fn error(path: &str, message: &str) -> Vec<SettingsError> {
 
 impl Settings {
     pub(crate) fn from_json(value: &serde_json::Value) -> Result<Self, Vec<SettingsError>> {
+        if value
+            .get("also")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|a| a.len() > 15)
+        {
+            return Err(error("/also", "expected at most 15 additional addresses"));
+        }
         // Show field names for configuration diagnostics, never rejected values.
         let raw = Raw::deserialize(value).map_err(|e| {
             let message = e.to_string();
@@ -79,6 +92,34 @@ impl Settings {
                 "/relay_password",
                 "expected a nonempty relay password",
             ));
+        }
+        let mut also = Vec::new();
+        if value.get("also").is_some() {
+            if raw.look.is_some() || relay_password.is_some() {
+                return Err(error(
+                    "/also",
+                    "additional addresses exclude look and relay",
+                ));
+            }
+            if raw.also.is_empty() || raw.also.len() + usize::from(paths) > 16 {
+                return Err(error(
+                    "/also",
+                    "expected at least one extra address and at most 16 paths in total",
+                ));
+            }
+            let primary = Target::server_address(&raw.server, raw.server_port)
+                .ok_or_else(|| error("/server", "expected a unicast server address"))?;
+            for (i, text) in raw.also.into_iter().enumerate() {
+                let target = Target::server_address(text, raw.server_port)
+                    .filter(|t| *t != primary && !also.contains(t))
+                    .ok_or_else(|| {
+                        error(
+                            &format!("/also/{i}"),
+                            "expected a distinct unicast server address",
+                        )
+                    })?;
+                also.push(target);
+            }
         }
         let pq = raw.pq.unwrap_or(true);
         let obfs = raw.obfs.unwrap_or(false);
@@ -124,6 +165,7 @@ impl Settings {
             password,
             address,
             paths,
+            also,
             fec: raw.fec.unwrap_or(true),
             obfs,
             pq,
@@ -207,6 +249,55 @@ mod tests {
             Carrier::Tcp(_)
         ));
     }
+    #[test]
+    fn additional_entries_inherit_the_port_and_share_the_path_budget() {
+        let mut cfg = json!({"server":"host.example","server_port":15300,"password":"test-only",
+            "also":["2001:db8::7","[2001:db8::7]:80","Other.example","192.0.2.1:1000"],"paths":12});
+        let s = Settings::from_json(&cfg).unwrap();
+        assert_eq!(s.paths, 12);
+        assert_eq!(
+            s.also,
+            [
+                Target::Socket("[2001:db8::7]:15300".parse().unwrap()),
+                Target::Socket("[2001:db8::7]:80".parse().unwrap()),
+                Target::Domain(DomainName::new("other.example").unwrap(), 15300),
+                Target::Socket("192.0.2.1:1000".parse().unwrap()),
+            ]
+        );
+        cfg["paths"] = json!(13);
+        assert!(Settings::from_json(&cfg).is_err());
+        cfg["paths"] = json!(1);
+        for (key, value) in [("look", json!("quic")), ("relay_password", json!("relay"))] {
+            let mut bad = cfg.clone();
+            bad[key] = value;
+            assert!(Settings::from_json(&bad).is_err());
+        }
+        for invalid in [
+            json!(null),
+            json!([]),
+            json!("other"),
+            json!(["Host.example.:15300"]),
+            json!(["[2001:db8::7]", "2001:db8::7"]),
+            json!(["secret@host:1"]),
+            json!(["[host]:42"]),
+            json!(["host:0"]),
+            json!(["host:65536"]),
+            json!(["host:+1"]),
+            json!(["010.1.1.1"]),
+            json!(["::"]),
+            json!(["ff02::1"]),
+            json!(["255.255.255.255"]),
+            json!(["[::1"]),
+            json!([""]),
+            json!(["a,b"]),
+            json!(["host/path"]),
+        ] {
+            cfg["also"] = invalid;
+            let errors = Settings::from_json(&cfg).err().unwrap();
+            assert!(!errors[0].message.contains("secret"));
+        }
+    }
+
     #[test]
     fn settings_reject_unsupported_options() {
         let valid = json!({"server":"host.example","server_port":15300,"password":"test-only"});

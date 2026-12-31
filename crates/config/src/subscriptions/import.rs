@@ -88,6 +88,7 @@ impl NodeDefinition {
         if node["type"] != "tsubasa" {
             return (identity, None);
         }
+        identity[3] = &node["also"]; // Tsubasa has no server_ports.
         // A server can issue different client addresses with one password.
         identity[8..].copy_from_slice(&[
             &node["address"],
@@ -543,7 +544,7 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
                 _,
                 "tsubasa",
                 "password" | "address" | "obfs" | "fec" | "paths" | "pq" | "streams" | "transport"
-                | "look" | "sni" | "relay_password",
+                | "look" | "sni" | "relay_password" | "also",
             ) => key.as_str(),
             (true, "tsubasa", "relay-password") => "relay_password",
             (_, "vless" | "vmess" | "tuic", "uuid") => "uuid",
@@ -868,6 +869,31 @@ fn tsubasa_options(outbound: &mut Object) -> Result<(), Rejected> {
         .filter(|p| (1..=16).contains(p))
         .ok_or_else(|| invalid("paths"))?;
     let look = outbound.get("look");
+    if let Some(also) = outbound.get("also") {
+        use rivulet_core::addr::Target;
+        let addresses = also
+            .as_array()
+            .filter(|a| !a.is_empty() && a.len() + paths as usize <= 16)
+            .ok_or_else(|| invalid("also"))?;
+        if look.is_some() || outbound.contains_key("relay_password") {
+            return Err(invalid("also"));
+        }
+        let port = outbound["server_port"]
+            .as_u64()
+            .and_then(|p| u16::try_from(p).ok())
+            .ok_or_else(|| invalid("port"))?;
+        let mut seen = Vec::new();
+        for address in std::iter::once(outbound.get("server").ok_or_else(|| invalid("server"))?)
+            .chain(addresses)
+        {
+            let target = address
+                .as_str()
+                .and_then(|s| Target::server_address(s, port))
+                .filter(|t| !seen.contains(t))
+                .ok_or_else(|| invalid("also"))?;
+            seen.push(target);
+        }
+    }
     if paths > 1 && (look.is_some() || outbound.contains_key("relay_password")) {
         return Err(invalid("paths"));
     }

@@ -97,6 +97,10 @@ pub(super) fn tsubasa(
             "transport" | "look" | "sni" => {
                 outbound.insert(key, value);
             }
+            "also" => {
+                let addresses = text.split(',').take(16).collect::<Vec<_>>();
+                outbound.insert(key, json!(addresses));
+            }
             "via" => {
                 outbound.insert("relay_password".into(), value);
             }

@@ -144,15 +144,37 @@ pub(super) struct Path {
     pub(super) wire: Wire,
     pub(super) last: Instant,
     pub(super) stats: Stats,
+    pub(super) confirmed: bool,
+    pub(super) failed: bool,
 }
 
 impl Path {
+    pub(super) fn unconfirmed(socket: Datagram) -> Self {
+        Self {
+            confirmed: false,
+            ..Self::new(Wire::Datagram(socket))
+        }
+    }
+
+    // A successful send only resumes polling. Wait for an authenticated
+    // reply before assigning more application data to a failed socket.
+    pub(super) fn fail(&mut self) {
+        self.failed = true;
+        self.confirmed = false;
+    }
+
+    pub(super) fn live(&self) -> bool {
+        self.confirmed && !self.failed && self.last.elapsed() < DEAD
+    }
+
     pub(super) fn new(wire: Wire) -> Self {
         let now = Instant::now();
         Self {
             wire,
             last: now,
             stats: Stats::new(now),
+            confirmed: true,
+            failed: false,
         }
     }
 }
@@ -169,13 +191,22 @@ pub(super) async fn receive(
         let mut read = ReadBuf::new(&mut *buf);
         for i in 0..paths.len() {
             let index = (start + i) % paths.len();
+            if paths[index].failed {
+                continue;
+            }
             let Wire::Datagram(path) = &mut paths[index].wire else {
                 return Poll::Ready(Err(io::ErrorKind::Unsupported.into()));
             };
             if let Poll::Ready(result) = path.socket.poll_recv(cx, &mut read) {
-                result?;
+                if result.is_err() {
+                    paths[index].fail();
+                    continue;
+                }
                 return Poll::Ready(Ok((index, read.filled().len())));
             }
+        }
+        if !paths.iter().any(Path::live) {
+            return Poll::Ready(Err(io::ErrorKind::TimedOut.into()));
         }
         Poll::Pending
     })

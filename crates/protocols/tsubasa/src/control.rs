@@ -8,6 +8,7 @@ const KEEPALIVE: u8 = 3;
 const ADDRESS: u8 = 0x14;
 const REPAIRS: u8 = 0x10;
 const SIZES: u8 = 0x11;
+const CARRY: u8 = 0x12;
 const SEEN: u8 = 2;
 
 pub(super) struct Control {
@@ -15,6 +16,7 @@ pub(super) struct Control {
     address: bool,
     repairs: bool,
     sizes: bool,
+    carry: Option<u8>,
     retry: Duration,
     pub(super) next: Option<Instant>,
     interval: Option<Duration>,
@@ -28,11 +30,16 @@ impl Control {
             address: true,
             repairs: fec,
             sizes: true,
+            carry: None,
             retry: Duration::from_millis(250),
             next: None,
             interval: None,
             wanted_version: None,
         }
+    }
+
+    pub(super) fn multiple_addresses(&mut self, count: u8) {
+        self.carry = Some(0x40 | count); // §5.9, even on a single-port server.
     }
 
     pub(super) fn omit_address(&mut self) {
@@ -52,6 +59,9 @@ impl Control {
         if self.sizes {
             fields.extend([SIZES, 8, 0, 1, 0, 0, 0, 0]);
             fields.extend(1280u16.to_be_bytes());
+        }
+        if let Some(paths) = self.carry {
+            fields.extend([CARRY, 3, 0, 1, paths]);
         }
         self.next = Some(now + self.retry);
         self.retry = (self.retry * 2).min(Duration::from_secs(15));
@@ -93,10 +103,11 @@ impl Control {
                         [ADDRESS, 0, 1] => self.address = false,
                         [REPAIRS, 0, 1] => self.repairs = false,
                         [SIZES, 0, 1] => self.sizes = false,
+                        [CARRY, 0, 1] => self.carry = None,
                         _ => {}
                     }
                 }
-                if !self.address && !self.repairs && !self.sizes {
+                if !self.address && !self.repairs && !self.sizes && self.carry.is_none() {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {

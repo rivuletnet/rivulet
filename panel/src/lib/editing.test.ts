@@ -455,6 +455,30 @@ describe('surge lines', () => {
 });
 
 describe('Tsubasa share links', () => {
+  it('keeps also entries and rejects duplicate or incompatible paths', () => {
+    const link = 'tsubasa://end@host:15300?also=';
+    expect(parsePaste(link + '2001:db8::7%2Cforward.example:9000&paths=2', catalog)).toMatchObject({
+      outbound: { also: ['2001:db8::7', 'forward.example:9000'], paths: 2 },
+    });
+    for (const extra of [
+      '',
+      'host',
+      'other,',
+      'a@b',
+      'a:0',
+      'a:65536',
+      'abc::xyz',
+      'other&look=quic',
+      'other&via=entry',
+      'other&paths=16',
+      'other&also=extra',
+      'Other,other:15300',
+      '[2001:db8::1]:15300,2001:db8::1',
+    ]) {
+      expect(parsePaste(link + extra, catalog)).toHaveProperty('error');
+    }
+  });
+
   it('keeps client networks, escaped credentials and explicit transport settings', () => {
     expect(
       parsePaste(

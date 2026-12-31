@@ -188,6 +188,7 @@ const FIELD_TITLES: &[(&str, &str)] = &[
     ("obfs", "混淆"),
     ("fec", "前向纠错"),
     ("paths", "路径数"),
+    ("also", "其他入口"),
     ("look", "握手外观"),
     ("pq", "后量子密钥交换"),
     ("streams", "Streams"),
@@ -924,10 +925,18 @@ fn tsubasa() -> Value {
                     boolean("启用前向纠错，每组 8 个数据帧配 2 个纠错帧", true),
                 ),
                 (
+                    "also",
+                    json!({
+                        "type": "array", "minItems": 1, "maxItems": 15, "uniqueItems": true,
+                        "items": {"type":"string", "pattern": format!(r"^(?:(?:{label}(?:\.{label})*\.?|\[[0-9a-fA-F:.]+\])(?::{port})?|[0-9a-fA-F.]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)$")},
+                        "description": "同一服务器的其他入口，每个地址增加一条路径，和 `paths` 合计最多 16 条。只用于未设置 `look` 和 `relay_password` 的 UDP 连接",
+                    }),
+                ),
+                (
                     "paths",
                     json!({
                         "type": "integer", "minimum": 1, "maximum": 16, "default": 1,
-                        "description": "连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
+                        "description": "连接 `server` 的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
                     }),
                 ),
             ],
@@ -938,6 +947,7 @@ fn tsubasa() -> Value {
     // Absence means UDP, PQ on, obfs off and one path. TLS look needs an explicit carrier.
     node["if"] = json!({"required":["look"]});
     node["then"] = json!({
+        "not":{"required":["also"]},
         "properties":{"pq":{"const":true}, "obfs":{"const":false}, "paths":{"const":1}},
         "if":{"properties":{"look":{"const":"tls"}}},
         "then":{"required":["transport"],"properties":{"transport":{"const":"faketcp"}}},
@@ -947,7 +957,7 @@ fn tsubasa() -> Value {
         "not":{"required":["sni"]},
         "properties":{"transport":{"const":"udp"}},
         "if":{"required":["relay_password"]},
-        "then":{"properties":{"paths":{"const":1}}}
+        "then":{"properties":{"paths":{"const":1}}, "not":{"required":["also"]}}
     });
     node
 }
@@ -2783,6 +2793,7 @@ mod tests {
         "advertise_routes",
         "advertise_tags",
         "allowed_ips",
+        "also",
         "auth_user",
         "bootstrap",
         "certificate",
