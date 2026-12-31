@@ -239,6 +239,17 @@ import Testing
         #expect(!calls.contains(Methods.configWrite.name) && !calls.contains(Methods.subscriptionUpdate.name))
     }
 
+    @Test func changingTypeDropsIncompatibleObfuscation() async {
+        let (_, model, nodes) = await page()
+        nodes.beginNewNode(type: "hysteria2")
+        nodes.editing?.value["obfs"] = .object(["type": .string("salamander"), "password": .string("private")])
+        nodes.editing?.value["password"] = .string("shared")
+        nodes.setType("tsubasa")
+        #expect(nodes.editing?.value["obfs"] == nil)
+        #expect(nodes.editing?.value["password"] == .string("shared"))
+        model.detach()
+    }
+
     @Test func newNodeGroupAndDelete() async {
         let (kernel, model, nodes) = await page()
         nodes.beginNewNode(type: "anytls")

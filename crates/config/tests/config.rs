@@ -13,7 +13,7 @@ impl FactoryLookup for Registry {
         matches!(
             (kind, name),
             (Inbound, "mixed")
-                | (Outbound, "naive")
+                | (Outbound, "naive" | "tsubasa")
                 | (Endpoint, "test-endpoint")
                 | (
                     DnsServer,
@@ -1348,7 +1348,8 @@ fn components_without_a_next_hop_reject_detour() {
     let config = r#"{
         "nodes": [{"type": "direct", "name": "direct", "detour": "via"},
           {"type": "direct", "name": "via"},
-          {"type": "block", "name": "block", "detour": "via"}],
+          {"type": "block", "name": "block", "detour": "via"},
+          {"type": "tsubasa", "name": "t", "server": "server.example:15300", "password": "test", "detour": "via"}],
         "groups": [{"type": "selector", "name": "s", "members": ["direct"], "detour": "via"}],
         "final": "direct"
     }"#;
@@ -1368,6 +1369,7 @@ fn components_without_a_next_hop_reject_detour() {
                 "/nodes/2/detour",
                 "unknown field 'detour' on direct or block. To use another hop, route to the node or group itself"
             ),
+            ("/nodes/3/detour", "unknown field"),
             ("/groups/0/detour", "unknown field")
         ]
     );

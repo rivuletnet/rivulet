@@ -3992,6 +3992,79 @@
         },
         {
           "additionalProperties": false,
+          "description": "Tsubasa v2 的 IP 隧道，通过 UDP 连接服务器，转发 IPv4 的 TCP 和 UDP",
+          "properties": {
+            "address": {
+              "default": "10.9.0.2/24",
+              "description": "本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址",
+              "pattern": "^(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])/(?:3[0-2]|[12]?[0-9])$",
+              "title": "隧道地址",
+              "type": "string"
+            },
+            "fec": {
+              "default": true,
+              "description": "启用前向纠错，每组 8 个数据帧配 2 个纠错帧",
+              "title": "前向纠错",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "名字，供规则、`detour`、组和命令行等引用",
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "名字",
+              "type": "string"
+            },
+            "obfs": {
+              "default": false,
+              "description": "启用 Tsubasa v2 的 UDP 混淆，对应分享链接中的 `obfs=tls`",
+              "title": "混淆",
+              "type": "boolean"
+            },
+            "password": {
+              "description": "与服务端一致的密码，不能为空",
+              "minLength": 1,
+              "title": "密码",
+              "type": "string",
+              "x-rivulet-secret": true
+            },
+            "paths": {
+              "default": 1,
+              "description": "连接同一服务器的 UDP 套接字数量，取值为 1 到 16",
+              "maximum": 16,
+              "minimum": 1,
+              "title": "路径数",
+              "type": "integer"
+            },
+            "server": {
+              "description": "服务器地址，格式为 `主机:端口` 或 `[IPv6]:端口`。有默认端口的协议可以省略端口",
+              "pattern": "^(?:[^:/@?#\\[\\]\\s]+|\\[[0-9a-fA-F:.]+\\]):0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
+              "title": "服务器",
+              "type": "string"
+            },
+            "type": {
+              "const": "tsubasa",
+              "description": "类型：`tsubasa`",
+              "title": "类型"
+            }
+          },
+          "required": [
+            "type",
+            "name",
+            "server",
+            "password"
+          ],
+          "title": "Tsubasa",
+          "type": "object",
+          "x-rivulet-primary": [
+            "server",
+            "password",
+            "address"
+          ],
+          "x-rivulet-role": "node",
+          "x-rivulet-server": "server"
+        },
+        {
+          "additionalProperties": false,
           "description": "Shadowsocks 代理，支持 2022 版和 AEAD 加密方式，支持 TCP 和 UDP，内置 simple-obfs 和 v2ray-plugin",
           "properties": {
             "detour": {

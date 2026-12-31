@@ -412,6 +412,7 @@ mod tests {
             "tests": [{"url": "https://t.test/generate_204", "tested_at_ms": 1}],
             "status": {"source": "https://sub.test/s3cret", "format": "clash"},
             "login_url": "https://login.test/a/shown",
+            "link": "tsubasa://s3cret@server.example:15300?obfs=tls&ip=10.9.0.2/24#home",
             "text": "redirect to 'https://sub.test/s3cret': refused; {\"psk\": \"s3cret\"} vmess://s3cret",
             "ops": [{"op": "upsert", "section": "nodes", "value": {"psk": "s3cret"}}],
         });
@@ -437,6 +438,7 @@ mod tests {
         assert_eq!(value["latency_test"], whole["latency_test"]);
         assert_eq!(value["tests"], whole["tests"]);
         assert_eq!(value["login_url"], whole["login_url"]);
+        assert_eq!(value["link"], "tsubasa://server.example:15300/(redacted)");
         assert_eq!(
             value["text"],
             "redirect to 'https://sub.test/(redacted)': refused; {\"psk\": \"(redacted)\"} \

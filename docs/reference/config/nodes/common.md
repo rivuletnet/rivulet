@@ -28,7 +28,7 @@
 | HTTP | 80，启用 TLS 时为 443 |
 | Naive、AnyTLS、Hysteria2、Trojan、TUIC、MASQUE、TrustTunnel | 443 |
 | VLESS、VMess | 启用 TLS 时为 443，否则必须填写 |
-| Snell、Shadowsocks | 必须填写 |
+| Snell、Shadowsocks、Tsubasa | 必须填写 |
 
 `server` 是域名时，由当前网络的 DNS 解析，这次查询不经过代理。需要改用其他 DNS 服务器时，见[解析节点的域名](../dns/rules.md#解析节点的域名)。
 
@@ -53,7 +53,7 @@
 ]
 ```
 
-直连、拦截、Hysteria2 和 TUIC 不支持上一跳。Naive、TrustTunnel 和 MASQUE 只在使用 HTTP/2 时支持。
+直连、拦截、Hysteria2、TUIC 和 Tsubasa 不支持上一跳。Naive、TrustTunnel 和 MASQUE 只在使用 HTTP/2 时支持。
 
 ## TLS
 

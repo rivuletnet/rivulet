@@ -23,7 +23,7 @@ const manual = {
     { ...tree('/reference/config/index', [...under('/reference/config/', 'managed'), ...under('/', 'guide/import', 'examples/index')]), text: '配置文件' },
     config('rules/index', 'rules/conditions', 'rule-sets'),
     config('nodes/index', 'subscriptions', ...['common', 'transport', 'shadowsocks', 'snell', 'anytls', 'naive', 'trojan', 'vless', 'vmess',
-      'hysteria2', 'tuic', 'trusttunnel', 'masque', 'http', 'socks'].map(name => 'nodes/' + name)),
+      'hysteria2', 'tuic', 'tsubasa', 'trusttunnel', 'masque', 'http', 'socks'].map(name => 'nodes/' + name)),
     config('groups', 'latency-test'),
     config('endpoints/index', 'endpoints/tailscale', 'endpoints/wireguard'),
     config('dns/index', 'dns/rules', 'dns/servers'),
