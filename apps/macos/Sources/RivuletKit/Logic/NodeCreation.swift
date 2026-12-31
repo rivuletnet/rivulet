@@ -28,12 +28,7 @@ package struct NodeCreation {
             name = edit.name
             suggested = nil
         }
-        var next = values[spec.type] ?? catalog.newComponent(spec, name: name)
-        if values[spec.type] == nil {
-            for field in spec.primary + spec.more where field.name != "type" {
-                if let existing = edit.value[field.name] { next[field.name] = existing }
-            }
-        }
+        var next = values[spec.type] ?? catalog.retyped(edit, as: spec)
         next["name"] = .string(name)
         edit.value = next
     }

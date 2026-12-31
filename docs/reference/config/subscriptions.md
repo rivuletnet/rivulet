@@ -23,7 +23,7 @@
 
 支持 Clash / mihomo YAML、sing-box JSON、SIP008，以及每行一个的分享链接（可以整体使用 base64 编码），格式自动识别。内容中的规则和策略组会忽略。
 
-- 可以读取的协议是 Shadowsocks（含 simple-obfs 和 v2ray-plugin）、Snell、AnyTLS、SOCKS5、HTTP、Naive、VLESS、VMess、Trojan、TUIC v5、Hysteria2、TrustTunnel 和 MASQUE。后两种只能从 Clash 或 sing-box 格式读取，不支持分享链接。使用设备密钥的 mihomo MASQUE 节点会跳过。
+- 可以读取的协议是 Shadowsocks（含 simple-obfs 和 v2ray-plugin）、Snell、AnyTLS、SOCKS5、HTTP、Naive、VLESS、VMess、Trojan、TUIC v5、Hysteria2、[Tsubasa](nodes/tsubasa.md#分享链接)、TrustTunnel 和 MASQUE。后两种只能从 Clash 或 sing-box 格式读取，不支持分享链接。使用设备密钥的 mihomo MASQUE 节点会跳过。
 - VMess 链接支持 v2rayN 第 2 版格式，`naive+quic://` 启用 HTTP/3。XHTTP 链接的 `extra` 只识别 `headers` 和 `noGRPCHeader`，含其他选项的节点会跳过。
 - 无法使用的节点逐个跳过，不影响其余节点。不影响连接的选项没有对应设置时忽略。
 - 来源关闭了证书校验的节点照常导入，并在节点列表中标出。Naive 不允许关闭校验，这类节点会跳过。

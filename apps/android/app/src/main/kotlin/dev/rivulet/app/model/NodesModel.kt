@@ -215,7 +215,11 @@ class NodesModel(val store: KernelStore, private val scope: CoroutineScope) {
     fun setType(type: String) = update { e ->
         val next = catalog.spec(type) ?: return@update e
         if (type == e.type) return@update e
-        val fields = (next.primary + next.more).map { it.name }.toSet()
+        // The same name can be a switch in one schema and a nested password in another.
+        val old = catalog.spec(e.type)?.let { it.primary + it.more }.orEmpty()
+        val fields = (next.primary + next.more).filter { field ->
+            old.any { it.name == field.name && it.schema["type"] == field.schema["type"] }
+        }.map { it.name }.toSet()
         val value = catalog.newComponent(next, e.name) + e.aside[type].orEmpty() + e.value.filterKeys { it != "type" && it in fields }
         e.copy(value = value, aside = e.aside + (e.type to (e.value - fields - "type" - "name")))
     }

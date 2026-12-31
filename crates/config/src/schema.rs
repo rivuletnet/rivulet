@@ -186,6 +186,8 @@ const FIELD_TITLES: &[(&str, &str)] = &[
     ("up_mbps", "上传速率（Mbps）"),
     ("down_mbps", "接收速率（Mbps）"),
     ("obfs", "混淆"),
+    ("fec", "前向纠错"),
+    ("paths", "路径数"),
     ("insecure", "跳过证书校验"),
     ("username", "用户名"),
     ("password", "密码"),
@@ -820,6 +822,64 @@ fn http_tunnel(name: &str, title: &str, description: &str) -> Value {
     node
 }
 
+fn tsubasa() -> Value {
+    // A profile has one server field. The factory receives the host and port separately.
+    let host = r"(?:[^:/@?#\[\]\s]+|\[[0-9a-fA-F:.]+\])";
+    let port = r"0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])";
+    let octet = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
+    node(
+        component(
+            "tsubasa",
+            "Tsubasa",
+            "Tsubasa v2 的 IP 隧道，通过 UDP 连接服务器，转发 IPv4 的 TCP 和 UDP",
+            vec![
+                (
+                    "server",
+                    with(
+                        string("节点地址"),
+                        json!({"pattern": format!("^{host}:{port}$")}),
+                    ),
+                ),
+                (
+                    "password",
+                    secret(with(
+                        string("与服务端一致的密码，不能为空"),
+                        json!({"minLength": 1}),
+                    )),
+                ),
+                (
+                    "address",
+                    json!({
+                        "type": "string", "title": "隧道地址", "default": "10.9.0.2/24",
+                        "pattern": format!(r"^{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])$"),
+                        "description": "本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址",
+                    }),
+                ),
+                (
+                    "obfs",
+                    boolean(
+                        "启用 Tsubasa v2 的 UDP 混淆，对应分享链接中的 `obfs=tls`",
+                        false,
+                    ),
+                ),
+                (
+                    "fec",
+                    boolean("启用前向纠错，每组 8 个数据帧配 2 个纠错帧", true),
+                ),
+                (
+                    "paths",
+                    json!({
+                        "type": "integer", "minimum": 1, "maximum": 16, "default": 1,
+                        "description": "连接同一服务器的 UDP 套接字数量，取值为 1 到 16",
+                    }),
+                ),
+            ],
+            &["server", "password"],
+        ),
+        &["server", "password", "address"],
+    )
+}
+
 fn outbounds() -> (Value, Value) {
     let branches = vec![
         role(
@@ -1129,6 +1189,7 @@ fn outbounds() -> (Value, Value) {
             ),
             &["server", "password", "tls"],
         ),
+        tsubasa(),
         node(
             component(
                 "shadowsocks",

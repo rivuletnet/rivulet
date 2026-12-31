@@ -6,7 +6,7 @@
   // the fields. Saving shows the diff and impact first. An existing node keeps its type;
   // "以此为模板新建" starts a new node from its settings, where the type can be chosen.
   import { untrack } from 'svelte';
-  import { blank, type FieldSpec, type TypeSpec } from '../catalog';
+  import { blank, inputKind, type FieldSpec, type TypeSpec } from '../catalog';
   import { saveNode } from '../patch';
   import { plain } from '../schema';
   import { parsePaste } from '../share';
@@ -65,12 +65,17 @@
   let pasteNote = $state('');
   let saving = $state<'write' | 'overlay' | null>(null);
 
-  /** Switching type keeps the fields both types have and drops the others. */
+  /** A shared name can mean different inputs, e.g. a switch or a nested password. */
   function setType(type: string) {
     const next = catalog.spec(type);
-    if (!next || type === node.type) return;
+    const index = catalog.index;
+    if (!next || !index || type === node.type) return;
     const kept: Obj = { type, name: node.name };
-    for (const [k, v] of Object.entries(node)) if (k !== 'type' && next.fields.has(k)) kept[k] = v;
+    const kind = (field: FieldSpec) => inputKind(index, field.schema, field.secret).kind;
+    for (const field of [...next.primary, ...next.more]) {
+      const old = spec?.fields.get(field.name);
+      if (old && field.name in node && kind(old) === kind(field)) kept[field.name] = node[field.name];
+    }
     node = prefill(next, kept);
   }
 
