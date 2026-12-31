@@ -23,7 +23,7 @@ const OVERHEAD: usize = HEADER + AES_GCM_TAG_LEN;
 
 type Secret = Zeroizing<[u8; 32]>;
 
-pub(crate) struct Psk(Secret);
+pub(crate) struct Psk(pub(crate) Secret);
 
 impl std::fmt::Debug for Psk {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

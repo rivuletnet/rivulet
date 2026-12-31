@@ -2956,6 +2956,7 @@ dependencies = [
  "rivulet-transport",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tracing",
  "zeroize",

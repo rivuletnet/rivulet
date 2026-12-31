@@ -12,3 +12,8 @@ mod settings;
 mod tunnel;
 
 pub use outbound::TsubasaFactory;
+
+#[cfg(any(target_vendor = "apple", all(test, unix)))]
+mod prepared;
+#[cfg(target_vendor = "apple")]
+pub use prepared::prepare;

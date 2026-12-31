@@ -105,6 +105,24 @@ pub async fn name_startup(
     place.answer(rename).await.map(|_| ())
 }
 
+/// The selected profile with locally available managed, followed and
+/// subscription nodes. Does not start the engine or download anything.
+pub async fn offline_config(
+    config_file: &Path,
+    state_dir: &Path,
+    cache_dir: &Path,
+    registry: &Registry,
+) -> Result<Arc<Config>, EngineError> {
+    Place {
+        config_file,
+        state_dir,
+        cache_dir,
+        registry,
+    }
+    .effective()
+    .await
+}
+
 /// Answers a control request with what the state and cache directories and
 /// the configurations of an installation started with `config_file` hold:
 /// pairing (`link.status`, `link.join`, `link.rename`, `link.remove`,

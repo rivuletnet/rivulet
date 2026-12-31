@@ -71,6 +71,14 @@ tsubasa://PASSWORD@server.example:15300?obfs=tls&ip=10.9.0.2/24#home
 
 `ip` 对应 `address`。`obfs=tls` 对应 `obfs: true`，使用第 2 版协议第 7 节的混淆，不建立 TLS 连接。链接包含密码，应妥善保管。
 
+链接还可指定 `transport=udp`、`paths=1` 到 `paths=16`，以及 `fec=true` 或 `fec=false`。遇到不支持的传输方式或参数时，导入会跳过该节点。
+
+## iOS 上的密钥准备
+
+从 Rivulet 启动 VPN 时，主 App 会为当前配置中已下载的 Tsubasa 节点准备密钥。同一密码只需计算一次，首次启动的用时取决于不同密码的数量。结果加密保存在受系统数据保护的共享缓存中，不参与设备同步。
+
+VPN 运行中新增节点或更换密码后，如果出现密钥未准备好的提示，请从 Rivulet 重新启动 VPN。系统清理缓存后也需要重新准备。其他节点仍可使用。
+
 ## 使用限制
 
-只支持 IP 包模式，不支持 Streams、后量子密钥交换、QUIC 外观（QUIC look）、模拟 TCP（fake TCP）或多跳。`paths` 大于 1 时，所有路径仍连接同一台服务器。
+已使用原版 `tsubasa-tun 314.03` 验证 TCP、UDP、混淆和双向丢包恢复。只支持 IP 包模式，不支持 Streams、后量子密钥交换、QUIC 外观（QUIC look）、模拟 TCP（fake TCP）或多跳。`paths` 大于 1 时，所有路径仍连接同一台服务器。
