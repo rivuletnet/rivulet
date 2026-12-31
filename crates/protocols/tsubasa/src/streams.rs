@@ -175,12 +175,14 @@ impl Streams {
     // A bounded burst can reuse the outer readiness decision. Never
     // bypass a pending receipt, a due retry or a newly opened flow.
     pub(super) fn try_data(&mut self) -> Option<Vec<u8>> {
-        if self.ended || self.report || !self.open.is_empty() || !self.can_send() {
-            return None;
-        }
-        let now = Instant::now();
-        if self.upload.resume_at(now).is_some()
-            || self.upload.deadline().is_some_and(|due| due <= now)
+        if self.ended
+            || self.report
+            || !self.open.is_empty()
+            || !self.can_send()
+            || self
+                .upload
+                .deadline()
+                .is_some_and(|due| due <= Instant::now())
         {
             return None;
         }
@@ -205,14 +207,14 @@ impl Streams {
                 return Some(reply);
             }
             let now = Instant::now();
-            let resume = self.upload.resume_at(now);
-            let deadline = resume
-                .or_else(|| self.upload.deadline())
+            let deadline = self
+                .upload
+                .deadline()
                 .unwrap_or(now + Duration::from_secs(60));
             if now >= deadline {
                 return self.retry(now);
             }
-            let ready = resume.is_none() && self.can_send();
+            let ready = self.can_send();
             if ready
                 && let Ok(request) = self.open.try_recv()
                 && let Some(packet) = self.accept(request)
