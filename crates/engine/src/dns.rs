@@ -154,6 +154,62 @@ pub(crate) struct LiveResolver {
     pub dns: Arc<LiveDns>,
     pub origin: Origin,
     pub purpose: ResolvePurpose,
+    pub proxy: Option<ProxyBinding>,
+}
+
+/// Installed before the instance becomes visible. Holding the dialer here
+/// directly would keep it alive through its own destination resolver.
+pub(crate) struct ProxyBinding {
+    pub instance: std::sync::OnceLock<std::sync::Weak<Instance>>,
+    pub engine: Arc<std::sync::OnceLock<std::sync::Weak<Inner>>>,
+}
+
+impl LiveResolver {
+    fn current(&self) -> Result<Dns, FlowError> {
+        let dns = self.dns.current()?.for_purpose(self.purpose);
+        let Some(proxy) = &self.proxy else {
+            return Ok(dns);
+        };
+        let leaf = proxy
+            .instance
+            .get()
+            .and_then(std::sync::Weak::upgrade)
+            .ok_or_else(|| {
+                FlowError::new(FlowErrorKind::Dns, "DNS outbound no longer available")
+            })?;
+        let cache = dns.cache().clone();
+        dns.for_proxy(leaf.id, &leaf.component.tag, || {
+            use rivulet_core::component::{BuildContext, SettingsFactory};
+            use rivulet_dns::ServerFactory;
+            // A fixed bootstrap delivers only socket addresses to the leaf,
+            // even if the node would otherwise resolve the DoH name itself.
+            let engine = proxy
+                .engine
+                .get()
+                .and_then(std::sync::Weak::upgrade)
+                .ok_or_else(|| FlowError::new(FlowErrorKind::Cancelled, "engine stopped"))?;
+            let env = &engine.env;
+            let host = "cloudflare-dns.com";
+            let tag = Tag::new(&format!("{host} (DoH)")).unwrap();
+            let factory = rivulet_dns::Factory::new("doh").expect("built-in DoH");
+            let settings = factory
+                .validate(&json!({
+                    "server": host,
+                    "bootstrap": ["1.1.1.1", "2606:4700:4700::1111"]
+                }))
+                .expect("built-in proxy DNS settings");
+            let build = BuildContext::new(
+                env.proxy_dns_dialer(&leaf, tag.clone(), DomainName::new(host).unwrap()),
+                env.node_resolver.clone(),
+                env.pool.clone(),
+                leaf.cancel.clone(),
+            );
+            let ctx = rivulet_dns::ServerContext::new(tag, None, build, cache);
+            factory
+                .build(&settings, ctx)
+                .map_err(|e| FlowError::new(FlowErrorKind::Dns, e.to_string()))
+        })
+    }
 }
 impl Resolver for LiveResolver {
     fn resolve<'a>(
@@ -162,9 +218,7 @@ impl Resolver for LiveResolver {
         strategy: ResolveStrategy,
     ) -> BoxFuture<'a, Result<Vec<IpAddr>, FlowError>> {
         Box::pin(async move {
-            self.dns
-                .current()?
-                .for_purpose(self.purpose)
+            self.current()?
                 .resolve(name, strategy, self.origin, &FlowFacts::default())
                 .await
         })
@@ -176,9 +230,7 @@ impl Resolver for LiveResolver {
         trace: Option<rivulet_core::flow::LookupTrace>,
     ) -> BoxFuture<'a, Result<Vec<IpAddr>, FlowError>> {
         Box::pin(async move {
-            self.dns
-                .current()?
-                .for_purpose(self.purpose)
+            self.current()?
                 .resolve_traced(
                     name,
                     strategy,
@@ -202,14 +254,8 @@ impl Resolver for LiveResolver {
         strategy: ResolveStrategy,
         trace: Option<rivulet_core::flow::LookupTrace>,
     ) -> ResolveBatches<'a> {
-        match self.dns.current() {
-            Ok(dns) => dns.for_purpose(self.purpose).traced_batches(
-                name,
-                strategy,
-                self.origin,
-                FlowFacts::default(),
-                trace,
-            ),
+        match self.current() {
+            Ok(dns) => dns.traced_batches(name, strategy, self.origin, FlowFacts::default(), trace),
             Err(e) => Box::pin(futures_once(Err(e))),
         }
     }

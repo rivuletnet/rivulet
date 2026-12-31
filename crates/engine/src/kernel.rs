@@ -23,6 +23,7 @@ use std::sync::{Arc, OnceLock, Weak};
 enum RequestPath {
     Policy,
     NodeDns,
+    ProxyDns(Weak<crate::snapshot::Instance>),
     DirectRetry(Reason),
 }
 
@@ -49,6 +50,23 @@ impl Env {
         } else {
             states.remove(key);
         }
+    }
+    pub(crate) fn proxy_dns_dialer(
+        &self,
+        leaf: &Arc<crate::snapshot::Instance>,
+        tag: Tag,
+        hostname: DomainName,
+    ) -> Arc<dyn Dialer> {
+        Arc::new(RequestDialer {
+            path: RequestPath::ProxyDns(Arc::downgrade(leaf)),
+            engine: self.engine.clone(),
+            key: rivulet_dns::Destination::Proxy.key().into(),
+            tag,
+            hostname: Some(hostname),
+            fixed: None,
+            dns: true,
+            endpoint: false,
+        })
     }
     pub(crate) fn confirmation_dialer(
         &self,
@@ -293,7 +311,7 @@ impl RequestDialer {
         let (class, decision) = match &self.path {
             RequestPath::NodeDns => ("node", Some(Reason::config_kernel_node_route())),
             RequestPath::DirectRetry(reason) => ("request", Some(reason.clone())),
-            RequestPath::Policy => ("request", None),
+            RequestPath::Policy | RequestPath::ProxyDns(_) => ("request", None),
         };
         let mut origin = KernelRoute {
             key: self.key.clone(),
@@ -333,6 +351,28 @@ impl RequestDialer {
             };
             info.explain = None;
             Ok(fixed.clone())
+        } else if let RequestPath::ProxyDns(leaf) = &self.path {
+            // Never feed a name back to the resolver we're serving, or
+            // re-select the outbound after the application flow was routed.
+            if !matches!(physical, Target::Socket(_)) {
+                return Err(FlowError::new(
+                    FlowErrorKind::Dns,
+                    "proxy DNS requires a bootstrap address",
+                ));
+            }
+            let leaf = leaf.upgrade().ok_or_else(|| {
+                FlowError::new(FlowErrorKind::Dns, "DNS outbound no longer available")
+            })?;
+            let tag = &leaf.component.tag;
+            info.chain = vec![tag.clone()];
+            info.summary.outbound = tag.to_string();
+            info.summary.reason = "outbound of the destination".into();
+            info.explain = None;
+            role = leaf.traffic_role();
+            rivulet_dns::observe_egress(tag.as_str());
+            let dialer = leaf.dialer().expect("outbound or endpoint");
+            instances.push(leaf);
+            Ok(dialer)
         } else if matches!(self.path, RequestPath::NodeDns) {
             info.explain = None;
             info.summary.reason = "resolving a node address".into();

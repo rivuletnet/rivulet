@@ -1064,9 +1064,7 @@ impl Inner {
         self.env.network.upstream_ranges.lock().unwrap().clear();
         self.network_unverified();
         if let Some(dns) = self.env.live_dns.get() {
-            for server in dns.servers().values().chain(&dns.options().network_dns) {
-                server.reset();
-            }
+            dns.reset_servers();
         }
         let snapshot = self.snapshot.load_full();
         for instance in snapshot.components.values() {

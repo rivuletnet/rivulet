@@ -915,10 +915,12 @@ impl TailnetDialer {
             self.resolver.clone(),
             self.strategy,
         );
+        let trace = ctx.lookup_trace();
         let resolve: Resolve = Arc::new(move |name: DomainName| {
+            let trace = trace.clone();
             let (tailnet, resolver, locals) = (tailnet.clone(), resolver.clone(), locals.clone());
             Box::pin(async move {
-                resolve(&tailnet, &*resolver, strategy, &name, None)
+                resolve(&tailnet, &*resolver, strategy, &name, trace)
                     .await?
                     .into_iter()
                     .find(|ip| locals.iter().any(|l| l.is_ipv4() == ip.is_ipv4()))
@@ -1961,7 +1963,7 @@ impl EndpointFactory for TailscaleFactory {
         Ok(Arc::new(TailscaleEndpoint {
             dialer: Arc::new(TailnetDialer {
                 runtime,
-                resolver: ctx.resolver.clone(),
+                resolver: ctx.destination_resolver.clone(),
                 strategy: ctx.strategy,
                 capabilities: self.capabilities(validated),
             }),

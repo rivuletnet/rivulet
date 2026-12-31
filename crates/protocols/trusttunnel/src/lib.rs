@@ -125,7 +125,7 @@ impl OutboundFactory for TrustTunnelFactory {
             config: Arc::new(packets::Config {
                 buffers: ctx.pool,
                 compact: ctx.compact,
-                resolver: ctx.resolver,
+                resolver: ctx.destination_resolver,
                 strategy: ctx.strategy,
             }),
         };

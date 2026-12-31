@@ -96,7 +96,7 @@ impl OutboundFactory for MasqueFactory {
             http: tunnel::Connector::for_ip(&s.server, &s.tls, s.quic, &ctx)?,
             settings: s.clone(),
             buffers: ctx.pool,
-            resolver: ctx.resolver,
+            resolver: ctx.destination_resolver,
             strategy: ctx.strategy,
             compact: ctx.compact,
         };
@@ -297,11 +297,13 @@ impl Tunnel {
         let session = self.dialer.open_datagrams(flow).await?;
         let (resolver, strategy) = (self.resolver.clone(), self.strategy);
         let (locals, routes, network) = (self.locals.clone(), self.routes.clone(), flow.network);
+        let trace = flow.lookup_trace();
         let resolve: Resolve = Arc::new(move |name| {
+            let trace = trace.clone();
             let (resolver, locals, routes) = (resolver.clone(), locals.clone(), routes.clone());
             Box::pin(async move {
                 resolver
-                    .resolve(&name, strategy)
+                    .resolve_traced(&name, strategy, trace)
                     .await?
                     .into_iter()
                     .find(|ip| reachable(&locals, &routes.borrow(), *ip, network))

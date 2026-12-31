@@ -540,6 +540,7 @@ impl Env {
         self.base_with_resolver(
             strategy,
             Arc::new(LiveResolver {
+                proxy: None,
                 dns: self.live_dns.clone(),
                 origin: Origin::Outbound,
                 purpose: rivulet_core::flow::ResolvePurpose::DnsBootstrap,
@@ -1048,11 +1049,13 @@ impl Engine {
             registry,
             pool,
             node_resolver: Arc::new(LiveResolver {
+                proxy: None,
                 dns: live_dns.clone(),
                 purpose: rivulet_core::flow::ResolvePurpose::NodeServer,
                 origin: Origin::Outbound,
             }),
             resolver: Arc::new(LiveResolver {
+                proxy: None,
                 purpose: rivulet_core::flow::ResolvePurpose::Destination,
                 dns: live_dns.clone(),
                 origin: Origin::Outbound,

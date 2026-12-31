@@ -68,6 +68,9 @@ pub struct CacheStats {
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct Key {
+    // Instance identities are local to one engine. They separate in-flight
+    // requests too, even when a reload replaces a node under the same name.
+    proxy: Option<u64>,
     network_dns: bool,
     // Uncompressed labels preserve arbitrary DNS names without retaining
     // the inline storage of a decoded Name.
@@ -297,13 +300,15 @@ impl Cache {
         let keys: Vec<_> = state
             .entries
             .keys()
-            .filter(|k| !k.network_dns && &k.server == server)
+            .filter(|k| k.proxy.is_none() && !k.network_dns && &k.server == server)
             .cloned()
             .collect();
         for key in keys {
             state.remove(&key);
         }
-        state.in_flight.retain(|k, _| &k.server != server);
+        state
+            .in_flight
+            .retain(|k, _| k.proxy.is_some() || &k.server != server);
         state.epoch += 1;
     }
     /// Whether `server` itself gave an address for some name within
@@ -363,6 +368,7 @@ impl Cache {
         state
             .lru
             .values()
+            .filter(|key| key.proxy.is_none())
             .filter_map(|key| {
                 let entry = state.entries.get(key)?;
                 let name = Name::from_bytes(&key.name).ok()?;
@@ -428,6 +434,7 @@ impl Cache {
             };
             let size = answer.message.len() + question.name().len() + ENTRY_OVERHEAD;
             let key = Key {
+                proxy: None,
                 network_dns: answer.network_dns,
                 name: pack_name(question.name()),
                 kind: question.query_type(),
@@ -476,7 +483,7 @@ impl Cache {
         server: &Arc<dyn Upstream>,
         question: &Question,
     ) -> Result<Cached, FlowError> {
-        self.query_scoped(server, question, false, question.node_lookup)
+        self.query_scoped(server, question, false, question.node_lookup, None)
             .await
     }
     pub(crate) async fn query_scoped(
@@ -485,10 +492,12 @@ impl Cache {
         question: &Question,
         network_dns: bool,
         node_lookup: bool,
+        proxy: Option<u64>,
     ) -> Result<Cached, FlowError> {
         let info = server.info();
         let policy = info.cache;
         let key = Key {
+            proxy,
             network_dns,
             name: pack_name(question.name()),
             kind: question.query_type(),

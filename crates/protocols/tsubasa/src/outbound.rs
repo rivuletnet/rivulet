@@ -167,7 +167,7 @@ impl OutboundFactory for TsubasaFactory {
         Ok(Arc::new(Outbound {
             local: settings.address,
             sessions,
-            resolver: ctx.resolver,
+            resolver: ctx.destination_resolver,
             strategy: ctx.strategy,
             cancel: ctx.cancel,
         }))

@@ -81,7 +81,7 @@ Android 上，手机所在 Wi-Fi 的网段不进入 VPN，投屏、打印和访�
 
 ### 怎样确认 DNS 查询没有泄漏？
 
-经代理的域名默认交给节点解析，不在本地查询。用以下命令可以查看应用会得到的回答及其依据：
+经代理的域名默认交给节点解析。节点只接受 IP 时，Rivulet 通过该节点发起[加密查询](../reference/config/dns/index.md)。用以下命令可以查看应用会得到的回答及其依据：
 
 ```sh
 rivulet dns query example.org --origin hijack

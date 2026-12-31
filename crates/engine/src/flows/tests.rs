@@ -463,6 +463,7 @@ fn a_flow_shows_what_was_reported_and_omits_the_rest() {
     e.looked_up(LookupFacts {
         query_type: "A",
         server: Some(Tag::new("local").unwrap()),
+        via: None,
         addresses: vec!["192.0.2.9".parse().unwrap()],
         ttl: Some(60),
         elapsed: std::time::Duration::from_micros(1_500),

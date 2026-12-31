@@ -44,7 +44,10 @@ impl Detail {
                 .iter()
                 .map(|l| DnsLookupFact {
                     query_type: l.query_type.into(),
-                    server: l.server.as_ref().map(ToString::to_string),
+                    server: l.server.as_ref().map(|server| match &l.via {
+                        Some(via) => format!("{server} → {via}"),
+                        None => server.to_string(),
+                    }),
                     addresses: l.addresses.iter().map(ToString::to_string).collect(),
                     ttl: l.ttl,
                     elapsed_ms: l.elapsed.as_secs_f64() * 1000.0,
