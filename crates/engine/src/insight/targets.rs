@@ -35,7 +35,11 @@ impl Through {
             counts: self.counts.wire(),
             stage: spread(&self.stage),
             stage_failed: self.stage_failed,
-            stage_failure_rate: (reached > 0).then(|| self.stage_failed as f64 / reached as f64),
+            stage_failure_rate: if reached == 0 {
+                None
+            } else {
+                Some(self.stage_failed as f64 / reached as f64)
+            },
         }
     }
 }

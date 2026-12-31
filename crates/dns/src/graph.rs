@@ -226,7 +226,7 @@ pub fn dependencies(
         for m in &node.members {
             edge(from(), Node::Outbound(m.clone()), Via::Member, &mut errors);
         }
-        if node.detour.as_ref().is_none_or(&local) {
+        if node.detour.as_ref().is_none_or(local) {
             for name in &node.node_domains {
                 for (to, via) in resolvers(dns_table.node_rules(), name) {
                     edge(from(), to, via, &mut errors);
@@ -234,7 +234,7 @@ pub fn dependencies(
             }
         }
         if let Some(name) = &node.server
-            && node.detour.as_ref().is_none_or(&local)
+            && node.detour.as_ref().is_none_or(local)
         {
             for (to, via) in resolvers(dns_table, name) {
                 edge(from(), to, via, &mut errors);

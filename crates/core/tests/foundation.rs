@@ -7,7 +7,7 @@ use rivulet_core::{
 };
 use std::{
     collections::VecDeque,
-    pin::Pin,
+    pin::{Pin, pin},
     task::{Context, Poll, Waker},
 };
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
@@ -342,11 +342,11 @@ fn frozen_slice_rejects_out_of_range() {
 fn copying_round_trip_preserves_backpressure_and_half_close() {
     let (io, peer) = tokio::io::duplex(2);
     let pool = BufPool::new(64);
-    let mut io = Box::pin(compat::into_tokio(
+    let mut io = pin!(compat::into_tokio(
         compat::from_tokio(io, pool.clone()),
         pool,
     ));
-    let mut peer = Box::pin(peer);
+    let mut peer = pin!(peer);
     let mut cx = Context::from_waker(Waker::noop());
     assert!(matches!(
         io.as_mut().poll_write(&mut cx, b"abc"),
