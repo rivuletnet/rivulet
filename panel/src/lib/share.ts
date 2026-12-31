@@ -285,6 +285,9 @@ function fromTsubasa(text: string, catalog: Catalog): PasteResult {
       case 'sni':
         out[key] = value;
         break;
+      case 'also':
+        out.also = value.split(',', 16);
+        break;
       case 'via':
         out.relay_password = value;
         break;
@@ -781,6 +784,29 @@ function fromSurge(line: string, catalog: Catalog): PasteResult | null {
   return { outbound: out, source, dropped };
 }
 
+// Compare normalized addresses including inherited ports. The schema already
+// checks the shape and forbids credentials, paths and unsupported carriers.
+function validTsubasaEntries(node: Obj): boolean {
+  if (!Array.isArray(node.also)) return true;
+  if (node.also.length + Number(node.paths ?? 1) > 16) return false;
+  try {
+    const primary = new URL('http://' + String(node.server));
+    const key = (u: URL) => u.hostname.replace(/\.$/, '') + ':' + (u.port || '80');
+    const entries = new Set([key(primary)]);
+    for (const item of node.also as string[]) {
+      const bareV6 = !item.startsWith('[') && item.indexOf(':') !== item.lastIndexOf(':');
+      const text = bareV6 ? '[' + item + ']' : item;
+      const port = /^(?:\[.*\]|[^:]+):\d+$/.test(text) ? '' : ':' + (primary.port || '80');
+      const u = new URL('http://' + text + port);
+      if (entries.has(key(u))) return false;
+      entries.add(key(u));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The first node in the pasted text, or why there is none. */
 export function parsePaste(raw: string, catalog: Catalog): PasteResult {
   const r = parseAny(raw, catalog);
@@ -792,7 +818,8 @@ export function parsePaste(raw: string, catalog: Catalog): PasteResult {
     if (!spec || !catalog.index) return unknownType(catalog, 'tsubasa');
     if (
       r.dropped.length ||
-      catalog.index.validateAs({ $ref: '#/$defs/node' }, { name: 'node', ...outbound }).length
+      catalog.index.validateAs({ $ref: '#/$defs/node' }, { name: 'node', ...outbound }).length ||
+      !validTsubasaEntries(outbound)
     )
       return { error: 'Tsubasa 节点参数无效或组合不受支持，请检查传输方式、握手外观和路径数' };
   }

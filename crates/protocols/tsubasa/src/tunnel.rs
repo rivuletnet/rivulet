@@ -11,12 +11,12 @@ use rivulet_core::{
     buf::BufPool,
     component::{Dialer, DirectUdp, PeerObservation, ResolveStrategy, Resolver},
 };
-use rivulet_transport::carrier::Host;
 use std::{io, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
     sync::mpsc,
     time::{self, Instant},
 };
+mod entry;
 mod feedback;
 mod wire;
 use feedback::Feedback;
@@ -138,16 +138,20 @@ impl Link {
                     if peer.streams() != self.streams.is_some() {
                         return;
                     }
-                    attempt = 0;
+                    attempt = if self.settings.also.is_empty() {
+                        0
+                    } else {
+                        attempt.wrapping_add(1)
+                    };
                     match peer.transfer(&mut self, generation, &mut first).await {
                         Ok(()) => return,
                         Err(e) => {
                             tracing::debug!(%e, "Tsubasa session ended");
-                            // The remote may still be sending a download. Give a
-                            // stalled TCP carrier one fresh session even before
-                            // a new application write, without replaying bytes.
+                            // Give a stalled download one fresh session before
+                            // another application write, without replaying bytes.
                             if !refreshed
-                                && matches!(self.settings.carrier, Carrier::Tcp(_))
+                                && (matches!(self.settings.carrier, Carrier::Tcp(_))
+                                    || !self.settings.also.is_empty())
                                 && e.kind() == io::ErrorKind::TimedOut
                             {
                                 refreshed = true;
@@ -183,21 +187,6 @@ impl Link {
     }
 
     async fn connect(&self, keys: &Keys, attempt: usize) -> io::Result<Peer> {
-        let server = &self.settings.server;
-        let ip = match &server.host {
-            Host::Ip(ip) => *ip,
-            Host::Domain(name) => {
-                let addrs = self
-                    .resolver
-                    .resolve(name, self.strategy)
-                    .await
-                    .map_err(|_| io::Error::other("Tsubasa server lookup failed"))?;
-                *addrs
-                    .get(attempt % addrs.len().max(1))
-                    .ok_or_else(|| io::Error::other("no Tsubasa server address"))?
-            }
-        };
-        let addr = SocketAddr::new(ip, server.port);
         let required = if self.settings.pq { PQ } else { 0 };
         let relay = keys.relay.is_some();
         let end = Caps::new(required, self.settings.streams);
@@ -206,14 +195,9 @@ impl Link {
         } else {
             end
         };
-        let (session, primary) =
-            Wire::connect(self, addr, keys.relay.as_ref().unwrap_or(&keys.exit), caps).await?;
-        let mut paths = vec![Path::new(primary)];
-        for _ in 1..self.settings.paths {
-            if let Ok(socket) = Datagram::bind(&*self.egress, addr).await {
-                paths.push(Path::new(Wire::Datagram(socket)));
-            }
-        }
+        let (session, paths) = self
+            .open_paths(keys.relay.as_ref().unwrap_or(&keys.exit), caps, attempt)
+            .await?;
         let mut peer = Peer::new(
             session,
             paths,
@@ -289,6 +273,8 @@ impl Peer {
         }
         if carry {
             control.omit_address();
+        } else if !settings.also.is_empty() {
+            control.multiple_addresses(paths.len() as u8);
         }
         Self {
             session,
@@ -318,8 +304,13 @@ impl Peer {
                 .send(Payload::Stream(carried))
                 .await
                 .map_err(|_| io::ErrorKind::BrokenPipe)?;
+        } else if let Err(error) = self.paths[index].wire.send(&bytes).await {
+            if self.paths.len() == 1 {
+                return Err(error);
+            }
+            self.paths[index].fail();
         } else {
-            self.paths[index].wire.send(&bytes).await?;
+            self.paths[index].failed = false;
         }
         Ok(())
     }
@@ -327,11 +318,11 @@ impl Peer {
     async fn send(&mut self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         for frame in frames {
             let now = Instant::now();
-            if let Some(index) = self
-                .feedback
-                .choose(|i| now.duration_since(self.paths[i].last) < DEAD, now)
-            {
+            while let Some(index) = self.feedback.choose(|i| self.paths[i].live(), now) {
                 self.write(index, &frame).await?;
+                if !self.paths[index].failed {
+                    break;
+                }
             }
         }
         Ok(())
@@ -345,7 +336,6 @@ impl Peer {
             return Ok(());
         }
         let now = Instant::now();
-        self.paths[index].last = now;
         let meta = Packet {
             counter: ((self.session.capabilities() & PQ) << 63) | (u64::from(path) << 56) | number,
             bytes: data.len() - if self.obfs { 17 } else { 0 },
@@ -365,6 +355,8 @@ impl Peer {
                     .observe(*report, self.session.sent(report.path), index, now);
             }
         }
+        self.paths[index].last = now;
+        self.paths[index].confirmed = true;
         if body.starts_with(&[3, 2]) {
             return Err(io::ErrorKind::ConnectionReset.into());
         }
@@ -433,7 +425,7 @@ impl Peer {
             if link.egress.generation() != generation {
                 return Err(io::ErrorKind::NetworkUnreachable.into());
             }
-            if self.paths.iter().all(|path| path.last.elapsed() >= DEAD) {
+            if !self.paths.iter().any(Path::live) {
                 return Err(io::ErrorKind::TimedOut.into());
             }
             // Carry the packet that woke us across an interface change, even when
@@ -503,7 +495,10 @@ impl Peer {
                     }
                     if self.control.next.is_some_and(|t| now >= t) {
                         let announcement = self.control.announce(now);
-                        self.write(0, &announcement).await?;
+                        let live = self.paths.iter().position(Path::live);
+                        if let Some(index) = live {
+                            self.write(index, &announcement).await?;
+                        }
                     }
                     if now >= keep {
                         if let Some(streams) = &link.streams {
@@ -527,8 +522,14 @@ impl Peer {
                     // wait for another packet or starve timers and other paths.
                     if link.streams.is_some() {
                         for _ in 1..8 {
-                            let Some(len) = self.paths[index].wire.try_datagram(&mut buf)? else {
-                                break;
+                            let len = match self.paths[index].wire.try_datagram(&mut buf) {
+                                Ok(Some(len)) => len,
+                                Ok(None) => break,
+                                Err(_) if self.paths.len() > 1 => {
+                                    self.paths[index].fail();
+                                    break;
+                                }
+                                Err(e) => return Err(e),
                             };
                             self.input(link, index, &buf[..len]).await?;
                         }

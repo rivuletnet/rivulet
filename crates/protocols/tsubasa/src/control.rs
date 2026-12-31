@@ -9,6 +9,7 @@ const ADDRESS: u8 = 0x14;
 const REPAIRS: u8 = 0x10;
 const SIZES: u8 = 0x11;
 const WANTED: u8 = 0x17;
+const CARRY: u8 = 0x12;
 const SEEN: u8 = 2;
 
 pub(super) struct Control {
@@ -18,6 +19,7 @@ pub(super) struct Control {
     sizes: bool,
     request_reports: bool,
     pub(super) reports: Vec<Report>,
+    carry: Option<u8>,
     retry: Duration,
     pub(super) next: Option<Instant>,
     interval: Option<Duration>,
@@ -33,6 +35,7 @@ impl Control {
             sizes: true,
             request_reports: false,
             reports: Vec::new(),
+            carry: None,
             retry: Duration::from_millis(250),
             next: None,
             interval: None,
@@ -42,6 +45,10 @@ impl Control {
 
     pub(super) fn measure(&mut self) {
         self.request_reports = true;
+    }
+
+    pub(super) fn multiple_addresses(&mut self, count: u8) {
+        self.carry = Some(0x40 | count); // §5.9, even on a single-port server.
     }
 
     pub(super) fn omit_address(&mut self) {
@@ -65,6 +72,9 @@ impl Control {
         if self.request_reports {
             fields.extend([WANTED, 6, 0, 1]);
             fields.extend(100_000u32.to_be_bytes());
+        }
+        if let Some(paths) = self.carry {
+            fields.extend([CARRY, 3, 0, 1, paths]);
         }
         self.next = Some(now + self.retry);
         self.retry = (self.retry * 2).min(Duration::from_secs(15));
@@ -114,10 +124,16 @@ impl Control {
                         [REPAIRS, 0, 1] => self.repairs = false,
                         [SIZES, 0, 1] => self.sizes = false,
                         [WANTED, 0, 1] => self.request_reports = false,
+                        [CARRY, 0, 1] => self.carry = None,
                         _ => {}
                     }
                 }
-                if !self.address && !self.repairs && !self.sizes && !self.request_reports {
+                if !self.address
+                    && !self.repairs
+                    && !self.sizes
+                    && !self.request_reports
+                    && self.carry.is_none()
+                {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {

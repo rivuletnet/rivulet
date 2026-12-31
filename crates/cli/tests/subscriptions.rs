@@ -90,7 +90,7 @@ vless://123e4567-e89b-12d3-a456-426614174000@proxy.example:443/?type=httpupgrade
 }
 
 #[test]
-fn tsubasa_links_are_checked_by_the_packet_mode_factory() {
+fn tsubasa_links_are_checked_by_the_protocol_factory() {
     let registry = rivulet_cli::registry();
     let input = "tsubasa://a%40b@proxy.example:15300?ip=10.9.0.0%2F24&paths=3&obfs=tls#Tunnel
 tsubasa://password@proxy.example:15300?ip=10.9.0.255%2F24#Broadcast";
@@ -105,6 +105,24 @@ tsubasa://password@proxy.example:15300?ip=10.9.0.255%2F24#Broadcast";
     );
     assert_eq!(parsed.skipped.len(), 1);
     assert_eq!(parsed.skipped[0].reason, SkipReason::InvalidField);
+}
+
+#[test]
+fn tsubasa_entries_are_validated_by_the_registered_protocol() {
+    let registry = rivulet_cli::registry();
+    for extra in [
+        "bad%40secret",
+        "host:1",
+        "0.0.0.0",
+        "example.com:65536",
+        "host",
+    ] {
+        let input = format!("tsubasa://secret@host:1?also={extra}");
+        let result = parse(&input, &registry).unwrap();
+        assert!(result.nodes.is_empty());
+        assert_eq!(result.skipped[0].reason, SkipReason::InvalidField);
+        assert!(!format!("{result:?}").contains("secret"));
+    }
 }
 
 #[test]

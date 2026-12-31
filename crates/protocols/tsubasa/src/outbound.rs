@@ -98,6 +98,25 @@ impl SettingsFactory for TsubasaFactory {
         Vec::new()
     }
 
+    fn server_domains(&self, settings: &ValidatedSettings) -> Vec<(String, DomainName)> {
+        let Some(s) = settings.downcast_ref::<Arc<Settings>>() else {
+            return Vec::new();
+        };
+        self.server_name(settings)
+            .map(|name| ("server".into(), name))
+            .into_iter()
+            .chain(
+                s.also
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, address)| match address {
+                        Target::Domain(name, _) => Some((format!("also/{i}"), name.clone())),
+                        Target::Socket(_) => None,
+                    }),
+            )
+            .collect()
+    }
+
     fn server_name(&self, settings: &ValidatedSettings) -> Option<DomainName> {
         match &settings.downcast_ref::<Arc<Settings>>()?.server.host {
             Host::Domain(name) => Some(name.clone()),

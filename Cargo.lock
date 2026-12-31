@@ -2949,6 +2949,7 @@ dependencies = [
 name = "rivulet-proto-tsubasa"
 version = "0.6.3"
 dependencies = [
+ "futures-util",
  "ipnet",
  "rivulet-core",
  "rivulet-netstack",

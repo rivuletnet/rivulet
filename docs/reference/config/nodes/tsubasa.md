@@ -33,6 +33,12 @@ Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建�
 
 本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址。
 
+### `also`
+
+可选，字符串数组。
+
+同一服务器的其他入口，每个地址增加一条路径，和 `paths` 合计最多 16 条。只用于未设置 `look` 和 `relay_password` 的 UDP 连接。
+
 ### `fec`
 
 可选，布尔值，默认 `true`。
@@ -55,7 +61,7 @@ Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建�
 
 可选，整数，默认 `1`。
 
-连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字。
+连接 `server` 的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字。
 
 ### `pq`
 
@@ -152,6 +158,24 @@ Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建�
 
 中继使用 Tsubasa 第 2 版协议第 10 节的转发方式，不能用普通代理链的 `detour` 代替。
 
+## 同一服务器的多个入口
+
+如果服务器既有 IPv4 又有 IPv6，或有其他主机向它转发 UDP，可以将这些地址填入 `also`。每项填写域名或 IP，省略端口时沿用 `server` 的端口。IPv6 指定端口时写成 `[2001:db8::7]:15301`。地址和端口的组合不能重复。
+
+```jsonc
+"nodes": [
+  {
+    "name": "双栈入口",
+    "type": "tsubasa",
+    "server": "192.0.2.7:15300",
+    "also": ["2001:db8::7", "forward.example:15301"],
+    "password": "<密码>"
+  }
+]
+```
+
+Rivulet 优先尝试主入口，其他入口依次间隔 250 毫秒开始尝试。最先完成握手的入口建立会话，其余路径收到同一会话的认证回包后才会承载数据。路径失去响应后，其他可用路径继续传输，原路径通过保活探测恢复。所有入口都必须通往同一个服务端实例。多台独立服务器应分别配置节点。
+
 ## 多台设备
 
 同时连接同一台服务器的设备应各自指定不同的隧道地址，例如 `10.9.0.2/24` 和 `10.9.0.3/24`。如果多台设备使用相同地址，服务器会把返回的数据发给最后声明该地址的会话。
@@ -172,6 +196,7 @@ tsubasa://PASSWORD@server.example:15300?obfs=tls&ip=10.9.0.2/24#home
 tsubasa://PASSWORD@relay.example:15300?via=RELAY_PASSWORD&look=quic&sni=site.example&hello=browser#home
 ```
 
+- `also` 的多个入口用英文逗号隔开，例如 `tsubasa://PASSWORD@192.0.2.7:15300?also=2001:db8::7,forward.example:15301#home`。
 - `via` 对应 `relay_password`。两个密码中的特殊字符都要按 URL 规则编码，例如 `+` 写成 `%2B`，`&` 写成 `%26`。
 - `transport`、`look`、`sni` 和 `paths` 的取值与配置相同。`hello=browser` 只能和 `look` 一起使用，省略 `hello` 时使用相同的握手。
 - `pq`、`streams` 和 `fec` 接受 `true`、`false`、`1` 或 `0`。例如 `pq=0` 明确关闭后量子密钥交换。省略 `streams` 表示自动协商，`streams=0` 则固定使用 IP 包。
@@ -186,4 +211,4 @@ VPN 运行中新增节点或更换密码后，如果出现密钥未准备好的�
 
 ## 使用限制
 
-不支持 `faketcp-auto`、`also`、多个入口中继或多个隧道地址。`paths` 大于 1 时，所有路径仍连接同一台服务器。
+不支持 `faketcp-auto`、多个入口中继或多个隧道地址。`paths` 大于 1 时，所有路径仍连接同一台服务器。

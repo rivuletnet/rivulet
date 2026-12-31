@@ -88,6 +88,7 @@ impl NodeDefinition {
         if node["type"] != "tsubasa" {
             return (identity, None);
         }
+        identity[3] = &node["also"]; // Tsubasa has no server_ports.
         // A server can issue different client addresses with one password.
         identity[8..].copy_from_slice(&[
             &node["address"],
@@ -539,7 +540,7 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
                 _,
                 "tsubasa",
                 "password" | "address" | "obfs" | "fec" | "paths" | "pq" | "streams" | "transport"
-                | "look" | "sni" | "relay_password",
+                | "look" | "sni" | "relay_password" | "also",
             ) => key.as_str(),
             (true, "tsubasa", "relay-password") => "relay_password",
             (_, "vless" | "vmess" | "tuic", "uuid") => "uuid",
@@ -864,6 +865,22 @@ fn tsubasa_options(outbound: &mut Object) -> Result<(), Rejected> {
         .filter(|p| (1..=16).contains(p))
         .ok_or_else(|| invalid("paths"))?;
     let look = outbound.get("look");
+    if let Some(also) = outbound.get("also") {
+        let addresses = also
+            .as_array()
+            .filter(|a| !a.is_empty() && a.len() + paths as usize <= 16)
+            .ok_or_else(|| invalid("also"))?;
+        if look.is_some() || outbound.contains_key("relay_password") {
+            return Err(invalid("also"));
+        }
+        // The protocol factory validates ports, unicast addresses and duplicates.
+        if addresses
+            .iter()
+            .any(|v| v.as_str().is_none_or(str::is_empty))
+        {
+            return Err(invalid("also"));
+        }
+    }
     if paths > 1 && (look.is_some() || outbound.contains_key("relay_password")) {
         return Err(invalid("paths"));
     }
