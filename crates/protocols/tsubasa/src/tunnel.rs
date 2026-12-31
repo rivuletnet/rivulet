@@ -8,6 +8,7 @@ use crate::{
 };
 use rivulet_core::{
     addr::Target,
+    buf::BufPool,
     component::{Dialer, DirectUdp, PeerObservation, ResolveStrategy, Resolver},
 };
 use rivulet_transport::carrier::Host;
@@ -19,7 +20,7 @@ use tokio::{
 mod feedback;
 mod wire;
 use feedback::Feedback;
-use wire::{Datagram, Path, Relay, Wire, handshake, receive};
+use wire::{Caps, Datagram, Path, Relay, Wire, handshake, receive};
 const PQ: u64 = 1;
 const CARRY: u64 = 1 << 5;
 const CHANNEL: [u8; 2] = 1u16.to_be_bytes();
@@ -91,16 +92,26 @@ impl Link {
     // Streams have no positive OPEN response. Confirm the authenticated
     // tunnel capability before handing even the first flow to the caller.
     pub(super) async fn prepare(
-        self,
+        mut self,
         keys: Arc<Keys>,
-    ) -> io::Result<impl Future<Output = ()> + Send + 'static> {
+        pool: BufPool,
+    ) -> io::Result<(
+        Option<crate::streams::Handle>,
+        impl Future<Output = ()> + Send + 'static,
+    )> {
         let generation = self.egress.generation();
-        let initial = if self.streams.is_some() {
-            Some(self.establish(&keys, 0).await?)
-        } else {
+        let initial = if self.settings.streams == Some(false) {
             None
+        } else {
+            Some(self.establish(&keys, 0).await?)
         };
-        Ok(self.serve(keys, initial, generation))
+        let (handle, driver) = initial
+            .as_ref()
+            .is_some_and(Peer::streams)
+            .then(|| crate::streams::channel(pool))
+            .unzip();
+        self.streams = driver;
+        Ok((handle, self.serve(keys, initial, generation)))
     }
 
     async fn serve(mut self, keys: Arc<Keys>, mut initial: Option<Peer>, mut generation: u64) {
@@ -122,6 +133,11 @@ impl Link {
             };
             match connected {
                 Ok(mut peer) if self.egress.generation() == generation => {
+                    // All paths and open flows share the first negotiated mode.
+                    // On a change retire the tunnel, including queued payloads.
+                    if peer.streams() != self.streams.is_some() {
+                        return;
+                    }
                     attempt = 0;
                     match peer.transfer(&mut self, generation, &mut first).await {
                         Ok(()) => return,
@@ -142,7 +158,11 @@ impl Link {
                 }
                 Err(e) if self.egress.generation() == generation => {
                     tracing::debug!(%e,"Tsubasa handshake failed");
-                    if e.kind() == io::ErrorKind::Unsupported {
+                    // A failed rebind must not leave an already negotiated
+                    // tunnel accepting new OPENs or replaying queued data.
+                    if self.settings.streams != Some(false)
+                        || e.kind() == io::ErrorKind::Unsupported
+                    {
                         return;
                     }
                     first = None;
@@ -180,13 +200,12 @@ impl Link {
         let addr = SocketAddr::new(ip, server.port);
         let required = if self.settings.pq { PQ } else { 0 };
         let relay = keys.relay.is_some();
-        let end = required
-            | if self.streams.is_some() {
-                crate::streams::CAP
-            } else {
-                0
-            };
-        let caps = if relay { required | CARRY } else { end };
+        let end = Caps::new(required, self.settings.streams);
+        let caps = if relay {
+            Caps::new(required | CARRY, Some(false))
+        } else {
+            end
+        };
         let (session, primary) =
             Wire::connect(self, addr, keys.relay.as_ref().unwrap_or(&keys.exit), caps).await?;
         let mut paths = vec![Path::new(primary)];
@@ -252,6 +271,10 @@ struct Peer {
 }
 
 impl Peer {
+    fn streams(&self) -> bool {
+        self.session.capabilities() & crate::streams::CAP != 0
+    }
+
     fn new(
         session: Session,
         paths: Vec<Path>,

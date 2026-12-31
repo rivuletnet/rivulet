@@ -147,13 +147,18 @@ fn tsubasa_streams_distinguishes_tcp_modes_and_normalizes_boolean_spellings() {
     let nodes = &imported.nodes;
     assert_eq!(nodes[1].outbound["streams"], false);
     assert_eq!(nodes[3].outbound["streams"], true);
-    assert_eq!(nodes[0].fingerprint(), nodes[2].fingerprint());
+    assert!(nodes[0].outbound.get("streams").is_none());
+    assert_ne!(nodes[0].fingerprint(), nodes[2].fingerprint());
+    assert_eq!(nodes[1].fingerprint(), nodes[2].fingerprint());
+    assert_eq!(nodes[3].fingerprint(), nodes[4].fingerprint());
     assert_ne!(nodes[0].fingerprint(), nodes[3].fingerprint());
     Process::compile(vec![ProcessStep::Dedupe(true)])
         .unwrap()
         .apply(&mut imported);
-    assert_eq!(imported.nodes.len(), 2);
-    assert_eq!(imported.nodes[1].outbound["streams"], true);
+    assert_eq!(imported.nodes.len(), 3);
+    assert!(imported.nodes[0].outbound.get("streams").is_none());
+    assert_eq!(imported.nodes[1].outbound["streams"], false);
+    assert_eq!(imported.nodes[2].outbound["streams"], true);
 }
 
 #[test]

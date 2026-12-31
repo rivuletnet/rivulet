@@ -295,3 +295,5 @@ async fn packet_mode_starts_with_a_stack_and_sends_tcp_over_ip() {
     assert_eq!(syn[9], 6);
     assert_eq!(syn[33] & 2, 2);
 }
+
+mod negotiation;

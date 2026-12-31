@@ -1,6 +1,6 @@
 # Tsubasa
 
-Tsubasa 默认通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 `tsubasa-tun` 构建号 310 起采用的[第 2 版协议](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md)，默认由用户态协议栈转发 IPv4 的 TCP 和 UDP。服务端启用了 `-streams` 时，还可让服务端为每条 TCP 连接拨号。
+Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建号 310 起采用的[第 2 版协议](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md)，转发 IPv4 的 TCP 和 UDP。默认情况下，服务端启用了 `-streams` 就由服务端为每条 TCP 连接拨号，否则通过隧道传送 TCP 的 IP 包。
 
 ```jsonc
 "nodes": [
@@ -77,9 +77,9 @@ Tsubasa 默认通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet �
 
 ### `streams`
 
-可选，布尔值，默认 `false`。
+可选，取值为 `true`、`false`。
 
-启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包。
+省略时根据认证握手自动选择，服务端支持可靠流就用它转发 TCP，否则使用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包。
 
 ### 通用参数
 
@@ -109,7 +109,11 @@ Tsubasa 默认通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet �
 
 ## TCP 可靠流
 
-服务端为 `tsubasa-tun -multi -streams` 时可以显式开启。Rivulet 解析目标 IPv4 地址，服务端向该地址建立 TCP 连接。只用 TCP 时，客户端无需启动隧道内的 IP 协议栈。首次使用 UDP 时才启动该协议栈，UDP 仍然通过隧道地址收发，需要服务端允许 IP 包。若服务端没有通告可靠流能力，节点连接会失败，不会自动改用包模式。
+省略 `streams` 时，Rivulet 在与最终服务端的认证握手中协商可靠流。只有握手成功且服务端未通告可靠流能力时，TCP 才走 IP 包。握手超时、认证失败或密钥交换失败时，连接失败。所有路径共用同一种 TCP 模式。重连时若协商出的模式改变，旧连接会关闭，不会切换模式重发数据。
+
+使用可靠流时，Rivulet 解析目标 IPv4 地址，服务端向该地址建立 TCP 连接。客户端在首次使用 UDP 时才启动隧道内的 IP 协议栈。UDP 通过隧道地址收发，需要服务端允许 IP 包。
+
+以下配置要求服务端开启可靠流（如 `tsubasa-tun -multi -streams`），否则连接失败。
 
 ```jsonc
 "nodes": [
@@ -170,7 +174,7 @@ tsubasa://PASSWORD@relay.example:15300?via=RELAY_PASSWORD&look=quic&sni=site.exa
 
 - `via` 对应 `relay_password`。两个密码中的特殊字符都要按 URL 规则编码，例如 `+` 写成 `%2B`，`&` 写成 `%26`。
 - `transport`、`look`、`sni` 和 `paths` 的取值与配置相同。`hello=browser` 只能和 `look` 一起使用，省略 `hello` 时使用相同的握手。
-- `pq`、`streams` 和 `fec` 接受 `true`、`false`、`1` 或 `0`。例如 `pq=0` 明确关闭后量子密钥交换。
+- `pq`、`streams` 和 `fec` 接受 `true`、`false`、`1` 或 `0`。例如 `pq=0` 明确关闭后量子密钥交换。省略 `streams` 表示自动协商，`streams=0` 则固定使用 IP 包。
 
 订阅中的链接含有重复参数、不支持的选项或不兼容的组合时，导入会跳过该节点。
 

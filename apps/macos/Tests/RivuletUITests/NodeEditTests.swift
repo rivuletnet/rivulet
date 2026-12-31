@@ -47,7 +47,9 @@ import Testing
         #expect(catalog.input(field("snell", "psk")) == .secret)
         #expect(catalog.input(field("tsubasa", "relay_password")) == .secret)
         #expect(catalog.defaultValue(field("tsubasa", "pq")) == .bool(true))
-        #expect(catalog.defaultValue(field("tsubasa", "streams")) == .bool(false))
+        let streams = field("tsubasa", "streams")
+        #expect(catalog.defaultValue(streams) == nil)
+        #expect(catalog.input(streams) == .select([.bool(true), .bool(false)]))
     }
 
     @Test func newComponentsStartUsable() {

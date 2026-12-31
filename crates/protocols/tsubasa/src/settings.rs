@@ -14,7 +14,7 @@ pub(crate) enum Carrier {
 pub(crate) struct Settings {
     pub(crate) carrier: Carrier,
     pub(crate) pq: bool,
-    pub(crate) streams: bool,
+    pub(crate) streams: Option<bool>,
     pub(crate) relay_password: Option<Zeroizing<String>>,
     pub(crate) server: Server,
     pub(crate) password: Zeroizing<String>,
@@ -60,6 +60,9 @@ impl Settings {
                 error("", "invalid Tsubasa settings")
             }
         })?;
+        if value.get("streams").is_some_and(serde_json::Value::is_null) {
+            return Err(error("/streams", "expected a boolean"));
+        }
         let password = Zeroizing::new(raw.password);
         if password.is_empty() {
             return Err(error("/password", "expected a nonempty password"));
@@ -127,7 +130,7 @@ impl Settings {
             fec: raw.fec.unwrap_or(true),
             obfs,
             pq,
-            streams: raw.streams.unwrap_or(false),
+            streams: raw.streams,
             carrier,
             relay_password,
         })
@@ -226,6 +229,7 @@ mod tests {
             ("look", json!("tls")),
             ("transport", json!("faketcp")),
             ("streams", json!("wrong")),
+            ("streams", json!(null)),
             ("obfs", json!("quic")),
         ] {
             let mut bad = valid.clone();
