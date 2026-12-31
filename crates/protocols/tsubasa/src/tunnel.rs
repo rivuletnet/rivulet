@@ -16,7 +16,9 @@ use tokio::{
     sync::mpsc,
     time::{self, Instant},
 };
+mod feedback;
 mod wire;
+use feedback::Feedback;
 use wire::{Datagram, Path, Relay, Wire, handshake, receive};
 const PQ: u64 = 1;
 const CARRY: u64 = 1 << 5;
@@ -244,7 +246,7 @@ struct Peer {
     obfs: bool,
     session: Session,
     paths: Vec<Path>,
-    next: usize,
+    feedback: Feedback,
     frames: Frames,
     control: Control,
 }
@@ -259,15 +261,18 @@ impl Peer {
         obfs: bool,
     ) -> Self {
         let mut control = Control::new(settings.address, fec);
+        if paths.len() > 1 || fec {
+            control.measure();
+        }
         if carry {
             control.omit_address();
         }
         Self {
             session,
+            feedback: Feedback::new(paths.len()),
             paths,
             carry,
             obfs,
-            next: 0,
             frames: Frames::new(fec),
             control,
         }
@@ -275,6 +280,8 @@ impl Peer {
 
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
         let bytes = self.session.seal(index as u8, frame)?;
+        self.feedback
+            .sent(index, self.session.sent(index) - 1, frame[0] & 0x7f != 0);
         if frame[0] & 0x3f == 15
             && let Wire::Relay(pipe) = &self.paths[index].wire
         {
@@ -296,13 +303,12 @@ impl Peer {
 
     async fn send(&mut self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         for frame in frames {
-            for _ in 0..self.paths.len() {
-                let index = self.next;
-                self.next = (index + 1) % self.paths.len();
-                if self.paths[index].last.elapsed() < DEAD {
-                    self.write(index, &frame).await?;
-                    break;
-                }
+            let now = Instant::now();
+            if let Some(index) = self
+                .feedback
+                .choose(|i| now.duration_since(self.paths[i].last) < DEAD, now)
+            {
+                self.write(index, &frame).await?;
             }
         }
         Ok(())
@@ -328,6 +334,14 @@ impl Peer {
         else {
             return Ok(());
         };
+        for report in &self.control.reports {
+            if report.path < self.paths.len()
+                && report.counter >> 63 == self.session.capabilities() & PQ
+            {
+                self.feedback
+                    .observe(*report, self.session.sent(report.path), index, now);
+            }
+        }
         if body.starts_with(&[3, 2]) {
             return Err(io::ErrorKind::ConnectionReset.into());
         }
@@ -419,6 +433,9 @@ impl Peer {
                     }
                     (Payload::Stream(frame), _) => self.send(vec![frame]).await?,
                     (Payload::Packet(ip), _) => {
+                        if link.settings.fec {
+                            self.frames.set_loss(self.feedback.loss(Instant::now()));
+                        }
                         let frames = if self.carry {
                             self.frames.send(&[&CHANNEL[..], &ip].concat())
                         } else {

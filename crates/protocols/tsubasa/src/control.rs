@@ -8,6 +8,7 @@ const KEEPALIVE: u8 = 3;
 const ADDRESS: u8 = 0x14;
 const REPAIRS: u8 = 0x10;
 const SIZES: u8 = 0x11;
+const WANTED: u8 = 0x17;
 const SEEN: u8 = 2;
 
 pub(super) struct Control {
@@ -15,6 +16,8 @@ pub(super) struct Control {
     address: bool,
     repairs: bool,
     sizes: bool,
+    request_reports: bool,
+    pub(super) reports: Vec<Report>,
     retry: Duration,
     pub(super) next: Option<Instant>,
     interval: Option<Duration>,
@@ -28,11 +31,17 @@ impl Control {
             address: true,
             repairs: fec,
             sizes: true,
+            request_reports: false,
+            reports: Vec::new(),
             retry: Duration::from_millis(250),
             next: None,
             interval: None,
             wanted_version: None,
         }
+    }
+
+    pub(super) fn measure(&mut self) {
+        self.request_reports = true;
     }
 
     pub(super) fn omit_address(&mut self) {
@@ -53,6 +62,10 @@ impl Control {
             fields.extend([SIZES, 8, 0, 1, 0, 0, 0, 0]);
             fields.extend(1280u16.to_be_bytes());
         }
+        if self.request_reports {
+            fields.extend([WANTED, 6, 0, 1]);
+            fields.extend(100_000u32.to_be_bytes());
+        }
         self.next = Some(now + self.retry);
         self.retry = (self.retry * 2).min(Duration::from_secs(15));
         wrap(KEEPALIVE | REPORT, fields)
@@ -66,6 +79,7 @@ impl Control {
         stats: &mut Stats,
         packet: Packet,
     ) -> Option<(&'a [u8], Option<Vec<u8>>)> {
+        self.reports.clear();
         let ty = *buf.first()?;
         if ty & 0x3f == 15 && self.wanted_version.is_none() {
             self.interval = Some(Duration::from_millis(250));
@@ -87,21 +101,28 @@ impl Control {
             let (&[tag, len], tail) = rest.split_first_chunk::<2>()?;
             let (value, tail) = tail.split_at_checked(len as usize)?;
             rest = tail;
-            if tag == SEEN {
+            if tag == 1 {
+                if self.reports.len() < 16
+                    && let Some(report) = Report::parse(value)
+                {
+                    self.reports.push(report);
+                }
+            } else if tag == SEEN {
                 for ack in value.as_chunks::<3>().0 {
                     match ack {
                         [ADDRESS, 0, 1] => self.address = false,
                         [REPAIRS, 0, 1] => self.repairs = false,
                         [SIZES, 0, 1] => self.sizes = false,
+                        [WANTED, 0, 1] => self.request_reports = false,
                         _ => {}
                     }
                 }
-                if !self.address && !self.repairs && !self.sizes {
+                if !self.address && !self.repairs && !self.sizes && !self.request_reports {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {
                 seen.extend([tag, value[0], value[1]]);
-                if tag == 0x17
+                if tag == WANTED
                     && let Ok(bytes) = <[u8; 4]>::try_from(&value[2..])
                 {
                     let version = u16::from_be_bytes([value[0], value[1]]);
@@ -142,6 +163,30 @@ fn wrap(ty: u8, fields: Vec<u8>) -> Vec<u8> {
     out.extend_from_slice(&fields);
     out.extend((fields.len() as u16).to_be_bytes());
     out
+}
+
+// Full reports (§5.3). The optional trailing receipt bitmap does not
+// change the cumulative counters. Short reports require capability 25.
+#[derive(Clone, Copy)]
+pub(super) struct Report {
+    pub(super) path: usize,
+    pub(super) counter: u64,
+    pub(super) packets: u64,
+    pub(super) held: Duration,
+}
+
+impl Report {
+    fn parse(value: &[u8]) -> Option<Self> {
+        if !matches!(value.len(), 37 | 53) || value[0] != value[1] & 0x7f {
+            return None;
+        }
+        Some(Self {
+            path: usize::from(value[0]),
+            counter: u64::from_be_bytes(value[1..9].try_into().ok()?),
+            packets: u64::from_be_bytes(value[9..17].try_into().ok()?),
+            held: Duration::from_micros(u32::from_be_bytes(value[33..37].try_into().ok()?).into()),
+        })
+    }
 }
 
 pub(super) struct Packet {
@@ -251,6 +296,32 @@ mod tests {
     }
 
     #[test]
+    fn measurement_request_is_acknowledged_separately() {
+        let now = Instant::now();
+        let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
+        c.measure();
+        let mut stats = Stats::new(now);
+        let pkt = || Packet {
+            counter: 0,
+            bytes: 64,
+            now,
+        };
+        c.accept(
+            &mut wrap(0, vec![SEEN, 6, ADDRESS, 0, 1, SIZES, 0, 1]),
+            &mut stats,
+            pkt(),
+        )
+        .unwrap();
+        assert_eq!(
+            c.announce(now),
+            wrap(KEEPALIVE | REPORT, vec![WANTED, 6, 0, 1, 0, 1, 134, 160])
+        );
+        c.accept(&mut wrap(0, vec![SEEN, 3, WANTED, 0, 1]), &mut stats, pkt())
+            .unwrap();
+        assert!(c.next.is_none());
+    }
+
+    #[test]
     fn burst_receipt_keeps_the_latest_counter_and_flushes_even_without_inner_data() {
         let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
         let now = Instant::now();
@@ -305,6 +376,10 @@ mod tests {
                 .1
                 .is_none()
         );
+        assert_eq!(c.reports.len(), 1);
+        assert_eq!(c.reports[0].path, 2);
+        assert_eq!(c.reports[0].counter, pkt(7).counter);
+        assert_eq!(c.reports[0].packets, 2);
         for bad in [&[][..], &[FIELDS, 0, 1], &[FIELDS, 1, 3, 0, 2]] {
             assert!(c.accept(&mut bad.to_vec(), &mut stats, pkt(9)).is_none());
         }

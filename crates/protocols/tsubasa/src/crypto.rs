@@ -319,6 +319,10 @@ impl Session {
         self.id
     }
 
+    pub(crate) fn sent(&self, path: usize) -> u64 {
+        self.next[path]
+    }
+
     pub(crate) fn needs_kem(&self) -> bool {
         self.kem.is_some()
     }
