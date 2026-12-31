@@ -272,7 +272,7 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
             if exercise:
                 exercise(app.pid)
                 assert app.poll() is None and server.poll() is None
-            elif no_streams:
+            elif no_streams and options.get("streams") is True:
                 no_fallback()
                 print("Stream negotiation rejection passed", flush=True)
             elif scenario:
@@ -288,7 +288,7 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
                     udp()
                 print("Recovered three KEM packets and one UDP packet each way", flush=True)
             else:
-                if options.get("streams"):
+                if options.get("streams", not no_streams):
                     tcp(streams=True, half_close=True)
                     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
                         list(executor.map(tcp, [768 * 1024] * 4, [True] * 4))
@@ -315,7 +315,7 @@ if __name__ == "__main__":
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--load", action="store_true")
     parser.add_argument("--streams", action="store_true", help="measure TCP streams instead of IP mode")
-    parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
+    parser.add_argument("--case", choices=["auto", "auto-ip", "plain", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
                                          "quic-streams", "tls-streams", "multi-streams", "relay-streams"])
     args = parser.parse_args()
     endpoints = args.binary, args.upstream
@@ -332,6 +332,8 @@ if __name__ == "__main__":
                     check(*endpoints, fec=fec, obfs=False, paths=1, scenario=(loss, seed), streams=args.streams)
         sys.exit(0)
     cases = {
+        "auto": {},
+        "auto-ip": dict(no_streams=True),
         "streams": dict(streams=True),
         "no-streams": dict(streams=True, no_streams=True),
         "quic-streams": dict(streams=True, look="quic"),
@@ -351,4 +353,8 @@ if __name__ == "__main__":
     if args.case and args.case not in cases:
         parser.error("the selected case requires --middle")
     for case in ([args.case] if args.case else cases):
-        check(*endpoints, **(dict(fec=True, obfs=False, paths=1) | cases[case]))
+        # Keep packet-mode coverage even when the server advertises Streams.
+        options = dict(fec=True, obfs=False, paths=1) | cases[case]
+        if case not in ("auto", "auto-ip", "wrong"):
+            options.setdefault("streams", False)
+        check(*endpoints, **options)
