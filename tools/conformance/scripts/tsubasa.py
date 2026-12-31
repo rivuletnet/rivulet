@@ -225,7 +225,7 @@ def measure(fec, loss, seed, concurrency=1, *, streams=False):
 
 
 def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
-          scenario=None, middle=None, no_streams=False, **options):
+          scenario=None, middle=None, no_streams=False, exercise=None, **options):
     password = secrets.token_hex(24)
     args = [upstream, "-mode", "server", "-listen", "127.0.0.1:15300",
             "-tun-addr", SERVER + "/24", "-multi", "-streams", "-firewall=false"]
@@ -269,7 +269,10 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
         Path(root, "state/device.jsonc").write_text(json.dumps({"proxy": {"name": "mixed", "port": PROXY[1]}}))
         with process([binary, "run", "--log-level", "debug"], env) as app:
             wait_for(app, lambda: Path(root, "runtime/control.sock").exists())
-            if no_streams:
+            if exercise:
+                exercise(app.pid)
+                assert app.poll() is None and server.poll() is None
+            elif no_streams:
                 no_fallback()
                 print("Stream negotiation rejection passed", flush=True)
             elif scenario:
@@ -295,12 +298,16 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
                 print(f"TCP and UDP passed: {fec=} {obfs=} {paths=} streams={options.get('streams')} look={options.get('look')} relay={bool(middle)}", flush=True)
 
 
-if __name__ == "__main__":
+def prepare_namespace():
     if (not __debug__ or os.path.samefile("/proc/self/ns/net", "/proc/1/ns/net")
             or {name for _, name in socket.if_nameindex()} - {"lo", "gre0", "gretap0", "erspan0"}):
         sys.exit("Run without -O in an empty Linux network namespace")
     subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
     socket.setdefaulttimeout(12)
+
+
+if __name__ == "__main__":
+    prepare_namespace()
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("upstream")
