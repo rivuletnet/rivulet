@@ -153,10 +153,17 @@ impl Generation {
                 if pivot.original() {
                     row.coefficients[i] = 0;
                 } else {
-                    add(&mut row.coefficients, &pivot.coefficients, c);
+                    // Earlier columns are already zero. A normalized pivot
+                    // cancels column i without a table lookup.
+                    row.coefficients[i] = 0;
+                    add(
+                        &mut row.coefficients[i + 1..],
+                        &pivot.coefficients[i + 1..],
+                        c,
+                    );
                 }
             } else {
-                normalize(c, row.coefficients.iter_mut().chain(&mut row.bytes));
+                normalize(c, row.coefficients[i..].iter_mut().chain(&mut row.bytes));
                 *slot = Some(row);
                 self.rank += 1;
                 return;
