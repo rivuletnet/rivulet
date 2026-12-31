@@ -96,6 +96,17 @@ impl Wire {
         Ok(())
     }
 
+    pub(super) fn try_datagram(&self, buf: &mut [u8]) -> io::Result<Option<usize>> {
+        let Self::Datagram(path) = self else {
+            return Ok(None);
+        };
+        match path.socket.try_recv(buf) {
+            Ok(n) => Ok(Some(n)),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     async fn recv(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let packet = match self {
             Self::Datagram(path) => return path.socket.recv(buf).await,

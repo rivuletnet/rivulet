@@ -337,11 +337,11 @@ impl Peer {
             && let Some(driver) = &mut link.streams
         {
             driver.input(body);
-            if let Some(mut ack) = driver.take_report() {
-                if let Some(fields) = reply {
-                    ack[0] |= 0x80;
-                    ack.extend_from_slice(&fields[1..]);
-                }
+            if let Some(fields) = &reply
+                && let Some(mut ack) = driver.take_report()
+            {
+                ack[0] |= 0x80;
+                ack.extend_from_slice(&fields[1..]);
                 return self.write(index, &ack).await;
             }
         }
@@ -463,6 +463,20 @@ impl Peer {
                     let (index, n) = read?;
                     start = (index + 1) % self.paths.len();
                     self.input(link, index, &buf[..n]).await?;
+                    if link.streams.is_some() {
+                        // A stream receipt is cumulative. Drain only already queued
+                        // datagrams on this path, without delaying a lone reply or
+                        // starving the other paths, writes and timers.
+                        for _ in 1..8 {
+                            let Some(len) = self.paths[index].wire.try_datagram(&mut buf)? else {
+                                break;
+                            };
+                            self.input(link, index, &buf[..len]).await?;
+                        }
+                        if let Some(ack) = link.streams.as_mut().and_then(|s| s.take_report()) {
+                            self.write(index, &ack).await?;
+                        }
+                    }
                 }
             }
         }
