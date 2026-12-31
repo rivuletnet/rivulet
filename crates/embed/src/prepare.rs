@@ -26,6 +26,16 @@ fn prepare(config_path: &str, state_dir: &str, cache_dir: &str) {
     if running.is_some() {
         return;
     }
+    // A self-contained profile can rule out key derivation before we build
+    // a runtime, load the registry or open any device and subscription state.
+    if let Ok(path) = super::selected(config_path)
+        && let Ok(text) = super::read_config(&path)
+        && !may_need_keys(&text)
+    {
+        // Also prune a previous profile's snapshot on a switch.
+        let _ = rivulet_proto_tsubasa::prepare(base, std::iter::empty());
+        return;
+    }
     let registry = super::registry();
     let config = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -60,6 +70,33 @@ fn prepare(config_path: &str, state_dir: &str, cache_dir: &str) {
                 .filter_map(move |field| node.raw()[field].as_str())
         });
     let _ = rivulet_proto_tsubasa::prepare(base, passwords);
+}
+
+#[cfg(all(feature = "tsubasa", target_vendor = "apple"))]
+fn may_need_keys(text: &str) -> bool {
+    use rivulet_config::structure::{document, legacy};
+    let Ok(profile) = document(text) else {
+        return true;
+    };
+    legacy(&profile)
+        || ["managed", "follow", "subscriptions"]
+            .iter()
+            .any(|key| profile.get(key).is_some())
+        || profile["nodes"]
+            .as_array()
+            .is_some_and(|nodes| nodes.iter().any(|node| node["type"] == "tsubasa"))
+}
+
+#[cfg(all(test, feature = "tsubasa", target_vendor = "apple"))]
+#[test]
+fn a_local_profile_can_skip_offline_resolution_but_indirect_nodes_cannot() {
+    assert!(!may_need_keys(
+        r#"{"nodes":[{"type":"naive"},{"type":"snell"},{"type":"vless"}]}"#
+    ));
+    assert!(may_need_keys(r#"{"nodes":[{"type":"tsubas\u0061"}]}"#));
+    for source in ["managed", "follow", "subscriptions", "outbounds"] {
+        assert!(may_need_keys(&format!(r#"{{"{source}":[]}}"#)));
+    }
 }
 
 #[cfg(all(test, feature = "tsubasa", target_vendor = "apple"))]
