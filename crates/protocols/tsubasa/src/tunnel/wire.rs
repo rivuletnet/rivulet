@@ -98,6 +98,17 @@ impl Wire {
         Ok(())
     }
 
+    pub(super) async fn send_burst(&mut self, packets: &[Vec<u8>]) -> io::Result<()> {
+        #[cfg(target_os = "linux")]
+        if let Self::Datagram(path) = self {
+            return rivulet_transport::batch_udp::send_connected(&path.socket, packets).await;
+        }
+        for packet in packets {
+            self.send(packet).await?;
+        }
+        Ok(())
+    }
+
     pub(super) fn try_datagram(&self, buf: &mut [u8]) -> io::Result<Option<usize>> {
         let Self::Datagram(path) = self else {
             return Ok(None);

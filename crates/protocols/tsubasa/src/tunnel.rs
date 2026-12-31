@@ -402,23 +402,29 @@ impl Peer {
             // Carry the packet that woke us across an interface change, even when
             // it is a one-shot UDP datagram with no TCP retransmit to follow.
             if let Some(packet) = first.take() {
-                let burst = matches!(packet, Payload::Stream(_))
-                    && self.paths.len() == 1
-                    && matches!(self.paths[0].wire, Wire::Datagram(_));
-                let frames = match packet {
-                    Payload::Stream(frame) => vec![frame],
-                    Payload::Packet(ip) if self.carry => {
-                        self.frames.send(&[&CHANNEL[..], &ip].concat())
+                match (packet, &mut link.streams) {
+                    (Payload::Stream(frame), Some(driver))
+                        if self.paths.len() == 1
+                            && matches!(self.paths[0].wire, Wire::Datagram(_)) =>
+                    {
+                        let mut packets = Vec::with_capacity(8);
+                        packets.push(self.session.seal(0, &frame)?);
+                        for _ in 1..8 {
+                            let Some(frame) = driver.try_data() else {
+                                break;
+                            };
+                            packets.push(self.session.seal(0, &frame)?);
+                        }
+                        self.paths[0].wire.send_burst(&packets).await?;
                     }
-                    Payload::Packet(ip) => self.frames.send(&ip),
-                };
-                self.send(frames).await?;
-                if burst && let Some(driver) = &mut link.streams {
-                    for _ in 1..8 {
-                        let Some(frame) = driver.try_data() else {
-                            break;
+                    (Payload::Stream(frame), _) => self.send(vec![frame]).await?,
+                    (Payload::Packet(ip), _) => {
+                        let frames = if self.carry {
+                            self.frames.send(&[&CHANNEL[..], &ip].concat())
+                        } else {
+                            self.frames.send(&ip)
                         };
-                        self.write(0, &frame).await?;
+                        self.send(frames).await?;
                     }
                 }
                 if tcp {
