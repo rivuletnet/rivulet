@@ -149,9 +149,7 @@ impl Flow {
             put(&mut frame, id);
             put(&mut frame, self.offered);
         }
-        let room = available
-            .min(self.limit.saturating_sub(self.sent))
-            .min(1080) as usize;
+        let room = available.min(self.limit.saturating_sub(self.sent)) as usize;
         let closing = p.closing;
         if let Some(buf) = &mut p.write
             && room > 0

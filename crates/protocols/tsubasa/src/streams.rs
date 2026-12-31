@@ -54,6 +54,7 @@ pub(super) struct Streams {
     report: bool,
     explicit: bool,
     sent: u64,
+    max_data: u64,
     limit: u64,
     per_flow: u64,
     used: u64,
@@ -84,6 +85,7 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             report: false,
             explicit: false,
             sent: 0,
+            max_data: 1080,
             limit: 4 * DEFAULT,
             per_flow: DEFAULT,
             used: 0,
@@ -94,6 +96,12 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
 }
 
 impl Streams {
+    pub(super) fn set_frame_limit(&mut self, limit: usize) {
+        // Long STREAM header, number, floor, stripe, credit and DATA
+        // with maximum-width varints. Already issued packets stay intact.
+        self.max_data = limit.saturating_sub(80).min(1080) as u64;
+    }
+
     fn frame(&self, data: &[u8]) -> Vec<u8> {
         let mut frame = Vec::with_capacity(data.len() + 7);
         frame.push(15);
@@ -140,7 +148,7 @@ impl Streams {
             let before = flow.sent;
             let (body, done) = flow.output(
                 id,
-                self.limit.saturating_sub(self.sent),
+                self.limit.saturating_sub(self.sent).min(self.max_data),
                 &mut self.consumed,
                 &mut self.sent,
             );

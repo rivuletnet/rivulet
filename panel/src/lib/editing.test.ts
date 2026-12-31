@@ -558,6 +558,17 @@ describe('Tsubasa share links', () => {
     expect(parsePaste(clash, catalog)).toMatchObject({ outbound: { relay_password: 'entry', pq: false } });
   });
 
+  it('keeps both client networks or fixed addresses from a dual-stack link', () => {
+    for (const address of [
+      '10.9.0.0/24,fd09::/64',
+      '10.9.0.2/24,fd09::2/64',
+      '10.9.0.2/24,2001:db8:1:2:3:4:5:6/128',
+    ]) {
+      const link = 'tsubasa://end@host:1?ip=' + encodeURIComponent(address);
+      expect(parsePaste(link, catalog)).toMatchObject({ outbound: { address } });
+    }
+  });
+
   it('rejects malformed or unsupported settings without quoting secrets', () => {
     for (const body of [
       'secret@host',
@@ -574,7 +585,11 @@ describe('Tsubasa share links', () => {
       'secret@host:1?ip=10.9.0.256/24',
       'secret@host:1?ip=010.9.0.2/24',
       'secret@host:1?tr\tansport=udp',
-      'secret@host:1?ip=10.9.0.0/24,fd00::2/64',
+      'secret@host:1?ip=10.9.0.0/24,fd00::2/129',
+      'secret@host:1?ip=10.9.0.0/24,fd00::2::3/64',
+      'secret@host:1?ip=10.9.0.0/24,10.9.0.2/24',
+      'secret@host:1?ip=fd00::2/64',
+      'secret@host:1?ip=10.9.0.0/24,fd00::2/64,fd00::3/64',
       'secret@host:1?obfs=tls&%6Fbfs=tls',
       'secret@host:1?transform=secret',
       'secret@host:1?via=',

@@ -1,5 +1,6 @@
 use super::*;
 use crate::{crypto::Psk, streams::CAP};
+use std::net::Ipv4Addr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::{net::UdpSocket, time::timeout};
 

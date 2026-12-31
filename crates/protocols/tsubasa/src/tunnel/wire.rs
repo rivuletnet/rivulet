@@ -7,6 +7,7 @@ use tokio::{io::ReadBuf, net::UdpSocket};
 
 pub(super) struct Datagram {
     socket: UdpSocket,
+    payload: u16,
     _guard: Option<Box<dyn Any + Send + Sync>>,
     _observer: Option<PeerObservation>,
 }
@@ -21,6 +22,7 @@ impl Datagram {
         rivulet_transport::batch_udp::tune_recv_buffer(&socket);
         socket.connect(addr).await?;
         Ok(Self {
+            payload: crate::mtu::connected(&socket, addr.is_ipv6())?,
             socket,
             _guard: direct.guard,
             _observer: egress.observe_peer(&Target::Socket(addr), "tsubasa"),
@@ -50,6 +52,14 @@ pub(super) enum Wire {
 }
 
 impl Wire {
+    pub(super) fn udp_payload(&self) -> Option<u16> {
+        match self {
+            Self::Datagram(path) => Some(path.payload),
+            Self::Look(path, _) => Some(path.payload.min(crate::look::SIZE as u16)),
+            _ => None,
+        }
+    }
+
     pub(super) async fn connect(
         link: &Link,
         addr: SocketAddr,
