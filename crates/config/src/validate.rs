@@ -782,7 +782,7 @@ fn inspect(
         };
         // Inbounds accept flows, `block` refuses them, a selector hands
         // them to its member, FakeIP answers locally and a DNS group asks
-        // its members. QUIC clients use the physical UDP egress.
+        // its members. QUIC and Tsubasa clients use the physical UDP egress.
         let detour = if !n.has("detour") {
             None
         } else if kind == ComponentKind::Outbound
@@ -801,7 +801,7 @@ fn inspect(
             || (kind == ComponentKind::Outbound
                 && matches!(
                     protocol.as_str(),
-                    "selector" | "urltest" | "fallback" | "hysteria2" | "tuic"
+                    "selector" | "urltest" | "fallback" | "hysteria2" | "tuic" | "tsubasa"
                 ))
             || (kind == ComponentKind::DnsServer && matches!(protocol.as_str(), "fakeip" | "group"))
         {

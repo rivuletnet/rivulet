@@ -187,6 +187,11 @@ public sealed class EditTests
         draft.Value[draft.Spec!.Server!] = "server.example.com:443";
         draft.SetType(types[1]);
         Assert.Equal((types[1], "server.example.com:443"), (draft.Type, FieldText.Text(draft.Value[draft.Spec!.Server!])));
+        draft.SetType("hysteria2");
+        draft.Value["obfs"] = new JsonObject { ["type"] = "salamander", ["password"] = "private" };
+        draft.SetType("tsubasa");
+        Assert.Null(draft.Value["obfs"]);
+        Assert.Equal("server.example.com:443", FieldText.Text(draft.Value["server"]));
     }
 
     [Fact]

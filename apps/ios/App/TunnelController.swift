@@ -72,6 +72,9 @@ final class TunnelController {
     private func attempt() async {
         guard fixed == nil else { return await pretend() }
         do {
+            // Saving the first on-demand configuration can itself start the tunnel.
+            await Task.detached(priority: .userInitiated) { ConfigFile.prepareKeys() }.value
+            guard !givingUp else { return }
             let m = manager ?? NETunnelProviderManager()
             if manager == nil || m.protocolConfiguration == nil {
                 let proto = NETunnelProviderProtocol()

@@ -1,0 +1,178 @@
+use super::*;
+
+#[test]
+fn floor_can_retire_a_gap_even_on_a_duplicate() {
+    let mut received = Received::default();
+    for n in [2, 4, 5, 7] {
+        assert!(received.mark(n, 1));
+    }
+    assert!(!received.mark(5, 4));
+    assert_eq!(received.next, 6);
+    assert!(received.mark(6, 1));
+    assert_eq!(received.next, 8);
+    assert!(!received.mark(2, 1));
+    assert!(!received.mark(8 + 65537, 1));
+}
+
+#[test]
+fn reports_encode_short_and_truncated_long_sections() {
+    let (_duplex, mut s) = pair();
+    s.input(&s.frame(&[1, 0, 11, 0, 0]));
+    assert_eq!(
+        s.take_report().unwrap(),
+        s.frame(&[0, 8, 13, 1, 0, 0, 2, 0, 2, 0])
+    );
+    for i in 1..=32 {
+        let mut body = Vec::new();
+        put(&mut body, 1 + i * 128);
+        put(&mut body, i * 128);
+        body.extend([11, 0, 0]);
+        s.input(&s.frame(&body));
+    }
+    let frame = s.take_report().unwrap();
+    assert_eq!(
+        u16::from_be_bytes([frame[1], frame[2]]) as usize,
+        frame.len() - 7
+    );
+    // Two-byte length, then 32 stripes with the low truncation bit set.
+    assert_eq!(&frame[7..17], &[0, 135, 1, 13, 129, 32, 0, 128, 32, 65]);
+    assert_eq!(&frame[17..21], &[128, 32, 2, 0]);
+    assert_eq!(&frame[21..], [128, 1, 2, 0].repeat(31));
+}
+
+#[test]
+fn reordered_ranges_only_wake_the_reader_once_contiguous() {
+    let (mut duplex, mut s) = pair();
+    let f = s.flows.get_mut(&1).unwrap();
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    assert!(duplex.recv.as_mut().poll_recv(&mut cx).is_pending());
+    assert_eq!(f.receive(4, b"ef", false, TOTAL), Some(6));
+    assert_eq!(f.receive(9, b"jk", false, TOTAL), Some(5));
+    assert_eq!(f.receive(5, b"_ghi__l", true, TOTAL), Some(1));
+    assert!(f.pipe.lock().unwrap().reader.is_some());
+    assert_eq!(f.receive(0, b"abcd", false, 0), Some(0));
+    let p = f.pipe.lock().unwrap();
+    assert!(p.reader.is_none());
+    assert!(p.eof);
+    assert_eq!(p.input, b"abcdefghijkl");
+}
+
+#[test]
+fn repairs_before_and_after_an_original_recover_the_missing_member() {
+    // Two equations over the halves of "abc" and "def" packets.
+    let a = [
+        3, 2, 7, 1, 1, 2, 0, 0, 0, 0, 9, 0, 170, 108, 213, 58, 3, 201, 92, 203,
+    ];
+    let b = [
+        4, 3, 7, 1, 1, 2, 0, 0, 0, 1, 9, 0, 92, 178, 158, 241, 134, 236, 119, 215,
+    ];
+    let tail = [2, 1, 1, 1, 1, 3, 3, b'd', b'e', b'f', 11, 1, 1];
+    for order in [
+        [&a[..], &b, &tail],
+        [&tail[..], &a, &b],
+        [&a[..], &tail, &b],
+    ] {
+        let (_duplex, mut s) = pair();
+        for packet in order {
+            s.input(&s.frame(packet));
+        }
+        assert_eq!(s.received.next, 5);
+        let p = s.flows[&1].pipe.lock().unwrap();
+        assert_eq!(p.input, b"abcdef");
+        assert!(p.eof);
+    }
+}
+
+#[test]
+fn a_full_reassembly_queue_accepts_duplicates_and_drains_at_the_gap() {
+    let (_duplex, mut s) = pair();
+    let f = s.flows.get_mut(&1).unwrap();
+    for offset in 1..=1024 {
+        assert_eq!(
+            f.receive(offset, b"x", false, TOTAL),
+            Some(if offset == 1 { 2 } else { 1 })
+        );
+    }
+    assert_eq!(f.receive(1025, b"z", false, TOTAL), None);
+    assert_eq!(f.receive(512, b"xx", false, 0), Some(0));
+    assert_eq!(f.receive(0, b"y", false, 0), Some(0));
+    assert_eq!(f.receive(1025, b"z", true, 1), Some(1));
+    let p = f.pipe.lock().unwrap();
+    assert_eq!(p.input.len(), 1026);
+    assert_eq!(p.input[1025], b'z');
+    assert!(p.eof);
+}
+
+#[test]
+fn a_full_stripe_completes_on_originals_with_early_or_late_repair() {
+    for early in [false, true] {
+        let (_duplex, mut s) = pair();
+        // Leave number 1 missing so the completed stripe stays in the report.
+        let repair = s.frame(&[
+            130, 2, 129, 2, 7, 2, 255, 1, 128, 2, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0,
+        ]);
+        if early {
+            s.input(&repair);
+        }
+        for i in 0..256 {
+            let mut body = Vec::new();
+            for field in [i + 2, i + 1, 11, i, i] {
+                put(&mut body, field);
+            }
+            s.input(&s.frame(&body));
+        }
+        if !early {
+            s.input(&repair);
+        }
+        let mut report = Vec::new();
+        s.stripes
+            .report(s.received.next, s.received.last, &mut report);
+        assert_eq!(report, [2, 128, 2, 0]);
+    }
+}
+
+#[test]
+fn idle_trim_never_drops_unread_bytes_or_reallocates_between_bursts() {
+    let (mut duplex, mut s) = pair();
+    let pipe = s.flows[&1].pipe.clone();
+    let capacity = || pipe.lock().unwrap().input.capacity();
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    let mut read = || {
+        let std::task::Poll::Ready(Ok(Some(buf))) = duplex.recv.as_mut().poll_recv(&mut cx) else {
+            panic!("expected buffered data")
+        };
+        buf
+    };
+    let data = vec![42; 64 * 1024];
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(0, &data, false, TOTAL)
+        .unwrap();
+    let peak = capacity();
+    s.trim_idle_inputs();
+    s.trim_idle_inputs();
+    for part in data.chunks(16384) {
+        assert_eq!(read().as_slice(), part);
+    }
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), peak);
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(data.len() as u64, b"ok", false, TOTAL)
+        .unwrap();
+    assert_eq!(read().as_slice(), b"ok");
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), peak);
+    s.trim_idle_inputs();
+    assert_eq!(capacity(), 0);
+    assert_eq!(pipe.lock().unwrap().consumed, data.len() as u64 + 2);
+    s.flows
+        .get_mut(&1)
+        .unwrap()
+        .receive(data.len() as u64 + 2, b"fin", true, TOTAL)
+        .unwrap();
+    assert_eq!(read().as_slice(), b"fin");
+    assert_eq!(capacity(), 0);
+}

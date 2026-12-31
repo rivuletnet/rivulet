@@ -191,11 +191,14 @@ public static class ComponentChange
         return o;
     }
 
-    /// <summary>The same component as another type: what both types have stays.</summary>
+    /// <summary>Only keep shared inputs. A switch can share a name with a nested password.</summary>
     public static JsonObject Retyped(JsonObject value, Catalog.TypeSpec spec, Catalog catalog)
     {
         var o = New(spec, FieldText.Text(value["name"]), catalog);
-        foreach (var f in spec.Fields) if (value[f.Name] is { } v) o[f.Name] = v.DeepClone();
+        var old = catalog.Spec(FieldText.Text(value["type"]))?.Fields.ToDictionary(f => f.Name);
+        foreach (var f in spec.Fields)
+            if (value[f.Name] is { } v && old is not null && old.TryGetValue(f.Name, out var previous) && catalog.Input(previous).Kind == catalog.Input(f).Kind)
+                o[f.Name] = v.DeepClone();
         return o;
     }
 }

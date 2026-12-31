@@ -1,0 +1,512 @@
+//! A dial-only IP stack shared by the flows of one Tsubasa tunnel.
+#[cfg(not(target_os = "ios"))]
+use crate::crypto::Psk;
+use crate::{
+    frame::MTU,
+    settings::{Carrier, Settings},
+    tunnel,
+};
+use rivulet_core::{
+    addr::{DomainName, Target},
+    buf::BufPool,
+    cancel::CancellationToken,
+    component::{
+        BoxFuture, BuildContext, BuildError, Capabilities, ComponentRef, Dialer, DirectUdp,
+        FactValue, OutboundFactory, ResolveStrategy, Resolver, SettingsError, SettingsFactory,
+        UdpSupport, ValidatedSettings,
+    },
+    datagram::DatagramSession,
+    error::{FlowError, FlowErrorKind},
+    flow::FlowContext,
+    stream::Duplex,
+};
+use rivulet_netstack::{
+    bridge,
+    resolve::{Resolve, ResolvingSend},
+    stack::{ChannelStack, StackConfig, StackHandle},
+};
+use rivulet_transport::{
+    carrier::Host,
+    pool::{
+        PEER_LIMIT, PoolOptions, Session, SessionConnector, SessionPool, SessionState, Strategy,
+        UdpAddressing,
+    },
+};
+use std::{
+    net::{IpAddr, Ipv4Addr, SocketAddr},
+    num::NonZeroUsize,
+    sync::{Arc, LazyLock},
+    time::Duration,
+};
+use tokio::sync::{mpsc, oneshot, watch};
+
+const CAPABILITIES: Capabilities = Capabilities {
+    tcp: true,
+    udp: UdpSupport::Native,
+    multiplexed: true,
+    requires_privilege: false,
+};
+
+/// Registers the `tsubasa` outbound.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct TsubasaFactory;
+
+impl SettingsFactory for TsubasaFactory {
+    fn type_name(&self) -> &'static str {
+        "tsubasa"
+    }
+
+    fn validate(&self, value: &serde_json::Value) -> Result<ValidatedSettings, Vec<SettingsError>> {
+        Ok(Box::new(Arc::new(Settings::from_json(value)?)))
+    }
+
+    fn capabilities(&self, _: &ValidatedSettings) -> Capabilities {
+        CAPABILITIES
+    }
+
+    fn effective_fields(&self, settings: &ValidatedSettings) -> Vec<(&'static str, FactValue)> {
+        let Some(s) = settings.downcast_ref::<Arc<Settings>>() else {
+            return Vec::new();
+        };
+        vec![
+            ("server_port", FactValue::Number(s.server.port.into())),
+            ("address", FactValue::Text(s.address.to_string())),
+            ("fec", FactValue::Flag(s.fec)),
+            ("obfs", FactValue::Flag(s.obfs)),
+            ("paths", FactValue::Number(s.paths.into())),
+            ("pq", FactValue::Flag(s.pq)),
+            ("streams", FactValue::Flag(s.streams)),
+            (
+                "transport",
+                FactValue::Text(
+                    if matches!(s.carrier, Carrier::Tcp(_)) {
+                        "faketcp"
+                    } else {
+                        "udp"
+                    }
+                    .into(),
+                ),
+            ),
+        ]
+    }
+
+    fn references(&self, _: &ValidatedSettings) -> Vec<ComponentRef> {
+        Vec::new()
+    }
+
+    fn server_name(&self, settings: &ValidatedSettings) -> Option<DomainName> {
+        match &settings.downcast_ref::<Arc<Settings>>()?.server.host {
+            Host::Domain(name) => Some(name.clone()),
+            Host::Ip(_) => None,
+        }
+    }
+}
+
+impl OutboundFactory for TsubasaFactory {
+    fn build(
+        &self,
+        settings: &ValidatedSettings,
+        ctx: BuildContext,
+    ) -> Result<Arc<dyn Dialer>, BuildError> {
+        let settings = settings
+            .downcast_ref::<Arc<Settings>>()
+            .ok_or("settings were not validated by the Tsubasa factory")?;
+        if ctx.detoured {
+            return Err("Tsubasa does not support detour".into());
+        }
+        if matches!(settings.carrier, Carrier::Tcp(_)) && ctx.direct_dialer.is_none() {
+            return Err("Tsubasa TCP needs a protected direct dialer".into());
+        }
+        let connector = Connector {
+            direct: ctx.direct_dialer,
+            #[cfg(target_os = "ios")]
+            base_dir: ctx.base_dir,
+            #[cfg(not(target_os = "ios"))]
+            key: Arc::default(),
+            settings: settings.clone(),
+            egress: ctx.direct_udp.ok_or("Tsubasa needs direct UDP sockets")?,
+            node_resolver: ctx.node_resolver,
+            strategy: ctx.strategy,
+            pool: ctx.pool,
+            compact: ctx.compact,
+            cancel: ctx.cancel.clone(),
+        };
+        let sessions = SessionPool::new(
+            Arc::new(connector),
+            PoolOptions {
+                max_sessions: NonZeroUsize::MIN,
+                max_streams: PEER_LIMIT,
+                idle_timeout: Duration::from_secs(60),
+                strategy: Strategy::Fill,
+            },
+            &ctx.cancel,
+        );
+        Ok(Arc::new(Outbound {
+            sessions,
+            resolver: ctx.resolver,
+            strategy: ctx.strategy,
+            cancel: ctx.cancel,
+        }))
+    }
+}
+
+struct Outbound {
+    sessions: SessionPool,
+    resolver: Arc<dyn Resolver>,
+    strategy: ResolveStrategy,
+    cancel: CancellationToken,
+}
+
+fn no_ipv4() -> FlowError {
+    FlowError::new(
+        FlowErrorKind::Unsupported,
+        "Tsubasa needs an IPv4 destination",
+    )
+}
+
+fn cancelled() -> FlowError {
+    FlowError::new(FlowErrorKind::Cancelled, "Tsubasa closed")
+}
+
+// The engine advances DirectUdp::generation on route changes and wake.
+// The tunnel rebinds in place. Replacing the session here would leave two
+// stacks using the same address and independent ephemeral port tables.
+impl Dialer for Outbound {
+    fn capabilities(&self) -> &Capabilities {
+        &CAPABILITIES
+    }
+
+    fn connect<'a>(
+        &'a self,
+        flow: &'a FlowContext,
+        target: &'a Target,
+    ) -> BoxFuture<'a, Result<Duplex, FlowError>> {
+        Box::pin(async move {
+            let (ips, port) = match target {
+                Target::Socket(addr) => (vec![addr.ip()], addr.port()),
+                Target::Domain(name, port) => {
+                    let lookup =
+                        self.resolver
+                            .resolve_traced(name, self.strategy, flow.lookup_trace());
+                    let ips = self
+                        .cancel
+                        .run_until_cancelled(flow.resolving(lookup))
+                        .await
+                        .ok_or_else(cancelled)??;
+                    (ips, *port)
+                }
+            };
+            let mut last = None;
+            for ip in ips.into_iter().filter(IpAddr::is_ipv4) {
+                let addr = SocketAddr::new(ip, port);
+                match self
+                    .sessions
+                    .open_stream(Some(flow), &Target::Socket(addr))
+                    .await
+                {
+                    Ok(stream) => {
+                        flow.remote(addr);
+                        return Ok(stream);
+                    }
+                    Err(error) => last = Some(error),
+                }
+            }
+            Err(last.unwrap_or_else(no_ipv4))
+        })
+    }
+
+    fn open_datagrams<'a>(
+        &'a self,
+        flow: &'a FlowContext,
+    ) -> BoxFuture<'a, Result<DatagramSession, FlowError>> {
+        Box::pin(async move {
+            let session = self
+                .sessions
+                .open_datagrams(Some(flow), flow.original_target(), UdpAddressing::PerPacket)
+                .await?;
+            let (resolver, strategy, cancel) =
+                (self.resolver.clone(), self.strategy, self.cancel.clone());
+            let trace = flow.lookup_trace();
+            let resolve: Resolve = Arc::new(move |name| {
+                let (resolver, trace, cancel) = (resolver.clone(), trace.clone(), cancel.clone());
+                Box::pin(async move {
+                    let lookup = resolver.resolve_traced(&name, strategy, trace);
+                    cancel
+                        .run_until_cancelled(lookup)
+                        .await
+                        .ok_or_else(cancelled)??
+                        .into_iter()
+                        .find(IpAddr::is_ipv4)
+                        .ok_or_else(no_ipv4)
+                })
+            });
+            Ok(DatagramSession {
+                recv: session.recv,
+                send: Box::pin(ResolvingSend::new(session.send, resolve)),
+            })
+        })
+    }
+}
+
+struct Connector {
+    #[cfg(target_os = "ios")]
+    base_dir: Option<std::path::PathBuf>,
+    #[cfg(not(target_os = "ios"))]
+    key: Arc<std::sync::OnceLock<Arc<tunnel::Keys>>>,
+    direct: Option<Arc<dyn Dialer>>,
+    settings: Arc<Settings>,
+    egress: Arc<dyn DirectUdp>,
+    node_resolver: Arc<dyn Resolver>,
+    strategy: ResolveStrategy,
+    pool: BufPool,
+    compact: bool,
+    cancel: CancellationToken,
+}
+
+impl Connector {
+    // The VPN extension cannot allocate the 64 MiB Argon2 arena. A missing
+    // app-prepared key should fail just this node, before creating the stack.
+    #[cfg(target_os = "ios")]
+    async fn psk(&self) -> Result<Arc<tunnel::Keys>, FlowError> {
+        let missing = || {
+            FlowError::new(
+                FlowErrorKind::Auth,
+                "Open Rivulet to prepare this Tsubasa node",
+            )
+        };
+        let base = self.base_dir.clone().ok_or_else(missing)?;
+        let settings = self.settings.clone();
+        tokio::task::spawn_blocking(move || {
+            tunnel::Keys::new(&settings, |password| crate::prepared::load(&base, password))
+        })
+        .await
+        .map_err(|_| missing())?
+        .map(Arc::new)
+        .map_err(|_| missing())
+    }
+
+    // Concurrent group probes share one memory budget. Retain the key for the
+    // lifetime of this outbound, including idle tunnel teardown and reconnects.
+    #[cfg(not(target_os = "ios"))]
+    async fn psk(&self) -> Result<Arc<tunnel::Keys>, FlowError> {
+        static DERIVING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+        if let Some(key) = self.key.get() {
+            return Ok(key.clone());
+        }
+        let permit = DERIVING.acquire().await.map_err(|_| cancelled())?;
+        let cache = self.key.clone();
+        let settings = self.settings.clone();
+        tokio::task::spawn_blocking(move || {
+            // Keep the permit even if the dial is cancelled.
+            let _permit = permit;
+            if let Some(key) = cache.get() {
+                return Ok(key.clone());
+            }
+            let key = Arc::new(
+                tunnel::Keys::new(&settings, Psk::derive)
+                    .map_err(|_| FlowError::new(FlowErrorKind::Io, "Tsubasa key setup failed"))?,
+            );
+            Ok(cache.get_or_init(|| key).clone())
+        })
+        .await
+        .map_err(|_| cancelled())?
+    }
+}
+
+impl SessionConnector for Connector {
+    fn connect(&self) -> BoxFuture<'_, Result<Arc<dyn Session>, FlowError>> {
+        Box::pin(async move {
+            let psk = self
+                .cancel
+                .run_until_cancelled(self.psk())
+                .await
+                .ok_or_else(cancelled)??;
+            let capacity = if self.compact { 128 } else { 1024 };
+            let (to_tunnel, outgoing) = mpsc::channel(capacity);
+            let (incoming, from_tunnel) = mpsc::channel(capacity);
+            let (streams, driver) = self
+                .settings
+                .streams
+                .then(|| crate::streams::channel(self.pool.clone()))
+                .unzip();
+            let link = tunnel::Link {
+                settings: self.settings.clone(),
+                egress: self.egress.clone(),
+                direct: self.direct.clone(),
+                resolver: self.node_resolver.clone(),
+                strategy: self.strategy,
+                streams: driver,
+                outgoing: tunnel::Source::Stack(outgoing),
+                incoming,
+            };
+            let run = self
+                .cancel
+                .run_until_cancelled(link.prepare(psk))
+                .await
+                .ok_or_else(cancelled)?
+                .map_err(|e| {
+                    FlowError::new(
+                        match e.kind() {
+                            std::io::ErrorKind::Unsupported => FlowErrorKind::Unsupported,
+                            std::io::ErrorKind::TimedOut => FlowErrorKind::Timeout,
+                            _ => FlowErrorKind::Io,
+                        },
+                        e,
+                    )
+                })?;
+            let packets = Packets {
+                local: self.settings.address,
+                pool: self.pool.clone(),
+                compact: self.compact,
+                to_tunnel,
+                from_tunnel,
+            };
+            let session = Tunnel::start(streams, packets, self.cancel.child_token(), run);
+            Ok(Arc::new(session) as Arc<dyn Session>)
+        })
+    }
+}
+
+// A stack can serve any destination. Only feed it packets addressed to
+// this tunnel, including fragments the stack itself will reassemble.
+struct Local(Ipv4Addr);
+
+impl bridge::Hooks for Local {
+    fn inbound(&self, packet: Vec<u8>, _: &mpsc::Sender<Vec<u8>>) -> Option<Vec<u8>> {
+        (packet.len() >= 20 && packet[0] >> 4 == 4 && packet[16..20] == self.0.octets())
+            .then_some(packet)
+    }
+}
+
+struct Packets {
+    local: Ipv4Addr,
+    pool: BufPool,
+    compact: bool,
+    to_tunnel: mpsc::Sender<Vec<u8>>,
+    from_tunnel: mpsc::Receiver<Vec<u8>>,
+}
+
+type IpStack = LazyLock<StackHandle, Box<dyn FnOnce() -> StackHandle + Send + Sync>>;
+
+impl Packets {
+    fn prepare(mut self) -> (IpStack, impl Future<Output = ()>) {
+        let (start, mut requested) = oneshot::channel();
+        let pool = self.pool.clone();
+        let capacity = self.to_tunnel.max_capacity();
+        // Publish the driver and its handle together, without an await where
+        // cancelling the first bind could strand other users of the stack.
+        let handle = IpStack::new(Box::new(move || {
+            let channel = bridge::channel_config(MTU).with_capacity(capacity);
+            let mut config = StackConfig::default().with_pool(pool);
+            if self.compact {
+                config = config.with_compact_memory();
+            }
+            let (stack, port) = ChannelStack::new(channel, config);
+            let handle = stack.handle();
+            let _ = start.send((stack, port));
+            handle
+        }));
+        let run = async move {
+            // Before the first bind there is no recipient for unsolicited IP.
+            let ready = loop {
+                tokio::select! {
+                    biased;
+                    result = &mut requested => break result,
+                    packet = self.from_tunnel.recv() => if packet.is_none() { return },
+                }
+            };
+            let Ok((stack, port)) = ready else { return };
+            let hooks = Local(self.local);
+            tokio::select! {
+                biased;
+                () = stack.run(|at| tokio::time::sleep_until(at.into())) => {}
+                () = bridge::run(port, self.from_tunnel, self.to_tunnel, &hooks, self.pool) => {}
+            }
+        };
+        (handle, run)
+    }
+}
+
+struct Tunnel {
+    streams: Option<crate::streams::Handle>,
+    handle: IpStack,
+    local: IpAddr,
+    state: watch::Receiver<SessionState>,
+    cancel: CancellationToken,
+}
+
+impl Tunnel {
+    fn start(
+        streams: Option<crate::streams::Handle>,
+        packets: Packets,
+        cancel: CancellationToken,
+        run: impl Future<Output = ()> + Send + 'static,
+    ) -> Self {
+        let (notify, state) = watch::channel(SessionState::Ready);
+        let local = packets.local.into();
+        let (handle, ip) = packets.prepare();
+        if streams.is_none() {
+            LazyLock::force(&handle);
+        }
+        let session = Self {
+            streams,
+            handle,
+            local,
+            state,
+            cancel: cancel.clone(),
+        };
+        tokio::spawn(async move {
+            let _guard = cancel.clone().drop_guard();
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => {}
+                () = ip => {}
+                () = run => {}
+            }
+            notify.send_replace(SessionState::Closed);
+        });
+        session
+    }
+}
+
+impl Drop for Tunnel {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+    }
+}
+
+impl Session for Tunnel {
+    fn open_stream<'a>(&'a self, target: &'a Target) -> BoxFuture<'a, Result<Duplex, FlowError>> {
+        Box::pin(async move {
+            let Target::Socket(remote) = target else {
+                return Err(no_ipv4());
+            };
+            if let Some(streams) = &self.streams {
+                return streams.connect(*remote).await;
+            }
+            self.handle
+                .connect_tcp(SocketAddr::new(self.local, 0), *remote)
+                .await
+        })
+    }
+
+    fn open_datagrams<'a>(
+        &'a self,
+        _: &'a Target,
+        _: UdpAddressing,
+    ) -> BoxFuture<'a, Result<DatagramSession, FlowError>> {
+        Box::pin(async move {
+            if self.cancel.is_cancelled() {
+                return Err(cancelled());
+            }
+            self.handle.bind_udp(&[self.local], 0).await
+        })
+    }
+
+    fn state(&self) -> watch::Receiver<SessionState> {
+        self.state.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests;

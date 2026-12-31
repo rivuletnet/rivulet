@@ -31,6 +31,19 @@ public enum TrafficChart {
     package static func overviewAxis(_ range: TrafficRange) -> (start: String, end: String) {
         range == .day ? ("00:00", "24:00") : (range.label + "前", "现在")
     }
+
+    /// The kernel's seconds don't line up with the clock. Follow the last sample to its
+    /// new slot, and skip the animation entirely when neither window has any bars.
+    package static func advances(_ old: [RatePoint?], to next: [RatePoint?]) -> Bool {
+        guard old.count == next.count, let last = old.lastIndex(where: { $0 != nil }),
+              last > 0, old[last]?.t == next[last - 1]?.t else { return false }
+        func moved(_ point: RatePoint?) -> Bool {
+            guard let point else { return false }
+            return point.down > 0 || point.up > 0
+        }
+        return old.contains(where: moved) || next.contains(where: moved)
+    }
+
     /// A clipped chart's room ends at this many times the 90th percentile of the slots that
     /// moved anything, when a few slots stand far above the rest; the taller bars stop at the
     /// room's edge with a gap a little short of their end.

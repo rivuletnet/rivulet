@@ -1,0 +1,1 @@
+{"version":1,"quarters":[{"time_ms":1798726500000,"interval_ms":615381,"uploaded_bytes":15,"downloaded_bytes":16,"outbounds":{"two":{"uploaded_bytes":15,"downloaded_bytes":16}},"split":{"direct":0,"proxy":31,"mesh":0},"peak_download_rate":2666,"peak_upload_rate":2500,"partial":true}]}

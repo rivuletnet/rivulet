@@ -62,8 +62,14 @@ impl Target {
                     .map_err(|e| format!("payload TLS client: {e}"))?,
             ));
         }
-        let mut target = Self::listen(ports, ip.into(), tokio::net::TcpSocket::new_v4, config)
-            .map_err(|e| format!("target: {e}"))?;
+        let mut target = Self::listen(
+            ports,
+            ip.into(),
+            tokio::net::TcpSocket::new_v4,
+            config,
+            None,
+        )
+        .map_err(|e| format!("target: {e}"))?;
         target.tls = client;
         Ok(target)
     }
@@ -75,7 +81,19 @@ impl Target {
         ip: std::net::IpAddr,
         socket: impl Fn() -> io::Result<tokio::net::TcpSocket>,
     ) -> io::Result<Self> {
-        Self::listen(ports, ip, socket, None)
+        Self::listen(ports, ip, socket, None, None)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn tsubasa(ports: usize, streams: bool) -> Result<Self, String> {
+        Self::listen(
+            ports,
+            crate::tsubasa::TARGET.into(),
+            tokio::net::TcpSocket::new_v4,
+            None,
+            Some(streams),
+        )
+        .map_err(|e| format!("Tsubasa target: {e}"))
     }
 
     fn listen(
@@ -83,6 +101,7 @@ impl Target {
         ip: std::net::IpAddr,
         socket: impl Fn() -> io::Result<tokio::net::TcpSocket>,
         tls: Option<ServerConfig>,
+        tsubasa_streams: Option<bool>,
     ) -> io::Result<Self> {
         let mut addrs = Vec::with_capacity(ports);
         let mut tasks = Vec::with_capacity(ports);
@@ -95,9 +114,15 @@ impl Target {
             let tls = tls.clone();
             tasks.push(tokio::spawn(async move {
                 loop {
-                    let Ok((stream, _)) = listener.accept().await else {
+                    let Ok((stream, peer)) = listener.accept().await else {
                         continue;
                     };
+                    if let Some(streams) = tsubasa_streams
+                        && !crate::tsubasa::valid_peer(peer.ip(), streams)
+                    {
+                        eprintln!("wrong Tsubasa target peer: {peer}");
+                        continue;
+                    }
                     let tls = tls.clone();
                     tokio::spawn(async move {
                         if stream.set_nodelay(true).is_err() {

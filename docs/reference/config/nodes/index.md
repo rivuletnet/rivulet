@@ -43,6 +43,7 @@
 | `vmess` | [VMess](vmess.md) | 支持 | 只支持 AEAD 认证 |
 | `hysteria2` | [Hysteria2](hysteria2.md) | 支持 | 基于 QUIC |
 | `tuic` | [TUIC](tuic.md) | 支持 | v5，基于 QUIC |
+| `tsubasa` | [Tsubasa](tsubasa.md) | 支持 | v2，IP 包模式或 TCP 可靠流，隧道内只支持 IPv4 |
 | `trusttunnel` | [TrustTunnel](trusttunnel.md) | 支持 | HTTP/2 或 HTTP/3，可以转发 ping |
 | `masque` | [MASQUE](masque.md) | 支持 | HTTP/2 或 HTTP/3，可以转发 ping |
 | `http` | [HTTP](http.md) | 不支持 | 可以启用 TLS |
@@ -56,7 +57,7 @@
 
 | 需求 | 写法 | 适用的协议 |
 | --- | --- | --- |
-| 经由另一个节点连接，形成代理链 | [`detour`](common.md#上一跳) | 除 Hysteria2、TUIC 和 HTTP/3 之外的代理协议 |
+| 经由另一个节点连接，形成代理链 | [`detour`](common.md#上一跳) | 除 Hysteria2、TUIC、Tsubasa 和 HTTP/3 之外的代理协议 |
 | 信任自签证书或自建 CA | [`tls.certificate`](common.md#tls) | 使用 TLS 的协议 |
 | 借用其他网站的 TLS 握手 | [REALITY](vless.md#reality) | VLESS |
 | 经 WebSocket、gRPC、HTTP/2 或 XHTTP 传输 | [`transport`](transport.md#传输方式) | VLESS、VMess、Trojan |

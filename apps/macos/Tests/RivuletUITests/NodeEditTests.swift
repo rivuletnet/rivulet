@@ -45,6 +45,9 @@ import Testing
             Issue.record("method is a choice")
         }
         #expect(catalog.input(field("snell", "psk")) == .secret)
+        #expect(catalog.input(field("tsubasa", "relay_password")) == .secret)
+        #expect(catalog.defaultValue(field("tsubasa", "pq")) == .bool(true))
+        #expect(catalog.defaultValue(field("tsubasa", "streams")) == .bool(false))
     }
 
     @Test func newComponentsStartUsable() {
@@ -217,6 +220,10 @@ import Testing
         #expect(draft.edit.value["username"] == nil && draft.edit.value["password"] == nil)
         draft.edit.value["name"] = .string("Tokyo")
         draft.edit.value["uuid"] = .string("sample")
+        draft.edit.value["transport"] = .object(["type": .string("ws")])
+        let tsubasa = try #require(nodes.catalog.spec("tsubasa"))
+        draft.select(tsubasa, catalog: nodes.catalog, taken: nodes.tags)
+        #expect(draft.edit.value["transport"] == nil)
         draft.select(naive, catalog: nodes.catalog, taken: nodes.tags)
         #expect(draft.edit.name == "Tokyo" && draft.edit.value["uuid"] == nil)
         #expect(draft.edit.value["username"] == .string("sample") && draft.edit.memberOf["proxy"] == true)
@@ -237,6 +244,17 @@ import Testing
         let calls = kernel.sent.dropFirst(before).map(\.method)
         #expect(calls.filter { $0 == Methods.subscriptionParse.name }.count == 2)
         #expect(!calls.contains(Methods.configWrite.name) && !calls.contains(Methods.subscriptionUpdate.name))
+    }
+
+    @Test func changingTypeDropsIncompatibleObfuscation() async {
+        let (_, model, nodes) = await page()
+        nodes.beginNewNode(type: "hysteria2")
+        nodes.editing?.value["obfs"] = .object(["type": .string("salamander"), "password": .string("private")])
+        nodes.editing?.value["password"] = .string("shared")
+        nodes.setType("tsubasa")
+        #expect(nodes.editing?.value["obfs"] == nil)
+        #expect(nodes.editing?.value["password"] == .string("shared"))
+        model.detach()
     }
 
     @Test func newNodeGroupAndDelete() async {

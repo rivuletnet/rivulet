@@ -414,8 +414,9 @@ private fun LiveTraffic(model: HomeModel) {
     val average = held != null && range != TrafficRange.Minute
     val (peakDown, peakUp) = model.peak(range, nowMs)
     val known = slots.any { it != null }
-    val down = @Composable { modifier: Modifier -> Rate(point?.down, peakDown.takeIf { known }, peaks, Phrase.download, modifier) }
-    val up = @Composable { modifier: Modifier -> Rate(point?.up, peakUp.takeIf { known }, peaks, Phrase.upload, modifier) }
+    val still = selected != null
+    val down = @Composable { modifier: Modifier -> Rate(point?.down, peakDown.takeIf { known }, peaks, Phrase.download, still, modifier) }
+    val up = @Composable { modifier: Modifier -> Rate(point?.up, peakUp.takeIf { known }, peaks, Phrase.upload, still, modifier) }
     val picker = @Composable { Segments(TrafficRange.entries, range, { it.label }, compact = true) { model.range = it } }
     Column(Modifier.padding(horizontal = BarGutter).padding(top = 14.dp)) {
         BoxWithConstraints(
@@ -426,14 +427,15 @@ private fun LiveTraffic(model: HomeModel) {
             // The range stands over the end of the upload's column, as on the iPhone; large text
             // and narrow screens put it on a line of its own.
             if (maxWidth >= 346.dp * scale) {
+                val column = RateColumn * scale
                 Column {
                     Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RateLabel(true, average, Modifier.width(RateColumn))
+                        RateLabel(true, average, Modifier.width(column))
                         RateLabel(false, average, Modifier.weight(1f))
                         picker()
                     }
                     Row {
-                        down(Modifier.width(RateColumn))
+                        down(Modifier.width(column))
                         up(Modifier.weight(1f))
                     }
                 }
@@ -463,25 +465,6 @@ private fun RateLabel(download: Boolean, average: Boolean, modifier: Modifier = 
     Row(modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(if (download) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         Text((if (download) Phrase.download else Phrase.upload) + if (average) "均速" else "", style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
-    }
-}
-
-/** A rate, with the fastest one under it when asked for. A new one is there at once: it changes too
- * often for its digits to be on their way. */
-@Composable
-private fun Rate(value: Double?, peak: Double?, showPeak: Boolean, label: String, modifier: Modifier) {
-    val (number, unit) = value?.let(Format::split) ?: ("—" to "B")
-    val colors = Data.colors
-    val fastest = peak?.let { "峰值 " + Format.rate(it) }
-    val style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Medium)
-    Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$label $number $unit/s", fastest).joinToString("，") }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(number, Modifier.alignByBaseline(), style = style.tabular, maxLines = 1)
-            Text("$unit/s", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = colors.homeCaption, maxLines = 1)
-        }
-        if (showPeak && fastest != null) {
-            Text(fastest, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = colors.homeCaption, maxLines = 1)
-        }
     }
 }
 

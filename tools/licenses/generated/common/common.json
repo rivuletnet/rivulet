@@ -1748,7 +1748,7 @@
   {
     "group": "Rivulet",
     "name": "Rivulet",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "license": "GPL-3.0-or-later",
     "copyright": "Copyright (c) 2026 Rivulet contributors",
     "source": "https://github.com/rivuletnet/rivulet",
@@ -1757,7 +1757,7 @@
   {
     "group": "Rivulet",
     "name": "EXCEPTION",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "license": "GPL-3.0-or-later",
     "copyright": "",
     "source": "",
@@ -1766,7 +1766,7 @@
   {
     "group": "Rivulet",
     "name": "BRANDING",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "license": "GPL-3.0-or-later",
     "copyright": "",
     "source": "",
@@ -1775,10 +1775,10 @@
   {
     "group": "Rust",
     "name": "Rust",
-    "version": "1.100.0",
+    "version": "1.101.0",
     "license": "Apache 2.0",
     "copyright": "The Rust Project Contributors",
-    "source": "https://github.com/rust-lang/rust/tree/1.100.0/library",
+    "source": "https://github.com/rust-lang/rust/tree/1.101.0/library",
     "body": "notice-0.txt"
   },
   {

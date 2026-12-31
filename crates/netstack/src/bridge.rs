@@ -1,5 +1,5 @@
 //! The bridge between a userspace network stack (its `channel` device) and
-//! WireGuard: packets the stack sends go to the device task, packets the
+//! a packet tunnel: packets the stack sends go to the device task, packets the
 //! device decrypted go to the stack.
 //!
 //! Neither direction drops: towards the device the bridge waits for room
@@ -10,15 +10,16 @@
 //! The channel declares TCP segmentation and checksum offload
 //! ([`channel_config`]): the stack sends super-segments of up to 64 KiB,
 //! which the bridge cuts to the MTU and completes; received segments that
-//! follow each other are coalesced before the stack (see [`crate::offload`]).
+//! follow each other are coalesced before the stack.
 //! What else the bridge does to packets is the protocol's, through
 //! [`Hooks`].
-use crate::offload::{self, Coalescer};
+mod offload;
+use crate::channel::{ChannelConfig, ChannelPort, FeedError};
+use offload::Coalescer;
 use rivulet_core::{
     buf::BufPool,
     packet::{OffloadCaps, Packet},
 };
-use rivulet_netstack::channel::{ChannelConfig, ChannelPort, FeedError};
 use std::{future::poll_fn, time::Instant};
 use tokio::sync::mpsc;
 
@@ -27,12 +28,12 @@ const INBOUND_BATCH: usize = 64;
 
 /// What a protocol does to the packets crossing the bridge.
 pub trait Hooks: Send + Sync + 'static {
-    /// A packet the stack sent, on its way to WireGuard: the first of the
+    /// A packet the stack sent, on its way to the tunnel: the first of the
     /// segments cut from it (they share its headers).
     fn outbound(&self, packet: &[u8], now: Instant) {
         let _ = (packet, now);
     }
-    /// A packet from WireGuard on its way to the stack. Returns it to let
+    /// A packet from the tunnel on its way to the stack. Returns it to let
     /// it on; an answer can go back through `reply` (best effort).
     fn inbound(&self, packet: Vec<u8>, reply: &mpsc::Sender<Vec<u8>>) -> Option<Vec<u8>> {
         let _ = reply;
@@ -129,11 +130,11 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivulet_core::buf::BufPool;
-    use rivulet_netstack::{
+    use crate::{
         channel,
         stack::{Offer, Stack, StackConfig},
     };
+    use rivulet_core::buf::BufPool;
     use std::{sync::Arc, time::Duration};
 
     /// The tailnet MTU, as the Tailscale endpoint uses.
@@ -173,11 +174,11 @@ mod tests {
     /// with the default timers a stall far outlives the limit here.
     #[test]
     fn a_slow_node_holds_the_stack_back() {
+        use crate::channel::FeedError;
         use rivulet_core::{
             offer::{AcceptReply, StreamOffer},
             stream::Duplex,
         };
-        use rivulet_netstack::channel::FeedError;
         use std::future::poll_fn;
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(4)
@@ -317,11 +318,11 @@ mod tests {
     /// endpoint's side than on the plain one's.
     #[test]
     fn the_bridge_cuts_and_coalesces_segments() {
+        use crate::channel::FeedError;
         use rivulet_core::{
             offer::{AcceptReply, StreamOffer},
             stream::Duplex,
         };
-        use rivulet_netstack::channel::FeedError;
         use std::future::poll_fn;
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(4)

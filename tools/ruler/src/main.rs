@@ -39,6 +39,7 @@ mod tailscaled;
 mod target;
 #[cfg(target_os = "linux")]
 mod tsnet;
+mod tsubasa;
 #[cfg(target_os = "macos")]
 mod tun_buffers;
 #[cfg(target_os = "linux")]
@@ -126,7 +127,10 @@ enum Command {
         /// `default` through the official snell-server, Linux arm64 only) or
         /// `shadowsocks` (2022 and AEAD through shadowsocks-rust's ssserver),
         /// `anytls` (through sing-box's anytls inbound), `vless` (through Xray),
-        /// `hysteria2` (through the official server), or `tun` (root on Linux or macOS,
+        /// `hysteria2` (through the official server), `tsubasa` (IP packets)
+        /// or `tsubasa-streams` (TCP streams) through the official Tsubasa
+        /// server (Linux root, TCP workloads, `fetch --tsubasa`), or
+        /// `tun` (root on Linux or macOS,
         /// direct on Linux, through a local SOCKS5 relay on macOS, and
         /// through Naive on both).
         #[arg(long, default_value = "direct")]
@@ -152,7 +156,8 @@ enum Command {
         /// Clients to measure, in order. The first also gets an A/A copy.
         /// Defaults to rivulet, sing-box, minimal and (Linux) min-splice for
         /// `direct`, rivulet and sing-box for protocol suites, plus xray for
-        /// `vless` or hysteria for `hysteria2`.
+        /// `vless` or hysteria for `hysteria2`. The Tsubasa suites use
+        /// rivulet and yamabiko, plus meow for `tsubasa-streams`.
         #[arg(long, value_delimiter = ',')]
         clients: Vec<String>,
         /// Override the number of rounds.
@@ -213,7 +218,11 @@ enum Command {
         include_aa: bool,
     },
     /// Download and verify the pinned external programs into target/ruler/fixtures/.
-    Fetch,
+    Fetch {
+        /// Fetch only the Linux Tsubasa server, yamabiko and meow clients.
+        #[arg(long)]
+        tsubasa: bool,
+    },
     /// Resilience suite (Linux, root): sleep, network changes, node failures,
     /// bad links and captive portals in network namespaces, Rivulet against
     /// sing-box through a Naive node.
@@ -395,7 +404,7 @@ fn main() -> ExitCode {
         | Command::Minimal { .. } => true,
         Command::Insight { .. }
         | Command::Compare { .. }
-        | Command::Fetch
+        | Command::Fetch { .. }
         | Command::Cleanup
         | Command::SoakReport { .. }
         | Command::ProbeReport { .. } => false,
@@ -512,7 +521,8 @@ fn main() -> ExitCode {
                 Err(message) => Err(message),
             }
         })(),
-        Command::Fetch => fetch::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
+        Command::Fetch { tsubasa: true } => tsubasa::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
+        Command::Fetch { tsubasa: false } => fetch::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
         Command::Cleanup => {
             let removed = guard::cleanup::leftovers();
             println!(

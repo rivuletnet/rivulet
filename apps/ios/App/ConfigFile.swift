@@ -51,6 +51,27 @@ enum ConfigFile {
         (try? selectedConfig(configPath: anchor.path)).map { URL(fileURLWithPath: $0) } ?? anchor
     }
 
+    /// The app can afford the memory for password derivation. The tunnel can
+    /// read the protected cache after the first unlock, including on demand.
+    static func prepareKeys() {
+        var dir = SharedPaths.cache.appending(path: "tsubasa")
+        let fm = FileManager.default
+        let attributes: [FileAttributeKey: Any] = [
+            .posixPermissions: 0o700, .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+        ]
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: attributes)
+            try fm.setAttributes(attributes, ofItemAtPath: dir.path)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try dir.setResourceValues(values)
+            prepareVpnKeys(configPath: anchor.path, stateDir: SharedPaths.state.path, cacheDir: SharedPaths.cache.path)
+        } catch {
+            // Missing keys affect only their nodes. The VPN can still start.
+            return
+        }
+    }
+
     /// A configuration's name from its file, as the kernel lists it: ``anchor`` comes first and
     /// can have any name.
     static func name(of file: URL) -> String {

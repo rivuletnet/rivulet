@@ -23,7 +23,7 @@ required-features = ["bindgen"]
 [features]
 # Protocols are compiled in by feature, so an app can leave out what it does
 # not use; the default has every one the `rivulet` command has.
-default = ["socks", "http", "mixed", "naive", "snell", "shadowsocks", "anytls", "trojan", "vmess", "tuic", "masque", "trusttunnel", "vless", "hysteria2", "tailscale", "wireguard"]
+default = ["socks", "http", "mixed", "naive", "snell", "shadowsocks", "anytls", "trojan", "vmess", "tuic", "masque", "trusttunnel", "vless", "hysteria2", "tsubasa", "tailscale", "wireguard"]
 socks = ["dep:rivulet-proto-socks"]
 http = ["dep:rivulet-proto-http"]
 mixed = ["dep:rivulet-proto-mixed", "socks", "http"]
@@ -38,6 +38,7 @@ masque = ["dep:rivulet-proto-masque"]
 trusttunnel = ["dep:rivulet-proto-trusttunnel"]
 vless = ["dep:rivulet-proto-vless"]
 hysteria2 = ["dep:rivulet-proto-hysteria2"]
+tsubasa = ["dep:rivulet-proto-tsubasa"]
 tailscale = ["dep:rivulet-proto-tailscale"]
 wireguard = ["dep:rivulet-proto-wireguard"]
 bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
@@ -64,6 +65,7 @@ rivulet-proto-masque = { workspace = true, optional = true }
 rivulet-proto-trusttunnel = { workspace = true, optional = true }
 rivulet-proto-vless = { workspace = true, optional = true }
 rivulet-proto-hysteria2 = { workspace = true, optional = true }
+rivulet-proto-tsubasa = { workspace = true, optional = true }
 rivulet-proto-http = { path = "../protocols/http", optional = true }
 rivulet-proto-mixed = { path = "../protocols/mixed", optional = true }
 rivulet-proto-naive = { path = "../protocols/naive", optional = true }

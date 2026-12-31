@@ -29,7 +29,12 @@ struct Report {
 }
 
 fn ratio(n: usize, total: usize) -> Value {
-    json!({"count": n, "total": total, "rate": (total != 0).then(|| n as f64 / total as f64)})
+    let rate = if total == 0 {
+        None
+    } else {
+        Some(n as f64 / total as f64)
+    };
+    json!({"count": n, "total": total, "rate": rate})
 }
 
 fn summarize(report: &Report) -> Value {

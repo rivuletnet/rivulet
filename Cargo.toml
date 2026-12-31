@@ -24,6 +24,7 @@ members = [
     "crates/protocols/masque",
     "crates/protocols/trojan",
     "crates/protocols/hysteria2",
+    "crates/protocols/tsubasa",
     "crates/protocols/shadowsocks",
     "crates/protocols/tailscale",
     "crates/protocols/wireguard",
@@ -45,9 +46,9 @@ boring-sys = { path = "third_party/boring-sys" }
 
 [workspace.package]
 # The version of everything: the kernel, and the apps, which read it from here when they are built.
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "GPL-3.0-or-later"
 
 [workspace.lints.rust]
@@ -173,6 +174,7 @@ rivulet-proto-trusttunnel = { path = "crates/protocols/trusttunnel" }
 rivulet-proto-masque = { path = "crates/protocols/masque" }
 rivulet-proto-trojan = { path = "crates/protocols/trojan" }
 rivulet-proto-hysteria2 = { path = "crates/protocols/hysteria2" }
+rivulet-proto-tsubasa = { path = "crates/protocols/tsubasa" }
 rivulet-proto-vless = { path = "crates/protocols/vless" }
 rivulet-proto-shadowsocks = { path = "crates/protocols/shadowsocks" }
 rivulet-proto-wireguard = { path = "crates/protocols/wireguard" }

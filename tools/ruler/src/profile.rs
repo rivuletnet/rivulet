@@ -62,6 +62,8 @@ pub enum Protocol {
     Hy2,
     /// Hysteria2 with Salamander against the official server.
     Hy2Salamander,
+    Tsubasa,
+    TsubasaStreams,
     /// Shadowsocks `2022-blake3-aes-128-gcm` against shadowsocks-rust's
     /// ssserver.
     Ss2022Aes128Gcm,
@@ -93,6 +95,8 @@ impl Protocol {
             Self::VlessTls => "vless-tls",
             Self::VlessReality => "vless-reality",
             Self::VlessVision => "vless-vision",
+            Self::Tsubasa => "tsubasa",
+            Self::TsubasaStreams => "tsubasa-streams",
             Self::Hy2 => "hy2",
             Self::Hy2Salamander => "hy2-salamander",
             Self::Ss2022Aes128Gcm => "ss-2022",
@@ -163,6 +167,8 @@ pub enum Suite {
     Vless,
     /// Hysteria2 with and without Salamander.
     Hysteria2,
+    Tsubasa,
+    TsubasaStreams,
     /// Through each client's TUN inbound (Linux, root): directly and through
     /// Naive, in network namespaces.
     Tun,
@@ -176,6 +182,9 @@ pub enum Suite {
 }
 
 impl Suite {
+    pub fn is_tsubasa(self) -> bool {
+        matches!(self, Self::Tsubasa | Self::TsubasaStreams)
+    }
     /// Parses a `--suite` value.
     pub fn parse(name: &str) -> Result<Self, String> {
         match name {
@@ -184,19 +193,27 @@ impl Suite {
             "snell" => Ok(Self::Snell),
             "anytls" => Ok(Self::AnyTls),
             "vless" => Ok(Self::Vless),
+            "tsubasa" => Ok(Self::Tsubasa),
+            "tsubasa-streams" => Ok(Self::TsubasaStreams),
             "hysteria2" => Ok(Self::Hysteria2),
             "shadowsocks" => Ok(Self::Shadowsocks),
             "tun" => Ok(Self::Tun),
             "tailscale" => Ok(Self::Tailscale),
             "wireguard" => Ok(Self::WireGuard),
             other => Err(format!(
-                "unknown suite {other:?}; use direct, socks, snell, shadowsocks, anytls, vless, hysteria2, tun, tailscale or wireguard"
+                "unknown suite {other:?}; use direct, socks, snell, shadowsocks, anytls, vless, hysteria2, tsubasa, tsubasa-streams, tun, tailscale or wireguard"
             )),
         }
     }
     /// The routes, in order.
     pub fn routes(self) -> Vec<Route> {
         match self {
+            Self::Tsubasa => vec![Route::Proxy {
+                protocol: Protocol::Tsubasa,
+            }],
+            Self::TsubasaStreams => vec![Route::Proxy {
+                protocol: Protocol::TsubasaStreams,
+            }],
             Self::Direct => vec![Route::Direct],
             Self::Socks => vec![Route::Proxy {
                 protocol: Protocol::Socks5,
@@ -269,6 +286,8 @@ impl Suite {
                 "rivulet,sing-box"
             }
             Self::Vless => "rivulet,sing-box,xray",
+            Self::Tsubasa => "rivulet,yamabiko",
+            Self::TsubasaStreams => "rivulet,yamabiko,meow",
             Self::Hysteria2 => "rivulet,sing-box,hysteria",
             Self::Tailscale => "rivulet,tailscaled,sing-box",
             Self::WireGuard => "rivulet,wg-kernel,sing-box",
@@ -670,7 +689,8 @@ impl Profile {
                     requests_per_connection: count(requests / 10),
                 },
             );
-            if matches!(link, Link::Loopback | Link::Tun) {
+            // Tsubasa uses namespace-local SOCKS even on LAN. The UDP driver cannot enter it.
+            if !suite.is_tsubasa() && matches!(link, Link::Loopback | Link::Tun) {
                 scenario(
                     "udp-rtt",
                     "UDP RTT",

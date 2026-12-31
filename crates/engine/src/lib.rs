@@ -175,7 +175,9 @@ pub use limits::reserve_open_files;
 pub use link::offline::effective_text;
 pub use memory::{COMPACT_LARGE, CompactAllocator, LARGE, LargeAllocator, MEMORY_PRESSURE};
 pub use network::NetworkChange;
-pub use offline::{forget_log, keep_download, keep_log, name_startup, request as offline_request};
+pub use offline::{
+    forget_log, keep_download, keep_log, name_startup, offline_config, request as offline_request,
+};
 pub use platform::{Platform, PlatformNetwork, TunPlan, TunSource, tun_plan, tun_plan_on_network};
 pub use process::FindPackage;
 #[cfg(target_os = "macos")]

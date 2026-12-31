@@ -22,19 +22,22 @@ case "$platform" in
     windows)
         export _CL_="/d1trimfile:$(cygpath -aw "$PWD")"
         export RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -aw "$HOME")=/build --remap-path-prefix=$(cygpath -aw "$PWD")=/src" ;;
-    macos|linux-*)
+    macos|macos-app|linux-*)
         export RUSTFLAGS=$RIVULET_RUST_PREFIX_MAP CFLAGS=$RIVULET_C_PREFIX_MAP CXXFLAGS=$RIVULET_C_PREFIX_MAP ;;
 esac
 case "$platform" in
-    macos|windows|linux-*)
+    macos|macos-app|windows|linux-*)
         if [[ ! -s panel/dist/index.html || ! -s panel/dist/COPYING.txt ]]; then
             (cd panel && npm ci --no-audit --no-fund && npm run build)
         fi ;;
 esac
 case "$platform" in
-    macos)
+    # macos-app leaves the distribution bundle for tests before imaging it.
+    macos|macos-app)
         RIVULET_DISTRIBUTION=1 apps/macos/scripts/build-app.sh
-        apps/macos/scripts/build-dmg.sh build/Rivulet.app "$out/$base-macos-arm64.dmg" ;;
+        if [[ $platform == macos ]]; then
+            apps/macos/scripts/build-dmg.sh build/Rivulet.app "$out/$base-macos-arm64.dmg"
+        fi ;;
     ios)
         apps/ios/scripts/build.sh device --release --unsigned ;;
     windows)

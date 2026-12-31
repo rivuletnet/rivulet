@@ -91,7 +91,7 @@ rivulet dns query example.org --origin hijack
 
 - 直连的域名。
 - 规则写有 `resolve`、需要先解析再按 IP 判断的域名。把域名规则放在 IP 规则之前可以减少这种查询。
-- 使用 MASQUE 节点的 TCP 和 UDP，以及使用 TrustTunnel 节点的 UDP。这些协议只接受 IP 地址。
+- 使用 MASQUE 或 Tsubasa 节点的 TCP 和 UDP，以及使用 TrustTunnel 节点的 UDP。这些协议只接受 IP 地址。
 
 需要让这些查询也经过代理时，应[写明 DNS 服务器](../reference/config/dns/index.md#自行指定服务器)，查询随后按配置发送。
 

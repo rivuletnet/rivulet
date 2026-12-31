@@ -296,6 +296,8 @@ pub fn socket_is_dead(error: &io::Error) -> bool {
 #[cfg(target_os = "linux")]
 mod linux_send;
 #[cfg(target_os = "linux")]
+pub use linux_send::send_connected;
+#[cfg(target_os = "linux")]
 mod plain;
 #[cfg(target_os = "linux")]
 pub use plain::{poll_recv_packets, tune_recv_buffer};
