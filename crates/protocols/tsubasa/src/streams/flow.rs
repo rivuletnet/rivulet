@@ -51,31 +51,12 @@ impl Flow {
             self.end = Some(last)
         }
 
-        let mut p = self.pipe.lock().unwrap();
-        if offset > self.read && !bytes.is_empty() {
-            // Keep only disjoint ranges, even for repeated, overlapping payloads.
-            let mut cursor = offset;
-            let mut additions = Vec::new();
-            for (&at, data) in self.pending.range(..last) {
-                if cursor < at {
-                    additions.push((
-                        cursor,
-                        bytes[(cursor - offset) as usize..(at - offset) as usize].to_vec(),
-                    ))
-                }
-                cursor = cursor.max(at + data.len() as u64);
-                if cursor >= last {
-                    break;
-                }
+        if offset > self.read {
+            if !bytes.is_empty() {
+                self.queue(offset, last, bytes)?;
             }
-            if cursor < last {
-                additions.push((cursor, bytes[(cursor - offset) as usize..].to_vec()))
-            }
-            if self.pending.len() + additions.len() > 1024 {
-                return None;
-            }
-            self.pending.extend(additions);
-        } else if offset <= self.read {
+        } else if last > self.read || (fin && last == self.read) {
+            let mut p = self.pipe.lock().unwrap();
             let mut deliver = |at: u64, part: &[u8], read: &mut u64| {
                 let tail = part.get((*read - at) as usize..).unwrap_or_default();
                 if p.discard {
@@ -94,14 +75,56 @@ impl Flow {
                 let (at, part) = self.pending.pop_first().unwrap();
                 deliver(at, &part, &mut self.read);
             }
+            p.eof = self.end == Some(self.read);
+            if let Some(w) = p.reader.take() {
+                drop(p);
+                w.wake()
+            }
         }
         self.used = self.used.max(last);
-        p.eof = self.end == Some(self.read);
-        if let Some(w) = p.reader.take() {
-            w.wake()
-        }
         Some(extra)
     }
+
+    fn queue(&mut self, offset: u64, last: u64, bytes: &[u8]) -> Option<()> {
+        const MAX_RANGES: usize = 1024;
+        // In a burst behind a gap most packets follow all buffered bytes.
+        if self
+            .pending
+            .last_key_value()
+            .is_none_or(|(&at, data)| at + data.len() as u64 <= offset)
+        {
+            if self.pending.len() == MAX_RANGES {
+                return None;
+            }
+            self.pending.insert(offset, bytes.to_vec());
+            return Some(());
+        }
+        // Only the immediate predecessor can overlap the start. Preserve
+        // disjoint ranges and never overwrite an earlier buffered payload.
+        let mut cursor = offset;
+        if let Some((&at, data)) = self.pending.range(..offset).next_back() {
+            cursor = cursor.max(at + data.len() as u64);
+        }
+        let mut additions = Vec::new();
+        for (&at, data) in self.pending.range(offset..last) {
+            if cursor < at {
+                additions.push((
+                    cursor,
+                    bytes[(cursor - offset) as usize..(at - offset) as usize].to_vec(),
+                ))
+            }
+            cursor = cursor.max(at + data.len() as u64);
+        }
+        if cursor < last {
+            additions.push((cursor, bytes[(cursor - offset) as usize..].to_vec()))
+        }
+        if self.pending.len() + additions.len() > MAX_RANGES {
+            return None;
+        }
+        self.pending.extend(additions);
+        Some(())
+    }
+
     pub fn output(
         &mut self,
         id: u64,

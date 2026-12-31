@@ -62,8 +62,12 @@ impl RecvStream for Rx {
             chunk.append(&a[..first]);
             chunk.append(&b[..len - first]);
             p.input.drain(..len);
+            let notify = p.consumed == 0;
             p.consumed += len as u64;
-            self.1.notify_one();
+            drop(p);
+            if notify {
+                self.1.notify_one();
+            }
             return Poll::Ready(Ok(Some(chunk)));
         }
         if p.eof {

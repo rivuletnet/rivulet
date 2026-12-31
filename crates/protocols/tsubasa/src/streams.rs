@@ -159,7 +159,7 @@ impl Streams {
         None
     }
     pub fn take_report(&mut self) -> Option<Vec<u8>> {
-        std::mem::take(&mut self.report).then(|| self.frame(&self.received.ack(&self.stripes)))
+        std::mem::take(&mut self.report).then(|| self.received.ack(&self.stripes, self.token))
     }
 
     pub async fn next(&mut self) -> Option<Vec<u8>> {
@@ -250,7 +250,7 @@ impl Streams {
         }
     }
     fn deliver(&mut self, packet: packet::Packet<'_>) {
-        for event in packet.events {
+        for event in packet.events() {
             match event {
                 Event::Credit(0, value) => {
                     self.explicit = true;

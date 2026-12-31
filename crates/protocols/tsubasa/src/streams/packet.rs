@@ -55,11 +55,27 @@ pub(super) struct Packet<'a> {
     pub ack: Option<Ack>,
     pub number: u64,
     pub floor: u64,
-    pub events: Vec<Event<'a>>,
+    first: Option<Event<'a>>,
+    rest: Vec<Event<'a>>,
     pub member: Option<(u64, usize)>,
     pub numbered: &'a [u8],
     pub repair: Option<Repair<'a>>,
 }
+impl<'a> Packet<'a> {
+    // Most numbered packets carry just one data event.
+    fn push(&mut self, event: Event<'a>) {
+        if self.first.is_none() {
+            self.first = Some(event);
+        } else {
+            self.rest.push(event);
+        }
+    }
+
+    pub fn events(self) -> impl Iterator<Item = Event<'a>> {
+        self.first.into_iter().chain(self.rest)
+    }
+}
+
 pub(super) struct Repair<'a> {
     pub first: u64,
     pub span: u64,
@@ -138,7 +154,8 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
         ack,
         number: 0,
         floor: 0,
-        events: Vec::new(),
+        first: None,
+        rest: Vec::new(),
         member: None,
         repair: None,
         numbered: c.0,
@@ -161,11 +178,11 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
                 let offset = c.number()?;
                 let data = c.blob()?;
                 offset.checked_add(data.len() as u64)?;
-                p.events.push(Event::Data(id, offset, data, fin));
+                p.push(Event::Data(id, offset, data, fin));
             }
-            3 => p.events.push(Event::Credit(c.number()?, c.number()?)),
+            3 => p.push(Event::Credit(c.number()?, c.number()?)),
             4 => {
-                p.events.push(Event::Reset(c.number()?));
+                p.push(Event::Reset(c.number()?));
                 c.byte()?;
             }
             6 => (),
@@ -203,7 +220,7 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
                 }
                 p.member = Some((n - back, index as usize));
             }
-            14 => p.events.push(Event::Initial(c.number()?, c.number()?)),
+            14 => p.push(Event::Initial(c.number()?, c.number()?)),
             _ => return None,
         }
     }
@@ -227,30 +244,53 @@ impl Default for Received {
     }
 }
 impl Received {
-    pub fn mark(&mut self, n: u64, floor: u64) -> bool {
-        if floor > self.floor {
-            self.floor = floor;
-            self.next = self.next.max(floor);
-            self.gaps.retain(|x| *x >= floor);
+    fn advance(&mut self, next: u64) {
+        self.next = next;
+        while let Some(&n) = self.gaps.first()
+            && n <= self.next
+        {
+            self.gaps.pop_first();
+            if n == self.next {
+                self.next += 1;
+            }
         }
-        if n < self.next || n - self.next > 65536 || !self.gaps.insert(n) {
+    }
+
+    pub fn mark(&mut self, n: u64, floor: u64) -> bool {
+        self.floor = self.floor.max(floor);
+        // A floor advance can close a gap even on a duplicate packet.
+        if floor > self.next {
+            self.advance(floor);
+        }
+        if n < self.next || n - self.next > 65536 {
             return false;
         }
         self.last = self.last.max(n);
-        while self.gaps.remove(&self.next) {
-            self.next += 1
+        if n > self.next {
+            return self.gaps.insert(n);
         }
+        self.advance(n + 1);
         true
     }
-    pub fn ack(&self, stripes: &super::stripes::Stripes) -> Vec<u8> {
-        let mut out = vec![13];
+    pub fn ack(&self, stripes: &super::stripes::Stripes, token: [u8; 4]) -> Vec<u8> {
+        // Reserve the common one-byte length, and room for the path report.
+        let mut out = Vec::with_capacity(160);
+        out.extend([15, 0, 0]);
+        out.extend(token);
+        out.extend([0, 0, 13]);
         put(&mut out, self.last);
         put(&mut out, 0);
         put(&mut out, self.last + 1 - self.next);
         stripes.report(self.next, self.last, &mut out);
-        let mut packet = vec![0];
-        put(&mut packet, out.len() as u64);
-        packet.extend(out);
-        packet
+        let len = out.len() - 9;
+        out[8] = len as u8;
+        // At most 32 entries, so the length always fits in two varint bytes.
+        if len >= 128 {
+            out[8] |= 128;
+            out.insert(9, (len >> 7) as u8);
+        }
+        let size = (out.len() - 7) as u16;
+        out[1..3].copy_from_slice(&size.to_be_bytes());
+        out
     }
 }

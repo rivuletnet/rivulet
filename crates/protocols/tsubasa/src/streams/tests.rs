@@ -1,6 +1,8 @@
 use super::*;
 use std::{future::poll_fn, io};
 
+mod receive;
+
 fn pair() -> (Duplex, Streams) {
     let (_, mut s) = channel(BufPool::new(1 << 20));
     let (tx, mut rx) = oneshot::channel();
