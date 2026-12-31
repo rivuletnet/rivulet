@@ -7,9 +7,13 @@ fn sender() -> Streams {
 }
 
 fn report(last: u64, next: u64, complete: &[u64], truncated: bool) -> Vec<u8> {
+    report_until(last, next, complete, truncated, last + 1)
+}
+
+fn report_until(last: u64, next: u64, complete: &[u64], truncated: bool, settled: u64) -> Vec<u8> {
     let mut fields = vec![13];
     put(&mut fields, last);
-    put(&mut fields, 0);
+    put(&mut fields, last + 1 - settled);
     put(&mut fields, last + 1 - next);
     put(
         &mut fields,
@@ -205,4 +209,33 @@ async fn a_full_window_holds_the_write_until_an_ack_frees_space() {
         duplex.send.as_mut().poll_ready(&mut cx),
         Poll::Ready(Ok(()))
     ));
+}
+
+#[test]
+fn cumulative_gap_survives_a_truncated_list_of_old_stripes() {
+    let mut s = sender();
+    let packets = (0..64).map(|_| s.issue(vec![6])).collect::<Vec<_>>();
+    // A previous flight pinned the receiver's stripe list at 1. Its
+    // cumulative ACK has since moved past all 32 entries, up to gap 42.
+    let prefix: Vec<_> = (1..=32).collect();
+    let ack = report(64, 42, &prefix, true);
+    let now = s.outgoing[&64].sent + Duration::from_millis(50);
+    let original = s.outgoing[&42].due;
+    let tail = s.outgoing[&43].due;
+
+    // The peer may still be waiting for reordering at the gap.
+    let unsettled = report_until(64, 42, &prefix, true, 42);
+    s.acknowledge(&packet::parse(&unsettled).unwrap().ack.unwrap(), now);
+    assert_eq!(s.outgoing[&42].due, original);
+
+    let ack = packet::parse(&ack).unwrap().ack.unwrap();
+    s.acknowledge(&ack, now);
+    assert_eq!(s.upload.deadline(), Some(now));
+    assert_eq!(s.retry(now).unwrap(), packets[41]);
+    let retry_due = s.outgoing[&42].due;
+    s.acknowledge(&ack, now);
+    assert_eq!(s.outgoing[&42].due, retry_due);
+    assert_eq!(s.outgoing[&43].due, tail);
+    assert_eq!(s.outgoing.len(), 23);
+    assert_eq!(s.upload.deadlines.len(), 23);
 }

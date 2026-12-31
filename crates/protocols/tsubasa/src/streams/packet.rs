@@ -138,7 +138,10 @@ fn report(bytes: &[u8]) -> Option<Ack> {
         settled: if count & 1 == 0 {
             settled
         } else {
-            settled.min(first.saturating_add(1))
+            // The cumulative ACK identifies the first missing packet even
+            // when the stripe list ends earlier. Never infer later gaps
+            // from truncation, or cross the peer's reordering boundary.
+            settled.min(first.max(next) + 1)
         },
         complete,
     })
