@@ -14,7 +14,7 @@ workspace = true
 base64ct = { workspace = true, features = ["alloc"] }
 ipnet.workspace = true
 rivulet-core.workspace = true
-rivulet-netstack = { path = "../netstack" }
+rivulet-netstack = { path = "../netstack", features = ["bridge"] }
 rivulet-tls.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }

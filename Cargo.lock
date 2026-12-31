@@ -2954,7 +2954,6 @@ dependencies = [
  "rivulet-netstack",
  "rivulet-tls",
  "rivulet-transport",
- "rivulet-wireguard",
  "serde",
  "serde_json",
  "tokio",

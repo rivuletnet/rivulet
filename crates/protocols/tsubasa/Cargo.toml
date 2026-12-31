@@ -13,10 +13,9 @@ workspace = true
 [dependencies]
 ipnet.workspace = true
 rivulet-core.workspace = true
-rivulet-netstack = { path = "../../netstack" }
+rivulet-netstack = { path = "../../netstack", features = ["bridge"] }
 rivulet-tls.workspace = true
 rivulet-transport.workspace = true
-rivulet-wireguard.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }

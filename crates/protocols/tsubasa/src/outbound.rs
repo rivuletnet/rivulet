@@ -15,6 +15,7 @@ use rivulet_core::{
     stream::Duplex,
 };
 use rivulet_netstack::{
+    bridge,
     resolve::{Resolve, ResolvingSend},
     stack::{ChannelStack, StackConfig, StackHandle},
 };
@@ -25,7 +26,6 @@ use rivulet_transport::{
         UdpAddressing,
     },
 };
-use rivulet_wireguard::bridge;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     num::NonZeroUsize,

@@ -27,6 +27,8 @@
 // comment.
 #![allow(unsafe_code)]
 
+#[cfg(feature = "bridge")]
+pub mod bridge;
 pub mod channel;
 pub mod checksum;
 mod frag;

@@ -1,4 +1,4 @@
-//! Software offload between the endpoint's network stack and WireGuard, the
+//! Software offload between the endpoint's network stack and an IP tunnel, the
 //! way `tailscaled` uses its TUN device's offloads:
 //!
 //! - Received TCP segments of one flow that follow each other are coalesced
@@ -6,7 +6,7 @@
 //!   packet instead of dozens, and whatever reads the connection gets large
 //!   chunks.
 //! - Super-segments the stack sends (it may, since the channel declares TCP
-//!   segmentation and checksum offload) are cut into packets of the tailnet
+//!   segmentation and checksum offload) are cut into packets of the tunnel
 //!   MTU here ([`segment`]), and checksums it left partial are completed.
 //!
 //! Segments are coalesced only when nothing but their payload and sequence
@@ -14,9 +14,9 @@
 //! options, TTL and class; only ACK and a final PSH set), as Linux's GRO
 //! requires. The coalesced packet keeps the first segment's headers; its
 //! TCP checksum is not recomputed, which the stack accepts for coalesced
-//! packets (WireGuard already authenticated every byte).
+//! packets (the tunnel already authenticated every byte).
+use crate::checksum::{self, Checksum};
 use rivulet_core::packet::{Gso, GsoKind, Offload, Packet};
-use rivulet_netstack::checksum::{self, Checksum};
 use std::net::IpAddr;
 
 const TCP: u8 = 6;
@@ -112,7 +112,7 @@ fn same_headers(a: &[u8], b: &[u8], s: &Segment) -> bool {
 
 /// Received packets on their way to the stack, coalesced where they can be.
 #[derive(Debug, Default)]
-pub(crate) struct Coalescer {
+pub(super) struct Coalescer {
     slots: Vec<Slot>,
 }
 
@@ -139,7 +139,7 @@ struct Run {
 
 impl Coalescer {
     /// Adds a received packet.
-    pub(crate) fn push(&mut self, packet: Vec<u8>) {
+    pub(super) fn push(&mut self, packet: Vec<u8>) {
         let Some(s) = parse(&packet) else {
             self.slots.push(Slot::Plain(packet));
             return;
@@ -194,7 +194,7 @@ impl Coalescer {
 
     /// Hands out everything added, in order within each flow: each packet
     /// with the offload metadata the stack needs for it.
-    pub(crate) fn drain(&mut self) -> impl Iterator<Item = (Vec<u8>, Offload)> + '_ {
+    pub(super) fn drain(&mut self) -> impl Iterator<Item = (Vec<u8>, Offload)> + '_ {
         self.slots.drain(..).map(|slot| match slot {
             Slot::Plain(packet) => (packet, Offload::none()),
             Slot::Run(run) if run.count == 1 => (run.data, Offload::none()),
@@ -237,11 +237,11 @@ fn addresses(p: &[u8], v6: bool) -> (IpAddr, IpAddr) {
     }
 }
 
-/// Cuts a packet the stack sent into packets for the tailnet, each passed to
+/// Cuts a packet the stack sent into packets for the tunnel, each passed to
 /// `out`: a TCP super-segment into segments of its segment size, with
 /// headers and checksums of their own; a packet with a partial checksum
 /// gets it completed; anything else as it is.
-pub(crate) fn segment(packet: &Packet, mut out: impl FnMut(Vec<u8>)) {
+pub(super) fn segment(packet: &Packet, mut out: impl FnMut(Vec<u8>)) {
     let mut bytes = Vec::with_capacity(packet.len());
     for part in packet.parts() {
         bytes.extend_from_slice(part);
