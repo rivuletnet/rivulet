@@ -54,6 +54,7 @@ pub(super) struct Streams {
     report: bool,
     explicit: bool,
     sent: u64,
+    max_data: u64,
     limit: u64,
     per_flow: u64,
     used: u64,
@@ -84,6 +85,7 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             report: false,
             explicit: false,
             sent: 0,
+            max_data: 1080,
             limit: 4 * DEFAULT,
             per_flow: DEFAULT,
             used: 0,
@@ -94,6 +96,12 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
 }
 
 impl Streams {
+    pub(super) fn set_frame_limit(&mut self, limit: usize) {
+        // Long STREAM header, number, floor, stripe, credit and DATA
+        // with maximum-width varints. Already issued packets stay intact.
+        self.max_data = limit.saturating_sub(80).min(1080) as u64;
+    }
+
     fn frame(&self, data: &[u8]) -> Vec<u8> {
         let mut frame = Vec::with_capacity(data.len() + 7);
         frame.push(15);
@@ -140,7 +148,7 @@ impl Streams {
             let before = flow.sent;
             let (body, done) = flow.output(
                 id,
-                self.limit.saturating_sub(self.sent),
+                self.limit.saturating_sub(self.sent).min(self.max_data),
                 &mut self.consumed,
                 &mut self.sent,
             );
@@ -167,14 +175,12 @@ impl Streams {
     // A bounded burst can reuse the outer readiness decision. Never
     // bypass a pending receipt, a due retry or a newly opened flow.
     pub(super) fn try_data(&mut self) -> Option<Vec<u8>> {
-        if self.ended
-            || self.report
-            || !self.open.is_empty()
-            || !self.can_send()
-            || self
-                .upload
-                .deadline()
-                .is_some_and(|due| due <= Instant::now())
+        if self.ended || self.report || !self.open.is_empty() || !self.can_send() {
+            return None;
+        }
+        let now = Instant::now();
+        if self.upload.resume_at(now).is_some()
+            || self.upload.deadline().is_some_and(|due| due <= now)
         {
             return None;
         }
@@ -199,14 +205,14 @@ impl Streams {
                 return Some(reply);
             }
             let now = Instant::now();
-            let deadline = self
-                .upload
-                .deadline()
+            let resume = self.upload.resume_at(now);
+            let deadline = resume
+                .or_else(|| self.upload.deadline())
                 .unwrap_or(now + Duration::from_secs(60));
             if now >= deadline {
                 return self.retry(now);
             }
-            let ready = self.can_send();
+            let ready = resume.is_none() && self.can_send();
             if ready
                 && let Ok(request) = self.open.try_recv()
                 && let Some(packet) = self.accept(request)

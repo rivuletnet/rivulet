@@ -272,7 +272,7 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
             if exercise:
                 exercise(app.pid)
                 assert app.poll() is None and server.poll() is None
-            elif no_streams:
+            elif no_streams and options.get("streams"):
                 no_fallback()
                 print("Stream negotiation rejection passed", flush=True)
             elif scenario:
@@ -288,7 +288,7 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
                     udp()
                 print("Recovered three KEM packets and one UDP packet each way", flush=True)
             else:
-                if options.get("streams"):
+                if options.get("streams", not no_streams):
                     tcp(streams=True, half_close=True)
                     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
                         list(executor.map(tcp, [768 * 1024] * 4, [True] * 4))
@@ -316,7 +316,7 @@ if __name__ == "__main__":
     parser.add_argument("--load", action="store_true")
     parser.add_argument("--streams", action="store_true", help="measure TCP streams instead of IP mode")
     parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
-                                         "quic-streams", "tls-streams", "multi-streams", "relay-streams"])
+                                         "auto-streams", "auto-ip", "quic-streams", "tls-streams", "multi-streams", "relay-streams"])
     args = parser.parse_args()
     endpoints = args.binary, args.upstream
     if args.load:
@@ -332,21 +332,23 @@ if __name__ == "__main__":
                     check(*endpoints, fec=fec, obfs=False, paths=1, scenario=(loss, seed), streams=args.streams)
         sys.exit(0)
     cases = {
+        "auto-streams": dict(paths=3),
+        "auto-ip": dict(no_streams=True),
         "streams": dict(streams=True),
         "no-streams": dict(streams=True, no_streams=True),
         "quic-streams": dict(streams=True, look="quic"),
         "tls-streams": dict(streams=True, transport="faketcp", look="tls"),
         "multi-streams": dict(streams=True, paths=3, obfs=True),
         "impaired-streams": dict(streams=True, scenario=(5, 314, 2)),
-        "plain": dict(pq=False, fec=False),
-        "pq": dict(obfs=True, paths=3),
+        "plain": dict(streams=False, pq=False, fec=False),
+        "pq": dict(streams=False, obfs=True, paths=3),
         "loss": dict(loss=True),
         "wrong": dict(wrong_key=True, fec=False),
-        "quic": dict(look="quic", sni="site.example"),
-        "tcp": dict(transport="faketcp", look="tls", sni="site.example"),
+        "quic": dict(streams=False, look="quic", sni="site.example"),
+        "tcp": dict(streams=False, transport="faketcp", look="tls", sni="site.example"),
     }
     if args.middle:
-        cases["relay"] = dict(middle=args.middle)
+        cases["relay"] = dict(streams=False, middle=args.middle)
         cases["relay-streams"] = dict(streams=True, middle=args.middle)
     if args.case and args.case not in cases:
         parser.error("the selected case requires --middle")

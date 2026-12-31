@@ -15,25 +15,35 @@ const MAX_PENDING: usize = 384;
 const MAX_SPAN: u64 = 768;
 const MAX_TIMEOUT: Duration = Duration::from_millis(2800);
 
+// A confirmed hole must preempt expired timers, including when the
+// receiver has finally advanced past a truncated report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Retry {
+    Fast(Instant),
+    Timeout(Instant),
+}
+
 pub(super) struct Sent {
     bytes: Vec<u8>,
     sent: Instant,
-    pub(super) due: Instant,
+    pub(super) due: Retry,
     attempts: u8,
-    fast: bool,
     // Only a report covering packets sent after this transmission can
     // establish a new gap. Reordered reports must not burn retry attempts.
     after: u64,
 }
 
 pub(super) struct Upload {
-    deadlines: BTreeSet<(Instant, u64)>,
+    deadlines: BTreeSet<(Retry, u64)>,
+    probe_at: Option<Instant>,
+    paced: Option<Instant>,
     window: usize,
     smoothed: Option<Duration>,
     minimum: Duration,
     minimum_at: Instant,
     reduced_at: u64,
-    sampled: u64,
+    highest: u64,
+    next: u64,
     grouped_from: u64,
 }
 
@@ -41,12 +51,15 @@ impl Default for Upload {
     fn default() -> Self {
         Self {
             deadlines: BTreeSet::new(),
+            probe_at: None,
+            paced: None,
             window: INITIAL,
             smoothed: None,
             minimum: Duration::MAX,
             minimum_at: Instant::now(),
             reduced_at: 0,
-            sampled: 0,
+            highest: 0,
+            next: 0,
             grouped_from: u64::MAX,
         }
     }
@@ -54,7 +67,32 @@ impl Default for Upload {
 
 impl Upload {
     pub(super) fn deadline(&self) -> Option<Instant> {
-        self.deadlines.first().map(|&(time, _)| time)
+        self.deadlines.first().map(|&(retry, _)| match retry {
+            Retry::Fast(at) => at,
+            Retry::Timeout(at) => self.probe_at.map_or(at, |probe| probe.max(at)),
+        })
+    }
+
+    // During recovery or queuing, budget both new data and repairs at
+    // 1.5 windows per RTT. Keep one UDP batch available and allow for
+    // timer granularity, without banking credit while idle.
+    fn spacing(&self) -> Duration {
+        self.smoothed.unwrap_or_default().min(MAX_TIMEOUT / 2) / (self.window as u32 * 3 / 2)
+    }
+
+    fn charge(&mut self, now: Instant) {
+        if let Some(at) = self.paced {
+            self.paced = Some(at.max(now) + self.spacing());
+        }
+    }
+
+    pub(super) fn resume_at(&self, now: Instant) -> Option<Instant> {
+        let at = self.paced?;
+        let spacing = self.spacing();
+        let burst = (spacing * 8)
+            .max(Duration::from_millis(2))
+            .min(spacing * 32);
+        (at > now && at - now >= burst).then_some(at)
     }
 
     // A peer may fit only 32 stripes in a report. Once that hides a
@@ -76,6 +114,28 @@ impl Upload {
         }
     }
 
+    fn fast_retry(&self, n: u64, p: &Sent, ack: &Ack, sent: u64) -> bool {
+        if matches!(p.due, Retry::Fast(_)) || p.attempts >= 2 || p.after + 3 > ack.last {
+            return false;
+        }
+        if n == ack.next {
+            return true;
+        }
+        let first = self.stripe(n);
+        if self.end(first, sent) >= ack.settled {
+            return false;
+        }
+        // A partial stripe has no member bitmap. Repair its known head
+        // hole first. Farther ahead, allow one speculative pass, but
+        // never replay the whole stripe twice on the strength of a count.
+        first < self.grouped_from
+            || (first > ack.next && p.attempts == 0)
+            || ack
+                .stripes
+                .binary_search_by_key(&first, |&(k, _)| k)
+                .is_err()
+    }
+
     fn timeout(&self) -> Duration {
         self.smoothed.map_or(Duration::from_millis(350), |rtt| {
             (rtt * 2).clamp(Duration::from_millis(50), MAX_TIMEOUT)
@@ -91,7 +151,6 @@ impl Upload {
         pending: usize,
         acked: usize,
     ) {
-        self.sampled = last;
         let rtt = self.smoothed.map_or(sample, |old| (7 * old + sample) / 8);
         self.smoothed = Some(rtt);
         // A stream can survive a network change. Age out the old path's floor.
@@ -104,6 +163,11 @@ impl Upload {
         // on a LAN; back off at most once per flight on sustained queuing.
         let delay = rtt.saturating_sub(self.minimum);
         let target = (self.minimum / 4).max(Duration::from_millis(10));
+        if delay > target {
+            self.paced.get_or_insert(now);
+        } else if self.next > last {
+            self.paced = None;
+        }
         if last > self.reduced_at {
             if delay > target * 2 {
                 self.window = (self.window * 3 / 4).max(16);
@@ -144,7 +208,8 @@ impl Streams {
         out.extend([11, index, index]);
         let frame = self.frame(&out);
         let sent = Instant::now();
-        let due = sent + self.upload.timeout();
+        let due = Retry::Timeout(sent + self.upload.timeout());
+        self.upload.charge(sent);
         self.upload.deadlines.insert((due, self.number));
         self.outgoing.insert(
             self.number,
@@ -153,7 +218,6 @@ impl Streams {
                 sent,
                 due,
                 attempts: 0,
-                fast: false,
                 after: self.number,
             },
         );
@@ -172,22 +236,38 @@ impl Streams {
         if let Some(stats) = &mut self.diag {
             stats.retry(n, p);
         }
-        p.fast = false;
-        let wait = self.upload.timeout() * (1 << p.attempts);
+        let timeout = self.upload.timeout();
+        if matches!(p.due, Retry::Timeout(_)) {
+            // Without cumulative progress, spread probes across the RTT
+            // (normally half the timeout), even if every timer expired.
+            self.upload.probe_at = Some(now + (timeout / 16).min(Duration::from_millis(50)));
+        }
+        // Sub-millisecond sleeps can cost a whole round trip on a LAN.
+        if self
+            .upload
+            .smoothed
+            .is_some_and(|rtt| rtt >= Duration::from_millis(10))
+        {
+            self.upload.paced.get_or_insert(now);
+        }
+        self.upload.charge(now);
+        let wait = timeout * (1 << p.attempts);
         p.attempts += 1;
         p.after = self.number;
-        p.due = now + wait.min(MAX_TIMEOUT);
+        p.due = Retry::Timeout(now + wait.min(MAX_TIMEOUT));
         self.upload.deadlines.insert((p.due, n));
         Some(self.frame(&self.outgoing[&n].bytes))
     }
 
     pub(super) fn acknowledge(&mut self, ack: &Ack, now: Instant) {
         let before = self.outgoing.len();
-        // Take at most one unambiguous RTT sample per advancing report.
+        // Reordered reports can still supply positive receipts. Neither
+        // their gaps nor their timing describe the current flight.
+        let stale = ack.last < self.upload.highest || ack.next < self.upload.next;
         let sample = self
             .outgoing
             .get(&ack.last)
-            .filter(|p| ack.last > self.upload.sampled && p.attempts == 0)
+            .filter(|p| !stale && ack.last > self.upload.highest && p.attempts == 0)
             .map(|p| now.duration_since(p.sent));
         while self
             .outgoing
@@ -216,7 +296,12 @@ impl Streams {
                 }
             }
         }
-        if ack.truncated && ack.next <= ack.last && self.upload.grouped_from == u64::MAX {
+        if ack.next > self.upload.next {
+            self.upload.next = ack.next;
+            self.upload.probe_at = None;
+        }
+        self.upload.highest = self.upload.highest.max(ack.last);
+        if !stale && ack.truncated && ack.next <= ack.last && self.upload.grouped_from == u64::MAX {
             self.upload.grouped_from = self.number + 1;
         }
         if let Some(rtt) = sample {
@@ -234,17 +319,23 @@ impl Streams {
             stats.ack(ack, sample, before, &self.upload, self.sent, now);
         }
 
+        if self.outgoing.is_empty() {
+            self.upload.paced = None;
+            self.upload.probe_at = None;
+            return;
+        }
+        if stale {
+            return;
+        }
+
         // Only confirmed gaps qualify, never the tail of a truncated report.
         for (&n, p) in self.outgoing.range_mut(..ack.settled) {
-            if n != ack.next && self.upload.end(self.upload.stripe(n), self.number) >= ack.settled {
+            if !self.upload.fast_retry(n, p, ack, self.number) {
                 continue;
             }
-            if p.attempts < 2 && p.after + 3 <= ack.last && p.due > now {
-                self.upload.deadlines.remove(&(p.due, n));
-                p.fast = true;
-                p.due = now;
-                self.upload.deadlines.insert((now, n));
-            }
+            self.upload.deadlines.remove(&(p.due, n));
+            p.due = Retry::Fast(now);
+            self.upload.deadlines.insert((p.due, n));
         }
     }
 }

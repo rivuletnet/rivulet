@@ -5,20 +5,64 @@ use super::{
     DATA_HEADER, FECDATA, FECREPAIR, FRAG_HEADER, MTU, REPAIR_HEADER, SOURCE_HEADER, short, word,
 };
 
-const GROUP: usize = 8;
 const MAX_SOURCES: usize = 128;
 const GENERATIONS: usize = 64;
 const MAX_SYMBOL: usize = 2 + FRAG_HEADER + MTU;
+
+#[derive(Clone, Copy, Default)]
+enum Protection {
+    Light,
+    #[default]
+    Normal,
+    Strong,
+}
+
+impl Protection {
+    fn update(self, loss_per_mille: Option<u16>) -> Self {
+        // Separate entry and exit thresholds so small changes in the
+        // peer's estimate don't alternate the repair rate every group.
+        match (self, loss_per_mille) {
+            (_, Some(..=5)) | (Self::Light, Some(..15)) => Self::Light,
+            (_, Some(80..)) | (Self::Strong, Some(51..)) => Self::Strong,
+            _ => Self::Normal,
+        }
+    }
+
+    fn group_size(self) -> usize {
+        // Close sooner on lossy paths instead of adding a third repair.
+        match self {
+            Self::Strong => 6,
+            Self::Light | Self::Normal => 8,
+        }
+    }
+
+    fn repairs(self, sources: usize) -> u32 {
+        match self {
+            Self::Light => 1,
+            Self::Normal | Self::Strong => sources.div_ceil(4) as u32,
+        }
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Fec {
     generation: u32,
     sources: Vec<Vec<u8>>,
+    active: Protection,
+    next: Protection,
     incoming: VecDeque<(u32, Generation)>,
 }
 
 impl Fec {
+    pub(super) fn set_loss(&mut self, loss_per_mille: Option<u16>) {
+        self.next = self.next.update(loss_per_mille);
+    }
+
     pub(super) fn send(&mut self, source: Vec<u8>, out: &mut Vec<Vec<u8>>) {
+        // A fragmented packet can end one generation and start the next.
+        if self.sources.is_empty() {
+            self.active = self.next;
+        }
         let mut wrapped = Vec::with_capacity(SOURCE_HEADER + source.len());
         wrapped.push(FECDATA);
         wrapped.extend(self.generation.to_be_bytes());
@@ -26,8 +70,21 @@ impl Fec {
         wrapped.extend_from_slice(&source);
         out.push(wrapped);
         self.sources.push(source);
-        if self.sources.len() == GROUP {
+        if self.sources.len() == self.active.group_size() {
             self.flush(out);
+        }
+    }
+
+    // These originals have already gone out. A repair for the old width
+    // cannot fit, and the next generation must never reuse its identifier.
+    pub(super) fn retire_oversized(&mut self, limit: usize) {
+        if self
+            .sources
+            .iter()
+            .any(|s| s.len() + 2 + REPAIR_HEADER > limit)
+        {
+            self.sources.clear();
+            self.generation = self.generation.wrapping_add(1);
         }
     }
 
@@ -43,7 +100,7 @@ impl Fec {
         let k = self.sources.len();
         // For k <= 8 the two rows for seeds 0 and 1 are independent
         // on every pair of missing columns. Seeds are local to a generation.
-        for seed in 0..k.div_ceil(4) as u32 {
+        for seed in 0..self.active.repairs(k) {
             let mut repair = Vec::with_capacity(REPAIR_HEADER + width);
             repair.push(FECREPAIR);
             repair.extend(self.generation.to_be_bytes());

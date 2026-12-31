@@ -21,7 +21,7 @@ pub(crate) use hello::{client_hello, server_hello};
 use initial::Keys;
 use response::Responses;
 
-const SIZE: usize = 1250;
+pub(super) const SIZE: usize = 1250;
 const HEADER: usize = 12;
 
 fn invalid() -> io::Error {

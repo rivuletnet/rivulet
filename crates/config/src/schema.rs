@@ -188,6 +188,7 @@ const FIELD_TITLES: &[(&str, &str)] = &[
     ("obfs", "混淆"),
     ("fec", "前向纠错"),
     ("paths", "路径数"),
+    ("also", "其他入口"),
     ("look", "握手外观"),
     ("pq", "后量子密钥交换"),
     ("streams", "Streams"),
@@ -832,12 +833,25 @@ fn tsubasa() -> Value {
     let host = r"(?:[^:/@?#\[\]\s]+|\[[0-9a-fA-F:.]+\])";
     let port = r"0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])";
     let octet = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
+    let v4 = format!(r"{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])");
+    // An IPv6 literal has eight groups, or at most seven around a single "::".
+    let group = "[0-9a-fA-F]{1,4}";
+    let mut forms = vec![
+        format!("(?:{group}:){{7}}{group}"),
+        format!(":(?::{group}){{1,7}}"),
+        format!("(?:{group}:){{1,7}}:"),
+    ];
+    for left in 1..=6 {
+        let right = 7 - left;
+        forms.push(format!("(?:{group}:){{{left}}}(?::{group}){{1,{right}}}"));
+    }
+    let v6 = format!("(?:{})/(?:12[0-8]|1[01][0-9]|[1-9]?[0-9])", forms.join("|"));
     let label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
     let mut node = node(
         component(
             "tsubasa",
             "Tsubasa",
-            "Tsubasa v2 的 IP 隧道，转发 IPv4 的 TCP 和 UDP",
+            "Tsubasa v2 的 IP 隧道，转发 IPv4 和 IPv6 的 TCP 和 UDP",
             vec![
                 (
                     "server",
@@ -857,8 +871,8 @@ fn tsubasa() -> Value {
                     "address",
                     json!({
                         "type": "string", "title": "隧道地址", "default": "10.9.0.2/24",
-                        "pattern": format!(r"^{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])$"),
-                        "description": "本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址",
+                        "pattern": format!("^{v4}(?:,{v6})?$"),
+                        "description": "本机的隧道地址和前缀长度。先填 IPv4，双栈时用逗号追加 IPv6，例如 `10.9.0.2/24,fd09::2/64`。填写网络地址时，在对应子网内随机选择可用地址",
                     }),
                 ),
                 (
@@ -870,9 +884,13 @@ fn tsubasa() -> Value {
                 ),
                 (
                     "streams",
-                    boolean(
-                        "启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包",
-                        false,
+                    choices(
+                        json!([true, false]),
+                        &["强制使用可靠流", "只用 IP 包"],
+                        json!({
+                            "type": "boolean",
+                            "description": "省略时，服务端支持可靠流就用它转发 TCP，否则用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包",
+                        }),
                     ),
                 ),
                 (
@@ -921,13 +939,24 @@ fn tsubasa() -> Value {
                 ),
                 (
                     "fec",
-                    boolean("启用前向纠错，每组 8 个数据帧配 2 个纠错帧", true),
+                    boolean(
+                        "为 IP 包添加纠错帧。Rivulet 根据服务端报告的收包情况调整数量，丢包少时少发，丢包多时多发。没有报告时，每 8 个数据帧配 2 个纠错帧",
+                        true,
+                    ),
+                ),
+                (
+                    "also",
+                    json!({
+                        "type": "array", "minItems": 1, "maxItems": 15, "uniqueItems": true,
+                        "items": {"type":"string", "pattern": format!(r"^(?:(?:{label}(?:\.{label})*\.?|\[[0-9a-fA-F:.]+\])(?::{port})?|[0-9a-fA-F.]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)$")},
+                        "description": "同一服务器的其他入口，每个地址增加一条路径，和 `paths` 合计最多 16 条。只用于未设置 `look` 和 `relay_password` 的 UDP 连接",
+                    }),
                 ),
                 (
                     "paths",
                     json!({
                         "type": "integer", "minimum": 1, "maximum": 16, "default": 1,
-                        "description": "连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
+                        "description": "连接 `server` 的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
                     }),
                 ),
             ],
@@ -938,6 +967,7 @@ fn tsubasa() -> Value {
     // Absence means UDP, PQ on, obfs off and one path. TLS look needs an explicit carrier.
     node["if"] = json!({"required":["look"]});
     node["then"] = json!({
+        "not":{"required":["also"]},
         "properties":{"pq":{"const":true}, "obfs":{"const":false}, "paths":{"const":1}},
         "if":{"properties":{"look":{"const":"tls"}}},
         "then":{"required":["transport"],"properties":{"transport":{"const":"faketcp"}}},
@@ -947,7 +977,7 @@ fn tsubasa() -> Value {
         "not":{"required":["sni"]},
         "properties":{"transport":{"const":"udp"}},
         "if":{"required":["relay_password"]},
-        "then":{"properties":{"paths":{"const":1}}}
+        "then":{"properties":{"paths":{"const":1}}, "not":{"required":["also"]}}
     });
     node
 }
@@ -2783,6 +2813,7 @@ mod tests {
         "advertise_routes",
         "advertise_tags",
         "allowed_ips",
+        "also",
         "auth_user",
         "bootstrap",
         "certificate",

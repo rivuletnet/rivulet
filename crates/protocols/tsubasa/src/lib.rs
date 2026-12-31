@@ -9,6 +9,7 @@ mod control;
 mod crypto;
 mod frame;
 mod look;
+mod mtu;
 mod outbound;
 mod settings;
 mod streams;

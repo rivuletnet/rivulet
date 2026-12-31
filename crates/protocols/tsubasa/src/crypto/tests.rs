@@ -174,3 +174,49 @@ fn authentication_precedes_replay_and_counters_are_per_path() {
     assert!(session.open(&second).is_err());
     assert!(session.seal(1, &[3]).is_ok());
 }
+
+impl Psk {
+    pub(crate) fn test_reply(&self, init: &[u8], capabilities: u64) -> Vec<u8> {
+        assert_eq!(&init[..4], &[0; 4]);
+        let responder = self.handshake(false, capabilities).unwrap();
+        let peer = &responder.public;
+        let key = expand(&self.0, &[HANDSHAKE, &init[4..36], peer]).unwrap();
+        let mut fields = vec![1, 1, VERSION, 2, 8];
+        fields.extend(capabilities.to_le_bytes());
+        response(&responder, peer, key, now().unwrap(), ID, &fields)
+    }
+}
+
+// Loopback peer for tunnel tests. Use the public key from the actual init,
+// so another attempt's response cannot accidentally win the race.
+impl Psk {
+    pub(crate) fn test_peer(&self, init: &[u8]) -> (Vec<u8>, Session) {
+        let client: &[u8; 32] = init[4..36].try_into().unwrap();
+        let (private, public) = crypto::x25519_keypair();
+        let key = expand(&self.0, &[HANDSHAKE, client, &public]).unwrap();
+        let reply = response(
+            &self.handshake(false, 0).unwrap(),
+            &public,
+            key,
+            now().unwrap(),
+            ID,
+            &[1, 1, 2],
+        );
+        let dh = crypto::x25519(&private, client).unwrap();
+        let prk = hmac_sha256(&self.0[..], &dh);
+        let traffic = |label: &[u8]| expand(&prk, &[label, client, &public, &[VERSION]]).unwrap();
+        (
+            reply,
+            Session {
+                id: ID,
+                capabilities: 0,
+                kem: None,
+                send: traffic(b"tsubasa key s2c v0|"),
+                recv: traffic(b"tsubasa key c2s v0|"),
+                next: [0; PATHS],
+                received: Default::default(),
+                obfs: Obfs::new(&self.0, false).unwrap(),
+            },
+        )
+    }
+}

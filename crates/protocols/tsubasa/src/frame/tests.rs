@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn plain_frames_reassemble_out_of_order_and_ignore_padding() {
     let mut tx = Frames::new(false);
+    tx.set_loss(Some(1000));
     assert!(tx.send(&[]).is_empty());
     assert!(tx.send(&[0; MTU + 1]).is_empty());
     assert_eq!(tx.send(&[0x45]), [[1, 0, 1, 0, 0, 0, 0, 0x45]]);
@@ -25,6 +26,67 @@ fn plain_frames_reassemble_out_of_order_and_ignore_padding() {
     assert!(rx.receive(&parts[0]).is_empty());
     assert!(rx.receive(&parts[1]).is_empty());
     assert_eq!(rx.receive(&[1, 0, 1, 0, 0, 0, 0, 0x45, 0, 0]), [[0x45]]);
+}
+
+#[test]
+fn repair_rate_has_hysteresis_and_resets_without_feedback() {
+    let mut tx = Frames::new(true);
+    let mut group = |loss| {
+        tx.set_loss(loss);
+        for k in 1..=8 {
+            let frames = tx.send(&[0x45]);
+            if !tx.pending() {
+                return (k, frames.len() - 1);
+            }
+        }
+        panic!("generation exceeded eight sources");
+    };
+    assert_eq!(group(Some(10)), (8, 2));
+    assert_eq!(group(Some(5)), (8, 1));
+    assert_eq!(group(Some(14)), (8, 1));
+    assert_eq!(group(Some(15)), (8, 2));
+    assert_eq!(group(Some(79)), (8, 2));
+    assert_eq!(group(Some(80)), (6, 2));
+    assert_eq!(group(Some(51)), (6, 2));
+    assert_eq!(group(Some(50)), (8, 2));
+    assert_eq!(group(Some(1000)), (6, 2));
+    assert_eq!(group(None), (8, 2));
+    assert_eq!(group(Some(0)), (8, 1));
+    assert_eq!(group(None), (8, 2));
+}
+
+#[test]
+fn feedback_applies_between_fragments_but_never_mid_generation() {
+    let mut tx = Frames::new(true);
+    let mut rx = Frames::new(true);
+    tx.set_loss(Some(100));
+    for i in 0..4 {
+        assert_eq!(rx.receive(&tx.send(&[i])[0]), [[i]]);
+    }
+    tx.send(&[4]); // Lost along with both fragments of the next packet.
+    tx.set_loss(Some(0));
+    let packet = vec![0xab; MTU];
+    let frames = tx.send(&packet);
+    assert_eq!(
+        frames.iter().map(|f| f[0]).collect::<Vec<_>>(),
+        [7, 8, 8, 7]
+    );
+    assert!(rx.receive(&frames[1]).is_empty());
+    assert_eq!(rx.receive(&frames[2]), [[4]]);
+
+    // The second fragment started a light generation. Expiring the
+    // feedback cannot change its repair count, even on an idle flush.
+    tx.set_loss(None);
+    for i in 5..9 {
+        assert_eq!(rx.receive(&tx.send(&[i])[0]), [[i]]);
+    }
+    let repairs = tx.flush();
+    assert_eq!(repairs.len(), 1);
+    assert_eq!(rx.receive(&repairs[0]), [packet]);
+    for i in 9..14 {
+        tx.send(&[i]);
+    }
+    assert_eq!(tx.flush().len(), 2);
 }
 
 #[test]

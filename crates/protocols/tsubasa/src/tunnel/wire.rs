@@ -7,6 +7,7 @@ use tokio::{io::ReadBuf, net::UdpSocket};
 
 pub(super) struct Datagram {
     socket: UdpSocket,
+    payload: u16,
     _guard: Option<Box<dyn Any + Send + Sync>>,
     _observer: Option<PeerObservation>,
 }
@@ -21,6 +22,7 @@ impl Datagram {
         rivulet_transport::batch_udp::tune_recv_buffer(&socket);
         socket.connect(addr).await?;
         Ok(Self {
+            payload: crate::mtu::connected(&socket, addr.is_ipv6())?,
             socket,
             _guard: direct.guard,
             _observer: egress.observe_peer(&Target::Socket(addr), "tsubasa"),
@@ -50,11 +52,19 @@ pub(super) enum Wire {
 }
 
 impl Wire {
+    pub(super) fn udp_payload(&self) -> Option<u16> {
+        match self {
+            Self::Datagram(path) => Some(path.payload),
+            Self::Look(path, _) => Some(path.payload.min(crate::look::SIZE as u16)),
+            _ => None,
+        }
+    }
+
     pub(super) async fn connect(
         link: &Link,
         addr: SocketAddr,
         psk: &Psk,
-        caps: u64,
+        caps: Caps,
     ) -> io::Result<(Session, Self)> {
         match &link.settings.carrier {
             Carrier::Udp => {
@@ -65,16 +75,16 @@ impl Wire {
             Carrier::Quic(name) => {
                 let path = Datagram::bind(&*link.egress, addr).await?;
                 let (session, look) =
-                    crate::look::handshake(&path.socket, psk, name.as_str(), offered(caps)).await?;
-                require(session.capabilities(), caps)?;
+                    crate::look::handshake(&path.socket, psk, name.as_str(), caps.offered).await?;
+                caps.check(session.capabilities())?;
                 Ok((session, Self::Look(path, Box::new(look))))
             }
             Carrier::Tcp(name) => {
                 let dialer: &dyn Dialer =
                     link.direct.as_deref().ok_or(io::ErrorKind::Unsupported)?;
                 let (session, tcp) =
-                    crate::tcp::handshake(dialer, addr, psk, name.as_str(), offered(caps)).await?;
-                require(session.capabilities(), caps)?;
+                    crate::tcp::handshake(dialer, addr, psk, name.as_str(), caps.offered).await?;
+                caps.check(session.capabilities())?;
                 Ok((session, Self::Tcp(Box::new(tcp))))
             }
         }
@@ -144,15 +154,37 @@ pub(super) struct Path {
     pub(super) wire: Wire,
     pub(super) last: Instant,
     pub(super) stats: Stats,
+    pub(super) confirmed: bool,
+    pub(super) failed: bool,
 }
 
 impl Path {
+    pub(super) fn unconfirmed(socket: Datagram) -> Self {
+        Self {
+            confirmed: false,
+            ..Self::new(Wire::Datagram(socket))
+        }
+    }
+
+    // A successful send only resumes polling. Wait for an authenticated
+    // reply before assigning more application data to a failed socket.
+    pub(super) fn fail(&mut self) {
+        self.failed = true;
+        self.confirmed = false;
+    }
+
+    pub(super) fn live(&self) -> bool {
+        self.confirmed && !self.failed && self.last.elapsed() < DEAD
+    }
+
     pub(super) fn new(wire: Wire) -> Self {
         let now = Instant::now();
         Self {
             wire,
             last: now,
             stats: Stats::new(now),
+            confirmed: true,
+            failed: false,
         }
     }
 }
@@ -169,50 +201,72 @@ pub(super) async fn receive(
         let mut read = ReadBuf::new(&mut *buf);
         for i in 0..paths.len() {
             let index = (start + i) % paths.len();
+            if paths[index].failed {
+                continue;
+            }
             let Wire::Datagram(path) = &mut paths[index].wire else {
                 return Poll::Ready(Err(io::ErrorKind::Unsupported.into()));
             };
             if let Poll::Ready(result) = path.socket.poll_recv(cx, &mut read) {
-                result?;
+                if result.is_err() {
+                    paths[index].fail();
+                    continue;
+                }
                 return Poll::Ready(Ok((index, read.filled().len())));
             }
+        }
+        if !paths.iter().any(Path::live) {
+            return Poll::Ready(Err(io::ErrorKind::TimedOut.into()));
         }
         Poll::Pending
     })
     .await
 }
 
-// §3.3 bit 7 advertises a reader, not a requirement on the peer.
-// Older stream servers can still send truncated 32-stripe reports.
-fn offered(required: u64) -> u64 {
-    if required & crate::streams::CAP != 0 {
-        required | (1 << 7)
-    } else {
-        required
-    }
+#[derive(Clone, Copy)]
+pub(super) struct Caps {
+    offered: u64,
+    required: u64,
 }
 
-fn require(negotiated: u64, required: u64) -> io::Result<()> {
-    if negotiated & required != required {
-        return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Tsubasa peer does not support a required capability",
-        ));
+impl Caps {
+    pub(super) fn new(required: u64, streams: Option<bool>) -> Self {
+        use crate::streams::CAP;
+        // §3.3 bit 7 advertises a reader. Even forced Streams accepts
+        // older servers that only send truncated 32-stripe reports.
+        Self {
+            offered: required
+                | if streams == Some(false) {
+                    0
+                } else {
+                    CAP | (1 << 7)
+                },
+            required: required | if streams == Some(true) { CAP } else { 0 },
+        }
     }
-    Ok(())
+
+    fn check(self, negotiated: u64) -> io::Result<()> {
+        if negotiated & self.required != self.required {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Tsubasa peer does not support a required capability",
+            ));
+        }
+        Ok(())
+    }
 }
 
 pub(super) async fn handshake(
     psk: &Psk,
     wire: &mut Wire,
     obfs: bool,
-    caps: u64,
+    caps: Caps,
 ) -> io::Result<Session> {
     let mut buf = [0u8; 2048];
     let mut outstanding = Vec::new();
     let until = Instant::now() + Duration::from_secs(5);
     for delay in [250, 500, 1000, 2000, 2000] {
-        let (hello, init) = psk.initiate(obfs, offered(caps))?;
+        let (hello, init) = psk.initiate(obfs, caps.offered)?;
         wire.send(&init).await?;
         outstanding.push(hello);
         let deadline = until.min(Instant::now() + Duration::from_millis(delay));
@@ -220,7 +274,7 @@ pub(super) async fn handshake(
             let n = n?;
             for attempt in outstanding.iter().rev() {
                 if let Ok(mut session) = attempt.finish(&buf[..n]) {
-                    require(session.capabilities(), caps)?;
+                    caps.check(session.capabilities())?;
                     if session.needs_kem() {
                         exchange(&mut session, wire, &mut buf).await?;
                     }
@@ -263,17 +317,21 @@ mod tests {
     use crate::streams::CAP;
 
     #[test]
-    fn extended_reports_are_optional_only_for_streams() {
-        assert_eq!(offered(CAP), CAP | (1 << 7));
-        assert!(require(CAP, CAP).is_ok());
-        assert!(require(offered(CAP), CAP).is_ok());
-        assert!(require(1 << 7, CAP).is_err());
-        assert!(require(PQ, PQ | CAP).is_err());
-        assert_eq!(offered(PQ | CAP), PQ | CAP | (1 << 7));
-        assert!(require(CAP, PQ | CAP).is_err());
-        assert_eq!(offered(PQ | CARRY), PQ | CARRY);
-        assert!(require(PQ | CAP, PQ | CARRY).is_err());
-        assert!(require(CARRY, PQ | CARRY).is_err());
-        assert_eq!(offered(0), 0);
+    fn optional_streams_never_make_security_or_relay_capabilities_optional() {
+        let auto = Caps::new(PQ, None);
+        let forced = Caps::new(PQ, Some(true));
+        let packets = Caps::new(PQ, Some(false));
+        let relay = Caps::new(PQ | CARRY, Some(false));
+        assert_eq!(auto.offered, PQ | CAP | (1 << 7));
+        assert_eq!(forced.offered, auto.offered);
+        assert_eq!(packets.offered, PQ);
+        assert_eq!(relay.offered, PQ | CARRY);
+        for caps in [auto, forced, packets, relay] {
+            assert!(caps.check(CAP | CARRY).is_err());
+        }
+        assert!(relay.check(PQ | CAP).is_err());
+        assert!(auto.check(PQ).is_ok());
+        assert!(forced.check(PQ | (1 << 7)).is_err());
+        assert!(forced.check(PQ | CAP).is_ok());
     }
 }

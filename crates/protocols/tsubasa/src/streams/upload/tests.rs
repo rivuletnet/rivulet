@@ -286,3 +286,182 @@ fn partial_stripe_counts_are_not_per_packet_receipts() {
     assert_eq!(s.outgoing.keys().copied().collect::<Vec<_>>(), [58]);
     assert_eq!(s.upload.deadlines.len(), 1);
 }
+
+#[test]
+fn reordered_reports_retire_receipts_without_reviving_old_holes() {
+    let mut s = sender();
+    for _ in 0..12 {
+        s.issue(vec![6]);
+    }
+    let now = s.outgoing[&12].sent + Duration::from_millis(50);
+    let recent = report_until(12, 3, &[12], false, 3);
+    s.acknowledge(&packet::parse(&recent).unwrap().ack.unwrap(), now);
+    let delayed = now + Duration::from_millis(200);
+    for older in [report(10, 3, &[4, 10], false), report(12, 1, &[6], true)] {
+        s.acknowledge(&packet::parse(&older).unwrap().ack.unwrap(), delayed);
+    }
+    assert!(!s.outgoing.contains_key(&4) && !s.outgoing.contains_key(&6));
+    assert_eq!(s.upload.deadlines.len(), s.outgoing.len());
+    assert!(s.upload.deadline().unwrap() > delayed);
+    assert_eq!(s.upload.smoothed, Some(Duration::from_millis(50)));
+    assert_eq!(s.upload.stripe(14), 14);
+}
+
+#[test]
+fn expired_flight_probes_gradually_but_a_newly_visible_gap_preempts_the_wait() {
+    let mut s = sender();
+    let originals = (0..16).map(|_| s.issue(vec![6])).collect::<Vec<_>>();
+    let now = s.outgoing[&16].sent;
+    let truncated = packet::parse(&report(16, 1, &[2], true))
+        .unwrap()
+        .ack
+        .unwrap();
+    s.acknowledge(&truncated, now + Duration::from_millis(48));
+    let expired = now + Duration::from_millis(400);
+    assert_eq!(s.retry(expired).unwrap(), originals[0]);
+    assert_eq!(s.retry(expired).unwrap(), originals[2]);
+    let next_probe = s.upload.deadline().unwrap();
+    assert!(next_probe > expired);
+    s.acknowledge(&truncated, expired);
+    assert_eq!(s.upload.deadline(), Some(next_probe));
+
+    // A fuller report at the same high water mark locates a second
+    // hole while the timer for every packet in the tail is overdue.
+    let received = (2..=16).filter(|&n| n != 9).collect::<Vec<_>>();
+    let full = packet::parse(&report(16, 1, &received, false))
+        .unwrap()
+        .ack
+        .unwrap();
+    s.acknowledge(&full, expired);
+    assert_eq!(s.upload.deadline(), Some(expired));
+    assert_eq!(s.retry(expired).unwrap(), originals[8]);
+    s.acknowledge(&full, expired);
+    assert!(s.upload.deadline().unwrap() > next_probe);
+    assert_eq!(s.outgoing.len(), 2);
+    assert_eq!(s.upload.deadlines.len(), 2);
+    s.input(&s.frame(&report(16, 17, &[], false)));
+    assert_eq!(s.upload.deadline(), None);
+}
+
+#[test]
+fn a_partial_head_stripe_repairs_only_the_located_hole() {
+    let mut s = sender();
+    s.upload.grouped_from = 1;
+    let originals = (0..16).map(|_| s.issue(vec![6])).collect::<Vec<_>>();
+    let now = s.outgoing[&16].sent + Duration::from_millis(50);
+    let mut ack = Ack {
+        last: 16,
+        next: 3,
+        settled: 17,
+        truncated: false,
+        stripes: vec![(1, 7), (9, 9)],
+    };
+    s.acknowledge(&ack, now);
+    assert_eq!(s.retry(now).unwrap(), originals[2]);
+    assert!(s.upload.deadline().unwrap() > now);
+    // The count alone did not identify the other missing member.
+    assert_eq!(s.outgoing.len(), 6);
+    ack.next = 6;
+    ack.stripes[0].1 = 8;
+    s.acknowledge(&ack, now);
+    assert_eq!(s.retry(now).unwrap(), originals[5]);
+    assert!(s.upload.deadline().unwrap() > now);
+}
+
+#[test]
+fn recovery_shares_burst_credit_between_repairs_and_new_data_then_returns_to_full_speed() {
+    let mut s = sender();
+    for _ in 0..16 {
+        s.issue(vec![6]);
+    }
+    let now = s.outgoing[&16].sent + Duration::from_millis(60);
+    let gap = packet::parse(&report(16, 1, &[16], false))
+        .unwrap()
+        .ack
+        .unwrap();
+    s.acknowledge(&gap, now);
+    for _ in 0..4 {
+        assert!(s.upload.resume_at(now).is_none());
+        s.retry(now).unwrap();
+    }
+    for _ in 0..4 {
+        assert!(s.upload.resume_at(now).is_none());
+        s.issue(vec![6]);
+    }
+    let resume = s.upload.resume_at(now).unwrap();
+    assert!(resume > now);
+    assert!(s.upload.resume_at(resume).is_none());
+    let clean = packet::parse(&report(19, 20, &[], false))
+        .unwrap()
+        .ack
+        .unwrap();
+    s.acknowledge(&clean, resume);
+    assert_eq!(s.outgoing.len(), 1);
+    while s.can_send() {
+        s.issue(vec![6]);
+        assert_eq!(s.upload.resume_at(resume), None);
+    }
+}
+
+#[tokio::test]
+async fn pacing_blocks_both_data_paths_but_never_delays_receipts() {
+    use crate::streams::Open;
+    use std::task::{Context, Waker};
+    use tokio::sync::oneshot;
+
+    let (_handle, mut s) = channel(BufPool::new(1 << 20));
+    let (tx, mut rx) = oneshot::channel();
+    s.accept(Open("192.0.2.1:80".parse().unwrap(), tx)).unwrap();
+    let mut duplex = rx.try_recv().unwrap();
+    let mut buf = s.pool.allocate(0, 5, 0);
+    buf.append(b"hello");
+    duplex.send.as_mut().start_send(buf).unwrap();
+    s.upload.smoothed = Some(Duration::from_millis(50));
+    s.upload.paced = Some(Instant::now() + Duration::from_secs(1));
+    let mut cx = Context::from_waker(Waker::noop());
+    assert!(s.try_data().is_none());
+    assert!(std::pin::pin!(s.next()).as_mut().poll(&mut cx).is_pending());
+    s.input(&s.frame(&[1, 0, 6]));
+    let receipt = s.next().await.unwrap();
+    assert!(packet::parse(&receipt[7..]).unwrap().ack.is_some());
+    assert_eq!(s.sent, 0);
+
+    s.upload.paced = Some(Instant::now());
+    assert!(s.try_data().is_some());
+    assert_eq!(s.sent, 5);
+}
+
+#[test]
+fn later_partial_stripes_do_not_get_a_second_speculative_pass() {
+    let mut s = sender();
+    s.upload.grouped_from = 1;
+    let originals = (0..24).map(|_| s.issue(vec![6])).collect::<Vec<_>>();
+    let now = s.outgoing[&24].sent + Duration::from_millis(50);
+    let mut ack = Ack {
+        last: 24,
+        next: 1,
+        settled: 25,
+        truncated: false,
+        stripes: vec![(1, 8), (9, 8), (17, 9)],
+    };
+    s.acknowledge(&ack, now);
+    for i in [0, 8, 9, 10, 11, 12, 13, 14, 15] {
+        let at = s.upload.resume_at(now).unwrap_or(now);
+        assert_eq!(s.retry(at).unwrap(), originals[i]);
+    }
+    for _ in 0..8 {
+        s.issue(vec![6]);
+    }
+    ack.last = 32;
+    ack.settled = 33;
+    ack.stripes.push((25, 9));
+    let later = now + Duration::from_millis(50);
+    s.acknowledge(&ack, later);
+    assert_eq!(s.retry(later).unwrap(), originals[0]);
+    assert!(s.upload.deadline().unwrap() > later);
+    // Once the cumulative ACK locates the next hole it can be repaired.
+    ack.next = 12;
+    s.acknowledge(&ack, later);
+    assert_eq!(s.retry(later).unwrap(), originals[11]);
+    assert!(s.upload.deadline().unwrap() > later);
+}

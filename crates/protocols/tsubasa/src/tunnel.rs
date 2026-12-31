@@ -8,16 +8,19 @@ use crate::{
 };
 use rivulet_core::{
     addr::Target,
+    buf::BufPool,
     component::{Dialer, DirectUdp, PeerObservation, ResolveStrategy, Resolver},
 };
-use rivulet_transport::carrier::Host;
 use std::{io, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
     sync::mpsc,
     time::{self, Instant},
 };
+mod entry;
+mod feedback;
 mod wire;
-use wire::{Datagram, Path, Relay, Wire, handshake, receive};
+use feedback::Feedback;
+use wire::{Caps, Datagram, Path, Relay, Wire, handshake, receive};
 const PQ: u64 = 1;
 const CARRY: u64 = 1 << 5;
 const CHANNEL: [u8; 2] = 1u16.to_be_bytes();
@@ -89,16 +92,26 @@ impl Link {
     // Streams have no positive OPEN response. Confirm the authenticated
     // tunnel capability before handing even the first flow to the caller.
     pub(super) async fn prepare(
-        self,
+        mut self,
         keys: Arc<Keys>,
-    ) -> io::Result<impl Future<Output = ()> + Send + 'static> {
+        pool: BufPool,
+    ) -> io::Result<(
+        Option<crate::streams::Handle>,
+        impl Future<Output = ()> + Send + 'static,
+    )> {
         let generation = self.egress.generation();
-        let initial = if self.streams.is_some() {
-            Some(self.establish(&keys, 0).await?)
-        } else {
+        let initial = if self.settings.streams == Some(false) {
             None
+        } else {
+            Some(self.establish(&keys, 0).await?)
         };
-        Ok(self.serve(keys, initial, generation))
+        let (handle, driver) = initial
+            .as_ref()
+            .is_some_and(Peer::streams)
+            .then(|| crate::streams::channel(pool))
+            .unzip();
+        self.streams = driver;
+        Ok((handle, self.serve(keys, initial, generation)))
     }
 
     async fn serve(mut self, keys: Arc<Keys>, mut initial: Option<Peer>, mut generation: u64) {
@@ -120,16 +133,25 @@ impl Link {
             };
             match connected {
                 Ok(mut peer) if self.egress.generation() == generation => {
-                    attempt = 0;
+                    // All paths and open flows share the first negotiated mode.
+                    // On a change retire the tunnel, including queued payloads.
+                    if peer.streams() != self.streams.is_some() {
+                        return;
+                    }
+                    attempt = if self.settings.also.is_empty() {
+                        0
+                    } else {
+                        attempt.wrapping_add(1)
+                    };
                     match peer.transfer(&mut self, generation, &mut first).await {
                         Ok(()) => return,
                         Err(e) => {
                             tracing::debug!(%e, "Tsubasa session ended");
-                            // The remote may still be sending a download. Give a
-                            // stalled TCP carrier one fresh session even before
-                            // a new application write, without replaying bytes.
+                            // Give a stalled download one fresh session before
+                            // another application write, without replaying bytes.
                             if !refreshed
-                                && matches!(self.settings.carrier, Carrier::Tcp(_))
+                                && (matches!(self.settings.carrier, Carrier::Tcp(_))
+                                    || !self.settings.also.is_empty())
                                 && e.kind() == io::ErrorKind::TimedOut
                             {
                                 refreshed = true;
@@ -140,7 +162,11 @@ impl Link {
                 }
                 Err(e) if self.egress.generation() == generation => {
                     tracing::debug!(%e,"Tsubasa handshake failed");
-                    if e.kind() == io::ErrorKind::Unsupported {
+                    // A failed rebind must not leave an already negotiated
+                    // tunnel accepting new OPENs or replaying queued data.
+                    if self.settings.streams != Some(false)
+                        || e.kind() == io::ErrorKind::Unsupported
+                    {
                         return;
                     }
                     first = None;
@@ -161,38 +187,17 @@ impl Link {
     }
 
     async fn connect(&self, keys: &Keys, attempt: usize) -> io::Result<Peer> {
-        let server = &self.settings.server;
-        let ip = match &server.host {
-            Host::Ip(ip) => *ip,
-            Host::Domain(name) => {
-                let addrs = self
-                    .resolver
-                    .resolve(name, self.strategy)
-                    .await
-                    .map_err(|_| io::Error::other("Tsubasa server lookup failed"))?;
-                *addrs
-                    .get(attempt % addrs.len().max(1))
-                    .ok_or_else(|| io::Error::other("no Tsubasa server address"))?
-            }
-        };
-        let addr = SocketAddr::new(ip, server.port);
         let required = if self.settings.pq { PQ } else { 0 };
         let relay = keys.relay.is_some();
-        let end = required
-            | if self.streams.is_some() {
-                crate::streams::CAP
-            } else {
-                0
-            };
-        let caps = if relay { required | CARRY } else { end };
-        let (session, primary) =
-            Wire::connect(self, addr, keys.relay.as_ref().unwrap_or(&keys.exit), caps).await?;
-        let mut paths = vec![Path::new(primary)];
-        for _ in 1..self.settings.paths {
-            if let Ok(socket) = Datagram::bind(&*self.egress, addr).await {
-                paths.push(Path::new(Wire::Datagram(socket)));
-            }
-        }
+        let end = Caps::new(required, self.settings.streams);
+        let caps = if relay {
+            Caps::new(required | CARRY, Some(false))
+        } else {
+            end
+        };
+        let (session, paths) = self
+            .open_paths(keys.relay.as_ref().unwrap_or(&keys.exit), caps, attempt)
+            .await?;
         let mut peer = Peer::new(
             session,
             paths,
@@ -244,12 +249,16 @@ struct Peer {
     obfs: bool,
     session: Session,
     paths: Vec<Path>,
-    next: usize,
+    feedback: Feedback,
     frames: Frames,
     control: Control,
 }
 
 impl Peer {
+    fn streams(&self) -> bool {
+        self.session.capabilities() & crate::streams::CAP != 0
+    }
+
     fn new(
         session: Session,
         paths: Vec<Path>,
@@ -259,22 +268,56 @@ impl Peer {
         obfs: bool,
     ) -> Self {
         let mut control = Control::new(settings.address, fec);
+        if paths.len() > 1 || fec {
+            control.measure();
+        }
+
+        if let Some(payload) = paths
+            .iter()
+            .filter_map(|path| path.wire.udp_payload())
+            .min()
+        {
+            let wrapper = if obfs {
+                17
+            } else if matches!(paths[0].wire, Wire::Look(..)) {
+                9
+            } else {
+                0
+            };
+            control.mtu = crate::mtu::Sizes::new(payload, wrapper);
+        }
         if carry {
             control.omit_address();
+        } else if !settings.also.is_empty() {
+            control.multiple_addresses(paths.len() as u8);
         }
         Self {
             session,
+            feedback: Feedback::new(paths.len()),
             paths,
             carry,
             obfs,
-            next: 0,
             frames: Frames::new(fec),
             control,
         }
     }
 
+    fn apply_sizes(&mut self, link: &mut Link) {
+        let limit = self.control.mtu.frame_limit();
+        self.frames.set_limit(limit);
+        if let Some(driver) = &mut link.streams {
+            driver.set_frame_limit(limit);
+        }
+    }
+
+    fn seal(&mut self, path: u8, frame: &[u8]) -> io::Result<Vec<u8>> {
+        self.session.seal(path, &self.control.mtu.pad(frame))
+    }
+
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
-        let bytes = self.session.seal(index as u8, frame)?;
+        let bytes = self.seal(index as u8, frame)?;
+        self.feedback
+            .sent(index, self.session.sent(index) - 1, frame[0] & 0x7f != 0);
         if frame[0] & 0x3f == 15
             && let Wire::Relay(pipe) = &self.paths[index].wire
         {
@@ -288,19 +331,23 @@ impl Peer {
                 .send(Payload::Stream(carried))
                 .await
                 .map_err(|_| io::ErrorKind::BrokenPipe)?;
+        } else if let Err(error) = self.paths[index].wire.send(&bytes).await {
+            if self.paths.len() == 1 {
+                return Err(error);
+            }
+            self.paths[index].fail();
         } else {
-            self.paths[index].wire.send(&bytes).await?;
+            self.paths[index].failed = false;
         }
         Ok(())
     }
 
     async fn send(&mut self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         for frame in frames {
-            for _ in 0..self.paths.len() {
-                let index = self.next;
-                self.next = (index + 1) % self.paths.len();
-                if self.paths[index].last.elapsed() < DEAD {
-                    self.write(index, &frame).await?;
+            let now = Instant::now();
+            while let Some(index) = self.feedback.choose(|i| self.paths[i].live(), now) {
+                self.write(index, &frame).await?;
+                if !self.paths[index].failed {
                     break;
                 }
             }
@@ -316,18 +363,31 @@ impl Peer {
             return Ok(());
         }
         let now = Instant::now();
-        self.paths[index].last = now;
         let meta = Packet {
             counter: ((self.session.capabilities() & PQ) << 63) | (u64::from(path) << 56) | number,
             bytes: data.len() - if self.obfs { 17 } else { 0 },
             now,
         };
+        let limit = self.control.mtu.frame_limit();
         let Some((body, reply)) =
             self.control
                 .accept(&mut plain, &mut self.paths[index].stats, meta)
         else {
             return Ok(());
         };
+        for report in &self.control.reports {
+            if report.path < self.paths.len()
+                && report.counter >> 63 == self.session.capabilities() & PQ
+            {
+                self.feedback
+                    .observe(*report, self.session.sent(report.path), index, now);
+            }
+        }
+        self.paths[index].last = now;
+        self.paths[index].confirmed = true;
+        if self.control.mtu.frame_limit() != limit {
+            self.apply_sizes(link);
+        }
         if body.starts_with(&[3, 2]) {
             return Err(io::ErrorKind::ConnectionReset.into());
         }
@@ -340,9 +400,12 @@ impl Peer {
             if let Some(fields) = &reply
                 && let Some(mut ack) = driver.take_report()
             {
-                ack[0] |= 0x80;
-                ack.extend_from_slice(&fields[1..]);
-                return self.write(index, &ack).await;
+                if ack.len() + fields.len() - 1 <= self.control.mtu.frame_limit() {
+                    ack[0] |= 0x80;
+                    ack.extend_from_slice(&fields[1..]);
+                    return self.write(index, &ack).await;
+                }
+                self.write(index, &ack).await?;
             }
         }
         if let Some(reply) = reply {
@@ -363,10 +426,7 @@ impl Peer {
                 if let Some(payload) = ip.strip_prefix(&CHANNEL) {
                     let _ = link.incoming.try_send(payload.to_vec());
                 }
-            } else if ip.len() >= 20
-                && ip[0] >> 4 == 4
-                && ip[16..20] == link.settings.address.octets()
-            {
+            } else if link.settings.address.accepts(&ip) {
                 let _ = link.incoming.try_send(ip);
             }
         }
@@ -381,6 +441,7 @@ impl Peer {
     ) -> io::Result<()> {
         let mut buf = vec![0; 65536];
         let mut start = 0;
+        self.apply_sizes(link);
         let announcement = self.control.announce(Instant::now());
         self.write(0, &announcement).await?;
         for i in 1..self.paths.len() {
@@ -396,7 +457,7 @@ impl Peer {
             if link.egress.generation() != generation {
                 return Err(io::ErrorKind::NetworkUnreachable.into());
             }
-            if self.paths.iter().all(|path| path.last.elapsed() >= DEAD) {
+            if !self.paths.iter().any(Path::live) {
                 return Err(io::ErrorKind::TimedOut.into());
             }
             // Carry the packet that woke us across an interface change, even when
@@ -408,17 +469,20 @@ impl Peer {
                             && matches!(self.paths[0].wire, Wire::Datagram(_)) =>
                     {
                         let mut packets = Vec::with_capacity(8);
-                        packets.push(self.session.seal(0, &frame)?);
+                        packets.push(self.seal(0, &frame)?);
                         for _ in 1..8 {
                             let Some(frame) = driver.try_data() else {
                                 break;
                             };
-                            packets.push(self.session.seal(0, &frame)?);
+                            packets.push(self.seal(0, &frame)?);
                         }
                         self.paths[0].wire.send_burst(&packets).await?;
                     }
                     (Payload::Stream(frame), _) => self.send(vec![frame]).await?,
                     (Payload::Packet(ip), _) => {
+                        if link.settings.fec {
+                            self.frames.set_loss(self.feedback.loss(Instant::now()));
+                        }
                         let frames = if self.carry {
                             self.frames.send(&[&CHANNEL[..], &ip].concat())
                         } else {
@@ -463,7 +527,10 @@ impl Peer {
                     }
                     if self.control.next.is_some_and(|t| now >= t) {
                         let announcement = self.control.announce(now);
-                        self.write(0, &announcement).await?;
+                        let live = self.paths.iter().position(Path::live);
+                        if let Some(index) = live {
+                            self.write(index, &announcement).await?;
+                        }
                     }
                     if now >= keep {
                         if let Some(streams) = &link.streams {
@@ -487,8 +554,14 @@ impl Peer {
                     // wait for another packet or starve timers and other paths.
                     if link.streams.is_some() {
                         for _ in 1..8 {
-                            let Some(len) = self.paths[index].wire.try_datagram(&mut buf)? else {
-                                break;
+                            let len = match self.paths[index].wire.try_datagram(&mut buf) {
+                                Ok(Some(len)) => len,
+                                Ok(None) => break,
+                                Err(_) if self.paths.len() > 1 => {
+                                    self.paths[index].fail();
+                                    break;
+                                }
+                                Err(e) => return Err(e),
                             };
                             self.input(link, index, &buf[..len]).await?;
                         }

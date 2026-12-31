@@ -1,20 +1,31 @@
 //! v2 declarations and feedback (sections 5.2, 5.3 and 5.10).
-use std::{net::Ipv4Addr, time::Duration};
+use crate::{mtu, settings::Addresses};
+use std::{
+    net::{Ipv4Addr, Ipv6Addr},
+    time::Duration,
+};
 use tokio::time::Instant;
 
 const FIELDS: u8 = 0x80;
 const REPORT: u8 = 0x40;
 const KEEPALIVE: u8 = 3;
 const ADDRESS: u8 = 0x14;
+const ADDRESS6: u8 = 0x15;
 const REPAIRS: u8 = 0x10;
 const SIZES: u8 = 0x11;
+const WANTED: u8 = 0x17;
+const CARRY: u8 = 0x12;
 const SEEN: u8 = 2;
 
 pub(super) struct Control {
-    local: Ipv4Addr,
-    address: bool,
+    address: Option<Ipv4Addr>,
+    address6: Option<Ipv6Addr>,
     repairs: bool,
     sizes: bool,
+    request_reports: bool,
+    pub(super) reports: Vec<Report>,
+    carry: Option<u8>,
+    pub(super) mtu: mtu::Sizes,
     retry: Duration,
     pub(super) next: Option<Instant>,
     interval: Option<Duration>,
@@ -22,12 +33,16 @@ pub(super) struct Control {
 }
 
 impl Control {
-    pub(super) fn new(local: Ipv4Addr, fec: bool) -> Self {
+    pub(super) fn new(local: Addresses, fec: bool) -> Self {
         Self {
-            local,
-            address: true,
+            address: Some(local.v4),
+            address6: local.v6,
             repairs: fec,
             sizes: true,
+            request_reports: false,
+            reports: Vec::new(),
+            carry: None,
+            mtu: mtu::Sizes::new(mtu::DEFAULT, 0),
             retry: Duration::from_millis(250),
             next: None,
             interval: None,
@@ -35,23 +50,44 @@ impl Control {
         }
     }
 
+    pub(super) fn measure(&mut self) {
+        self.request_reports = true;
+    }
+
+    pub(super) fn multiple_addresses(&mut self, count: u8) {
+        self.carry = Some(0x40 | count); // §5.9, even on a single-port server.
+    }
+
     pub(super) fn omit_address(&mut self) {
-        self.address = false;
+        self.address = None;
+        self.address6 = None;
     }
 
     pub(super) fn announce(&mut self, now: Instant) -> Vec<u8> {
         let mut fields = Vec::with_capacity(27);
-        if self.address {
+        if let Some(ip) = self.address {
             fields.extend([ADDRESS, 7, 0, 1]);
-            fields.extend(self.local.octets());
+            fields.extend(ip.octets());
             fields.push(32);
+        }
+        if let Some(ip) = self.address6 {
+            fields.extend([ADDRESS6, 19, 0, 1]);
+            fields.extend(ip.octets());
+            fields.push(128);
         }
         if self.repairs {
             fields.extend([REPAIRS, 7, 0, 1, 0, 2, 0, 0, 0]);
         }
         if self.sizes {
             fields.extend([SIZES, 8, 0, 1, 0, 0, 0, 0]);
-            fields.extend(1280u16.to_be_bytes());
+            fields.extend(self.mtu.local.to_be_bytes());
+        }
+        if self.request_reports {
+            fields.extend([WANTED, 6, 0, 1]);
+            fields.extend(100_000u32.to_be_bytes());
+        }
+        if let Some(paths) = self.carry {
+            fields.extend([CARRY, 3, 0, 1, paths]);
         }
         self.next = Some(now + self.retry);
         self.retry = (self.retry * 2).min(Duration::from_secs(15));
@@ -66,6 +102,7 @@ impl Control {
         stats: &mut Stats,
         packet: Packet,
     ) -> Option<(&'a [u8], Option<Vec<u8>>)> {
+        self.reports.clear();
         let ty = *buf.first()?;
         if ty & 0x3f == 15 && self.wanted_version.is_none() {
             self.interval = Some(Duration::from_millis(250));
@@ -82,26 +119,45 @@ impl Control {
         };
         body[0] &= 0x3f;
         let mut seen = Vec::new();
+        let mut mtu = self.mtu;
         let mut rest = &fields[..];
         while !rest.is_empty() {
             let (&[tag, len], tail) = rest.split_first_chunk::<2>()?;
             let (value, tail) = tail.split_at_checked(len as usize)?;
             rest = tail;
-            if tag == SEEN {
+            if tag == 1 {
+                if self.reports.len() < 16
+                    && let Some(report) = Report::parse(value)
+                {
+                    self.reports.push(report);
+                }
+            } else if tag == SEEN {
                 for ack in value.as_chunks::<3>().0 {
                     match ack {
-                        [ADDRESS, 0, 1] => self.address = false,
+                        [ADDRESS, 0, 1] => self.address = None,
+                        [ADDRESS6, 0, 1] => self.address6 = None,
                         [REPAIRS, 0, 1] => self.repairs = false,
                         [SIZES, 0, 1] => self.sizes = false,
+                        [WANTED, 0, 1] => self.request_reports = false,
+                        [CARRY, 0, 1] => self.carry = None,
                         _ => {}
                     }
                 }
-                if !self.address && !self.repairs && !self.sizes {
+                if self.address.is_none()
+                    && self.address6.is_none()
+                    && !self.repairs
+                    && !self.sizes
+                    && !self.request_reports
+                    && self.carry.is_none()
+                {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {
+                if tag == SIZES && !mtu.accept(value) {
+                    continue;
+                }
                 seen.extend([tag, value[0], value[1]]);
-                if tag == 0x17
+                if tag == WANTED
                     && let Ok(bytes) = <[u8; 4]>::try_from(&value[2..])
                 {
                     let version = u16::from_be_bytes([value[0], value[1]]);
@@ -117,6 +173,7 @@ impl Control {
                 }
             }
         }
+        self.mtu = mtu;
         let mut reply = Vec::new();
         if !seen.is_empty() {
             reply.extend([SEEN, seen.len() as u8]);
@@ -142,6 +199,30 @@ fn wrap(ty: u8, fields: Vec<u8>) -> Vec<u8> {
     out.extend_from_slice(&fields);
     out.extend((fields.len() as u16).to_be_bytes());
     out
+}
+
+// Full reports (§5.3). The optional trailing receipt bitmap does not
+// change the cumulative counters. Short reports require capability 25.
+#[derive(Clone, Copy)]
+pub(super) struct Report {
+    pub(super) path: usize,
+    pub(super) counter: u64,
+    pub(super) packets: u64,
+    pub(super) held: Duration,
+}
+
+impl Report {
+    fn parse(value: &[u8]) -> Option<Self> {
+        if !matches!(value.len(), 37 | 53) || value[0] != value[1] & 0x7f {
+            return None;
+        }
+        Some(Self {
+            path: usize::from(value[0]),
+            counter: u64::from_be_bytes(value[1..9].try_into().ok()?),
+            packets: u64::from_be_bytes(value[9..17].try_into().ok()?),
+            held: Duration::from_micros(u32::from_be_bytes(value[33..37].try_into().ok()?).into()),
+        })
+    }
 }
 
 pub(super) struct Packet {
@@ -234,7 +315,7 @@ mod tests {
     fn declarations_are_retried_only_until_acknowledged() {
         let now = Instant::now();
         let mut stats = Stats::new(now);
-        let mut c = Control::new(Ipv4Addr::new(10, 9, 0, 2), true);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), true);
         let pkt = || Packet {
             counter: 0,
             bytes: 64,
@@ -251,8 +332,83 @@ mod tests {
     }
 
     #[test]
+    fn ipv6_has_its_own_declaration_and_acknowledgement_and_stays_off_the_relay() {
+        let local = Addresses::parse("10.9.0.2/24,fd09::2/64").unwrap();
+        let now = Instant::now();
+        let mut c = Control::new(local, false);
+        let mut stats = Stats::new(now);
+        let first = c.announce(now);
+        assert_eq!(&first[10..14], &[ADDRESS6, 19, 0, 1]);
+        assert_eq!(first[14..30], local.v6.unwrap().octets());
+        assert_eq!(first[30], 128);
+        let pkt = || Packet {
+            counter: 0,
+            bytes: 64,
+            now,
+        };
+        let mut partial = wrap(0, vec![SEEN, 9, ADDRESS, 0, 1, SIZES, 0, 1, ADDRESS6, 0, 0]);
+        c.accept(&mut partial, &mut stats, pkt()).unwrap();
+        assert!(c.next.is_some());
+        assert_eq!(&c.announce(now)[1..22], &first[10..31]);
+        let mut ack = wrap(0, vec![SEEN, 3, ADDRESS6, 0, 1]);
+        c.accept(&mut ack, &mut stats, pkt()).unwrap();
+        assert!(c.next.is_none());
+
+        let mut relay = Control::new(local, false);
+        relay.omit_address();
+        assert_eq!(relay.announce(now)[1], SIZES);
+    }
+
+    #[test]
+    fn sizes_are_advertised_per_session_and_only_applied_after_a_complete_declaration() {
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        c.mtu = mtu::Sizes::new(1232, 0);
+        let now = Instant::now();
+        let mut stats = Stats::new(now);
+        let pkt = || Packet {
+            counter: 0,
+            bytes: 64,
+            now,
+        };
+        assert!(c.announce(now).ends_with(&[4, 208, 0, 19]));
+        let mut bad = wrap(0, vec![SIZES, 8, 0, 1, 0, 0, 0, 0, 4, 0, SEEN, 3]);
+        assert!(c.accept(&mut bad, &mut stats, pkt()).is_none());
+        assert_eq!(c.mtu.frame_limit(), 1232 - 28);
+        let mut good = wrap(0, vec![SIZES, 8, 0, 1, 0, 0, 0, 0, 4, 0]);
+        let (_, reply) = c.accept(&mut good, &mut stats, pkt()).unwrap();
+        assert_eq!(reply, Some(wrap(0, vec![SEEN, 3, SIZES, 0, 1])));
+        assert_eq!(c.mtu.frame_limit(), 1024 - 28);
+    }
+
+    #[test]
+    fn measurement_request_is_acknowledged_separately() {
+        let now = Instant::now();
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        c.measure();
+        let mut stats = Stats::new(now);
+        let pkt = || Packet {
+            counter: 0,
+            bytes: 64,
+            now,
+        };
+        c.accept(
+            &mut wrap(0, vec![SEEN, 6, ADDRESS, 0, 1, SIZES, 0, 1]),
+            &mut stats,
+            pkt(),
+        )
+        .unwrap();
+        assert_eq!(
+            c.announce(now),
+            wrap(KEEPALIVE | REPORT, vec![WANTED, 6, 0, 1, 0, 1, 134, 160])
+        );
+        c.accept(&mut wrap(0, vec![SEEN, 3, WANTED, 0, 1]), &mut stats, pkt())
+            .unwrap();
+        assert!(c.next.is_none());
+    }
+
+    #[test]
     fn burst_receipt_keeps_the_latest_counter_and_flushes_even_without_inner_data() {
-        let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
         let now = Instant::now();
         let mut stats = Stats::new(now);
         let pkt = |counter| Packet {
@@ -286,7 +442,7 @@ mod tests {
     fn reports_track_the_highest_number_and_do_not_echo() {
         let now = Instant::now();
         let mut stats = Stats::new(now);
-        let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
         let pkt = |n: u64| Packet {
             counter: (1 << 63) | (2 << 56) | n,
             bytes: 100,
@@ -305,6 +461,10 @@ mod tests {
                 .1
                 .is_none()
         );
+        assert_eq!(c.reports.len(), 1);
+        assert_eq!(c.reports[0].path, 2);
+        assert_eq!(c.reports[0].counter, pkt(7).counter);
+        assert_eq!(c.reports[0].packets, 2);
         for bad in [&[][..], &[FIELDS, 0, 1], &[FIELDS, 1, 3, 0, 2]] {
             assert!(c.accept(&mut bad.to_vec(), &mut stats, pkt(9)).is_none());
         }

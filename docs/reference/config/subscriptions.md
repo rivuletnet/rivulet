@@ -28,7 +28,7 @@
 - 无法使用的节点逐个跳过，不影响其余节点。不影响连接的选项没有对应设置时忽略。
 - 来源关闭了证书校验的节点照常导入，并在节点列表中标出。Naive 不允许关闭校验，这类节点会跳过。
 
-Tsubasa 节点支持分享链接及 JSON、YAML 中对应的节点字段。JSON 使用 `server_port` 和 `relay_password`，Clash YAML 使用 `port` 和 `relay-password`。去重时也会区分隧道地址、路径数、纠错、混淆、传输方式、握手外观、域名、后量子密钥交换设置、Streams 设置和中继密码。
+Tsubasa 节点支持分享链接及 JSON、YAML 中对应的节点字段。JSON 使用 `server_port` 和 `relay_password`，Clash YAML 使用 `port` 和 `relay-password`。`also` 在 JSON 和 YAML 中均为字符串数组。去重时也会区分隧道地址、其他入口、路径数、纠错、混淆、传输方式、握手外观、域名、后量子密钥交换设置、Streams 设置和中继密码。
 
 单份订阅不超过 32 MiB。
 

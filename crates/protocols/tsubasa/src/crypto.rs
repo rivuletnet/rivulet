@@ -22,7 +22,7 @@ const MAX_INIT: usize = 280;
 const PATHS: usize = 16;
 const NUMBER_LIMIT: u64 = 1 << 56;
 const HEADER: usize = 12;
-const OVERHEAD: usize = HEADER + AES_GCM_TAG_LEN;
+pub(super) const OVERHEAD: usize = HEADER + AES_GCM_TAG_LEN;
 
 type Secret = Zeroizing<[u8; 32]>;
 
@@ -317,6 +317,10 @@ impl Session {
 
     pub(crate) fn id(&self) -> [u8; 4] {
         self.id
+    }
+
+    pub(crate) fn sent(&self, path: usize) -> u64 {
+        self.next[path]
     }
 
     pub(crate) fn needs_kem(&self) -> bool {

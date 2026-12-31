@@ -150,7 +150,7 @@ fn tunnel(streams: bool) -> (Tunnel, mpsc::Sender<Vec<u8>>, mpsc::Receiver<Vec<u
         .then(|| crate::streams::channel(pool.clone()))
         .unzip();
     let packets = Packets {
-        local: Ipv4Addr::new(10, 1, 2, 3),
+        local: Addresses::parse("10.1.2.3/24,fd09::2/64").unwrap(),
         pool,
         compact: true,
         to_tunnel,
@@ -294,4 +294,73 @@ async fn packet_mode_starts_with_a_stack_and_sends_tcp_over_ip() {
         .unwrap();
     assert_eq!(syn[9], 6);
     assert_eq!(syn[33] & 2, 2);
+}
+
+mod negotiation;
+#[tokio::test]
+async fn dual_stack_uses_the_matching_source_for_tcp_and_a_single_udp_port() {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        let (session, incoming, mut outgoing) = tunnel(false);
+        let v6 = Target::Socket("[2001:db8::1]:443".parse().unwrap());
+        let mut dial = session.open_stream(&v6);
+        assert!(
+            dial.as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+        let syn = outgoing.recv().await.unwrap();
+        assert_eq!(syn[0] >> 4, 6);
+        assert_eq!(syn[6], 6);
+        assert_eq!(syn[53] & 2, 2);
+        assert_eq!(syn[8..24], session.local.v6.unwrap().octets());
+        assert_eq!(
+            syn[24..40],
+            "2001:db8::1"
+                .parse::<std::net::Ipv6Addr>()
+                .unwrap()
+                .octets()
+        );
+        drop(dial);
+
+        let mut udp = session
+            .open_datagrams(&v6, UdpAddressing::PerPacket)
+            .await
+            .unwrap();
+        let mut ports = vec![];
+        for (target, header, offset) in [(peer(), 20, 12), (v6, 40, 8)] {
+            let mut payload = context().pool.allocate(0, 1, 0);
+            payload.append(&[42]);
+            poll_fn(|cx| udp.send.as_mut().poll_ready(cx))
+                .await
+                .unwrap();
+            udp.send
+                .as_mut()
+                .start_send(Datagram {
+                    peer: target.clone(),
+                    payload,
+                })
+                .unwrap();
+            let mut packet = outgoing.recv().await.unwrap();
+            assert_eq!(packet.len(), header + 9);
+            ports.push([packet[header], packet[header + 1]]);
+            assert!(!session.local.accepts(&packet));
+            packet[offset..header].rotate_left((header - offset) / 2);
+            packet[header..header + 4].rotate_left(2);
+            assert!(session.local.accepts(&packet));
+            assert!(!session.local.accepts(&packet[..header - 1]));
+            if header == 40 {
+                assert!(!Addresses::parse("10.1.2.3/24").unwrap().accepts(&packet));
+            }
+            incoming.send(packet).await.unwrap();
+            let reply = poll_fn(|cx| udp.recv.as_mut().poll_recv(cx))
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(reply.peer, target);
+            assert_eq!(reply.payload.as_slice(), &[42]);
+        }
+        assert_eq!(ports[0], ports[1]);
+    })
+    .await
+    .unwrap();
 }

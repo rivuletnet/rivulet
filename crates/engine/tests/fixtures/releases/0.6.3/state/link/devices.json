@@ -1,0 +1,17 @@
+{
+  "port": 51376,
+  "devices": [
+    {
+      "id": "59gOfJNYwGmjosyr8oCkqE_SLWcJlawGCUjM_7WCess",
+      "own_name": "Sample",
+      "platform": "macos",
+      "role": "guest",
+      "paired_at_ms": 1798738053164,
+      "left": "idle",
+      "last_seen_ms": 1798738053164,
+      "access": true,
+      "manage": true,
+      "may_follow": false
+    }
+  ]
+}

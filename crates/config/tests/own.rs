@@ -90,6 +90,23 @@ tsubasa://secret@[2001:db8::1]:80?ip=10.9.0.2/24";
 }
 
 #[test]
+fn tsubasa_dual_stack_links_keep_both_networks_for_deduplication() {
+    let imported = parse(
+        "tsubasa://end@host:1?ip=10.9.0.0/24,fd09::/64
+tsubasa://end@host:1?ip=10.9.0.0%2F24%2Cfd09%3A%3A%2F64
+tsubasa://end@host:1?ip=10.9.0.0/24,fd09::2/64",
+        &Registry,
+    )
+    .unwrap();
+    let nodes = imported.nodes;
+    assert_eq!(nodes.len(), 3);
+    assert_eq!(nodes[0].outbound["address"], "10.9.0.0/24,fd09::/64");
+    assert_eq!(nodes[2].outbound["address"], "10.9.0.0/24,fd09::2/64");
+    assert_eq!(nodes[0].fingerprint(), nodes[1].fingerprint());
+    assert_ne!(nodes[0].fingerprint(), nodes[2].fingerprint());
+}
+
+#[test]
 fn tsubasa_deduplication_distinguishes_handshakes_and_entry_passwords() {
     let text = [
         "",
@@ -147,13 +164,46 @@ fn tsubasa_streams_distinguishes_tcp_modes_and_normalizes_boolean_spellings() {
     let nodes = &imported.nodes;
     assert_eq!(nodes[1].outbound["streams"], false);
     assert_eq!(nodes[3].outbound["streams"], true);
-    assert_eq!(nodes[0].fingerprint(), nodes[2].fingerprint());
+    assert!(nodes[0].outbound.get("streams").is_none());
+    assert_ne!(nodes[0].fingerprint(), nodes[2].fingerprint());
+    assert_eq!(nodes[1].fingerprint(), nodes[2].fingerprint());
+    assert_eq!(nodes[3].fingerprint(), nodes[4].fingerprint());
     assert_ne!(nodes[0].fingerprint(), nodes[3].fingerprint());
     Process::compile(vec![ProcessStep::Dedupe(true)])
         .unwrap()
         .apply(&mut imported);
-    assert_eq!(imported.nodes.len(), 2);
-    assert_eq!(imported.nodes[1].outbound["streams"], true);
+    assert_eq!(imported.nodes.len(), 3);
+    assert!(imported.nodes[0].outbound.get("streams").is_none());
+    assert_eq!(imported.nodes[1].outbound["streams"], false);
+    assert_eq!(imported.nodes[2].outbound["streams"], true);
+}
+
+#[test]
+fn tsubasa_also_keeps_multiple_entries_in_links_and_structured_sources() {
+    let imported = parse(
+        "tsubasa://end@host:15300?also=2001:db8::7%2Cforward.example:9000&paths=2
+tsubasa://end@host:15300?paths=2",
+        &Registry,
+    )
+    .unwrap();
+    assert!(imported.skipped.is_empty());
+    let [node, single] = imported.nodes.as_slice() else {
+        panic!()
+    };
+    assert_eq!(
+        node.outbound["also"],
+        json!(["2001:db8::7", "forward.example:9000"])
+    );
+    assert_ne!(node.fingerprint(), single.fingerprint());
+    let json = json!({"outbounds":[node.outbound]}).to_string();
+    let yaml = "proxies:
+  - {type: tsubasa, server: host, port: 15300, password: end, paths: 2, also: ['2001:db8::7', 'forward.example:9000']}
+  - {type: tsubasa, server: host, port: 15300, password: end, also: []}";
+    for input in [&json[..], yaml] {
+        let data = parse(input, &Registry).unwrap();
+        assert_eq!(data.nodes.len(), 1);
+        assert_eq!(data.nodes[0].outbound, node.outbound);
+    }
 }
 
 #[test]
@@ -217,12 +267,11 @@ rules: ['MATCH,chain']";
 fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets() {
     for option in [
         "transport=faketcp-auto",
-        "also=secret",
         "look=unknown",
         "hello=legacy&look=quic",
         "obfs=quic",
         "ip=fd00::2/64",
-        "ip=10.9.0.2/24%2Cfd00::2/64",
+        "ip=10.9.0.2/24,fd00::2/64,fd00::3/64",
         "ip=10.9.0.2/24,10.9.0.3/24",
         "secret-key=secret",
         "insecure=",
@@ -242,6 +291,12 @@ fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets()
         "secret@host:65536",
         "secret@host:1?paths=0",
         "secret@host:1?paths=17",
+        "secret@host:1?also=",
+        "secret@host:1?also=secret,",
+        "secret@host:1?also=secret&also=other",
+        "secret@host:1?also=secret&via=entry",
+        "secret@host:1?also=secret&look=quic",
+        "secret@host:1?also=secret&paths=16",
         "secret@host:1?fec=",
         "secret@host:1?pq=off",
         "secret@host:1?streams=on",
@@ -264,6 +319,9 @@ fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets()
         "end@host:1?via=secret&%76ia=other",
         "secret@host:1?ip=10.9.0.2",
         "secret@host:1?ip=10.9.0.2/33",
+        "secret@host:1?ip=10.9.0.2/24,fd09::1/129",
+        "secret@host:1?ip=10.9.0.2/24,fd09::1::2/64",
+        "secret@host:1?ip=10.9.0.2/24,fd09::2",
         "secret@host:1?ip=010.9.0.2/24",
         "secret@host:1?obfs=tls&%6Fbfs=tls",
         "secret@host:1?ip=10.9.0.0/24&ip=10.9.0.1/24",
