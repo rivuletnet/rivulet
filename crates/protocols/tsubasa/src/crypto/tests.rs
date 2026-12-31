@@ -1,8 +1,8 @@
 use super::*;
 
-const ID: [u8; 4] = 0xdead_beef_u32.to_be_bytes();
+pub(super) const ID: [u8; 4] = 0xdead_beef_u32.to_be_bytes();
 
-fn response(
+pub(super) fn response(
     handshake: &Handshake,
     peer: &[u8; 32],
     mut key: Aes256Gcm,
@@ -47,6 +47,7 @@ fn known_response_key_and_wire_packets() {
     for obfs in [false, true] {
         let handshake = Handshake {
             psk: psk.0.clone(),
+            offered: 0,
             private: Mutex::new(Some(Zeroizing::new([0x11; 32]))),
             public: crypto::x25519_public(&[0x11; 32]),
             obfs: Obfs::new(&psk.0, obfs).unwrap(),
@@ -77,7 +78,7 @@ fn fresh_inits_announce_only_v2() {
     let psk = Psk(Zeroizing::new([5; 32]));
     let mut previous = [0; 32];
     for obfs in [true, false] {
-        let (handshake, packet) = psk.initiate(obfs).unwrap();
+        let (handshake, packet) = psk.initiate(obfs, 0).unwrap();
         let init = handshake.obfs.decode(&packet).unwrap();
         assert!((128..=280).contains(&init.len()));
         assert_eq!(&init[..4], &[0; 4]);
@@ -107,7 +108,7 @@ fn fresh_inits_announce_only_v2() {
 #[test]
 fn bad_responses_do_not_consume_the_handshake() {
     let psk = Psk(Zeroizing::new([7; 32]));
-    let (handshake, _) = psk.initiate(true).unwrap();
+    let (handshake, _) = psk.initiate(true, 0).unwrap();
     let reply = |peer: &[u8; 32], time, id, fields: &[u8]| {
         let key = expand(&psk.0, &[HANDSHAKE, &handshake.public, peer]).unwrap();
         response(&handshake, peer, key, time, id, fields)
@@ -132,7 +133,7 @@ fn bad_responses_do_not_consume_the_handshake() {
     for i in 0..packet.len() {
         assert!(handshake.finish(&packet[..i]).is_err());
     }
-    let (other, _) = psk.initiate(true).unwrap();
+    let (other, _) = psk.initiate(true, 0).unwrap();
     assert!(other.finish(&packet).is_err());
     packet[80] ^= 1;
     assert!(handshake.finish(&packet).is_err());
@@ -144,6 +145,8 @@ fn bad_responses_do_not_consume_the_handshake() {
 fn authentication_precedes_replay_and_counters_are_per_path() {
     let mut session = Session {
         id: ID,
+        capabilities: 0,
+        kem: None,
         send: Aes256Gcm::new(&[2; 32]).unwrap(),
         recv: Aes256Gcm::new(&[2; 32]).unwrap(),
         next: [0; PATHS],
