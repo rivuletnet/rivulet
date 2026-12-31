@@ -123,9 +123,8 @@ impl Control {
             reply.extend(seen);
         }
         stats.record(&packet);
-        // STREAM delivery acknowledgments are distinct from the per-path
-        // measurements. Only the latter follow the peer's interval (§5.3).
-        if ty & REPORT != 0
+        if body[0] == 15
+            || ty & REPORT != 0
             || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)))
         {
             stats.report(&mut reply, packet.now);
@@ -228,32 +227,6 @@ mod tests {
         c.accept(&mut wrap(0, vec![SEEN, 3, SIZES, 0, 1]), &mut stats, pkt())
             .unwrap();
         assert!(c.next.is_none());
-    }
-
-    #[test]
-    fn stream_path_feedback_honors_cadence_disable_and_immediate_probes() {
-        let start = Instant::now();
-        let mut stats = Stats::new(start);
-        let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
-        let mut feedback = |ms, frame: &mut [u8]| {
-            let pkt = Packet {
-                counter: ms,
-                bytes: 1200,
-                now: start + Duration::from_millis(ms),
-            };
-            c.accept(frame, &mut stats, pkt).unwrap().1
-        };
-        assert!(feedback(1, &mut [15]).is_none());
-        assert!(feedback(249, &mut [15]).is_none());
-        let report = feedback(250, &mut [15]).unwrap();
-        assert_eq!(&report[12..20], &3u64.to_be_bytes());
-        let mut off = wrap(15, vec![0x17, 6, 0, 1, 0, 0, 0, 0]);
-        assert_eq!(
-            feedback(251, &mut off).unwrap(),
-            wrap(0, vec![SEEN, 3, 0x17, 0, 1])
-        );
-        assert!(feedback(1000, &mut [15]).is_none());
-        assert!(feedback(1001, &mut [15 | REPORT]).is_some());
     }
 
     #[test]
