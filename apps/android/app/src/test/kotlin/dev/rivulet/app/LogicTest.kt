@@ -265,7 +265,7 @@ class CatalogTest {
         assertEquals(
             listOf(
                 "naive", "masque", "trusttunnel", "vless", "trojan", "vmess", "tuic",
-                "hysteria2", "shadowsocks", "anytls", "snell", "socks", "http",
+                "hysteria2", "tsubasa", "shadowsocks", "anytls", "snell", "socks", "http",
             ),
             nodes,
         )
