@@ -35,10 +35,10 @@ use rivulet_transport::{
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     num::NonZeroUsize,
-    sync::Arc,
+    sync::{Arc, LazyLock},
     time::Duration,
 };
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 
 const CAPABILITIES: Capabilities = Capabilities {
     tcp: true,
@@ -322,29 +322,13 @@ impl SessionConnector for Connector {
                 .await
                 .ok_or_else(cancelled)??;
             let capacity = if self.compact { 128 } else { 1024 };
-            let channel = bridge::channel_config(MTU).with_capacity(capacity);
-            let mut config = StackConfig::default().with_pool(self.pool.clone());
-            if self.compact {
-                config = config.with_compact_memory();
-            }
-            let (stack, port) = ChannelStack::new(channel, config);
             let (to_tunnel, outgoing) = mpsc::channel(capacity);
             let (incoming, from_tunnel) = mpsc::channel(capacity);
-            let (notify, state) = watch::channel(SessionState::Ready);
-            let cancel = self.cancel.child_token();
-            let local = self.settings.address;
             let (streams, driver) = self
                 .settings
                 .streams
                 .then(|| crate::streams::channel(self.pool.clone()))
                 .unzip();
-            let session = Tunnel {
-                streams,
-                handle: stack.handle(),
-                local: local.into(),
-                state,
-                cancel: cancel.clone(),
-            };
             let link = tunnel::Link {
                 settings: self.settings.clone(),
                 egress: self.egress.clone(),
@@ -370,19 +354,14 @@ impl SessionConnector for Connector {
                         e,
                     )
                 })?;
-            let pool = self.pool.clone();
-            tokio::spawn(async move {
-                let _guard = cancel.clone().drop_guard();
-                let hooks = Local(local);
-                tokio::select! {
-                    biased;
-                    () = cancel.cancelled() => {}
-                    () = stack.run(|at| tokio::time::sleep_until(at.into())) => {}
-                    () = bridge::run(port, from_tunnel, to_tunnel, &hooks, pool) => {}
-                    () = run => {}
-                }
-                notify.send_replace(SessionState::Closed);
-            });
+            let packets = Packets {
+                local: self.settings.address,
+                pool: self.pool.clone(),
+                compact: self.compact,
+                to_tunnel,
+                from_tunnel,
+            };
+            let session = Tunnel::start(streams, packets, self.cancel.child_token(), run);
             Ok(Arc::new(session) as Arc<dyn Session>)
         })
     }
@@ -399,12 +378,95 @@ impl bridge::Hooks for Local {
     }
 }
 
+struct Packets {
+    local: Ipv4Addr,
+    pool: BufPool,
+    compact: bool,
+    to_tunnel: mpsc::Sender<Vec<u8>>,
+    from_tunnel: mpsc::Receiver<Vec<u8>>,
+}
+
+type IpStack = LazyLock<StackHandle, Box<dyn FnOnce() -> StackHandle + Send + Sync>>;
+
+impl Packets {
+    fn prepare(mut self) -> (IpStack, impl Future<Output = ()>) {
+        let (start, mut requested) = oneshot::channel();
+        let pool = self.pool.clone();
+        let capacity = self.to_tunnel.max_capacity();
+        // Publish the driver and its handle together, without an await where
+        // cancelling the first bind could strand other users of the stack.
+        let handle = IpStack::new(Box::new(move || {
+            let channel = bridge::channel_config(MTU).with_capacity(capacity);
+            let mut config = StackConfig::default().with_pool(pool);
+            if self.compact {
+                config = config.with_compact_memory();
+            }
+            let (stack, port) = ChannelStack::new(channel, config);
+            let handle = stack.handle();
+            let _ = start.send((stack, port));
+            handle
+        }));
+        let run = async move {
+            // Before the first bind there is no recipient for unsolicited IP.
+            let ready = loop {
+                tokio::select! {
+                    biased;
+                    packet = self.from_tunnel.recv() => if packet.is_none() { return },
+                    result = &mut requested => break result,
+                }
+            };
+            let Ok((stack, port)) = ready else { return };
+            let hooks = Local(self.local);
+            tokio::select! {
+                biased;
+                () = stack.run(|at| tokio::time::sleep_until(at.into())) => {}
+                () = bridge::run(port, self.from_tunnel, self.to_tunnel, &hooks, self.pool) => {}
+            }
+        };
+        (handle, run)
+    }
+}
+
 struct Tunnel {
     streams: Option<crate::streams::Handle>,
-    handle: StackHandle,
+    handle: IpStack,
     local: IpAddr,
     state: watch::Receiver<SessionState>,
     cancel: CancellationToken,
+}
+
+impl Tunnel {
+    fn start(
+        streams: Option<crate::streams::Handle>,
+        packets: Packets,
+        cancel: CancellationToken,
+        run: impl Future<Output = ()> + Send + 'static,
+    ) -> Self {
+        let (notify, state) = watch::channel(SessionState::Ready);
+        let local = packets.local.into();
+        let (handle, ip) = packets.prepare();
+        if streams.is_none() {
+            LazyLock::force(&handle);
+        }
+        let session = Self {
+            streams,
+            handle,
+            local,
+            state,
+            cancel: cancel.clone(),
+        };
+        tokio::spawn(async move {
+            let _guard = cancel.clone().drop_guard();
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => {}
+                () = ip => {}
+                () = run => {}
+            }
+            notify.send_replace(SessionState::Closed);
+        });
+        session
+    }
 }
 
 impl Drop for Tunnel {
@@ -433,7 +495,12 @@ impl Session for Tunnel {
         _: &'a Target,
         _: UdpAddressing,
     ) -> BoxFuture<'a, Result<DatagramSession, FlowError>> {
-        Box::pin(self.handle.bind_udp(&[self.local], 0))
+        Box::pin(async move {
+            if self.cancel.is_cancelled() {
+                return Err(cancelled());
+            }
+            self.handle.bind_udp(&[self.local], 0).await
+        })
     }
 
     fn state(&self) -> watch::Receiver<SessionState> {
