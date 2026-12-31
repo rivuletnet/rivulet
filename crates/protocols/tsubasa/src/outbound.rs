@@ -1,5 +1,5 @@
 //! A dial-only IP stack shared by the flows of one Tsubasa tunnel.
-use crate::{settings::Settings, tunnel};
+use crate::{crypto::Psk, frame::MTU, settings::Settings, tunnel};
 use rivulet_core::{
     addr::{DomainName, Target},
     buf::BufPool,
@@ -34,7 +34,6 @@ use std::{
 };
 use tokio::sync::{mpsc, watch};
 
-use crate::frame::MTU;
 const CAPABILITIES: Capabilities = Capabilities {
     tcp: true,
     udp: UdpSupport::Native,
@@ -97,6 +96,10 @@ impl OutboundFactory for TsubasaFactory {
             return Err("Tsubasa does not support detour".into());
         }
         let connector = Connector {
+            #[cfg(target_os = "ios")]
+            base_dir: ctx.base_dir,
+            #[cfg(not(target_os = "ios"))]
+            key: Arc::default(),
             settings: settings.clone(),
             egress: ctx.direct_udp.ok_or("Tsubasa needs direct UDP sockets")?,
             node_resolver: ctx.node_resolver,
@@ -223,6 +226,10 @@ impl Dialer for Outbound {
 }
 
 struct Connector {
+    #[cfg(target_os = "ios")]
+    base_dir: Option<std::path::PathBuf>,
+    #[cfg(not(target_os = "ios"))]
+    key: Arc<std::sync::OnceLock<Arc<Psk>>>,
     settings: Arc<Settings>,
     egress: Arc<dyn DirectUdp>,
     node_resolver: Arc<dyn Resolver>,
@@ -232,9 +239,62 @@ struct Connector {
     cancel: CancellationToken,
 }
 
+impl Connector {
+    // The VPN extension cannot allocate the 64 MiB Argon2 arena. A missing
+    // app-prepared key should fail just this node, before creating the stack.
+    #[cfg(target_os = "ios")]
+    async fn psk(&self) -> Result<Arc<Psk>, FlowError> {
+        let missing = || {
+            FlowError::new(
+                FlowErrorKind::Auth,
+                "Open Rivulet to prepare this Tsubasa node",
+            )
+        };
+        let base = self.base_dir.clone().ok_or_else(missing)?;
+        let settings = self.settings.clone();
+        tokio::task::spawn_blocking(move || crate::prepared::load(&base, &settings.password))
+            .await
+            .map_err(|_| missing())?
+            .map(Arc::new)
+            .map_err(|_| missing())
+    }
+
+    // Concurrent group probes share one memory budget. Retain the key for the
+    // lifetime of this outbound, including idle tunnel teardown and reconnects.
+    #[cfg(not(target_os = "ios"))]
+    async fn psk(&self) -> Result<Arc<Psk>, FlowError> {
+        static DERIVING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+        if let Some(key) = self.key.get() {
+            return Ok(key.clone());
+        }
+        let permit = DERIVING.acquire().await.map_err(|_| cancelled())?;
+        let cache = self.key.clone();
+        let settings = self.settings.clone();
+        tokio::task::spawn_blocking(move || {
+            // Keep the permit even if the dial is cancelled.
+            let _permit = permit;
+            if let Some(key) = cache.get() {
+                return Ok(key.clone());
+            }
+            let key = Arc::new(
+                Psk::derive(&settings.password)
+                    .map_err(|_| FlowError::new(FlowErrorKind::Io, "Tsubasa key setup failed"))?,
+            );
+            Ok(cache.get_or_init(|| key).clone())
+        })
+        .await
+        .map_err(|_| cancelled())?
+    }
+}
+
 impl SessionConnector for Connector {
     fn connect(&self) -> BoxFuture<'_, Result<Arc<dyn Session>, FlowError>> {
         Box::pin(async move {
+            let psk = self
+                .cancel
+                .run_until_cancelled(self.psk())
+                .await
+                .ok_or_else(cancelled)??;
             let capacity = if self.compact { 128 } else { 1024 };
             let channel = bridge::channel_config(MTU).with_capacity(capacity);
             let mut config = StackConfig::default().with_pool(self.pool.clone());
@@ -260,7 +320,7 @@ impl SessionConnector for Connector {
                 self.strategy,
                 outgoing,
                 incoming,
-                cancel.clone(),
+                psk,
             );
             let pool = self.pool.clone();
             tokio::spawn(async move {

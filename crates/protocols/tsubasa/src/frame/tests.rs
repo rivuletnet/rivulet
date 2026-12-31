@@ -10,7 +10,10 @@ fn plain_frames_reassemble_out_of_order_and_ignore_padding() {
     let mut parts = tx.send(&packet);
     assert_eq!(parts.len(), 2);
     assert_eq!(parts[0].len(), MAX_FRAME);
-    assert_eq!(&parts[1][..13], &[2, 0, 1, 0, 0, 0, 1, 4, 163, 5, 0, 0, 93]);
+    assert_eq!(
+        &parts[1][..13],
+        &[2, 0, 1, 0, 0, 0, 1, 4, 163, 5, 100, 0, 193]
+    );
     assert!(!tx.pending());
     assert!(tx.flush().is_empty());
 

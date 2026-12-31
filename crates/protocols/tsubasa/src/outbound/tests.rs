@@ -118,3 +118,32 @@ async fn unusable_targets_do_not_start_a_tunnel_or_bypass_it() {
         "only the connector holds egress"
     );
 }
+
+#[tokio::test]
+async fn session_key_lifetime_matches_the_outbound() {
+    let connector = Connector {
+        #[cfg(target_os = "ios")]
+        base_dir: None,
+        #[cfg(not(target_os = "ios"))]
+        key: Arc::default(),
+        settings: settings().downcast_ref::<Arc<Settings>>().unwrap().clone(),
+        egress: Arc::new(Offline),
+        node_resolver: Arc::new(Offline),
+        strategy: context().strategy,
+        pool: context().pool,
+        compact: true,
+        cancel: CancellationToken::new(),
+    };
+    #[cfg(target_os = "ios")]
+    assert_eq!(connector.psk().await.unwrap_err().kind, FlowErrorKind::Auth);
+    #[cfg(not(target_os = "ios"))]
+    {
+        let (first, other) = tokio::try_join!(connector.psk(), connector.psk()).unwrap();
+        assert!(Arc::ptr_eq(&first, &other));
+        let key = Arc::downgrade(&first);
+        drop((first, other));
+        assert!(key.upgrade().is_some());
+        drop(connector);
+        assert!(key.upgrade().is_none());
+    }
+}

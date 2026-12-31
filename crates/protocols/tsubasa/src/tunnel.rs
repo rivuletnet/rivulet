@@ -8,7 +8,6 @@ use crate::{
 };
 use rivulet_core::{
     addr::Target,
-    cancel::CancellationToken,
     component::{DirectUdp, PeerObservation, ResolveStrategy, Resolver},
 };
 use rivulet_transport::carrier::Host;
@@ -16,17 +15,13 @@ use std::{any::Any, future::poll_fn, io, net::SocketAddr, sync::Arc, task::Poll,
 use tokio::{
     io::ReadBuf,
     net::UdpSocket,
-    sync::{Semaphore, mpsc},
+    sync::mpsc,
     time::{self, Instant},
 };
 
 const KEEP: Duration = Duration::from_secs(15);
 const DEAD: Duration = Duration::from_secs(45);
 const FLUSH: Duration = Duration::from_millis(15);
-
-// Each derivation takes 64 MiB. A group probe can dial many nodes together.
-// Keep the permit *inside* the blocking job even if the dial is cancelled.
-static DERIVING: Semaphore = Semaphore::const_new(1);
 
 pub(crate) async fn run(
     settings: Arc<Settings>,
@@ -35,7 +30,7 @@ pub(crate) async fn run(
     strategy: ResolveStrategy,
     outgoing: mpsc::Receiver<Vec<u8>>,
     incoming: mpsc::Sender<Vec<u8>>,
-    cancel: CancellationToken,
+    psk: Arc<Psk>,
 ) {
     let mut link = Link {
         settings,
@@ -45,10 +40,7 @@ pub(crate) async fn run(
         outgoing,
         incoming,
     };
-    tokio::select! {
-        _=cancel.cancelled()=>(),
-        _=link.serve()=>(),
-    }
+    link.serve(&psk).await;
 }
 
 struct Link {
@@ -61,29 +53,15 @@ struct Link {
 }
 
 impl Link {
-    async fn serve(&mut self) {
+    async fn serve(&mut self, psk: &Psk) {
         let Some(first) = self.outgoing.recv().await else {
-            return;
-        };
-        let settings = self.settings.clone();
-        let Ok(permit) = DERIVING.acquire().await else {
-            return;
-        };
-        let Ok(Ok(psk)) = tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            Psk::derive(&settings.password)
-        })
-        .await
-        else {
-            tracing::warn!("Tsubasa key setup failed");
             return;
         };
         let mut first = Some(first);
         let mut attempt = 0;
         loop {
             let generation = self.egress.generation();
-            let connected =
-                time::timeout(Duration::from_secs(6), self.connect(&psk, attempt)).await;
+            let connected = time::timeout(Duration::from_secs(6), self.connect(psk, attempt)).await;
             if let Ok(Ok(mut peer)) = connected
                 && self.egress.generation() == generation
             {

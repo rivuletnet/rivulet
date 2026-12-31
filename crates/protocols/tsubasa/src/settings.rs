@@ -35,8 +35,15 @@ fn error(path: &str, message: &str) -> Vec<SettingsError> {
 
 impl Settings {
     pub(crate) fn from_json(value: &serde_json::Value) -> Result<Self, Vec<SettingsError>> {
-        // Don't echo a serde error that may contain a password.
-        let raw = Raw::deserialize(value).map_err(|_| error("", "invalid Tsubasa settings"))?;
+        // Show field names for configuration diagnostics, never rejected values.
+        let raw = Raw::deserialize(value).map_err(|e| {
+            let message = e.to_string();
+            if message.starts_with("unknown field `") || message.starts_with("missing field `") {
+                error("", &message)
+            } else {
+                error("", "invalid Tsubasa settings")
+            }
+        })?;
         let password = Zeroizing::new(raw.password);
         if password.is_empty() {
             return Err(error("/password", "expected a nonempty password"));
@@ -123,6 +130,10 @@ mod tests {
         let valid = json!({"server":"host.example","server_port":15300,"password":"test-only"});
         let s = Settings::from_json(&valid).unwrap();
         assert!(s.fec && !s.obfs && s.paths == 1);
+        let mut bad_type = valid.clone();
+        bad_type["paths"] = json!("private-value");
+        let errors = Settings::from_json(&bad_type).err().unwrap();
+        assert!(!errors[0].message.contains("private-value"));
         for (k, v) in [
             ("password", json!("")),
             ("paths", json!(17)),
