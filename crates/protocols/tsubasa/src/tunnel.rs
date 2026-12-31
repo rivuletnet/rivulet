@@ -363,10 +363,7 @@ impl Peer {
                 if let Some(payload) = ip.strip_prefix(&CHANNEL) {
                     let _ = link.incoming.try_send(payload.to_vec());
                 }
-            } else if ip.len() >= 20
-                && ip[0] >> 4 == 4
-                && ip[16..20] == link.settings.address.octets()
-            {
+            } else if link.settings.address.accepts(&ip) {
                 let _ = link.incoming.try_send(ip);
             }
         }

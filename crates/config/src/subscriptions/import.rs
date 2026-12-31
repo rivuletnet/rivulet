@@ -834,7 +834,21 @@ fn tsubasa_options(outbound: &mut Object) -> Result<(), Rejected> {
     }
     if let Some(address) = outbound.get("address") {
         let cidr = address.as_str().ok_or_else(|| invalid("address"))?;
-        if cidr.contains([',', ':']) {
+        let cidr = if let Some((v4, v6)) = cidr.split_once(',') {
+            if v6.contains(',') || !v6.contains(':') {
+                return Err(unsupported("address"));
+            }
+            let net = v6
+                .parse::<ipnet::Ipv6Net>()
+                .map_err(|_| invalid("address"))?;
+            if v6.contains('.') || !v6.ends_with(&format!("/{}", net.prefix_len())) {
+                return Err(invalid("address"));
+            }
+            v4
+        } else {
+            cidr
+        };
+        if cidr.contains(':') {
             return Err(unsupported("address"));
         }
         let network = cidr

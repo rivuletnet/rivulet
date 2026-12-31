@@ -3,7 +3,7 @@
 use crate::crypto::Psk;
 use crate::{
     frame::MTU,
-    settings::{Carrier, Settings},
+    settings::{Addresses, Carrier, Settings},
     tunnel,
 };
 use rivulet_core::{
@@ -33,7 +33,7 @@ use rivulet_transport::{
     },
 };
 use std::{
-    net::{IpAddr, Ipv4Addr, SocketAddr},
+    net::{IpAddr, SocketAddr},
     num::NonZeroUsize,
     sync::{Arc, LazyLock},
     time::Duration,
@@ -142,6 +142,7 @@ impl OutboundFactory for TsubasaFactory {
             &ctx.cancel,
         );
         Ok(Arc::new(Outbound {
+            local: settings.address,
             sessions,
             resolver: ctx.resolver,
             strategy: ctx.strategy,
@@ -151,16 +152,17 @@ impl OutboundFactory for TsubasaFactory {
 }
 
 struct Outbound {
+    local: Addresses,
     sessions: SessionPool,
     resolver: Arc<dyn Resolver>,
     strategy: ResolveStrategy,
     cancel: CancellationToken,
 }
 
-fn no_ipv4() -> FlowError {
+fn no_destination() -> FlowError {
     FlowError::new(
         FlowErrorKind::Unsupported,
-        "Tsubasa needs an IPv4 destination",
+        "no destination matches the Tsubasa tunnel address families",
     )
 }
 
@@ -197,7 +199,10 @@ impl Dialer for Outbound {
                 }
             };
             let mut last = None;
-            for ip in ips.into_iter().filter(IpAddr::is_ipv4) {
+            for ip in ips
+                .into_iter()
+                .filter(|ip| self.local.source(*ip).is_some())
+            {
                 let addr = SocketAddr::new(ip, port);
                 match self
                     .sessions
@@ -211,7 +216,7 @@ impl Dialer for Outbound {
                     Err(error) => last = Some(error),
                 }
             }
-            Err(last.unwrap_or_else(no_ipv4))
+            Err(last.unwrap_or_else(no_destination))
         })
     }
 
@@ -227,6 +232,7 @@ impl Dialer for Outbound {
             let (resolver, strategy, cancel) =
                 (self.resolver.clone(), self.strategy, self.cancel.clone());
             let trace = flow.lookup_trace();
+            let local = self.local;
             let resolve: Resolve = Arc::new(move |name| {
                 let (resolver, trace, cancel) = (resolver.clone(), trace.clone(), cancel.clone());
                 Box::pin(async move {
@@ -236,8 +242,8 @@ impl Dialer for Outbound {
                         .await
                         .ok_or_else(cancelled)??
                         .into_iter()
-                        .find(IpAddr::is_ipv4)
-                        .ok_or_else(no_ipv4)
+                        .find(|ip| local.source(*ip).is_some())
+                        .ok_or_else(no_destination)
                 })
             });
             Ok(DatagramSession {
@@ -369,17 +375,14 @@ impl SessionConnector for Connector {
 
 // A stack can serve any destination. Only feed it packets addressed to
 // this tunnel, including fragments the stack itself will reassemble.
-struct Local(Ipv4Addr);
-
-impl bridge::Hooks for Local {
+impl bridge::Hooks for Addresses {
     fn inbound(&self, packet: Vec<u8>, _: &mpsc::Sender<Vec<u8>>) -> Option<Vec<u8>> {
-        (packet.len() >= 20 && packet[0] >> 4 == 4 && packet[16..20] == self.0.octets())
-            .then_some(packet)
+        self.accepts(&packet).then_some(packet)
     }
 }
 
 struct Packets {
-    local: Ipv4Addr,
+    local: Addresses,
     pool: BufPool,
     compact: bool,
     to_tunnel: mpsc::Sender<Vec<u8>>,
@@ -416,7 +419,7 @@ impl Packets {
                 }
             };
             let Ok((stack, port)) = ready else { return };
-            let hooks = Local(self.local);
+            let hooks = self.local;
             tokio::select! {
                 biased;
                 () = stack.run(|at| tokio::time::sleep_until(at.into())) => {}
@@ -430,7 +433,7 @@ impl Packets {
 struct Tunnel {
     streams: Option<crate::streams::Handle>,
     handle: IpStack,
-    local: IpAddr,
+    local: Addresses,
     state: watch::Receiver<SessionState>,
     cancel: CancellationToken,
 }
@@ -443,7 +446,7 @@ impl Tunnel {
         run: impl Future<Output = ()> + Send + 'static,
     ) -> Self {
         let (notify, state) = watch::channel(SessionState::Ready);
-        let local = packets.local.into();
+        let local = packets.local;
         let (handle, ip) = packets.prepare();
         if streams.is_none() {
             LazyLock::force(&handle);
@@ -479,13 +482,14 @@ impl Session for Tunnel {
     fn open_stream<'a>(&'a self, target: &'a Target) -> BoxFuture<'a, Result<Duplex, FlowError>> {
         Box::pin(async move {
             let Target::Socket(remote) = target else {
-                return Err(no_ipv4());
+                return Err(no_destination());
             };
+            let local = self.local.source(remote.ip()).ok_or_else(no_destination)?;
             if let Some(streams) = &self.streams {
                 return streams.connect(*remote).await;
             }
             self.handle
-                .connect_tcp(SocketAddr::new(self.local, 0), *remote)
+                .connect_tcp(SocketAddr::new(local, 0), *remote)
                 .await
         })
     }
@@ -499,7 +503,11 @@ impl Session for Tunnel {
             if self.cancel.is_cancelled() {
                 return Err(cancelled());
             }
-            self.handle.bind_udp(&[self.local], 0).await
+            let v4 = IpAddr::V4(self.local.v4);
+            match self.local.v6 {
+                Some(v6) => self.handle.bind_udp(&[v4, v6.into()], 0).await,
+                None => self.handle.bind_udp(&[v4], 0).await,
+            }
         })
     }
 

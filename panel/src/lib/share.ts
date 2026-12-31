@@ -296,16 +296,10 @@ function fromTsubasa(text: string, catalog: Catalog): PasteResult {
         if (value !== 'tls') return { error: 'Tsubasa 只支持 obfs=tls 混淆' };
         out.obfs = true;
         break;
-      case 'ip': {
-        const parts = value.split(/[./]/);
-        if (
-          !/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(value) ||
-          parts.some((n, i) => Number(n) > (i === 4 ? 32 : 255) || /^0\d/.test(n))
-        )
-          return { error: 'Tsubasa 的 ip 只支持单个 IPv4 CIDR 地址' };
+      case 'ip':
+        // parsePaste checks both CIDRs against the node schema.
         out.address = value;
         break;
-      }
       case 'pq':
       case 'streams':
       case 'fec':

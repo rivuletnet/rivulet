@@ -832,12 +832,25 @@ fn tsubasa() -> Value {
     let host = r"(?:[^:/@?#\[\]\s]+|\[[0-9a-fA-F:.]+\])";
     let port = r"0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])";
     let octet = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
+    let v4 = format!(r"{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])");
+    // An IPv6 literal has eight groups, or at most seven around a single "::".
+    let group = "[0-9a-fA-F]{1,4}";
+    let mut forms = vec![
+        format!("(?:{group}:){{7}}{group}"),
+        format!(":(?::{group}){{1,7}}"),
+        format!("(?:{group}:){{1,7}}:"),
+    ];
+    for left in 1..=6 {
+        let right = 7 - left;
+        forms.push(format!("(?:{group}:){{{left}}}(?::{group}){{1,{right}}}"));
+    }
+    let v6 = format!("(?:{})/(?:12[0-8]|1[01][0-9]|[1-9]?[0-9])", forms.join("|"));
     let label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
     let mut node = node(
         component(
             "tsubasa",
             "Tsubasa",
-            "Tsubasa v2 的 IP 隧道，转发 IPv4 的 TCP 和 UDP",
+            "Tsubasa v2 的 IP 隧道，转发 IPv4 和 IPv6 的 TCP 和 UDP",
             vec![
                 (
                     "server",
@@ -857,8 +870,8 @@ fn tsubasa() -> Value {
                     "address",
                     json!({
                         "type": "string", "title": "隧道地址", "default": "10.9.0.2/24",
-                        "pattern": format!(r"^{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])$"),
-                        "description": "本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址",
+                        "pattern": format!("^{v4}(?:,{v6})?$"),
+                        "description": "本机的隧道地址和前缀长度。先填 IPv4，双栈时用逗号追加 IPv6，例如 `10.9.0.2/24,fd09::2/64`。填写网络地址时，在对应子网内随机选择可用地址",
                     }),
                 ),
                 (

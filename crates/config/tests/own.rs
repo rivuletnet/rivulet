@@ -90,6 +90,23 @@ tsubasa://secret@[2001:db8::1]:80?ip=10.9.0.2/24";
 }
 
 #[test]
+fn tsubasa_dual_stack_links_keep_both_networks_for_deduplication() {
+    let imported = parse(
+        "tsubasa://end@host:1?ip=10.9.0.0/24,fd09::/64
+tsubasa://end@host:1?ip=10.9.0.0%2F24%2Cfd09%3A%3A%2F64
+tsubasa://end@host:1?ip=10.9.0.0/24,fd09::2/64",
+        &Registry,
+    )
+    .unwrap();
+    let nodes = imported.nodes;
+    assert_eq!(nodes.len(), 3);
+    assert_eq!(nodes[0].outbound["address"], "10.9.0.0/24,fd09::/64");
+    assert_eq!(nodes[2].outbound["address"], "10.9.0.0/24,fd09::2/64");
+    assert_eq!(nodes[0].fingerprint(), nodes[1].fingerprint());
+    assert_ne!(nodes[0].fingerprint(), nodes[2].fingerprint());
+}
+
+#[test]
 fn tsubasa_deduplication_distinguishes_handshakes_and_entry_passwords() {
     let text = [
         "",
@@ -222,7 +239,7 @@ fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets()
         "hello=legacy&look=quic",
         "obfs=quic",
         "ip=fd00::2/64",
-        "ip=10.9.0.2/24%2Cfd00::2/64",
+        "ip=10.9.0.2/24,fd00::2/64,fd00::3/64",
         "ip=10.9.0.2/24,10.9.0.3/24",
         "secret-key=secret",
         "insecure=",
@@ -264,6 +281,9 @@ fn tsubasa_rejects_unsupported_routes_and_bad_links_without_disclosing_secrets()
         "end@host:1?via=secret&%76ia=other",
         "secret@host:1?ip=10.9.0.2",
         "secret@host:1?ip=10.9.0.2/33",
+        "secret@host:1?ip=10.9.0.2/24,fd09::1/129",
+        "secret@host:1?ip=10.9.0.2/24,fd09::1::2/64",
+        "secret@host:1?ip=10.9.0.2/24,fd09::2",
         "secret@host:1?ip=010.9.0.2/24",
         "secret@host:1?obfs=tls&%6Fbfs=tls",
         "secret@host:1?ip=10.9.0.0/24&ip=10.9.0.1/24",
