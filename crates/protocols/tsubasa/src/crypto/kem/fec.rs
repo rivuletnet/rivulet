@@ -1,6 +1,7 @@
 //! A single fixed-size generation per direction. All source symbols,
 //! including the last, have the same 89-byte payload after padding.
 use super::invalid;
+use crate::coding::{add, coefficients, multiply, normalize};
 use rivulet_tls::crypto::{MLKEM768_CIPHERTEXT_LEN, MLKEM768_PUBLIC_LEN};
 use std::io;
 
@@ -8,36 +9,6 @@ pub(super) const PIECE: usize = 89;
 pub(super) const KEY_PIECES: usize = MLKEM768_PUBLIC_LEN.div_ceil(PIECE);
 const N: usize = MLKEM768_CIPHERTEXT_LEN.div_ceil(PIECE);
 const SYMBOL: usize = PIECE + 2;
-
-fn coefficients(seed: u32) -> impl Iterator<Item = u8> {
-    let mut state = (u64::from(seed) << 1) | 1;
-    std::iter::repeat_with(move || {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        (state as u8).max(1)
-    })
-}
-
-// GF(256) with polynomial 0x11d (§5.5). Only public key and ciphertext
-// pieces go through this code, never the ML-KEM shared secret.
-fn multiply(mut a: u8, mut b: u8) -> u8 {
-    let mut result = 0;
-    while b != 0 {
-        if b & 1 != 0 {
-            result ^= a;
-        }
-        a = (a << 1) ^ if a & 0x80 == 0 { 0 } else { 0x1d };
-        b >>= 1;
-    }
-    result
-}
-
-fn add(dst: &mut [u8], src: &[u8], factor: u8) {
-    for (d, &s) in dst.iter_mut().zip(src) {
-        *d ^= multiply(s, factor);
-    }
-}
 
 pub(super) fn repair(pieces: &[[u8; PIECE]], seed: u32) -> [u8; SYMBOL] {
     let mut coded = [0; SYMBOL];
@@ -125,10 +96,7 @@ impl Decoder {
         let Some(col) = row[..N].iter().position(|&x| x != 0) else {
             return Ok(None);
         };
-        let inverse = (1..=255).find(|&x| multiply(x, row[col]) == 1).unwrap();
-        for byte in &mut row {
-            *byte = multiply(*byte, inverse);
-        }
+        normalize(row[col], row.iter_mut());
         for pivot in self.rows.iter_mut().flatten() {
             let c = pivot[col];
             if c != 0 {

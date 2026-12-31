@@ -35,6 +35,10 @@ impl Control {
         }
     }
 
+    pub(super) fn omit_address(&mut self) {
+        self.address = false;
+    }
+
     pub(super) fn announce(&mut self, now: Instant) -> Vec<u8> {
         let mut fields = Vec::with_capacity(27);
         if self.address {

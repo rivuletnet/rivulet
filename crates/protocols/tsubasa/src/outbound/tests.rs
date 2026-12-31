@@ -1,6 +1,6 @@
 use super::*;
 use rivulet_core::{component::DirectSocket, flow::Network, tag::Tag};
-use rivulet_transport::carrier::Server;
+
 use std::{
     future::pending,
     io,
@@ -51,14 +51,7 @@ impl Resolver for Offline {
 }
 
 fn settings() -> ValidatedSettings {
-    Box::new(Arc::new(Settings {
-        server: Server::parse("tunnel.example", 1234).unwrap(),
-        address: "10.1.2.3".parse().unwrap(),
-        password: "secret".to_owned().into(),
-        fec: false,
-        obfs: false,
-        paths: 1,
-    }))
+    TsubasaFactory.validate(&serde_json::json!({"server":"tunnel.example","server_port":1234,"password":"secret","address":"10.1.2.3/24","fec":false})).unwrap()
 }
 
 fn context() -> BuildContext {
@@ -128,6 +121,7 @@ async fn session_key_lifetime_matches_the_outbound() {
         key: Arc::default(),
         settings: settings().downcast_ref::<Arc<Settings>>().unwrap().clone(),
         egress: Arc::new(Offline),
+        direct: None,
         node_resolver: Arc::new(Offline),
         strategy: context().strategy,
         pool: context().pool,

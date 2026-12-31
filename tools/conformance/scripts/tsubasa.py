@@ -5,6 +5,8 @@ external network. A direct connection to the echo service would have the
 wrong source. No upstream binary is downloaded or distributed here.
 """
 
+import argparse
+import concurrent.futures
 import contextlib
 import json
 import os
@@ -65,7 +67,7 @@ def command(s, request):
     return socket.inet_ntoa(reply[4:8]), int.from_bytes(reply[8:], "big")
 
 
-def tcp():
+def tcp(size=32768):
     with socket.socket() as listener, socket.create_connection(PROXY) as client:
         listener.bind((SERVER, 0))
         listener.listen()
@@ -74,11 +76,15 @@ def tcp():
         peer, addr = listener.accept()
         with peer:
             assert addr[0] == CLIENT, addr
-            data = os.urandom(32768)
+            data = os.urandom(size)
+            start = time.monotonic()
             client.sendall(data)
             assert receive(peer, len(data)) == data
+            upload = time.monotonic() - start
+            start = time.monotonic()
             peer.sendall(data)
             assert receive(client, len(data)) == data
+            return upload, time.monotonic() - start
 
 
 def udp(wrong_key=False):
@@ -114,12 +120,14 @@ def lossy_relay():
     upstream = (LOCAL, 15300)
     done = threading.Event()
     dropped = set()
+    key_loss = [0, 0]
     with socket.socket(type=socket.SOCK_DGRAM) as relay:
         relay.bind((LOCAL, 15301))
         relay.settimeout(0.1)
 
         def forward():
             client = None
+            saw_reply = False
             while not done.is_set():
                 try:
                     data, addr = relay.recvfrom(65536)
@@ -128,6 +136,12 @@ def lossy_relay():
                 inbound = addr == upstream
                 if not inbound:
                     client = addr
+                # The first server datagram is its handshake reply. With the
+                # negotiated PQ bit only KEM messages may use phase zero now.
+                if saw_reply and len(data) >= 128 and not data[4] & 0x80 and key_loss[inbound] < 3:
+                    key_loss[inbound] += 1
+                    continue
+                saw_reply |= inbound
                 if len(data) > 900 and inbound not in dropped:
                     dropped.add(inbound)
                     continue
@@ -138,26 +152,86 @@ def lossy_relay():
         try:
             yield
             assert dropped == {True, False}
+            assert key_loss == [3, 3], key_loss
         finally:
             done.set()
             thread.join()
 
 
-def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False):
+@contextlib.contextmanager
+def impaired(loss, seed):
+    """Shape only the encrypted UDP traffic. Leave SOCKS, the TUN and local echo untouched."""
+    def tc(*args):
+        subprocess.run(["tc", *args], check=True)
+
+    tc("qdisc", "add", "dev", "lo", "root", "handle", "1:", "prio",
+       "bands", "3", "priomap", *(["0"] * 16))
+    try:
+        for band, port in enumerate(("dst_port", "src_port"), start=2):
+            tc("qdisc", "add", "dev", "lo", "parent", f"1:{band}", "handle", f"{band}0:",
+               "netem", "delay", "25ms", "loss", "random", f"{loss}%", "seed", str(seed + band),
+               "rate", "40mbit")
+            tc("filter", "add", "dev", "lo", "protocol", "ip", "parent", "1:", "prio", str(band),
+               "flower", "ip_proto", "udp", port, "15300", "classid", f"1:{band}")
+        yield
+    finally:
+        tc("qdisc", "del", "dev", "lo", "root")
+
+
+def measure(fec, loss, seed, concurrency=1):
+    size = 512 * 1024
+    with impaired(loss, seed):
+        start = time.monotonic()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
+            results = list(executor.map(tcp, [size] * concurrency))
+        elapsed = time.monotonic() - start
+        time.sleep(0.25)
+        queues = json.loads(subprocess.check_output(["tc", "-s", "-j", "qdisc", "show", "dev", "lo"]))
+        links = [q for q in queues if q["kind"] == "netem"]
+        assert len(links) == 2 and all(q["packets"] for q in links)
+        result = dict(fec=fec, loss=loss, seed=seed, size=size, connections=concurrency,
+                      elapsed_s=elapsed, bytes_delivered=sum(q["bytes"] for q in links),
+                      dropped=sum(q["drops"] for q in links))
+        if concurrency == 1:
+            upload, download = results[0]
+            result.update(up_mbps=size * 8 / upload / 1e6, down_mbps=size * 8 / download / 1e6)
+        print(json.dumps(result), flush=True)
+
+
+def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
+          scenario=None, middle=None, **options):
     password = secrets.token_hex(24)
     args = [upstream, "-mode", "server", "-listen", "127.0.0.1:15300",
             "-tun-addr", SERVER + "/24", "-multi", "-streams", "-firewall=false"]
     if fec:
         args.append("-fec")
-    with tempfile.TemporaryDirectory() as root, process(args, dict(os.environ, TSUBASA_PASSWORD=password)) as server:
+    env = dict(os.environ, TSUBASA_PASSWORD=password)
+    if options.get("transport") == "faketcp":
+        args.extend(["-transport", "auto"])
+    if options.get("look"):
+        args.extend(["-look-site", "127.0.0.1:4443"])
+    if middle:
+        args.extend(["-carry-listen", "127.0.0.1:15302"])
+        env["TSUBASA_CARRY_PASSWORD"] = secrets.token_hex(24)
+    with tempfile.TemporaryDirectory() as root, contextlib.ExitStack() as stack:
+        server = stack.enter_context(process(args, env))
         wait_for(server, lambda: any(name == "tsub0" for _, name in socket.if_nameindex()))
+        port = 15301 if loss else 15300
+        if middle:
+            port = 15303
+            options["relay_password"] = secrets.token_hex(24)
+            hop = [middle, "-firewall=false", "-listen", f"{LOCAL}:{port}", "-next", f"{LOCAL}:15302"]
+            if fec:
+                hop.append("-fec")
+            stack.enter_context(process(hop, dict(os.environ, TSUBASA_PASSWORD=options["relay_password"],
+                                                  TSUBASA_UP_PASSWORD=env["TSUBASA_CARRY_PASSWORD"])))
         env = os.environ.copy()
         for directory in ("config", "state", "cache", "runtime"):
             path = Path(root, directory)
             path.mkdir(mode=0o700)
             env[f"RIVULET_{directory.upper()}_DIR"] = str(path)
-        node = dict(name="tunnel", type="tsubasa", server=f"{LOCAL}:{15301 if loss else 15300}",
-                    password=password, address=CLIENT + "/24", paths=paths, obfs=obfs, fec=fec)
+        node = dict(name="tunnel", type="tsubasa", server=f"{LOCAL}:{port}",
+                    password=password, address=CLIENT + "/24", paths=paths, obfs=obfs, fec=fec, **options)
         if wrong_key:
             node["password"] += "-wrong"
         # A private address would otherwise use the default local bypass.
@@ -167,18 +241,22 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False):
         Path(root, "state/device.jsonc").write_text(json.dumps({"proxy": {"name": "mixed", "port": PROXY[1]}}))
         with process([binary, "run", "--log-level", "debug"], env) as app:
             wait_for(app, lambda: Path(root, "runtime/control.sock").exists())
-            if wrong_key:
+            if scenario:
+                # Warm the key and the session before shaping the link.
+                udp()
+                measure(fec, *scenario)
+            elif wrong_key:
                 udp(wrong_key=True)
                 assert app.poll() is None and server.poll() is None
                 print("Wrong key delivered no UDP traffic", flush=True)
             elif loss:
                 with lossy_relay():
                     udp()
-                print("UDP recovered a lost packet each way", flush=True)
+                print("Recovered three KEM packets and one UDP packet each way", flush=True)
             else:
                 tcp()
                 udp()
-                print(f"TCP and UDP passed: {fec=} {obfs=} {paths=}", flush=True)
+                print(f"TCP and UDP passed: {fec=} {obfs=} {paths=} look={options.get('look')} relay={bool(middle)}", flush=True)
 
 
 if __name__ == "__main__":
@@ -187,7 +265,36 @@ if __name__ == "__main__":
         sys.exit("Run without -O in an empty Linux network namespace")
     subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
     socket.setdefaulttimeout(12)
-    check(*sys.argv[1:], fec=False, obfs=False, paths=1)
-    check(*sys.argv[1:], fec=True, obfs=True, paths=3)
-    check(*sys.argv[1:], fec=True, obfs=False, paths=1, loss=True)
-    check(*sys.argv[1:], fec=False, obfs=False, paths=1, wrong_key=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("upstream")
+    parser.add_argument("--middle")
+    parser.add_argument("--measure", action="store_true")
+    parser.add_argument("--load", action="store_true")
+    parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay"])
+    args = parser.parse_args()
+    endpoints = args.binary, args.upstream
+    if args.load:
+        socket.setdefaulttimeout(90)
+        for seed in (314, 531, 777):
+            check(*endpoints, fec=True, obfs=False, paths=1, scenario=(5, seed, 16))
+        sys.exit(0)
+    if args.measure:
+        socket.setdefaulttimeout(45)
+        for seed in (314, 531, 777):
+            for loss in (0, 5):
+                for fec in ((True, False) if seed == 531 else (False, True)):
+                    check(*endpoints, fec=fec, obfs=False, paths=1, scenario=(loss, seed))
+        sys.exit(0)
+    cases = {
+        "plain": dict(pq=False, fec=False),
+        "pq": dict(obfs=True, paths=3),
+        "loss": dict(loss=True),
+        "wrong": dict(wrong_key=True, fec=False),
+        "quic": dict(look="quic", sni="site.example"),
+        "tcp": dict(transport="faketcp", look="tls", sni="site.example"),
+    }
+    if args.middle:
+        cases["relay"] = dict(middle=args.middle)
+    for case in ([args.case] if args.case else cases):
+        check(*endpoints, **(dict(fec=True, obfs=False, paths=1) | cases[case]))

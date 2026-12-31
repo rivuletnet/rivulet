@@ -4,11 +4,14 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod coding;
 mod control;
 mod crypto;
 mod frame;
+mod look;
 mod outbound;
 mod settings;
+mod tcp;
 mod tunnel;
 
 pub use outbound::TsubasaFactory;

@@ -1,3 +1,4 @@
+use crate::coding::{add, coefficients, normalize};
 use std::collections::VecDeque;
 
 use super::{
@@ -51,7 +52,7 @@ impl Fec {
             repair.extend(seed.to_be_bytes());
             repair.resize(REPAIR_HEADER + width, 0);
             let (length, bytes) = repair[REPAIR_HEADER..].split_at_mut(2);
-            for (source, c) in self.sources.iter().zip(coefficients(seed, k)) {
+            for (source, c) in self.sources.iter().zip(coefficients(seed)) {
                 add(length, &(source.len() as u16).to_be_bytes(), c);
                 add(bytes, source, c);
             }
@@ -129,7 +130,7 @@ impl Fec {
         }
         if group.rank < k {
             group.insert(Row {
-                coefficients: coefficients(word(frame, 9), k).collect(),
+                coefficients: coefficients(word(frame, 9)).take(k).collect(),
                 bytes: frame[REPAIR_HEADER..REPAIR_HEADER + width].to_vec(),
             });
         }
@@ -142,16 +143,6 @@ fn symbol(frame: &[u8]) -> Vec<u8> {
     bytes.extend((frame.len() as u16).to_be_bytes());
     bytes.extend_from_slice(frame);
     bytes
-}
-
-fn coefficients(seed: u32, k: usize) -> impl Iterator<Item = u8> {
-    let mut s = (u64::from(seed) << 1) | 1;
-    (0..k).map(move |_| {
-        s ^= s << 13;
-        s ^= s >> 7;
-        s ^= s << 17;
-        (s as u8).max(1)
-    })
 }
 
 #[derive(Default)]
@@ -192,10 +183,7 @@ impl Generation {
                     add(&mut row.coefficients, &pivot.coefficients, c);
                 }
             } else {
-                let inv = PRODUCT[c as usize].iter().position(|&v| v == 1).unwrap();
-                for byte in row.coefficients.iter_mut().chain(&mut row.bytes) {
-                    *byte = PRODUCT[inv][*byte as usize];
-                }
+                normalize(c, row.coefficients.iter_mut().chain(&mut row.bytes));
                 *slot = Some(row);
                 self.rank += 1;
                 return;
@@ -234,32 +222,3 @@ impl Generation {
         recovered
     }
 }
-
-// Zero padding of shorter symbols is implicit in the zip.
-fn add(dest: &mut [u8], src: &[u8], factor: u8) {
-    let products = &PRODUCT[factor as usize];
-    for (d, &s) in dest.iter_mut().zip(src) {
-        *d ^= products[s as usize];
-    }
-}
-
-// Multiplication in GF(256) modulo x^8 + x^4 + x^3 + x^2 + 1.
-static PRODUCT: [[u8; 256]; 256] = {
-    let mut table = [[0; 256]; 256];
-    let mut n = 0;
-    while n < 256 {
-        let mut x = n as u8;
-        let mut bit = 1;
-        while bit < 256 {
-            let mut i = 0;
-            while i < bit {
-                table[n][bit + i] = table[n][i] ^ x;
-                i += 1;
-            }
-            x = (x << 1) ^ if x & 128 == 0 { 0 } else { 0x1d };
-            bit *= 2;
-        }
-        n += 1;
-    }
-    table
-};

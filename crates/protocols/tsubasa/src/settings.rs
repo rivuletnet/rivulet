@@ -1,11 +1,20 @@
 use ipnet::Ipv4Net;
-use rivulet_core::component::SettingsError;
+use rivulet_core::{addr::DomainName, component::SettingsError};
 use rivulet_transport::carrier::Server;
 use serde::Deserialize;
 use std::net::Ipv4Addr;
 use zeroize::Zeroizing;
 
+pub(crate) enum Carrier {
+    Udp,
+    Quic(DomainName),
+    Tcp(DomainName),
+}
+
 pub(crate) struct Settings {
+    pub(crate) carrier: Carrier,
+    pub(crate) pq: bool,
+    pub(crate) relay_password: Option<Zeroizing<String>>,
     pub(crate) server: Server,
     pub(crate) password: Zeroizing<String>,
     pub(crate) address: Ipv4Addr,
@@ -17,6 +26,11 @@ pub(crate) struct Settings {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Raw {
+    transport: Option<String>,
+    look: Option<String>,
+    sni: Option<String>,
+    pq: Option<bool>,
+    relay_password: Option<String>,
     server: String,
     server_port: u16,
     password: String,
@@ -57,6 +71,45 @@ impl Settings {
         if !(1..=16).contains(&paths) {
             return Err(error("/paths", "expected 1 to 16 paths"));
         }
+        let relay_password = raw.relay_password.map(Zeroizing::new);
+        if relay_password.as_ref().is_some_and(|p| p.is_empty()) {
+            return Err(error(
+                "/relay_password",
+                "expected a nonempty relay password",
+            ));
+        }
+        let pq = raw.pq.unwrap_or(true);
+        let obfs = raw.obfs.unwrap_or(false);
+        if (relay_password.is_some() || raw.look.is_some()) && paths != 1 {
+            return Err(error("/paths", "a relay or look requires one path"));
+        }
+        if raw.look.is_some() && (obfs || !pq) {
+            return Err(error("/look", "a look requires pq and excludes obfs"));
+        }
+        if raw.look.is_none() && raw.sni.is_some() {
+            return Err(error("/sni", "sni requires a look"));
+        }
+        let name = || {
+            let host = raw.sni.as_deref().unwrap_or("www.example.com");
+            if host.parse::<std::net::IpAddr>().is_ok() || host.contains('_') {
+                return Err(error("/sni", "expected a DNS name"));
+            }
+            DomainName::new(host).map_err(|_| error("/sni", "expected a DNS name"))
+        };
+        let carrier = match (
+            raw.transport.as_deref().unwrap_or("udp"),
+            raw.look.as_deref(),
+        ) {
+            ("udp", None) => Carrier::Udp,
+            ("udp", Some("quic")) => Carrier::Quic(name()?),
+            ("faketcp", Some("tls")) => Carrier::Tcp(name()?),
+            _ => {
+                return Err(error(
+                    "/transport",
+                    "expected UDP with no look or quic, or faketcp with tls",
+                ));
+            }
+        };
         let address =
             client_address(raw.address.as_deref().unwrap_or("10.9.0.2/24")).ok_or_else(|| {
                 error(
@@ -70,7 +123,10 @@ impl Settings {
             address,
             paths,
             fec: raw.fec.unwrap_or(true),
-            obfs: raw.obfs.unwrap_or(false),
+            obfs,
+            pq,
+            carrier,
+            relay_password,
         })
     }
 }
@@ -126,6 +182,29 @@ mod tests {
         }
     }
     #[test]
+    fn no_implicit_change_of_carrier_or_key_exchange() {
+        let mut cfg = json!({"server":"host.example","server_port":15300,"password":"test-only","look":"quic"});
+        let s = Settings::from_json(&cfg).unwrap();
+        assert!(matches!(s.carrier, Carrier::Quic(_)) && s.pq);
+        for (k, v) in [
+            ("obfs", json!(true)),
+            ("paths", json!(2)),
+            ("sni", json!("127.0.0.1")),
+            ("pq", json!(false)),
+            ("transport", json!("faketcp")),
+        ] {
+            let mut bad = cfg.clone();
+            bad[k] = v;
+            assert!(Settings::from_json(&bad).is_err());
+        }
+        cfg["transport"] = json!("faketcp");
+        cfg["look"] = json!("tls");
+        assert!(matches!(
+            Settings::from_json(&cfg).unwrap().carrier,
+            Carrier::Tcp(_)
+        ));
+    }
+    #[test]
     fn settings_reject_unsupported_options() {
         let valid = json!({"server":"host.example","server_port":15300,"password":"test-only"});
         let s = Settings::from_json(&valid).unwrap();
@@ -139,6 +218,10 @@ mod tests {
             ("paths", json!(17)),
             ("paths", json!(0)),
             ("server_port", json!(0)),
+            ("sni", json!("site.example")),
+            ("relay_password", json!("")),
+            ("look", json!("tls")),
+            ("transport", json!("faketcp")),
             ("streams", json!(true)),
             ("obfs", json!("quic")),
         ] {

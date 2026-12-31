@@ -4,56 +4,61 @@ use crate::{
     control::{Control, Packet, Stats},
     crypto::{Psk, Session},
     frame::Frames,
-    settings::Settings,
+    settings::{Carrier, Settings},
 };
 use rivulet_core::{
     addr::Target,
-    component::{DirectUdp, PeerObservation, ResolveStrategy, Resolver},
+    component::{Dialer, DirectUdp, PeerObservation, ResolveStrategy, Resolver},
 };
 use rivulet_transport::carrier::Host;
-use std::{any::Any, future::poll_fn, io, net::SocketAddr, sync::Arc, task::Poll, time::Duration};
+use std::{io, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
-    io::ReadBuf,
-    net::UdpSocket,
     sync::mpsc,
     time::{self, Instant},
 };
+mod wire;
+use wire::{Datagram, Path, Relay, Wire, handshake, receive};
+const PQ: u64 = 1;
+const CARRY: u64 = 1 << 5;
+const CHANNEL: [u8; 2] = 1u16.to_be_bytes();
 
 const KEEP: Duration = Duration::from_secs(15);
 const DEAD: Duration = Duration::from_secs(45);
 const FLUSH: Duration = Duration::from_millis(15);
 
-pub(crate) async fn run(
-    settings: Arc<Settings>,
-    egress: Arc<dyn DirectUdp>,
-    resolver: Arc<dyn Resolver>,
-    strategy: ResolveStrategy,
-    outgoing: mpsc::Receiver<Vec<u8>>,
-    incoming: mpsc::Sender<Vec<u8>>,
-    psk: Arc<Psk>,
-) {
-    let mut link = Link {
-        settings,
-        egress,
-        resolver,
-        strategy,
-        outgoing,
-        incoming,
-    };
-    link.serve(&psk).await;
+#[derive(Debug)]
+pub(super) struct Keys {
+    exit: Psk,
+    relay: Option<Psk>,
+}
+impl Keys {
+    pub(super) fn new(
+        settings: &Settings,
+        derive: impl Fn(&str) -> io::Result<Psk>,
+    ) -> io::Result<Self> {
+        Ok(Self {
+            exit: derive(&settings.password)?,
+            relay: settings
+                .relay_password
+                .as_ref()
+                .map(|s| derive(s))
+                .transpose()?,
+        })
+    }
 }
 
-struct Link {
-    settings: Arc<Settings>,
-    egress: Arc<dyn DirectUdp>,
-    resolver: Arc<dyn Resolver>,
-    strategy: ResolveStrategy,
-    outgoing: mpsc::Receiver<Vec<u8>>,
-    incoming: mpsc::Sender<Vec<u8>>,
+pub(super) struct Link {
+    pub(super) settings: Arc<Settings>,
+    pub(super) egress: Arc<dyn DirectUdp>,
+    pub(super) direct: Option<Arc<dyn Dialer>>,
+    pub(super) resolver: Arc<dyn Resolver>,
+    pub(super) strategy: ResolveStrategy,
+    pub(super) outgoing: mpsc::Receiver<Vec<u8>>,
+    pub(super) incoming: mpsc::Sender<Vec<u8>>,
 }
 
 impl Link {
-    async fn serve(&mut self, psk: &Psk) {
+    pub(super) async fn serve(mut self, keys: Arc<Keys>) {
         let Some(first) = self.outgoing.recv().await else {
             return;
         };
@@ -61,12 +66,14 @@ impl Link {
         let mut attempt = 0;
         loop {
             let generation = self.egress.generation();
-            let connected = time::timeout(Duration::from_secs(6), self.connect(psk, attempt)).await;
+            let timeout = if keys.relay.is_some() { 21 } else { 11 };
+            let connected =
+                time::timeout(Duration::from_secs(timeout), self.connect(&keys, attempt)).await;
             if let Ok(Ok(mut peer)) = connected
                 && self.egress.generation() == generation
             {
                 attempt = 0;
-                match peer.transfer(self, generation, &mut first).await {
+                match peer.transfer(&mut self, generation, &mut first).await {
                     Ok(()) => return,
                     Err(e) => tracing::debug!(%e, "Tsubasa session ended"),
                 }
@@ -86,7 +93,7 @@ impl Link {
         }
     }
 
-    async fn connect(&self, psk: &Psk, attempt: usize) -> io::Result<Peer> {
+    async fn connect(&self, keys: &Keys, attempt: usize) -> io::Result<Peer> {
         let server = &self.settings.server;
         let ip = match &server.host {
             Host::Ip(ip) => *ip,
@@ -102,95 +109,65 @@ impl Link {
             }
         };
         let addr = SocketAddr::new(ip, server.port);
-        let primary = Path::bind(&*self.egress, addr).await?;
-        let session = handshake(psk, &primary.socket, self.settings.obfs).await?;
-        let mut paths = vec![primary];
+        let required = if self.settings.pq { PQ } else { 0 };
+        let relay = keys.relay.is_some();
+        let caps = required | if relay { CARRY } else { 0 };
+        let (session, primary) =
+            Wire::connect(self, addr, keys.relay.as_ref().unwrap_or(&keys.exit), caps).await?;
+        let mut paths = vec![Path::new(primary)];
         for _ in 1..self.settings.paths {
-            if let Ok(path) = Path::bind(&*self.egress, addr).await {
-                paths.push(path);
+            if let Ok(socket) = Datagram::bind(&*self.egress, addr).await {
+                paths.push(Path::new(Wire::Datagram(socket)));
             }
         }
-        Ok(Peer {
+        let mut peer = Peer::new(
             session,
             paths,
-            next: 0,
-            frames: Frames::new(self.settings.fec),
-            control: Control::new(self.settings.address, self.settings.fec),
-        })
-    }
-}
-
-async fn handshake(psk: &Psk, socket: &UdpSocket, obfs: bool) -> io::Result<Session> {
-    let mut buf = [0u8; 2048];
-    let mut outstanding = Vec::new();
-    let until = Instant::now() + Duration::from_secs(5);
-    for delay in [250, 500, 1000, 2000, 2000] {
-        let (handshake, init) = psk.initiate(obfs)?;
-        socket.send(&init).await?;
-        outstanding.push(handshake);
-        let deadline = until.min(Instant::now() + Duration::from_millis(delay));
-        while let Ok(n) = time::timeout_at(deadline, socket.recv(&mut buf)).await {
-            let n = n?;
-            for attempt in outstanding.iter().rev() {
-                if let Ok(s) = attempt.finish(&buf[..n]) {
-                    return Ok(s);
-                }
-            }
-            if Instant::now() >= deadline {
-                break;
-            }
+            &self.settings,
+            relay,
+            self.settings.fec,
+            self.settings.obfs,
+        );
+        if !relay {
+            return Ok(peer);
         }
-        if Instant::now() >= until {
-            break;
-        }
-    }
-    Err(io::ErrorKind::TimedOut.into())
-}
 
-struct Path {
-    socket: UdpSocket,
-    _guard: Option<Box<dyn Any + Send + Sync>>,
-    _observer: Option<PeerObservation>,
-    last: Instant,
-    stats: Stats,
-}
-
-impl Path {
-    async fn bind(egress: &dyn DirectUdp, addr: SocketAddr) -> io::Result<Self> {
-        let direct = egress
-            .bind_for_peer(addr)?
-            .ok_or(io::ErrorKind::AddrNotAvailable)?;
-        let socket = UdpSocket::from_std(direct.socket)?;
-        socket.connect(addr).await?;
-        let now = Instant::now();
-        Ok(Self {
-            socket,
-            _guard: direct.guard,
-            _observer: egress.observe_peer(&Target::Socket(addr), "tsubasa"),
-            last: now,
-            stats: Stats::new(now),
-        })
-    }
-}
-
-// Poll the small, bounded set of connected sockets without one task and
-// another channel per path. Rotate the first poll to avoid starving a path.
-async fn receive(paths: &[Path], start: usize, buf: &mut [u8]) -> io::Result<(usize, usize)> {
-    poll_fn(|cx| {
-        let mut read = ReadBuf::new(buf);
-        for i in 0..paths.len() {
-            let index = (start + i) % paths.len();
-            if let Poll::Ready(result) = paths[index].socket.poll_recv(cx, &mut read) {
-                result?;
-                return Poll::Ready(Ok((index, read.filled().len())));
+        // Each hop protects its own datagrams. The first relay only sees
+        // a channel number and the authenticated bytes of the exit session.
+        let (tx, outgoing) = mpsc::channel(64);
+        let (incoming, rx) = mpsc::channel(64);
+        let mut hop = Link {
+            settings: self.settings.clone(),
+            egress: self.egress.clone(),
+            direct: None,
+            resolver: self.resolver.clone(),
+            strategy: self.strategy,
+            outgoing,
+            incoming,
+        };
+        let generation = self.egress.generation();
+        let task = tokio::spawn(async move {
+            let mut first = None;
+            if let Err(e) = peer.transfer(&mut hop, generation, &mut first).await {
+                tracing::debug!(%e,"Tsubasa relay ended");
             }
-        }
-        Poll::Pending
-    })
-    .await
+        });
+        let mut pipe = Wire::Relay(Relay { tx, rx, task });
+        let inner = handshake(&keys.exit, &mut pipe, false, required).await?;
+        Ok(Peer::new(
+            inner,
+            vec![Path::new(pipe)],
+            &self.settings,
+            false,
+            false,
+            false,
+        ))
+    }
 }
 
 struct Peer {
+    carry: bool,
+    obfs: bool,
     session: Session,
     paths: Vec<Path>,
     next: usize,
@@ -199,9 +176,32 @@ struct Peer {
 }
 
 impl Peer {
+    fn new(
+        session: Session,
+        paths: Vec<Path>,
+        settings: &Settings,
+        carry: bool,
+        fec: bool,
+        obfs: bool,
+    ) -> Self {
+        let mut control = Control::new(settings.address, fec);
+        if carry {
+            control.omit_address();
+        }
+        Self {
+            session,
+            paths,
+            carry,
+            obfs,
+            next: 0,
+            frames: Frames::new(fec),
+            control,
+        }
+    }
+
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
         let bytes = self.session.seal(index as u8, frame)?;
-        self.paths[index].socket.send(&bytes).await?;
+        self.paths[index].wire.send(&bytes).await?;
         Ok(())
     }
 
@@ -229,8 +229,8 @@ impl Peer {
         let now = Instant::now();
         self.paths[index].last = now;
         let meta = Packet {
-            counter: (u64::from(path) << 56) | number,
-            bytes: data.len() - if link.settings.obfs { 17 } else { 0 },
+            counter: ((self.session.capabilities() & PQ) << 63) | (u64::from(path) << 56) | number,
+            bytes: data.len() - if self.obfs { 17 } else { 0 },
             now,
         };
         let Some((body, reply)) =
@@ -246,7 +246,14 @@ impl Peer {
             self.write(index, &reply).await?;
         }
         for ip in self.frames.receive(body) {
-            if ip.len() >= 20 && ip[0] >> 4 == 4 && ip[16..20] == link.settings.address.octets() {
+            if self.carry {
+                if let Some(payload) = ip.strip_prefix(&CHANNEL) {
+                    let _ = link.incoming.try_send(payload.to_vec());
+                }
+            } else if ip.len() >= 20
+                && ip[0] >> 4 == 4
+                && ip[16..20] == link.settings.address.octets()
+            {
                 let _ = link.incoming.try_send(ip);
             }
         }
@@ -278,7 +285,11 @@ impl Peer {
             // Carry the packet that woke us across an interface change, even when
             // it is a one-shot UDP datagram with no TCP retransmit to follow.
             if let Some(packet) = first.take() {
-                let frames = self.frames.send(&packet);
+                let frames = if self.carry {
+                    self.frames.send(&[&CHANNEL[..], &packet].concat())
+                } else {
+                    self.frames.send(&packet)
+                };
                 self.send(frames).await?;
             }
             if self.frames.pending() {
@@ -312,7 +323,7 @@ impl Peer {
                     let Some(packet) = packet else { return Ok(()) };
                     *first = Some(packet);
                 }
-                read = receive(&self.paths, start, &mut buf) => {
+                read = receive(&mut self.paths, start, &mut buf) => {
                     let (index, n) = read?;
                     start = (index + 1) % self.paths.len();
                     self.input(link, index, &buf[..n]).await?;

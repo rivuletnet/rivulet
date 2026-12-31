@@ -1,5 +1,11 @@
 //! A dial-only IP stack shared by the flows of one Tsubasa tunnel.
-use crate::{crypto::Psk, frame::MTU, settings::Settings, tunnel};
+#[cfg(not(target_os = "ios"))]
+use crate::crypto::Psk;
+use crate::{
+    frame::MTU,
+    settings::{Carrier, Settings},
+    tunnel,
+};
 use rivulet_core::{
     addr::{DomainName, Target},
     buf::BufPool,
@@ -68,6 +74,18 @@ impl SettingsFactory for TsubasaFactory {
             ("fec", FactValue::Flag(s.fec)),
             ("obfs", FactValue::Flag(s.obfs)),
             ("paths", FactValue::Number(s.paths.into())),
+            ("pq", FactValue::Flag(s.pq)),
+            (
+                "transport",
+                FactValue::Text(
+                    if matches!(s.carrier, Carrier::Tcp(_)) {
+                        "faketcp"
+                    } else {
+                        "udp"
+                    }
+                    .into(),
+                ),
+            ),
         ]
     }
 
@@ -95,7 +113,11 @@ impl OutboundFactory for TsubasaFactory {
         if ctx.detoured {
             return Err("Tsubasa does not support detour".into());
         }
+        if matches!(settings.carrier, Carrier::Tcp(_)) && ctx.direct_dialer.is_none() {
+            return Err("Tsubasa TCP needs a protected direct dialer".into());
+        }
         let connector = Connector {
+            direct: ctx.direct_dialer,
             #[cfg(target_os = "ios")]
             base_dir: ctx.base_dir,
             #[cfg(not(target_os = "ios"))]
@@ -229,7 +251,8 @@ struct Connector {
     #[cfg(target_os = "ios")]
     base_dir: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "ios"))]
-    key: Arc<std::sync::OnceLock<Arc<Psk>>>,
+    key: Arc<std::sync::OnceLock<Arc<tunnel::Keys>>>,
+    direct: Option<Arc<dyn Dialer>>,
     settings: Arc<Settings>,
     egress: Arc<dyn DirectUdp>,
     node_resolver: Arc<dyn Resolver>,
@@ -243,7 +266,7 @@ impl Connector {
     // The VPN extension cannot allocate the 64 MiB Argon2 arena. A missing
     // app-prepared key should fail just this node, before creating the stack.
     #[cfg(target_os = "ios")]
-    async fn psk(&self) -> Result<Arc<Psk>, FlowError> {
+    async fn psk(&self) -> Result<Arc<tunnel::Keys>, FlowError> {
         let missing = || {
             FlowError::new(
                 FlowErrorKind::Auth,
@@ -252,17 +275,19 @@ impl Connector {
         };
         let base = self.base_dir.clone().ok_or_else(missing)?;
         let settings = self.settings.clone();
-        tokio::task::spawn_blocking(move || crate::prepared::load(&base, &settings.password))
-            .await
-            .map_err(|_| missing())?
-            .map(Arc::new)
-            .map_err(|_| missing())
+        tokio::task::spawn_blocking(move || {
+            tunnel::Keys::new(&settings, |password| crate::prepared::load(&base, password))
+        })
+        .await
+        .map_err(|_| missing())?
+        .map(Arc::new)
+        .map_err(|_| missing())
     }
 
     // Concurrent group probes share one memory budget. Retain the key for the
     // lifetime of this outbound, including idle tunnel teardown and reconnects.
     #[cfg(not(target_os = "ios"))]
-    async fn psk(&self) -> Result<Arc<Psk>, FlowError> {
+    async fn psk(&self) -> Result<Arc<tunnel::Keys>, FlowError> {
         static DERIVING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
         if let Some(key) = self.key.get() {
             return Ok(key.clone());
@@ -277,7 +302,7 @@ impl Connector {
                 return Ok(key.clone());
             }
             let key = Arc::new(
-                Psk::derive(&settings.password)
+                tunnel::Keys::new(&settings, Psk::derive)
                     .map_err(|_| FlowError::new(FlowErrorKind::Io, "Tsubasa key setup failed"))?,
             );
             Ok(cache.get_or_init(|| key).clone())
@@ -313,15 +338,16 @@ impl SessionConnector for Connector {
                 state,
                 cancel: cancel.clone(),
             };
-            let run = tunnel::run(
-                self.settings.clone(),
-                self.egress.clone(),
-                self.node_resolver.clone(),
-                self.strategy,
+            let link = tunnel::Link {
+                settings: self.settings.clone(),
+                egress: self.egress.clone(),
+                direct: self.direct.clone(),
+                resolver: self.node_resolver.clone(),
+                strategy: self.strategy,
                 outgoing,
                 incoming,
-                psk,
-            );
+            };
+            let run = link.serve(psk);
             let pool = self.pool.clone();
             tokio::spawn(async move {
                 let _guard = cancel.clone().drop_guard();

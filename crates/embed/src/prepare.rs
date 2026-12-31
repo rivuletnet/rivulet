@@ -54,7 +54,11 @@ fn prepare(config_path: &str, state_dir: &str, cache_dir: &str) {
         .iter()
         .flat_map(|config| config.components().values())
         .filter(|node| node.protocol == "tsubasa")
-        .filter_map(|node| node.raw()["password"].as_str());
+        .flat_map(|node| {
+            ["password", "relay_password"]
+                .into_iter()
+                .filter_map(move |field| node.raw()[field].as_str())
+        });
     let _ = rivulet_proto_tsubasa::prepare(base, passwords);
 }
 
