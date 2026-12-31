@@ -75,6 +75,7 @@ impl SettingsFactory for TsubasaFactory {
             ("obfs", FactValue::Flag(s.obfs)),
             ("paths", FactValue::Number(s.paths.into())),
             ("pq", FactValue::Flag(s.pq)),
+            ("streams", FactValue::Flag(s.streams)),
             (
                 "transport",
                 FactValue::Text(
@@ -332,7 +333,13 @@ impl SessionConnector for Connector {
             let (notify, state) = watch::channel(SessionState::Ready);
             let cancel = self.cancel.child_token();
             let local = self.settings.address;
+            let (streams, driver) = self
+                .settings
+                .streams
+                .then(|| crate::streams::channel(self.pool.clone()))
+                .unzip();
             let session = Tunnel {
+                streams,
                 handle: stack.handle(),
                 local: local.into(),
                 state,
@@ -344,10 +351,25 @@ impl SessionConnector for Connector {
                 direct: self.direct.clone(),
                 resolver: self.node_resolver.clone(),
                 strategy: self.strategy,
-                outgoing,
+                streams: driver,
+                outgoing: tunnel::Source::Stack(outgoing),
                 incoming,
             };
-            let run = link.serve(psk);
+            let run = self
+                .cancel
+                .run_until_cancelled(link.prepare(psk))
+                .await
+                .ok_or_else(cancelled)?
+                .map_err(|e| {
+                    FlowError::new(
+                        match e.kind() {
+                            std::io::ErrorKind::Unsupported => FlowErrorKind::Unsupported,
+                            std::io::ErrorKind::TimedOut => FlowErrorKind::Timeout,
+                            _ => FlowErrorKind::Io,
+                        },
+                        e,
+                    )
+                })?;
             let pool = self.pool.clone();
             tokio::spawn(async move {
                 let _guard = cancel.clone().drop_guard();
@@ -378,6 +400,7 @@ impl bridge::Hooks for Local {
 }
 
 struct Tunnel {
+    streams: Option<crate::streams::Handle>,
     handle: StackHandle,
     local: IpAddr,
     state: watch::Receiver<SessionState>,
@@ -396,6 +419,9 @@ impl Session for Tunnel {
             let Target::Socket(remote) = target else {
                 return Err(no_ipv4());
             };
+            if let Some(streams) = &self.streams {
+                return streams.connect(*remote).await;
+            }
             self.handle
                 .connect_tcp(SocketAddr::new(self.local, 0), *remote)
                 .await

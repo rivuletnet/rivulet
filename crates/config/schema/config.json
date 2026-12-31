@@ -3992,7 +3992,36 @@
         },
         {
           "additionalProperties": false,
-          "description": "Tsubasa v2 的 IP 隧道，通过 UDP 连接服务器，转发 IPv4 的 TCP 和 UDP",
+          "description": "Tsubasa v2 的 IP 隧道，转发 IPv4 的 TCP 和 UDP",
+          "else": {
+            "if": {
+              "required": [
+                "relay_password"
+              ]
+            },
+            "not": {
+              "required": [
+                "sni"
+              ]
+            },
+            "properties": {
+              "transport": {
+                "const": "udp"
+              }
+            },
+            "then": {
+              "properties": {
+                "paths": {
+                  "const": 1
+                }
+              }
+            }
+          },
+          "if": {
+            "required": [
+              "look"
+            ]
+          },
           "properties": {
             "address": {
               "default": "10.9.0.2/24",
@@ -4006,6 +4035,19 @@
               "description": "启用前向纠错，每组 8 个数据帧配 2 个纠错帧",
               "title": "前向纠错",
               "type": "boolean"
+            },
+            "look": {
+              "description": "握手外观。省略时不启用。`quic` 只用于 UDP，`tls` 只用于模拟 TCP。启用时需要 `pq`，不能同时开启 `obfs`，且 `paths` 必须为 1",
+              "enum": [
+                "quic",
+                "tls"
+              ],
+              "title": "握手外观",
+              "type": "string",
+              "x-rivulet-enum-titles": [
+                "QUIC",
+                "TLS"
+              ]
             },
             "name": {
               "description": "名字，供规则、`detour`、组和命令行等引用",
@@ -4021,7 +4063,7 @@
               "type": "boolean"
             },
             "password": {
-              "description": "与服务端一致的密码，不能为空",
+              "description": "最终服务端的密码，不能为空",
               "minLength": 1,
               "title": "密码",
               "type": "string",
@@ -4029,17 +4071,60 @@
             },
             "paths": {
               "default": 1,
-              "description": "连接同一服务器的 UDP 套接字数量，取值为 1 到 16",
+              "description": "连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
               "maximum": 16,
               "minimum": 1,
               "title": "路径数",
               "type": "integer"
+            },
+            "pq": {
+              "default": true,
+              "description": "要求服务端支持后量子密钥交换。不支持时连接失败。只有显式设为 `false` 才关闭",
+              "title": "后量子密钥交换",
+              "type": "boolean"
+            },
+            "relay_password": {
+              "description": "入口中继的密码，不能为空。填写时 `server` 指向入口中继，`paths` 必须为 1",
+              "minLength": 1,
+              "title": "入口中继密码",
+              "type": "string",
+              "x-rivulet-secret": true
             },
             "server": {
               "description": "服务器地址，格式为 `主机:端口` 或 `[IPv6]:端口`。有默认端口的协议可以省略端口",
               "pattern": "^(?:[^:/@?#\\[\\]\\s]+|\\[[0-9a-fA-F:.]+\\]):0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
               "title": "服务器",
               "type": "string"
+            },
+            "sni": {
+              "description": "握手使用的单个 DNS 名称，只能在指定 `look` 时填写，省略时使用 `www.example.com`",
+              "maxLength": 253,
+              "not": {
+                "pattern": "^[0-9]+(?:\\.[0-9]+){3}$"
+              },
+              "pattern": "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$",
+              "title": "外观域名",
+              "type": "string"
+            },
+            "streams": {
+              "default": false,
+              "description": "启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包",
+              "title": "Streams",
+              "type": "boolean"
+            },
+            "transport": {
+              "default": "udp",
+              "description": "连接服务器或入口中继的方式。`faketcp` 必须配合 `look: tls` 使用",
+              "enum": [
+                "udp",
+                "faketcp"
+              ],
+              "title": "传输层",
+              "type": "string",
+              "x-rivulet-enum-titles": [
+                "UDP",
+                "模拟 TCP"
+              ]
             },
             "type": {
               "const": "tsubasa",
@@ -4053,6 +4138,43 @@
             "server",
             "password"
           ],
+          "then": {
+            "else": {
+              "properties": {
+                "transport": {
+                  "const": "udp"
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "look": {
+                  "const": "tls"
+                }
+              }
+            },
+            "properties": {
+              "obfs": {
+                "const": false
+              },
+              "paths": {
+                "const": 1
+              },
+              "pq": {
+                "const": true
+              }
+            },
+            "then": {
+              "properties": {
+                "transport": {
+                  "const": "faketcp"
+                }
+              },
+              "required": [
+                "transport"
+              ]
+            }
+          },
           "title": "Tsubasa",
           "type": "object",
           "x-rivulet-primary": [

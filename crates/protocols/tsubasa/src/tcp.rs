@@ -161,6 +161,10 @@ impl Tcp {
                 poll_fn(|cx| output.as_mut().poll_ready(cx)).await?;
                 output.as_mut().start_send(record)?;
                 poll_fn(|cx| output.as_mut().poll_flush(cx)).await?;
+                // A system TCP socket need not preserve record boundaries. The
+                // long-header peer expects individual pushed segments (§9).
+                // Space stream bursts without busy-waiting on a worker.
+                tokio::time::sleep(std::time::Duration::from_micros(250)).await;
             }
             Ok(())
         });

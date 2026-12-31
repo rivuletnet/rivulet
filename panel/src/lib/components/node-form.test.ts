@@ -42,10 +42,13 @@ const NODES: Obj[] = [
     name: 't',
     server: 'server.example:15300',
     password: 'tp',
+    relay_password: 'entry-secret',
+    pq: false,
+    streams: true,
     address: '10.9.0.3/24',
     obfs: true,
     fec: false,
-    paths: 2,
+    paths: 1,
   },
 ];
 const config = {

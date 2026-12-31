@@ -67,7 +67,7 @@ def command(s, request):
     return socket.inet_ntoa(reply[4:8]), int.from_bytes(reply[8:], "big")
 
 
-def tcp(size=32768):
+def tcp(size=32768, streams=False, half_close=False):
     with socket.socket() as listener, socket.create_connection(PROXY) as client:
         listener.bind((SERVER, 0))
         listener.listen()
@@ -75,16 +75,42 @@ def tcp(size=32768):
         command(client, b"\x05\x01\x00\x01" + target)
         peer, addr = listener.accept()
         with peer:
-            assert addr[0] == CLIENT, addr
+            assert addr[0] == (SERVER if streams else CLIENT), addr
             data = os.urandom(size)
             start = time.monotonic()
             client.sendall(data)
             assert receive(peer, len(data)) == data
             upload = time.monotonic() - start
+            if half_close:
+                client.shutdown(socket.SHUT_WR)
+                assert peer.recv(1) == b""
             start = time.monotonic()
             peer.sendall(data)
             assert receive(client, len(data)) == data
+            if half_close:
+                peer.shutdown(socket.SHUT_WR)
+                assert client.recv(1) == b""
             return upload, time.monotonic() - start
+
+
+def no_fallback():
+    # Without stream negotiation the TCP connect must fail before handing a
+    # socket to SOCKS, even though the IP-mode server can reach the listener.
+    with socket.socket() as listener, socket.create_connection(PROXY) as client:
+        listener.bind((SERVER, 0))
+        listener.listen()
+        target = socket.inet_aton(SERVER) + struct.pack("!H", listener.getsockname()[1])
+        client.sendall(b"\x05\x01\x00")
+        assert receive(client, 2) == b"\x05\x00"
+        client.sendall(b"\x05\x01\x00\x01" + target)
+        response = receive(client, 2)
+        assert response[0] == 5 and response[1] != 0, response
+        listener.settimeout(0.2)
+        try:
+            listener.accept()
+        except TimeoutError:
+            return
+        raise AssertionError("stream-only configuration fell back to IP")
 
 
 def udp(wrong_key=False):
@@ -178,18 +204,18 @@ def impaired(loss, seed):
         tc("qdisc", "del", "dev", "lo", "root")
 
 
-def measure(fec, loss, seed, concurrency=1):
+def measure(fec, loss, seed, concurrency=1, *, streams=False):
     size = 512 * 1024
     with impaired(loss, seed):
         start = time.monotonic()
         with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
-            results = list(executor.map(tcp, [size] * concurrency))
+            results = list(executor.map(tcp, [size] * concurrency, [streams] * concurrency))
         elapsed = time.monotonic() - start
         time.sleep(0.25)
         queues = json.loads(subprocess.check_output(["tc", "-s", "-j", "qdisc", "show", "dev", "lo"]))
         links = [q for q in queues if q["kind"] == "netem"]
         assert len(links) == 2 and all(q["packets"] for q in links)
-        result = dict(fec=fec, loss=loss, seed=seed, size=size, connections=concurrency,
+        result = dict(fec=fec, streams=streams, loss=loss, seed=seed, size=size, connections=concurrency,
                       elapsed_s=elapsed, bytes_delivered=sum(q["bytes"] for q in links),
                       dropped=sum(q["drops"] for q in links))
         if concurrency == 1:
@@ -199,10 +225,12 @@ def measure(fec, loss, seed, concurrency=1):
 
 
 def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
-          scenario=None, middle=None, **options):
+          scenario=None, middle=None, no_streams=False, **options):
     password = secrets.token_hex(24)
     args = [upstream, "-mode", "server", "-listen", "127.0.0.1:15300",
             "-tun-addr", SERVER + "/24", "-multi", "-streams", "-firewall=false"]
+    if no_streams:
+        args.remove("-streams")
     if fec:
         args.append("-fec")
     env = dict(os.environ, TSUBASA_PASSWORD=password)
@@ -241,10 +269,13 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
         Path(root, "state/device.jsonc").write_text(json.dumps({"proxy": {"name": "mixed", "port": PROXY[1]}}))
         with process([binary, "run", "--log-level", "debug"], env) as app:
             wait_for(app, lambda: Path(root, "runtime/control.sock").exists())
-            if scenario:
+            if no_streams:
+                no_fallback()
+                print("Stream negotiation rejection passed", flush=True)
+            elif scenario:
                 # Warm the key and the session before shaping the link.
                 udp()
-                measure(fec, *scenario)
+                measure(fec, *scenario, streams=options.get("streams", False))
             elif wrong_key:
                 udp(wrong_key=True)
                 assert app.poll() is None and server.poll() is None
@@ -254,9 +285,14 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
                     udp()
                 print("Recovered three KEM packets and one UDP packet each way", flush=True)
             else:
-                tcp()
+                if options.get("streams"):
+                    tcp(streams=True, half_close=True)
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                        list(executor.map(tcp, [768 * 1024] * 4, [True] * 4))
+                else:
+                    tcp()
                 udp()
-                print(f"TCP and UDP passed: {fec=} {obfs=} {paths=} look={options.get('look')} relay={bool(middle)}", flush=True)
+                print(f"TCP and UDP passed: {fec=} {obfs=} {paths=} streams={options.get('streams')} look={options.get('look')} relay={bool(middle)}", flush=True)
 
 
 if __name__ == "__main__":
@@ -271,22 +307,30 @@ if __name__ == "__main__":
     parser.add_argument("--middle")
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--load", action="store_true")
-    parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay"])
+    parser.add_argument("--streams", action="store_true", help="measure TCP streams instead of IP mode")
+    parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
+                                         "quic-streams", "tls-streams", "multi-streams", "relay-streams"])
     args = parser.parse_args()
     endpoints = args.binary, args.upstream
     if args.load:
         socket.setdefaulttimeout(90)
         for seed in (314, 531, 777):
-            check(*endpoints, fec=True, obfs=False, paths=1, scenario=(5, seed, 16))
+            check(*endpoints, fec=True, obfs=False, paths=1, scenario=(5, seed, 16), streams=args.streams)
         sys.exit(0)
     if args.measure:
         socket.setdefaulttimeout(45)
         for seed in (314, 531, 777):
             for loss in (0, 5):
                 for fec in ((True, False) if seed == 531 else (False, True)):
-                    check(*endpoints, fec=fec, obfs=False, paths=1, scenario=(loss, seed))
+                    check(*endpoints, fec=fec, obfs=False, paths=1, scenario=(loss, seed), streams=args.streams)
         sys.exit(0)
     cases = {
+        "streams": dict(streams=True),
+        "no-streams": dict(streams=True, no_streams=True),
+        "quic-streams": dict(streams=True, look="quic"),
+        "tls-streams": dict(streams=True, transport="faketcp", look="tls"),
+        "multi-streams": dict(streams=True, paths=3, obfs=True),
+        "impaired-streams": dict(streams=True, scenario=(5, 314, 2)),
         "plain": dict(pq=False, fec=False),
         "pq": dict(obfs=True, paths=3),
         "loss": dict(loss=True),
@@ -296,5 +340,8 @@ if __name__ == "__main__":
     }
     if args.middle:
         cases["relay"] = dict(middle=args.middle)
+        cases["relay-streams"] = dict(streams=True, middle=args.middle)
+    if args.case and args.case not in cases:
+        parser.error("the selected case requires --middle")
     for case in ([args.case] if args.case else cases):
         check(*endpoints, **(dict(fec=True, obfs=False, paths=1) | cases[case]))

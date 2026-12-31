@@ -1,4 +1,4 @@
-use crate::coding::{add, coefficients, normalize};
+use crate::coding::{Generation, add, coefficients};
 use std::collections::VecDeque;
 
 use super::{
@@ -78,29 +78,11 @@ impl Fec {
             return Vec::new();
         }
         let group = self.incoming(id);
-        if group.width == 0 && index >= group.rows.len() {
-            group.rows.resize_with(index + 1, || None);
-        }
-        let Some(slot) = group.rows.get_mut(index) else {
-            return Vec::new();
-        };
-        if (group.width != 0 && frame.len() + 2 > group.width)
-            || slot.as_ref().is_some_and(Row::original)
-        {
-            return Vec::new();
-        }
-        // Prefer an original over a repair with the same pivot. The displaced
-        // row can still supply an independent equation for a later column.
-        let original = Row {
-            coefficients: Vec::new(),
-            bytes: symbol(frame),
-        };
-        if let Some(displaced) = slot.replace(original) {
-            group.insert(displaced);
-        } else {
-            group.rank += 1;
-        }
-        group.recover()
+        group
+            .source(index, frame)
+            .into_iter()
+            .map(|(_, bytes)| bytes)
+            .collect()
     }
 
     pub(super) fn repair(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
@@ -113,112 +95,13 @@ impl Fec {
             return Vec::new();
         }
         let group = self.incoming(word(frame, 1));
-        if group.width == 0 {
-            if group.rows.len() > k
-                || group
-                    .rows
-                    .iter()
-                    .flatten()
-                    .any(|row| row.bytes.len() > width)
-            {
-                return Vec::new();
-            }
-            group.width = width;
-            group.rows.resize_with(k, || None);
-        } else if group.width != width || group.rows.len() != k {
-            return Vec::new();
-        }
-        if group.rank < k {
-            group.insert(Row {
-                coefficients: coefficients(word(frame, 9)).take(k).collect(),
-                bytes: frame[REPAIR_HEADER..REPAIR_HEADER + width].to_vec(),
-            });
-        }
-        group.recover()
-    }
-}
-
-fn symbol(frame: &[u8]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(2 + frame.len());
-    bytes.extend((frame.len() as u16).to_be_bytes());
-    bytes.extend_from_slice(frame);
-    bytes
-}
-
-#[derive(Default)]
-struct Generation {
-    // The first repair fixes k (rows.len()) and the symbol width. Until
-    // then we only have originals and do not know how many more to expect.
-    width: usize,
-    rank: usize,
-    rows: Vec<Option<Row>>,
-}
-
-struct Row {
-    // An empty vector denotes the unit vector for the slot itself.
-    coefficients: Vec<u8>,
-    bytes: Vec<u8>,
-}
-
-impl Row {
-    fn original(&self) -> bool {
-        self.coefficients.is_empty()
-    }
-}
-
-impl Generation {
-    // Incremental elimination keeps at most one normalized row per pivot.
-    // Dependent repairs, including repeats, never increase rank or storage.
-    fn insert(&mut self, mut row: Row) {
-        for (i, slot) in self.rows.iter_mut().enumerate() {
-            let c = row.coefficients[i];
-            if c == 0 {
-                continue;
-            }
-            if let Some(pivot) = slot {
-                add(&mut row.bytes, &pivot.bytes, c);
-                if pivot.original() {
-                    row.coefficients[i] = 0;
-                } else {
-                    add(&mut row.coefficients, &pivot.coefficients, c);
-                }
-            } else {
-                normalize(c, row.coefficients.iter_mut().chain(&mut row.bytes));
-                *slot = Some(row);
-                self.rank += 1;
-                return;
-            }
-        }
-    }
-
-    fn recover(&mut self) -> Vec<Vec<u8>> {
-        if self.width == 0 || self.rank != self.rows.len() {
-            return Vec::new();
-        }
-        // Full rank: every column has a pivot. Back-substitute once, then
-        // leave an empty completed generation to ignore late repairs.
-        let mut rows = std::mem::take(&mut self.rows);
-        for i in (0..rows.len()).rev() {
-            let (prefix, rest) = rows.split_at_mut(i + 1);
-            let row = prefix[i].as_mut().unwrap();
-            if row.original() {
-                continue;
-            }
-            for (&c, next) in row.coefficients[i + 1..].iter().zip(rest) {
-                if c != 0 {
-                    add(&mut row.bytes, &next.as_ref().unwrap().bytes, c);
-                }
-            }
-        }
-        let mut recovered = Vec::new();
-        for row in rows.into_iter().flatten().filter(|row| !row.original()) {
-            let len = short(&row.bytes, 0);
-            if let Some((frame, padding)) = row.bytes[2..].split_at_checked(len)
-                && padding.iter().all(|&byte| byte == 0)
-            {
-                recovered.push(frame.to_vec());
-            }
-        }
-        recovered
+        group
+            .repair(
+                coefficients(word(frame, 9)).take(k).collect(),
+                &frame[REPAIR_HEADER..REPAIR_HEADER + width],
+            )
+            .into_iter()
+            .map(|(_, bytes)| bytes)
+            .collect()
     }
 }

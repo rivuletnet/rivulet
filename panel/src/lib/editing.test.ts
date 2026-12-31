@@ -455,15 +455,11 @@ describe('surge lines', () => {
 });
 
 describe('Tsubasa share links', () => {
-  const enabled = new Catalog({
-    $defs: { node: { oneOf: [{ properties: { type: { const: 'tsubasa' } } }] } },
-  });
-
   it('keeps client networks, escaped credentials and explicit transport settings', () => {
     expect(
       parsePaste(
         'tsubasa://p%40ss%3A%23%2F%25%2B@Server.example:15300?obfs=tls&ip=10.9.0.0%2F24&transport=udp&fec=false&paths=16#%E5%AE%B6%20A',
-        enabled,
+        catalog,
       ),
     ).toEqual({
       outbound: {
@@ -472,6 +468,7 @@ describe('Tsubasa share links', () => {
         server: 'server.example:15300',
         password: 'p@ss:#/%+',
         address: '10.9.0.0/24',
+        transport: 'udp',
         obfs: true,
         fec: false,
         paths: 16,
@@ -479,7 +476,7 @@ describe('Tsubasa share links', () => {
       source: 'Tsubasa 分享链接',
       dropped: [],
     });
-    expect(parsePaste('tsubasa://secret@[2001:db8::1]:80', enabled)).toEqual({
+    expect(parsePaste('tsubasa://secret@[2001:db8::1]:80', catalog)).toEqual({
       outbound: {
         type: 'tsubasa',
         password: 'secret',
@@ -491,6 +488,50 @@ describe('Tsubasa share links', () => {
       source: 'Tsubasa 分享链接',
       dropped: [],
     });
+  });
+
+  it('keeps explicit PQ, handshakes and the two passwords separate', () => {
+    const link = 'tsubasa://end@relay.example:15300?';
+    expect(
+      parsePaste(link + 'hello=browser&look=quic&via=entry%2B%26%40&pq=1&sni=site.example', catalog),
+    ).toMatchObject({
+      outbound: { password: 'end', relay_password: 'entry+&@', pq: true, look: 'quic', sni: 'site.example' },
+      dropped: [],
+    });
+    expect(parsePaste(link + 'transport=faketcp&look=tls&pq=true', catalog)).toMatchObject({
+      outbound: { transport: 'faketcp', look: 'tls', pq: true },
+    });
+    expect(parsePaste(link + 'pq=false', catalog)).toMatchObject({ outbound: { pq: false } });
+  });
+
+  it('reads the four explicit Streams spellings from links', () => {
+    for (const [value, streams] of Object.entries({ 1: true, 0: false, true: true, false: false })) {
+      expect(parsePaste(`tsubasa://end@host:1?streams=${value}`, catalog)).toMatchObject({
+        outbound: { streams },
+        dropped: [],
+      });
+    }
+  });
+
+  it('checks structured nodes too, without silently losing relay or transport options', () => {
+    const node = {
+      type: 'tsubasa',
+      server: 'host',
+      server_port: 1,
+      password: 'end',
+      relay_password: 'entry',
+    };
+    expect(parsePaste(JSON.stringify(node), catalog)).toMatchObject({
+      outbound: { relay_password: 'entry' },
+    });
+    expect(parsePaste(JSON.stringify({ ...node, streams: false }), catalog)).toMatchObject({
+      outbound: { streams: false },
+    });
+    expect(parsePaste(JSON.stringify({ ...node, streams: 'false' }), catalog)).toHaveProperty('error');
+    expect(parsePaste(JSON.stringify({ ...node, paths: 2 }), catalog)).toHaveProperty('error');
+    const clash =
+      'proxies: [{type: tsubasa, server: host, port: 1, password: end, relay-password: entry, pq: false}]';
+    expect(parsePaste(clash, catalog)).toMatchObject({ outbound: { relay_password: 'entry', pq: false } });
   });
 
   it('rejects malformed or unsupported settings without quoting secrets', () => {
@@ -512,13 +553,28 @@ describe('Tsubasa share links', () => {
       'secret@host:1?ip=10.9.0.0/24,fd00::2/64',
       'secret@host:1?obfs=tls&%6Fbfs=tls',
       'secret@host:1?transform=secret',
-      'secret@host:1?via=secret',
+      'secret@host:1?via=',
+      'secret@host:1?via=%ff',
+      'secret@host:1?via=secret&paths=2',
+      'secret@host:1?via=secret&%76ia=other',
+      'secret@host:1?streams=on',
+      'secret@host:1?streams=1&streams=0',
+      'secret@host:1?hello=browser',
+      'secret@host:1?pq=off',
+      'secret@host:1?sni=host.example',
+      'secret@host:1?look=quic&sni=127.0.0.1',
+      'secret@host:1?look=quic&sni=bad.example,other.example',
+      'secret@host:1?look=quic&hello=old',
+      'secret@host:1?look=quic&paths=2',
+      'secret@host:1?look=tls',
+      'secret@host:1?look=quic&transport=faketcp',
+      'secret@host:1?look=quic&obfs=tls',
       'secret@host:1?transport=faketcp',
       'secret@host:1?obfs=quic',
-      'secret@host:1?look=quic',
+      'secret@host:1?look=quic&pq=0',
       'secret@host:1?secret-key=secret',
     ]) {
-      const result = parsePaste('tsubasa://' + body, enabled);
+      const result = parsePaste('tsubasa://' + body, catalog);
       expect(result).toHaveProperty('error');
       expect(JSON.stringify(result)).not.toContain('secret');
     }

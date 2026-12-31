@@ -14,6 +14,7 @@ pub(crate) enum Carrier {
 pub(crate) struct Settings {
     pub(crate) carrier: Carrier,
     pub(crate) pq: bool,
+    pub(crate) streams: bool,
     pub(crate) relay_password: Option<Zeroizing<String>>,
     pub(crate) server: Server,
     pub(crate) password: Zeroizing<String>,
@@ -30,6 +31,7 @@ struct Raw {
     look: Option<String>,
     sni: Option<String>,
     pq: Option<bool>,
+    streams: Option<bool>,
     relay_password: Option<String>,
     server: String,
     server_port: u16,
@@ -125,6 +127,7 @@ impl Settings {
             fec: raw.fec.unwrap_or(true),
             obfs,
             pq,
+            streams: raw.streams.unwrap_or(false),
             carrier,
             relay_password,
         })
@@ -222,7 +225,7 @@ mod tests {
             ("relay_password", json!("")),
             ("look", json!("tls")),
             ("transport", json!("faketcp")),
-            ("streams", json!(true)),
+            ("streams", json!("wrong")),
             ("obfs", json!("quic")),
         ] {
             let mut bad = valid.clone();

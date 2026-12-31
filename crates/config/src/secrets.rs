@@ -25,13 +25,14 @@ const PLAIN_HEADERS: [&str; 2] = ["host", "user-agent"];
 /// The fields the schema marks as secrets. Listed here because building the
 /// schema takes over a megabyte, and every start of the kernel reads them;
 /// a test keeps them equal to the marks.
-const SECRETS: [&str; 7] = [
+const SECRETS: [&str; 8] = [
     "auth_key",
     "password",
     "password_hash",
     "pre_shared_key",
     "private_key",
     "psk",
+    "relay_password",
     "uuid",
 ];
 /// The maps whose values the schema marks as secrets, such as request headers.
@@ -43,7 +44,7 @@ static ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
 });
 /// A secret field written as JSON inside other text.
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| {
-    let names = SECRETS.join("|");
+    let names = format!("{}|relay-password", SECRETS.join("|"));
     Regex::new(&format!(
         r#"(\\?"(?:{names})\\?"\s*:\s*\\?")(?:[^"\\]|\\[^"])*"#
     ))
@@ -100,7 +101,7 @@ fn strings<'a>(value: &'a Value, found: &mut Found<'a, '_>) {
                 for (key, child) in map {
                     let kind = match key.as_str() {
                         _ if kind == Kind::Secret => kind,
-                        k if SECRETS.contains(&k) => Kind::Secret,
+                        k if SECRETS.contains(&k) || k == "relay-password" => Kind::Secret,
                         k if headers && !PLAIN_HEADERS.contains(&&*k.to_ascii_lowercase()) => {
                             Kind::Secret
                         }
@@ -412,7 +413,10 @@ mod tests {
             "tests": [{"url": "https://t.test/generate_204", "tested_at_ms": 1}],
             "status": {"source": "https://sub.test/s3cret", "format": "clash"},
             "login_url": "https://login.test/a/shown",
-            "link": "tsubasa://s3cret@server.example:15300?obfs=tls&ip=10.9.0.2/24#home",
+            "link": "tsubasa://s3cret@server.example:15300?via=s3cret&ip=10.9.0.2/24#home",
+            "relay_password": "s3cret",
+            "relay-password": "s3cret",
+            "embedded": r#"{"relay-password":"s3cret"}"#,
             "text": "redirect to 'https://sub.test/s3cret': refused; {\"psk\": \"s3cret\"} vmess://s3cret",
             "ops": [{"op": "upsert", "section": "nodes", "value": {"psk": "s3cret"}}],
         });
@@ -438,6 +442,7 @@ mod tests {
         assert_eq!(value["latency_test"], whole["latency_test"]);
         assert_eq!(value["tests"], whole["tests"]);
         assert_eq!(value["login_url"], whole["login_url"]);
+        assert_eq!(value["relay_password"], REDACTED);
         assert_eq!(value["link"], "tsubasa://server.example:15300/(redacted)");
         assert_eq!(
             value["text"],

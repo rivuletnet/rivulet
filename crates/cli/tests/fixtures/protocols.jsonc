@@ -12,6 +12,17 @@
       "paths": 2
     },
     {
+      "type": "tsubasa",
+      "name": "relayed",
+      "server": "relay.example:15300",
+      "password": "test-password",
+      "relay_password": "test-entry-password",
+      "transport": "udp",
+      "pq": true,
+      "look": "quic",
+      "sni": "site.example"
+    },
+    {
       "type": "masque",
       "name": "ip",
       "server": "proxy.example.org",

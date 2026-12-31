@@ -80,23 +80,39 @@ pub(super) fn tsubasa(
     mut outbound: Object,
 ) -> Result<(String, Object), Rejected> {
     outbound.insert("password".into(), decoded(tsubasa_password(rest)?)?.into());
-    for (key, value) in query(url)? {
+    // query_pairs replaces bad UTF-8 with U+FFFD. A relay password must be exact.
+    decoded(url.query().unwrap_or_default())?;
+    let mut options = query(url)?;
+    if let Some(hello) = options.remove("hello") {
+        if hello != "browser" {
+            return Err(unsupported("hello"));
+        }
+        if !options.contains_key("look") {
+            return Err(invalid("hello"));
+        }
+    }
+    for (key, value) in options {
         let text = value.as_str().unwrap_or_default();
         match key.as_str() {
-            "transport" if text == "udp" => continue,
+            "transport" | "look" | "sni" => {
+                outbound.insert(key, value);
+            }
+            "via" => {
+                outbound.insert("relay_password".into(), value);
+            }
             "obfs" if text == "tls" => {
                 outbound.insert("obfs".into(), true.into());
             }
             "ip" => {
                 outbound.insert("address".into(), value);
             }
-            "fec" => {
+            "fec" | "pq" | "streams" => {
                 let enabled = match text {
                     "true" | "1" => true,
                     "false" | "0" => false,
-                    _ => return Err(invalid("fec")),
+                    _ => return Err(invalid(&key)),
                 };
-                outbound.insert("fec".into(), enabled.into());
+                outbound.insert(key, enabled.into());
             }
             "paths" => {
                 let paths = text

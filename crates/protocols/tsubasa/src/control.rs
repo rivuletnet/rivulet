@@ -67,6 +67,9 @@ impl Control {
         packet: Packet,
     ) -> Option<(&'a [u8], Option<Vec<u8>>)> {
         let ty = *buf.first()?;
+        if ty & 0x3f == 15 && self.wanted_version.is_none() {
+            self.interval = Some(Duration::from_millis(250));
+        }
         let (body, fields) = if ty & FIELDS != 0 {
             let (all, len) = buf.split_last_chunk_mut::<2>()?;
             let start = all.len().checked_sub(u16::from_be_bytes(*len) as usize)?;
@@ -120,7 +123,8 @@ impl Control {
             reply.extend(seen);
         }
         stats.record(&packet);
-        if ty & REPORT != 0
+        if body[0] == 15
+            || ty & REPORT != 0
             || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)))
         {
             stats.report(&mut reply, packet.now);
@@ -182,7 +186,7 @@ impl Stats {
     }
 
     fn report(&mut self, out: &mut Vec<u8>, now: Instant) {
-        out.extend([1, 37, (self.counter >> 56) as u8]);
+        out.extend([1, 37, ((self.counter >> 56) as u8) & 0x7f]);
         for n in [
             self.counter,
             self.packets,
@@ -231,7 +235,7 @@ mod tests {
         let mut stats = Stats::new(now);
         let mut c = Control::new(Ipv4Addr::LOCALHOST, false);
         let pkt = |n: u64| Packet {
-            counter: (2 << 56) | n,
+            counter: (1 << 63) | (2 << 56) | n,
             bytes: 100,
             now,
         };

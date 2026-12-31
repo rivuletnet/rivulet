@@ -1,4 +1,4 @@
-//! Tsubasa v2 IP packet mode. TCP and UDP share one userspace stack and a
+//! Tsubasa v2. IP packets and optional reliable TCP streams share a
 //! session per active outbound. The wire format is specified at
 //! <https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md>.
 #![forbid(unsafe_code)]
@@ -11,6 +11,7 @@ mod frame;
 mod look;
 mod outbound;
 mod settings;
+mod streams;
 mod tcp;
 mod tunnel;
 

@@ -47,45 +47,112 @@ impl Keys {
     }
 }
 
+pub(super) enum Source {
+    Stack(mpsc::Receiver<Vec<u8>>),
+    Relay(mpsc::Receiver<Payload>),
+}
+
+pub(super) enum Payload {
+    Packet(Vec<u8>),
+    Stream(Vec<u8>),
+}
 pub(super) struct Link {
+    pub(super) streams: Option<crate::streams::Streams>,
     pub(super) settings: Arc<Settings>,
     pub(super) egress: Arc<dyn DirectUdp>,
     pub(super) direct: Option<Arc<dyn Dialer>>,
     pub(super) resolver: Arc<dyn Resolver>,
     pub(super) strategy: ResolveStrategy,
-    pub(super) outgoing: mpsc::Receiver<Vec<u8>>,
+    pub(super) outgoing: Source,
     pub(super) incoming: mpsc::Sender<Vec<u8>>,
 }
 
 impl Link {
-    pub(super) async fn serve(mut self, keys: Arc<Keys>) {
-        let Some(first) = self.outgoing.recv().await else {
-            return;
+    async fn next(&mut self) -> Option<Payload> {
+        let outgoing = match &mut self.outgoing {
+            Source::Relay(packets) => return packets.recv().await,
+            Source::Stack(packets) => packets,
         };
-        let mut first = Some(first);
-        let mut attempt = 0;
-        loop {
-            let generation = self.egress.generation();
-            let timeout = if keys.relay.is_some() { 21 } else { 11 };
-            let connected =
-                time::timeout(Duration::from_secs(timeout), self.connect(&keys, attempt)).await;
-            if let Ok(Ok(mut peer)) = connected
-                && self.egress.generation() == generation
-            {
-                attempt = 0;
-                match peer.transfer(&mut self, generation, &mut first).await {
-                    Ok(()) => return,
-                    Err(e) => tracing::debug!(%e, "Tsubasa session ended"),
-                }
-            } else if self.egress.generation() == generation {
-                first = None;
-                tracing::debug!("Tsubasa handshake failed");
-                attempt = attempt.wrapping_add(1);
-                time::sleep(Duration::from_millis(250)).await;
+        let Some(driver) = &mut self.streams else {
+            return outgoing.recv().await.map(Payload::Packet);
+        };
+        tokio::select! {
+            packet=outgoing.recv()=>packet.map(Payload::Packet),
+            frame=driver.next()=>frame.map(Payload::Stream),
+        }
+    }
+    async fn establish(&self, keys: &Keys, attempt: usize) -> io::Result<Peer> {
+        let timeout = if keys.relay.is_some() { 21 } else { 11 };
+        time::timeout(Duration::from_secs(timeout), self.connect(keys, attempt)).await?
+    }
+
+    // Streams have no positive OPEN response. Confirm the authenticated
+    // tunnel capability before handing even the first flow to the caller.
+    pub(super) async fn prepare(
+        self,
+        keys: Arc<Keys>,
+    ) -> io::Result<impl Future<Output = ()> + Send + 'static> {
+        let generation = self.egress.generation();
+        let initial = if self.streams.is_some() {
+            Some(self.establish(&keys, 0).await?)
+        } else {
+            None
+        };
+        Ok(self.serve(keys, initial, generation))
+    }
+
+    async fn serve(mut self, keys: Arc<Keys>, mut initial: Option<Peer>, mut generation: u64) {
+        let mut first = None;
+        if initial.is_none() {
+            first = self.next().await;
+            if first.is_none() {
+                return;
             }
+        }
+        let mut attempt = 0;
+        let mut refreshed = false;
+        loop {
+            let connected = if let Some(peer) = initial.take() {
+                Ok(peer)
+            } else {
+                generation = self.egress.generation();
+                self.establish(&keys, attempt).await
+            };
+            match connected {
+                Ok(mut peer) if self.egress.generation() == generation => {
+                    attempt = 0;
+                    match peer.transfer(&mut self, generation, &mut first).await {
+                        Ok(()) => return,
+                        Err(e) => {
+                            tracing::debug!(%e, "Tsubasa session ended");
+                            // The remote may still be sending a download. Give a
+                            // stalled TCP carrier one fresh session even before
+                            // a new application write, without replaying bytes.
+                            if !refreshed
+                                && matches!(self.settings.carrier, Carrier::Tcp(_))
+                                && e.kind() == io::ErrorKind::TimedOut
+                            {
+                                refreshed = true;
+                                continue;
+                            }
+                        }
+                    }
+                }
+                Err(e) if self.egress.generation() == generation => {
+                    tracing::debug!(%e,"Tsubasa handshake failed");
+                    if e.kind() == io::ErrorKind::Unsupported {
+                        return;
+                    }
+                    first = None;
+                    attempt = attempt.wrapping_add(1);
+                    time::sleep(Duration::from_millis(250)).await;
+                }
+                _ => (),
+            }
+            refreshed = false;
             // Don't retry in the background when no connection needs the tunnel.
             if first.is_none() {
-                first = self.outgoing.recv().await;
+                first = self.next().await;
                 if first.is_none() {
                     return;
                 }
@@ -111,7 +178,13 @@ impl Link {
         let addr = SocketAddr::new(ip, server.port);
         let required = if self.settings.pq { PQ } else { 0 };
         let relay = keys.relay.is_some();
-        let caps = required | if relay { CARRY } else { 0 };
+        let end = required
+            | if self.streams.is_some() {
+                crate::streams::CAP
+            } else {
+                0
+            };
+        let caps = if relay { required | CARRY } else { end };
         let (session, primary) =
             Wire::connect(self, addr, keys.relay.as_ref().unwrap_or(&keys.exit), caps).await?;
         let mut paths = vec![Path::new(primary)];
@@ -137,12 +210,13 @@ impl Link {
         let (tx, outgoing) = mpsc::channel(64);
         let (incoming, rx) = mpsc::channel(64);
         let mut hop = Link {
+            streams: None,
             settings: self.settings.clone(),
             egress: self.egress.clone(),
             direct: None,
             resolver: self.resolver.clone(),
             strategy: self.strategy,
-            outgoing,
+            outgoing: Source::Relay(outgoing),
             incoming,
         };
         let generation = self.egress.generation();
@@ -153,7 +227,7 @@ impl Link {
             }
         });
         let mut pipe = Wire::Relay(Relay { tx, rx, task });
-        let inner = handshake(&keys.exit, &mut pipe, false, required).await?;
+        let inner = handshake(&keys.exit, &mut pipe, false, end).await?;
         Ok(Peer::new(
             inner,
             vec![Path::new(pipe)],
@@ -201,7 +275,22 @@ impl Peer {
 
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
         let bytes = self.session.seal(index as u8, frame)?;
-        self.paths[index].wire.send(&bytes).await?;
+        if frame[0] & 0x3f == 15
+            && let Wire::Relay(pipe) = &self.paths[index].wire
+        {
+            // Section 10: the inner reliable layer repairs its own traffic.
+            // Put it on the relay channel without another IP/FEC envelope.
+            let mut carried = vec![15];
+            carried.extend((bytes.len() as u16).to_be_bytes());
+            carried.extend(u32::from(u16::from_be_bytes(CHANNEL)).to_be_bytes());
+            carried.extend(bytes);
+            pipe.tx
+                .send(Payload::Stream(carried))
+                .await
+                .map_err(|_| io::ErrorKind::BrokenPipe)?;
+        } else {
+            self.paths[index].wire.send(&bytes).await?;
+        }
         Ok(())
     }
 
@@ -219,7 +308,7 @@ impl Peer {
         Ok(())
     }
 
-    async fn input(&mut self, link: &Link, index: usize, data: &[u8]) -> io::Result<()> {
+    async fn input(&mut self, link: &mut Link, index: usize, data: &[u8]) -> io::Result<()> {
         let Ok((path, number, mut plain)) = self.session.open(data) else {
             return Ok(());
         };
@@ -242,8 +331,32 @@ impl Peer {
         if body.starts_with(&[3, 2]) {
             return Err(io::ErrorKind::ConnectionReset.into());
         }
+        // Piggyback the path report on the inner acknowledgment. Keep
+        // the outer path number even when several paths are in use.
+        if body[0] == 15
+            && let Some(driver) = &mut link.streams
+        {
+            driver.input(body);
+            if let Some(mut ack) = driver.take_report() {
+                if let Some(fields) = reply {
+                    ack[0] |= 0x80;
+                    ack.extend_from_slice(&fields[1..]);
+                }
+                return self.write(index, &ack).await;
+            }
+        }
         if let Some(reply) = reply {
             self.write(index, &reply).await?;
+        }
+        if body.first() == Some(&15) {
+            if self.carry
+                && let Some((&[_, a, b, 0, 0, c, d], bytes)) = body.split_first_chunk::<7>()
+                && [c, d] == CHANNEL
+                && let Some(payload) = bytes.get(..u16::from_be_bytes([a, b]) as usize)
+            {
+                let _ = link.incoming.try_send(payload.to_vec());
+            }
+            return Ok(());
         }
         for ip in self.frames.receive(body) {
             if self.carry {
@@ -264,7 +377,7 @@ impl Peer {
         &mut self,
         link: &mut Link,
         generation: u64,
-        first: &mut Option<Vec<u8>>,
+        first: &mut Option<Payload>,
     ) -> io::Result<()> {
         let mut buf = vec![0; 65536];
         let mut start = 0;
@@ -275,6 +388,10 @@ impl Peer {
         }
         let mut keep = Instant::now() + KEEP;
         let mut flush = None;
+        let tcp = matches!(self.paths[0].wire, Wire::Tcp(_));
+        let mut check = None;
+        let mut probe = None;
+        const FEEDBACK: Duration = Duration::from_secs(2);
         loop {
             if link.egress.generation() != generation {
                 return Err(io::ErrorKind::NetworkUnreachable.into());
@@ -285,12 +402,17 @@ impl Peer {
             // Carry the packet that woke us across an interface change, even when
             // it is a one-shot UDP datagram with no TCP retransmit to follow.
             if let Some(packet) = first.take() {
-                let frames = if self.carry {
-                    self.frames.send(&[&CHANNEL[..], &packet].concat())
-                } else {
-                    self.frames.send(&packet)
+                let frames = match packet {
+                    Payload::Stream(frame) => vec![frame],
+                    Payload::Packet(ip) if self.carry => {
+                        self.frames.send(&[&CHANNEL[..], &ip].concat())
+                    }
+                    Payload::Packet(ip) => self.frames.send(&ip),
                 };
                 self.send(frames).await?;
+                if tcp {
+                    check.get_or_insert_with(|| Instant::now() + FEEDBACK);
+                }
             }
             if self.frames.pending() {
                 flush.get_or_insert_with(|| Instant::now() + FLUSH);
@@ -298,11 +420,25 @@ impl Peer {
                 flush = None;
             }
             let deadline = keep
+                .min(check.unwrap_or(keep))
                 .min(self.control.next.unwrap_or(keep))
                 .min(flush.unwrap_or(keep));
             tokio::select! {
                 _ = time::sleep_until(deadline) => {
                     let now = Instant::now();
+                    // A system TCP connection can remain open at a missing
+                    // segment indefinitely. Probe once after a burst and
+                    // rebind if even an authenticated keepalive goes unanswered.
+                    if check.is_some_and(|at|now>=at){
+                        if let Some(sent)=probe.take(){
+                            if self.paths[0].last<=sent{return Err(io::ErrorKind::TimedOut.into())}
+                            check=None;
+                        }else if now.duration_since(self.paths[0].last)>=FEEDBACK{
+                            probe=Some(now);
+                            self.write(0,&[0x43]).await?;
+                            check=Some(now+FEEDBACK);
+                        }else{check=None;}
+                    }
                     if flush.is_some_and(|t| now >= t) {
                         let frames = self.frames.flush();
                         self.send(frames).await?;
@@ -319,7 +455,7 @@ impl Peer {
                         keep = now + KEEP;
                     }
                 }
-                packet = link.outgoing.recv() => {
+                packet = link.next() => {
                     let Some(packet) = packet else { return Ok(()) };
                     *first = Some(packet);
                 }

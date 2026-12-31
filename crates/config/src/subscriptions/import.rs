@@ -54,11 +54,15 @@ impl NodeDefinition {
     /// Identity of a node independently of its display name.
     pub fn fingerprint(&self) -> u64 {
         let mut hash = DefaultHasher::new();
-        self.identity().hash(&mut hash);
+        let (base, extra) = self.identity();
+        base.hash(&mut hash);
+        if let Some(extra) = extra {
+            extra.hash(&mut hash);
+        }
         hash.finish()
     }
 
-    pub(super) fn identity(&self) -> [&Value; 12] {
+    pub(super) fn identity(&self) -> ([&Value; 12], Option<[&Value; 6]>) {
         let node = &self.outbound;
         let mut identity = [
             &node["type"],
@@ -81,16 +85,46 @@ impl NodeDefinition {
                 &node["tls"]["reality"]["short_id"]
             },
         ];
-        if node["type"] == "tsubasa" {
-            // A server can issue different client addresses with one password.
-            identity[8..].copy_from_slice(&[
-                &node["address"],
-                &node["obfs"],
-                &node["fec"],
-                &node["paths"],
-            ]);
+        if node["type"] != "tsubasa" {
+            return (identity, None);
         }
-        identity
+        // A server can issue different client addresses with one password.
+        identity[8..].copy_from_slice(&[
+            &node["address"],
+            &node["obfs"],
+            &node["fec"],
+            &node["paths"],
+        ]);
+        // Explicit defaults and omitted settings select the same session. Keep
+        // the original fingerprint for nodes with no additional options.
+        let extra = [
+            if node["pq"] == true {
+                &Value::Null
+            } else {
+                &node["pq"]
+            },
+            if node["transport"] == "udp" {
+                &Value::Null
+            } else {
+                &node["transport"]
+            },
+            &node["look"],
+            if node["sni"] == "www.example.com" {
+                &Value::Null
+            } else {
+                &node["sni"]
+            },
+            &node["relay_password"],
+            if node["streams"] == false {
+                &Value::Null
+            } else {
+                &node["streams"]
+            },
+        ];
+        (
+            identity,
+            extra.iter().any(|v| !v.is_null()).then_some(extra),
+        )
     }
 }
 
@@ -421,6 +455,9 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
     let Value::Object(mut input) = node else {
         return Err(invalid("node"));
     };
+    if input.get("type").is_some_and(|v| v == "tsubasa") && input.values().any(Value::is_null) {
+        return Err(invalid("node settings"));
+    }
     if clash {
         options::clash_types(&mut input);
     } else {
@@ -502,7 +539,13 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
     for (key, value) in input {
         let field = match (clash, protocol, key.as_str()) {
             (_, _, "server") => "server",
-            (_, "tsubasa", "password" | "address" | "obfs" | "fec" | "paths") => key.as_str(),
+            (
+                _,
+                "tsubasa",
+                "password" | "address" | "obfs" | "fec" | "paths" | "pq" | "streams" | "transport"
+                | "look" | "sni" | "relay_password",
+            ) => key.as_str(),
+            (true, "tsubasa", "relay-password") => "relay_password",
             (_, "vless" | "vmess" | "tuic", "uuid") => "uuid",
             (false, "vless" | "vmess", "packet_encoding")
             | (false, "vless" | "vmess" | "trojan", "multiplex") => key.as_str(),
@@ -626,7 +669,9 @@ pub(crate) fn map_node(node: Value, clash: bool) -> Result<(String, Object), Rej
             (true, _, "tls") if value == false => continue,
             _ => return Err(unsupported(word(&key, "unrecognized node option"))),
         };
-        outbound.insert(field.into(), value);
+        if outbound.insert(field.into(), value).is_some() && protocol == "tsubasa" {
+            return Err(invalid("duplicate node option"));
+        }
     }
     if tls.get("enabled").is_some_and(|on| *on == false) && protocol != "trojan" {
         // The rest says how, were it on.
@@ -781,31 +826,89 @@ fn clash_plugin(value: Value) -> Result<Value, Rejected> {
     Ok(opts.join(";").into())
 }
 
+/// Shared by structured subscriptions and links. Never drop a requested
+/// handshake or relay when its options are incompatible.
+fn tsubasa_options(outbound: &mut Object) -> Result<(), Rejected> {
+    if !outbound.contains_key("server_port") {
+        return Err(invalid("port"));
+    }
+    if let Some(address) = outbound.get("address") {
+        let cidr = address.as_str().ok_or_else(|| invalid("address"))?;
+        if cidr.contains([',', ':']) {
+            return Err(unsupported("address"));
+        }
+        let network = cidr
+            .parse::<ipnet::Ipv4Net>()
+            .map_err(|_| invalid("address"))?;
+        // ipnet accepts leading zeroes in octets. Avoid ambiguous addresses.
+        if network.to_string() != cidr {
+            return Err(invalid("address"));
+        }
+    }
+    outbound.entry("obfs").or_insert(false.into());
+    outbound.entry("fec").or_insert(true.into());
+    outbound.entry("paths").or_insert(1.into());
+    for key in ["password", "relay_password"] {
+        if (key == "password" || outbound.contains_key(key))
+            && outbound
+                .get(key)
+                .and_then(Value::as_str)
+                .is_none_or(str::is_empty)
+        {
+            return Err(invalid(key));
+        }
+    }
+    for key in ["pq", "streams", "obfs", "fec"] {
+        if outbound.get(key).is_some_and(|v| !v.is_boolean()) {
+            return Err(invalid(key));
+        }
+    }
+    let paths = outbound["paths"]
+        .as_u64()
+        .filter(|p| (1..=16).contains(p))
+        .ok_or_else(|| invalid("paths"))?;
+    let look = outbound.get("look");
+    if paths > 1 && (look.is_some() || outbound.contains_key("relay_password")) {
+        return Err(invalid("paths"));
+    }
+    if look.is_some()
+        && (outbound["obfs"] == true || outbound.get("pq").is_some_and(|v| v == false))
+    {
+        return Err(invalid("look"));
+    }
+    if let Some(sni) = outbound.get("sni") {
+        let name = sni.as_str().ok_or_else(|| invalid("sni"))?;
+        if look.is_none()
+            || name.ends_with('.')
+            || name.contains('_')
+            || rivulet_core::addr::DomainName::new(name).is_err()
+            || (name.split('.').count() == 4
+                && name.bytes().all(|b| b == b'.' || b.is_ascii_digit()))
+        {
+            return Err(invalid("sni"));
+        }
+    }
+    let transport = match outbound.get("transport") {
+        None => "udp",
+        Some(Value::String(t)) if matches!(t.as_str(), "udp" | "faketcp") => t,
+        Some(_) => return Err(unsupported("transport")),
+    };
+    match look {
+        Some(v) if v != "tls" && v != "quic" => Err(unsupported("look")),
+        Some(v) if v == "tls" && transport == "faketcp" => Ok(()),
+        None if transport == "udp" => Ok(()),
+        Some(v) if v == "quic" && transport == "udp" => Ok(()),
+        _ => Err(invalid("transport")),
+    }
+}
+
 fn finish(
     protocol: &str,
     name: Option<Value>,
     mut outbound: Object,
 ) -> Result<(String, Object), Rejected> {
     if protocol == "tsubasa" {
-        if !outbound.contains_key("server_port") {
-            return Err(invalid("port"));
-        }
-        if let Some(address) = outbound.get("address") {
-            let cidr = address.as_str().ok_or_else(|| invalid("address"))?;
-            if cidr.contains([',', ':']) {
-                return Err(unsupported("address"));
-            }
-            let network = cidr
-                .parse::<ipnet::Ipv4Net>()
-                .map_err(|_| invalid("address"))?;
-            // ipnet accepts leading zeroes in octets. Avoid ambiguous addresses.
-            if network.to_string() != cidr {
-                return Err(invalid("address"));
-            }
-        }
-        outbound.entry("obfs").or_insert(false.into());
-        outbound.entry("fec").or_insert(true.into());
-        outbound.entry("paths").or_insert(1.into());
+        tsubasa_options(&mut outbound)?;
     }
     if protocol == "shadowsocks" {
         match outbound.get("plugin").and_then(Value::as_str) {

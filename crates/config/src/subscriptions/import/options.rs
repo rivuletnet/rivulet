@@ -167,8 +167,8 @@ pub(super) fn clash_types(node: &mut Object) {
             "name" if value.is_f64() => {
                 *value = value.to_string().trim_end_matches(".0").into();
             }
-            "name" | "server" | "username" | "password" | "psk" | "uuid" | "obfs-password"
-            | "sni" | "servername" => text(value),
+            "name" | "server" | "username" | "password" | "relay-password" | "relay_password"
+            | "psk" | "uuid" | "obfs-password" | "sni" | "servername" => text(value),
             _ => {}
         }
     }
@@ -214,17 +214,18 @@ pub(super) const KNOWN: &[&str] = &[
     "openvpn", "packet-addr", "packet-encoding", "packet_encoding", "password", "path", "paths", "pbk",
     "peer", "peers", "persistent-keepalive", "pinSHA256", "plugin", "plugin-opts",
     "plugin_opts", "port", "port-hopping", "port-hopping-interval", "port-range", "ports",
-    "pqv", "pre-shared-key", "private-key", "private-key-passphrase", "private_key",
+    "pq", "pqv", "pre-shared-key", "private-key", "private-key-passphrase", "private_key",
     "private_key_passphrase", "private_key_path", "protect_path", "protocol", "protocol-param",
     "psk", "public-key", "quic", "quic_congestion_control", "reality", "reality-opts",
-    "record_fragment", "recv-window", "recv-window-conn", "reduce-rtt", "relay", "remark",
+    "record_fragment", "recv-window", "recv-window-conn", "reduce-rtt", "relay",
+    "relay-password", "relay_password", "remark",
     "remarks", "remote-dns-resolve", "request-timeout", "reserved", "reuse", "reuse_addr",
     "routing-mark", "routing_mark", "salamander-password", "section-name", "security", "seed",
     "server", "server-cert-fingerprint-sha256", "server-name", "server_name", "server_port",
     "server_ports", "servername", "serviceName", "shadow-tls-password", "shadow-tls-sni",
     "shadow-tls-version", "shadowsocks", "shadowsocksr", "shadowtls", "sid", "skip-cert-verify",
     "smux", "snell", "sni", "socks", "socks4", "socks4a", "socks5", "spx", "ss", "ss-opts",
-    "ssh", "ssr", "sudoku", "tailscale", "tcp_fast_open", "tcp_multi_path", "test-timeout",
+    "ssh", "ssr", "streams", "sudoku", "tailscale", "tcp_fast_open", "tcp_multi_path", "test-timeout",
     "test-udp", "test-url", "tfo", "tls", "tls13", "token", "tor", "torrc", "tos", "transport",
     "trojan", "trojan-go", "tsubasa", "tuic", "type", "udp", "udp-over-stream", "udp-over-stream-version",
     "udp-over-tcp", "udp-over-tcp-version", "udp-port", "udp-relay", "udp-relay-mode",

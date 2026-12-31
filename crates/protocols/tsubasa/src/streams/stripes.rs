@@ -1,0 +1,153 @@
+//! Long-form streams code the two halves of each numbered section separately.
+//! A late repair can describe the group before its first original arrives.
+use super::packet::{self, Packet, put};
+use crate::coding::Generation;
+use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_SYMBOL: usize = 1024;
+const MAX_GROUPS: usize = 128;
+const MAX_ROWS: usize = 4096;
+#[derive(Default)]
+struct Stripe {
+    matrix: Generation,
+    members: BTreeSet<usize>,
+    repairs: BTreeSet<u32>,
+    shape: Option<(u64, usize, usize)>,
+    slots: usize,
+    done: bool,
+}
+#[derive(Default)]
+pub(super) struct Stripes {
+    groups: BTreeMap<u64, Stripe>,
+    slots: usize,
+}
+
+// Section 5.12 supplies coefficients, in member order, low byte first.
+fn coefficients(seed: u32, count: usize) -> Vec<u8> {
+    const STEP: u64 = 0x9e3779b97f4a7c15;
+    let mut x = u64::from(seed).wrapping_mul(STEP);
+    let mut out = Vec::with_capacity(count);
+    while out.len() < count {
+        x = x.wrapping_add(STEP);
+        let mut y = x;
+        y = (y ^ (y >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        y = (y ^ (y >> 27)).wrapping_mul(0x94d049bb133111eb);
+        y ^= y >> 31;
+        out.extend(
+            y.to_le_bytes()
+                .into_iter()
+                .take(count - out.len())
+                .map(|b| b.max(1)),
+        );
+    }
+    out
+}
+impl Stripes {
+    fn group(&mut self, first: u64, size: usize) -> Option<&mut Stripe> {
+        if self.groups.len() >= MAX_GROUPS && !self.groups.contains_key(&first) {
+            return None;
+        }
+        let group = self.groups.entry(first).or_default();
+        let extra = size.saturating_sub(group.slots);
+        if self.slots + extra > MAX_ROWS {
+            return None;
+        }
+        group.slots += extra;
+        self.slots += extra;
+        Some(group)
+    }
+    pub fn accept(&mut self, p: &Packet<'_>, floor: u64) -> Vec<Vec<u8>> {
+        while self
+            .groups
+            .first_key_value()
+            .is_some_and(|(&n, _)| n < floor)
+        {
+            self.slots -= self.groups.pop_first().unwrap().1.slots;
+        }
+        let mut out = Vec::new();
+        if let Some((first, i)) = p.member
+            && first >= floor
+            && p.numbered.len() <= 2 * (MAX_SYMBOL - 2)
+            && let Some(s) = self.group(first, 2 * (i + 1))
+            && !s.done
+            && s.shape.is_none_or(|(_, k, _)| i < k)
+            && s.members.insert(i)
+        {
+            let (a, b) = p.numbered.split_at(p.numbered.len().div_ceil(2));
+            let mut rows = s.matrix.source(2 * i, a);
+            rows.extend(s.matrix.source(2 * i + 1, b));
+            s.decode(first, rows, &mut out);
+        }
+        if let Some(r) = &p.repair
+            && r.first >= floor
+            && (3..=MAX_SYMBOL).contains(&r.data.len())
+            && let Some(s) = self.group(r.first, 2 * r.count)
+            && !s.done
+            && s.slots <= 2 * r.count
+            && s.repairs.len() < 2 * r.count + 8
+            && *s.shape.get_or_insert((r.span, r.count, r.data.len()))
+                == (r.span, r.count, r.data.len())
+            && s.repairs.insert(r.seed)
+        {
+            let rows = s.matrix.repair(coefficients(r.seed, r.count * 2), r.data);
+            s.decode(r.first, rows, &mut out);
+        }
+        out
+    }
+    pub fn report(&self, next: u64, last: u64, out: &mut Vec<u8>) {
+        let mut prev = None;
+        let mut entries = Vec::new();
+        let mut count = 0;
+        let mut more = false;
+        for (&first, s) in &self.groups {
+            if first > last || s.shape.is_some_and(|(span, _, _)| first + span < next) {
+                continue;
+            }
+            if count == 32 {
+                more = true;
+                break;
+            }
+            put(&mut entries, prev.map_or(last - first, |n| first - n));
+            prev = Some(first);
+            if s.done {
+                put(&mut entries, 0)
+            } else {
+                put(&mut entries, s.members.len() as u64 + 1);
+                put(&mut entries, s.repairs.len() as u64);
+            }
+            count += 1;
+        }
+        put(out, count * 2 + u64::from(more));
+        out.extend(entries);
+    }
+}
+impl Stripe {
+    fn decode(&mut self, first: u64, rows: Vec<(usize, Vec<u8>)>, out: &mut Vec<Vec<u8>>) {
+        let Some((span, k, _)) = self.shape else {
+            return;
+        };
+        if self.members.len() == k {
+            self.done = true;
+            return;
+        }
+        // Each original contributes two rows together. Never deliver a half,
+        // or allow malformed repairs to inject a member into another stripe.
+        if rows.len() != 2 * (k - self.members.len()) {
+            return;
+        }
+        let mut pairs = rows.into_iter();
+        while let (Some((i, mut a)), Some((j, b))) = (pairs.next(), pairs.next()) {
+            if i % 2 != 0 || j != i + 1 || !(b.len()..=b.len() + 1).contains(&a.len()) {
+                return;
+            }
+            a.extend(b);
+            let Some(p) = packet::parse(&a) else { return };
+            if p.ack.is_some() || p.member != Some((first, i / 2)) || p.number > first + span {
+                return;
+            }
+            self.members.insert(i / 2);
+            out.push(a);
+        }
+        self.done = self.members.len() == k;
+    }
+}

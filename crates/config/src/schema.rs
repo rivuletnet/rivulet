@@ -188,6 +188,11 @@ const FIELD_TITLES: &[(&str, &str)] = &[
     ("obfs", "混淆"),
     ("fec", "前向纠错"),
     ("paths", "路径数"),
+    ("look", "握手外观"),
+    ("pq", "后量子密钥交换"),
+    ("streams", "Streams"),
+    ("sni", "外观域名"),
+    ("relay_password", "入口中继密码"),
     ("insecure", "跳过证书校验"),
     ("username", "用户名"),
     ("password", "密码"),
@@ -827,11 +832,12 @@ fn tsubasa() -> Value {
     let host = r"(?:[^:/@?#\[\]\s]+|\[[0-9a-fA-F:.]+\])";
     let port = r"0*(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])";
     let octet = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
-    node(
+    let label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
+    let mut node = node(
         component(
             "tsubasa",
             "Tsubasa",
-            "Tsubasa v2 的 IP 隧道，通过 UDP 连接服务器，转发 IPv4 的 TCP 和 UDP",
+            "Tsubasa v2 的 IP 隧道，转发 IPv4 的 TCP 和 UDP",
             vec![
                 (
                     "server",
@@ -843,7 +849,7 @@ fn tsubasa() -> Value {
                 (
                     "password",
                     secret(with(
-                        string("与服务端一致的密码，不能为空"),
+                        string("最终服务端的密码，不能为空"),
                         json!({"minLength": 1}),
                     )),
                 ),
@@ -854,6 +860,57 @@ fn tsubasa() -> Value {
                         "pattern": format!(r"^{octet}\.{octet}\.{octet}\.{octet}/(?:3[0-2]|[12]?[0-9])$"),
                         "description": "本机在隧道中的 IPv4 地址和前缀长度。填写网络地址时，在子网内随机选择可用地址",
                     }),
+                ),
+                (
+                    "pq",
+                    boolean(
+                        "要求服务端支持后量子密钥交换。不支持时连接失败。只有显式设为 `false` 才关闭",
+                        true,
+                    ),
+                ),
+                (
+                    "streams",
+                    boolean(
+                        "启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包",
+                        false,
+                    ),
+                ),
+                (
+                    "transport",
+                    choices(
+                        json!(["udp", "faketcp"]),
+                        &["UDP", "模拟 TCP"],
+                        json!({
+                            "type": "string", "default": "udp", "description": "连接服务器或入口中继的方式。`faketcp` 必须配合 `look: tls` 使用",
+                        }),
+                    ),
+                ),
+                (
+                    "look",
+                    choices(
+                        json!(["quic", "tls"]),
+                        &["QUIC", "TLS"],
+                        json!({
+                            "type": "string", "description": "握手外观。省略时不启用。`quic` 只用于 UDP，`tls` 只用于模拟 TCP。启用时需要 `pq`，不能同时开启 `obfs`，且 `paths` 必须为 1",
+                        }),
+                    ),
+                ),
+                (
+                    "sni",
+                    json!({
+                        "type": "string", "maxLength": 253, "pattern": format!(r"^{label}(?:\.{label})*$"),
+                        "not": {"pattern": r"^[0-9]+(?:\.[0-9]+){3}$"},
+                        "description": "握手使用的单个 DNS 名称，只能在指定 `look` 时填写，省略时使用 `www.example.com`",
+                    }),
+                ),
+                (
+                    "relay_password",
+                    secret(with(
+                        string(
+                            "入口中继的密码，不能为空。填写时 `server` 指向入口中继，`paths` 必须为 1",
+                        ),
+                        json!({"minLength": 1}),
+                    )),
                 ),
                 (
                     "obfs",
@@ -870,14 +927,29 @@ fn tsubasa() -> Value {
                     "paths",
                     json!({
                         "type": "integer", "minimum": 1, "maximum": 16, "default": 1,
-                        "description": "连接同一服务器的 UDP 套接字数量，取值为 1 到 16",
+                        "description": "连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字",
                     }),
                 ),
             ],
             &["server", "password"],
         ),
         &["server", "password", "address"],
-    )
+    );
+    // Absence means UDP, PQ on, obfs off and one path. TLS look needs an explicit carrier.
+    node["if"] = json!({"required":["look"]});
+    node["then"] = json!({
+        "properties":{"pq":{"const":true}, "obfs":{"const":false}, "paths":{"const":1}},
+        "if":{"properties":{"look":{"const":"tls"}}},
+        "then":{"required":["transport"],"properties":{"transport":{"const":"faketcp"}}},
+        "else":{"properties":{"transport":{"const":"udp"}}}
+    });
+    node["else"] = json!({
+        "not":{"required":["sni"]},
+        "properties":{"transport":{"const":"udp"}},
+        "if":{"required":["relay_password"]},
+        "then":{"properties":{"paths":{"const":1}}}
+    });
+    node
 }
 
 fn outbounds() -> (Value, Value) {
@@ -2775,6 +2847,7 @@ mod tests {
         "servers",
         "service_name",
         "short_id",
+        "sni",
         "source_ip_cidr",
         "source_port_range",
         "state_directory",

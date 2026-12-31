@@ -281,7 +281,16 @@ function fromTsubasa(text: string, catalog: Catalog): PasteResult {
     seen.add(key);
     switch (key) {
       case 'transport':
-        if (value !== 'udp') return { error: 'Tsubasa 只支持 UDP 传输' };
+      case 'look':
+      case 'sni':
+        out[key] = value;
+        break;
+      case 'via':
+        out.relay_password = value;
+        break;
+      case 'hello':
+        if (value !== 'browser' || !u.searchParams.has('look'))
+          return { error: 'Tsubasa 的 hello 只支持与 look 一起使用的 browser' };
         break;
       case 'obfs':
         if (value !== 'tls') return { error: 'Tsubasa 只支持 obfs=tls 混淆' };
@@ -297,9 +306,11 @@ function fromTsubasa(text: string, catalog: Catalog): PasteResult {
         out.address = value;
         break;
       }
+      case 'pq':
+      case 'streams':
       case 'fec':
-        if (!['true', 'false', '0', '1'].includes(value)) return { error: 'Tsubasa 的 fec 需要布尔值' };
-        out.fec = value === 'true' || value === '1';
+        if (!['true', 'false', '0', '1'].includes(value)) return { error: `Tsubasa 的 ${key} 需要布尔值` };
+        out[key] = value === 'true' || value === '1';
         break;
       case 'paths':
         if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 16)
@@ -608,6 +619,17 @@ function fromClashHysteria2(o: Obj, catalog: Catalog): PasteResult {
 }
 
 function fromClash(o: Obj, catalog: Catalog): PasteResult {
+  if (o.type === 'tsubasa') {
+    if ('server_port' in o || ('relay-password' in o && 'relay_password' in o))
+      return { error: 'Tsubasa 节点里有重复参数' };
+    const { port, 'relay-password': relay, ...fields } = o;
+    const node: Obj = { ...fields, server_port: port };
+    if (relay !== undefined) node.relay_password = relay;
+    for (const key of ['password', 'relay_password']) {
+      if (typeof node[key] === 'number') node[key] = String(node[key]);
+    }
+    return { outbound: node, source: 'Clash Tsubasa 节点', dropped: [] };
+  }
   return o.type === 'hysteria2' ? fromClashHysteria2(o, catalog) : fromClashVless(o, catalog);
 }
 
@@ -617,8 +639,9 @@ function clashNode(value: unknown): Obj | undefined {
   return nodes.find(
     (node): node is Obj =>
       isObj(node) &&
-      ((node.type === 'vless' &&
-        ['name', 'port', 'network', 'reality-opts', 'ws-opts'].some((key) => Object.hasOwn(node, key))) ||
+      ((node.type === 'tsubasa' && Object.hasOwn(node, 'port')) ||
+        (node.type === 'vless' &&
+          ['name', 'port', 'network', 'reality-opts', 'ws-opts'].some((key) => Object.hasOwn(node, key))) ||
         (node.type === 'hysteria2' &&
           ['name', 'port', 'ports', 'obfs-password'].some((key) => Object.hasOwn(node, key)))),
   );
@@ -761,7 +784,19 @@ function fromSurge(line: string, catalog: Catalog): PasteResult | null {
 /** The first node in the pasted text, or why there is none. */
 export function parsePaste(raw: string, catalog: Catalog): PasteResult {
   const r = parseAny(raw, catalog);
-  return 'error' in r ? r : { ...r, outbound: rivuletNode(r.outbound) };
+  if ('error' in r) return r;
+  const outbound = rivuletNode(r.outbound);
+  if (outbound.type === 'tsubasa') {
+    // Dropping an unknown option could change the handshake or bypass a relay.
+    const spec = catalog.spec('tsubasa');
+    if (!spec || !catalog.index) return unknownType(catalog, 'tsubasa');
+    if (
+      r.dropped.length ||
+      catalog.index.validateAs({ $ref: '#/$defs/node' }, { name: 'node', ...outbound }).length
+    )
+      return { error: 'Tsubasa 节点参数无效或组合不受支持，请检查传输方式、握手外观和路径数' };
+  }
+  return { ...r, outbound };
 }
 
 function parseAny(raw: string, catalog: Catalog): PasteResult {

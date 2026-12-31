@@ -1,6 +1,6 @@
 # Tsubasa
 
-Tsubasa 通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 `tsubasa-tun` 构建号 310 起采用的[第 2 版协议](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md)，由用户态协议栈转发 TCP 和 UDP。
+Tsubasa 默认通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 `tsubasa-tun` 构建号 310 起采用的[第 2 版协议](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md)，默认由用户态协议栈转发 IPv4 的 TCP 和 UDP。服务端启用了 `-streams` 时，还可让服务端为每条 TCP 连接拨号。
 
 ```jsonc
 "nodes": [
@@ -19,13 +19,13 @@ Tsubasa 通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 
 
 ## 参数
 
-<!-- fields:node:tsubasa -->
+<!-- fields:node:tsubasa@!transport -->
 
 ### `password`
 
 必填，字符串。
 
-与服务端一致的密码，不能为空。
+最终服务端的密码，不能为空。
 
 ### `address`
 
@@ -39,6 +39,12 @@ Tsubasa 通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 
 
 启用前向纠错，每组 8 个数据帧配 2 个纠错帧。
 
+### `look`
+
+可选，取值为 `quic`、`tls`。
+
+握手外观。省略时不启用。`quic` 只用于 UDP，`tls` 只用于模拟 TCP。启用时需要 `pq`，不能同时开启 `obfs`，且 `paths` 必须为 1。
+
 ### `obfs`
 
 可选，布尔值，默认 `false`。
@@ -49,13 +55,96 @@ Tsubasa 通过 UDP 连接服务器，在隧道中传送 IP 包。Rivulet 使用 
 
 可选，整数，默认 `1`。
 
-连接同一服务器的 UDP 套接字数量，取值为 1 到 16。
+连接同一服务器的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字。
+
+### `pq`
+
+可选，布尔值，默认 `true`。
+
+要求服务端支持后量子密钥交换。不支持时连接失败。只有显式设为 `false` 才关闭。
+
+### `relay_password`
+
+可选，字符串。
+
+入口中继的密码，不能为空。填写时 `server` 指向入口中继，`paths` 必须为 1。
+
+### `sni`
+
+可选，字符串。
+
+握手使用的单个 DNS 名称，只能在指定 `look` 时填写，省略时使用 `www.example.com`。
+
+### `streams`
+
+可选，布尔值，默认 `false`。
+
+启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包。
 
 ### 通用参数
 
 另有 `name`、`server`，见[通用参数](common.md)。不支持 `detour`。
 
 <!-- /fields -->
+
+## 传输方式与握手
+
+<!-- fields:node:tsubasa@transport -->
+
+### `transport`
+
+可选，取值为 `udp`、`faketcp`，默认 `udp`。
+
+连接服务器或入口中继的方式。`faketcp` 必须配合 `look: tls` 使用。
+
+<!-- /fields -->
+
+| `transport` | `look` | 可开启 `obfs` | 可关闭 `pq` | 路径数 |
+| --- | --- | --- | --- | --- |
+| `udp`（默认） | 省略 | 是 | 是 | 1 到 16，使用中继时为 1 |
+| `udp` | `quic` | 否 | 否 | 1 |
+| `faketcp` | `tls` | 否 | 否 | 1 |
+
+启用 `look` 时只使用现代浏览器式握手。服务端不支持所要求的握手或密钥交换时，连接失败，不自动改用旧握手或关闭后量子密钥交换。`faketcp` 使用受保护的系统 TCP 连接传输第 9 节的 TLS 记录，未实现需要原始套接字的传输方式。系统可能合并 TCP 段，在部分链路上仍有停顿风险。
+
+## TCP 可靠流
+
+服务端为 `tsubasa-tun -multi -streams` 时可以显式开启。Rivulet 解析目标 IPv4 地址，服务端向该地址建立 TCP 连接。UDP 仍然通过隧道地址收发，需要服务端允许 IP 包。若服务端没有通告可靠流能力，节点连接会失败，不会自动改用包模式。
+
+```jsonc
+"nodes": [
+  {
+    "name": "可靠流",
+    "type": "tsubasa",
+    "server": "server.example:15300",
+    "password": "<密码>",
+    "address": "10.9.0.2/24",
+    "streams": true
+  }
+]
+```
+
+可靠流采用长格式，按流独立排序和控制接收窗口，支持单向结束、丢包重传和接收端纠错。`fec` 控制 IP 包纠错。可靠流使用自己的确认与恢复机制。当前没有启用短格式、流内 UDP 或跨休眠续传。
+
+## 入口中继
+
+使用一个入口中继连接最终服务端时，`server` 填入口中继的地址和端口，`relay_password` 填入口中继的密码，`password` 仍填最终服务端的密码。`transport`、`look` 和 `obfs` 描述本机到入口中继的一段。
+
+```jsonc
+"nodes": [
+  {
+    "name": "经中继",
+    "type": "tsubasa",
+    "server": "relay.example:15300",
+    "password": "<最终服务端密码>",
+    "relay_password": "<入口中继密码>",
+    "look": "quic",
+    "sni": "site.example"
+  }
+]
+```
+
+中继使用 Tsubasa 第 2 版协议第 10 节的转发方式，不能用普通代理链的 `detour` 代替。
 
 ## 多台设备
 
@@ -71,7 +160,17 @@ tsubasa://PASSWORD@server.example:15300?obfs=tls&ip=10.9.0.2/24#home
 
 `ip` 对应 `address`。`obfs=tls` 对应 `obfs: true`，使用第 2 版协议第 7 节的混淆，不建立 TLS 连接。链接包含密码，应妥善保管。
 
-链接还可指定 `transport=udp`、`paths=1` 到 `paths=16`，以及 `fec=true` 或 `fec=false`。遇到不支持的传输方式或参数时，导入会跳过该节点。
+以下链接使用入口中继和 QUIC 外观。
+
+```text
+tsubasa://PASSWORD@relay.example:15300?via=RELAY_PASSWORD&look=quic&sni=site.example&hello=browser#home
+```
+
+- `via` 对应 `relay_password`。两个密码中的特殊字符都要按 URL 规则编码，例如 `+` 写成 `%2B`，`&` 写成 `%26`。
+- `transport`、`look`、`sni` 和 `paths` 的取值与配置相同。`hello=browser` 只能和 `look` 一起使用，省略 `hello` 时使用相同的握手。
+- `pq`、`streams` 和 `fec` 接受 `true`、`false`、`1` 或 `0`。例如 `pq=0` 明确关闭后量子密钥交换。
+
+订阅中的链接含有重复参数、不支持的选项或不兼容的组合时，导入会跳过该节点。
 
 ## iOS 上的密钥准备
 
@@ -81,4 +180,4 @@ VPN 运行中新增节点或更换密码后，如果出现密钥未准备好的�
 
 ## 使用限制
 
-已使用原版 `tsubasa-tun 314.03` 验证 TCP、UDP、混淆和双向丢包恢复。只支持 IP 包模式，不支持 Streams、后量子密钥交换、QUIC 外观（QUIC look）、模拟 TCP（fake TCP）或多跳。`paths` 大于 1 时，所有路径仍连接同一台服务器。
+不支持 `faketcp-auto`、`also`、多个入口中继或多个隧道地址。`paths` 大于 1 时，所有路径仍连接同一台服务器。

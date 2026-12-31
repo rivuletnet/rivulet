@@ -29,7 +29,7 @@ impl Datagram {
 // A carried session uses a bounded pipe to the first hop. It cannot outlive
 // that hop, even if the inner handshake is cancelled.
 pub(super) struct Relay {
-    pub(super) tx: mpsc::Sender<Vec<u8>>,
+    pub(super) tx: mpsc::Sender<Payload>,
     pub(super) rx: mpsc::Receiver<Vec<u8>>,
     pub(super) task: tokio::task::JoinHandle<()>,
 }
@@ -86,10 +86,10 @@ impl Wire {
             Self::Look(path, look) => {
                 path.socket.send(&look.wrap(data)?).await?;
             }
-            Self::Tcp(tcp) => tcp.send(data).await?,
+            Self::Tcp(tcp) => time::timeout(Duration::from_secs(3), tcp.send(data)).await??,
             Self::Relay(relay) => relay
                 .tx
-                .send(data.to_vec())
+                .send(Payload::Packet(data.to_vec()))
                 .await
                 .map_err(|_| io::ErrorKind::BrokenPipe)?,
         }

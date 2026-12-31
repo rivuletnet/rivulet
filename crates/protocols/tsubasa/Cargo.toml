@@ -1,6 +1,6 @@
 [package]
 name = "rivulet-proto-tsubasa"
-description = "Tsubasa v2 packet-mode outbound over UDP."
+description = "Tsubasa v2 outbound with IP tunneling and reliable streams."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
