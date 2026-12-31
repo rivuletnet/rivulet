@@ -1,7 +1,8 @@
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import RivuletKit
+@testable import RivuletViews
 
 @Suite struct TrafficChartTests {
     func rate(_ down: Double, _ up: Double) -> RatePoint { RatePoint(t: 0, down: down, up: up) }
@@ -47,6 +48,43 @@ import Testing
         #expect(l.bars[1].down?.height == CGFloat(TrafficChart.minBar))
         #expect(l.bars[0].up?.height == CGFloat(TrafficChart.minBar))
         #expect(TrafficChart.barHeight(0, top: 1, room: 10) == 0)
+    }
+
+    @Test func slidesOnlyWhenTheLastSecondMovedOneColumn() {
+        let a = RatePoint(t: 1000, down: 2, up: 0)
+        let b = RatePoint(t: 1997, down: 3, up: 1)
+        let c = RatePoint(t: 3003, down: 5, up: 0)
+        let old = [nil, a, b]
+        #expect(TrafficChart.advances(old, to: [a, b, c]))
+        #expect(!TrafficChart.advances(old, to: old))
+        #expect(!TrafficChart.advances([a, b, nil], to: [a, b, c]))
+        #expect(!TrafficChart.advances(old, to: [b, nil, c]))
+        #expect(!TrafficChart.advances(old, to: [nil, nil, a]))
+        #expect(!TrafficChart.advances([], to: old))
+        let idle = RatePoint(t: 1000, down: 0, up: 0)
+        #expect(!TrafficChart.advances([nil, idle], to: [idle, RatePoint(t: 2000, down: 0, up: 0)]))
+    }
+
+    @MainActor @Test func aBarSlidesAsTheDownloadPeakDoublesAndTheUploadPeakLeaves() throws {
+        let leaving = RatePoint(t: 0, down: 4, up: 8)
+        let tracked = RatePoint(t: 2000, down: 4, up: 4)
+        let idle = RatePoint(t: 3000, down: 0, up: 0)
+        let arriving = RatePoint(t: 4000, down: 8, up: 0)
+        let size = CGSize(width: 318, height: 100) // Four columns, 80 points apart.
+        var plot = OverviewPlot(
+            slots: [nil, tracked, idle, arriving], size: size, scale: 2,
+            previous: [leaving, nil, tracked, idle], step: 1)
+        for (progress, x, top, bottom) in [(0.0, 160, 0, 88), (0.5, 120, 18, 94), (1.0, 80, 37, 100)] {
+            plot.animatableData = progress
+            let renderer = ImageRenderer(content: plot.frame(width: size.width, height: size.height))
+            let bitmap = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+            func filled(_ x: Int, _ y: Int) -> Bool { bitmap.colorAt(x: x, y: y)!.alphaComponent > 0.25 }
+            #expect((80..<240).first { filled($0, 60) } == x)
+            #expect((0..<74).first { filled(x + 20, $0) } == top)
+            #expect((76..<100).last { filled(x + 20, $0) } == bottom - 1)
+            #expect(filled(20, 60) == (progress < 1))
+            #expect(filled(300, 60) == (progress > 0))
+        }
     }
 
     @Test func theRangeStartsUnderTheLeftEdge() {

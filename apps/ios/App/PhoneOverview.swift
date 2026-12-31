@@ -132,7 +132,7 @@ private struct OverviewTraffic: View {
             .contentShape(Rectangle())
             .onTapGesture { peaks.toggle() }
             VStack(spacing: 5) {
-                Bars(slots: slots, selected: $selected).frame(height: 128)
+                Bars(slots: slots, range: range, selected: $selected).frame(height: 128)
                 axis(inspected)
             }
         }
@@ -214,11 +214,14 @@ private struct Rate: View {
 /// Held, then moved along: a scroll that starts on the chart still scrolls.
 private struct Bars: View {
     let slots: [RatePoint?]
+    let range: TrafficRange
     @Binding var selected: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { area in
-            TrafficBars(slots: slots, selected: selected, look: .overview)
+            plot(in: area.size)
+                .transition(.identity)
                 .contentShape(Rectangle())
                 .gesture(
                     LongPressGesture(minimumDuration: 0.2).sequenced(before: DragGesture(minimumDistance: 0))
@@ -230,6 +233,14 @@ private struct Bars: View {
                         .onEnded { _ in selected = nil })
         }
         .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    @ViewBuilder private func plot(in size: CGSize) -> some View {
+        if range == .minute, selected == nil, !reduceMotion {
+            LiveTrafficBars(slots: slots, size: size)
+        } else {
+            TrafficBars(slots: slots, selected: selected, look: .overview)
+        }
     }
 }
 
