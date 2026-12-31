@@ -82,7 +82,12 @@ fn report(bytes: &[u8]) -> Option<Ack> {
     let next = (last + 1).checked_sub(c.number()?)?;
     let count = c.number()?;
     let entries = count >> 1;
-    let mut complete = Vec::new();
+    // Even a completed stripe needs a delta and a state. Bound the
+    // allocation before trusting the advertised count (capability bit 7).
+    if entries > 1024 || entries > (c.0.len() / 2) as u64 {
+        return None;
+    }
+    let mut complete = Vec::with_capacity(entries as usize);
     let mut first = 0u64;
     for i in 0..entries {
         let delta = c.number()?;
@@ -94,7 +99,7 @@ fn report(bytes: &[u8]) -> Option<Ack> {
         if first > last {
             return None;
         }
-        if first == 0 || (i > 0 && delta == 0) || entries > 32 {
+        if first == 0 || (i > 0 && delta == 0) {
             return None;
         }
         let state = c.number()?;

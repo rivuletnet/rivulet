@@ -4,6 +4,7 @@ mod flow;
 mod packet;
 mod pipe;
 mod stripes;
+mod upload;
 use flow::{DEFAULT, Flow, TOTAL, WINDOW};
 use packet::{Event, Received, put};
 use rivulet_core::{
@@ -21,9 +22,9 @@ use tokio::{
     sync::{Notify, mpsc, oneshot},
     time::Instant,
 };
+use upload::{Sent, Upload};
 
 pub(super) const CAP: u64 = 1 << 3;
-const MAX_PENDING: usize = 64;
 const MAX_FLOWS: usize = 256;
 struct Open(SocketAddr, oneshot::Sender<Duplex>);
 pub(super) struct Handle(mpsc::Sender<Open>);
@@ -35,11 +36,6 @@ impl Handle {
         rx.await.map_err(|_| closed())
     }
 }
-struct Sent {
-    bytes: Vec<u8>,
-    due: Instant,
-    attempts: u8,
-}
 pub(super) struct Streams {
     pool: BufPool,
     open: mpsc::Receiver<Open>,
@@ -49,6 +45,7 @@ pub(super) struct Streams {
     order: VecDeque<u64>,
     next_id: u64,
     outgoing: BTreeMap<u64, Sent>,
+    upload: Upload,
     number: u64,
     received: Received,
     stripes: stripes::Stripes,
@@ -77,6 +74,7 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             order: VecDeque::new(),
             next_id: 1,
             outgoing: BTreeMap::new(),
+            upload: Upload::default(),
             number: 0,
             received: Received::default(),
             stripes: Default::default(),
@@ -100,25 +98,6 @@ impl Streams {
         frame.extend((data.len() as u16).to_be_bytes());
         frame.extend(self.token);
         frame.extend(data);
-        frame
-    }
-    fn issue(&mut self, body: Vec<u8>) -> Vec<u8> {
-        self.number += 1;
-        let mut out = Vec::new();
-        put(&mut out, self.number);
-        let floor = self.outgoing.keys().next().copied().unwrap_or(self.number);
-        put(&mut out, self.number - floor);
-        out.extend(body);
-        out.extend([11, 0, 0]);
-        let frame = self.frame(&out);
-        self.outgoing.insert(
-            self.number,
-            Sent {
-                bytes: out,
-                due: Instant::now() + Duration::from_millis(350),
-                attempts: 0,
-            },
-        );
         frame
     }
     fn accept(&mut self, Open(addr, reply): Open) -> Option<Vec<u8>> {
@@ -192,20 +171,14 @@ impl Streams {
                 return Some(reply);
             }
             let now = Instant::now();
-            let mut deadline = now + Duration::from_secs(60);
-            for pending in self.outgoing.values_mut() {
-                if now >= pending.due {
-                    if pending.attempts >= 8 {
-                        return None;
-                    }
-                    pending.attempts += 1;
-                    pending.due = now + Duration::from_millis(350 << pending.attempts.min(3));
-                    let data = pending.bytes.clone();
-                    return Some(self.frame(&data));
-                }
-                deadline = deadline.min(pending.due);
+            let deadline = self
+                .upload
+                .deadline()
+                .unwrap_or(now + Duration::from_secs(60));
+            if now >= deadline {
+                return self.retry(now);
             }
-            let ready = self.outgoing.len() < MAX_PENDING;
+            let ready = self.can_send();
             if ready
                 && let Ok(request) = self.open.try_recv()
                 && let Some(packet) = self.accept(request)
@@ -250,17 +223,7 @@ impl Streams {
             if ack.last > self.number {
                 return;
             }
-            self.outgoing.retain(|n, _| *n >= ack.next);
-            for n in &ack.complete {
-                self.outgoing.remove(n);
-            }
-            // Fast retransmit once when three newer packets have passed a
-            // confirmed gap. Ignore stripes beyond a truncated report.
-            for (&n, pending) in self.outgoing.range_mut(..ack.settled) {
-                if n + 3 <= ack.last && pending.attempts == 0 {
-                    pending.due = Instant::now();
-                }
-            }
+            self.acknowledge(ack, Instant::now());
         }
         if packet.number == 0 {
             return;

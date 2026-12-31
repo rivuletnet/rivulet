@@ -63,16 +63,16 @@ impl Wire {
             Carrier::Quic(name) => {
                 let path = Datagram::bind(&*link.egress, addr).await?;
                 let (session, look) =
-                    crate::look::handshake(&path.socket, psk, name.as_str(), caps).await?;
-                require(&session, caps)?;
+                    crate::look::handshake(&path.socket, psk, name.as_str(), offered(caps)).await?;
+                require(session.capabilities(), caps)?;
                 Ok((session, Self::Look(path, Box::new(look))))
             }
             Carrier::Tcp(name) => {
                 let dialer: &dyn Dialer =
                     link.direct.as_deref().ok_or(io::ErrorKind::Unsupported)?;
                 let (session, tcp) =
-                    crate::tcp::handshake(dialer, addr, psk, name.as_str(), caps).await?;
-                require(&session, caps)?;
+                    crate::tcp::handshake(dialer, addr, psk, name.as_str(), offered(caps)).await?;
+                require(session.capabilities(), caps)?;
                 Ok((session, Self::Tcp(Box::new(tcp))))
             }
         }
@@ -169,8 +169,18 @@ pub(super) async fn receive(
     .await
 }
 
-fn require(session: &Session, caps: u64) -> io::Result<()> {
-    if session.capabilities() & caps != caps {
+// §3.3 bit 7 advertises a reader, not a requirement on the peer.
+// Older stream servers can still send truncated 32-stripe reports.
+fn offered(required: u64) -> u64 {
+    if required & crate::streams::CAP != 0 {
+        required | (1 << 7)
+    } else {
+        required
+    }
+}
+
+fn require(negotiated: u64, required: u64) -> io::Result<()> {
+    if negotiated & required != required {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "Tsubasa peer does not support a required capability",
@@ -189,7 +199,7 @@ pub(super) async fn handshake(
     let mut outstanding = Vec::new();
     let until = Instant::now() + Duration::from_secs(5);
     for delay in [250, 500, 1000, 2000, 2000] {
-        let (hello, init) = psk.initiate(obfs, caps)?;
+        let (hello, init) = psk.initiate(obfs, offered(caps))?;
         wire.send(&init).await?;
         outstanding.push(hello);
         let deadline = until.min(Instant::now() + Duration::from_millis(delay));
@@ -197,7 +207,7 @@ pub(super) async fn handshake(
             let n = n?;
             for attempt in outstanding.iter().rev() {
                 if let Ok(mut session) = attempt.finish(&buf[..n]) {
-                    require(&session, caps)?;
+                    require(session.capabilities(), caps)?;
                     if session.needs_kem() {
                         exchange(&mut session, wire, &mut buf).await?;
                     }
@@ -232,4 +242,25 @@ async fn exchange(session: &mut Session, wire: &mut Wire, buf: &mut [u8]) -> io:
         }
     }
     Err(io::ErrorKind::TimedOut.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::streams::CAP;
+
+    #[test]
+    fn extended_reports_are_optional_only_for_streams() {
+        assert_eq!(offered(CAP), CAP | (1 << 7));
+        assert!(require(CAP, CAP).is_ok());
+        assert!(require(offered(CAP), CAP).is_ok());
+        assert!(require(1 << 7, CAP).is_err());
+        assert!(require(PQ, PQ | CAP).is_err());
+        assert_eq!(offered(PQ | CAP), PQ | CAP | (1 << 7));
+        assert!(require(CAP, PQ | CAP).is_err());
+        assert_eq!(offered(PQ | CARRY), PQ | CARRY);
+        assert!(require(PQ | CAP, PQ | CARRY).is_err());
+        assert!(require(CARRY, PQ | CARRY).is_err());
+        assert_eq!(offered(0), 0);
+    }
 }
