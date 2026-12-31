@@ -46,6 +46,7 @@ pub(super) struct Streams {
     next_id: u64,
     outgoing: BTreeMap<u64, Sent>,
     upload: Upload,
+    diag: Option<Box<upload::diag::Stats>>,
     number: u64,
     received: Received,
     stripes: stripes::Stripes,
@@ -75,6 +76,7 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             next_id: 1,
             outgoing: BTreeMap::new(),
             upload: Upload::default(),
+            diag: std::env::var_os("RIVULET_TSUBASA_DIAG").map(|_| Box::default()),
             number: 0,
             received: Received::default(),
             stripes: Default::default(),
@@ -135,12 +137,16 @@ impl Streams {
             let Some(flow) = self.flows.get_mut(&id) else {
                 continue;
             };
+            let before = flow.sent;
             let (body, done) = flow.output(
                 id,
                 self.limit.saturating_sub(self.sent),
                 &mut self.consumed,
                 &mut self.sent,
             );
+            if let Some(stats) = &mut self.diag {
+                stats.output(id, flow, before, self.sent >= self.limit);
+            }
             if done {
                 self.remove(id)
             } else {

@@ -1,4 +1,5 @@
 //! Outstanding one-packet stripes, indexed by number and by retry time.
+pub(super) mod diag;
 use super::{
     Streams,
     packet::{Ack, put},
@@ -19,6 +20,7 @@ pub(super) struct Sent {
     sent: Instant,
     pub(super) due: Instant,
     attempts: u8,
+    fast: bool,
     // Only a report covering packets sent after this transmission can
     // establish a new gap. Reordered reports must not burn retry attempts.
     after: u64,
@@ -93,12 +95,19 @@ impl Upload {
 }
 
 impl Streams {
-    pub(super) fn can_send(&self) -> bool {
-        self.outgoing.len() < self.upload.window
-            && self
-                .outgoing
-                .first_key_value()
-                .is_none_or(|(&first, _)| self.number + 1 - first < MAX_SPAN)
+    pub(super) fn can_send(&mut self) -> bool {
+        let full = self.outgoing.len() >= self.upload.window;
+        if full && self.diag.is_none() {
+            return false;
+        }
+        let pinned = self
+            .outgoing
+            .first_key_value()
+            .is_some_and(|(&first, _)| self.number + 1 - first >= MAX_SPAN);
+        if let Some(stats) = &mut self.diag {
+            stats.blocked(full, pinned);
+        }
+        !full && !pinned
     }
 
     pub(super) fn issue(&mut self, body: Vec<u8>) -> Vec<u8> {
@@ -120,9 +129,13 @@ impl Streams {
                 sent,
                 due,
                 attempts: 0,
+                fast: false,
                 after: self.number,
             },
         );
+        if let Some(stats) = &mut self.diag {
+            stats.issued(self.outgoing.len(), self.number + 1 - floor);
+        }
         frame
     }
 
@@ -132,6 +145,10 @@ impl Streams {
         if p.attempts >= 8 {
             return None;
         }
+        if let Some(stats) = &mut self.diag {
+            stats.retry(n, p);
+        }
+        p.fast = false;
         let wait = self.upload.timeout() * (1 << p.attempts);
         p.attempts += 1;
         p.after = self.number;
@@ -176,10 +193,15 @@ impl Streams {
             );
         }
 
+        if let Some(stats) = &mut self.diag {
+            stats.ack(ack, sample, before, &self.upload, self.sent, now);
+        }
+
         // Only confirmed gaps qualify, never the tail of a truncated report.
         for (&n, p) in self.outgoing.range_mut(..ack.settled) {
             if p.attempts < 2 && p.after + 3 <= ack.last && p.due > now {
                 self.upload.deadlines.remove(&(p.due, n));
+                p.fast = true;
                 p.due = now;
                 self.upload.deadlines.insert((now, n));
             }

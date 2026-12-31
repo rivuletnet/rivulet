@@ -73,6 +73,7 @@ fn limited_flight_grows_on_delivery_but_a_persistent_gap_stops_it() {
         let ack = Ack {
             last,
             next: last + 1,
+            truncated: false,
             settled: last + 1,
             complete: vec![],
         };
@@ -88,6 +89,7 @@ fn limited_flight_grows_on_delivery_but_a_persistent_gap_stops_it() {
         let ack = Ack {
             last,
             next: gap,
+            truncated: false,
             settled: last + 1,
             complete: vec![last],
         };
@@ -153,6 +155,7 @@ fn queue_delay_reduces_the_window_once_per_flight_and_the_baseline_expires() {
         let ack = Ack {
             last: n,
             next: n + 1,
+            truncated: false,
             settled: n + 1,
             complete: vec![],
         };
@@ -163,6 +166,7 @@ fn queue_delay_reduces_the_window_once_per_flight_and_the_baseline_expires() {
     let ack = Ack {
         last: 64,
         next: 65,
+        truncated: false,
         settled: 65,
         complete: vec![],
     };

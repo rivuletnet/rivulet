@@ -50,6 +50,7 @@ pub(super) struct Ack {
     pub next: u64,
     pub settled: u64,
     pub complete: Vec<u64>,
+    pub truncated: bool,
 }
 pub(super) struct Packet<'a> {
     pub ack: Option<Ack>,
@@ -133,6 +134,7 @@ fn report(bytes: &[u8]) -> Option<Ack> {
     c.0.is_empty().then_some(Ack {
         last,
         next,
+        truncated: count & 1 != 0,
         settled: if count & 1 == 0 {
             settled
         } else {
