@@ -75,7 +75,11 @@ impl SettingsFactory for TsubasaFactory {
             ("obfs", FactValue::Flag(s.obfs)),
             ("paths", FactValue::Number(s.paths.into())),
             ("pq", FactValue::Flag(s.pq)),
-            ("streams", FactValue::Flag(s.streams)),
+            (
+                "streams",
+                s.streams
+                    .map_or_else(|| FactValue::Text("auto".into()), FactValue::Flag),
+            ),
             (
                 "transport",
                 FactValue::Text(
@@ -324,24 +328,19 @@ impl SessionConnector for Connector {
             let capacity = if self.compact { 128 } else { 1024 };
             let (to_tunnel, outgoing) = mpsc::channel(capacity);
             let (incoming, from_tunnel) = mpsc::channel(capacity);
-            let (streams, driver) = self
-                .settings
-                .streams
-                .then(|| crate::streams::channel(self.pool.clone()))
-                .unzip();
             let link = tunnel::Link {
                 settings: self.settings.clone(),
                 egress: self.egress.clone(),
                 direct: self.direct.clone(),
                 resolver: self.node_resolver.clone(),
                 strategy: self.strategy,
-                streams: driver,
+                streams: None,
                 outgoing: tunnel::Source::Stack(outgoing),
                 incoming,
             };
-            let run = self
+            let (streams, run) = self
                 .cancel
-                .run_until_cancelled(link.prepare(psk))
+                .run_until_cancelled(link.prepare(psk, self.pool.clone()))
                 .await
                 .ok_or_else(cancelled)?
                 .map_err(|e| {

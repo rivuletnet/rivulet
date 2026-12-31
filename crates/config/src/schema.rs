@@ -870,9 +870,13 @@ fn tsubasa() -> Value {
                 ),
                 (
                     "streams",
-                    boolean(
-                        "启用后，每个 TCP 连接使用独立的可靠流，服务端需开启 `-streams`。UDP 仍使用 IP 包",
-                        false,
+                    choices(
+                        json!([true, false]),
+                        &["强制使用可靠流", "只用 IP 包"],
+                        json!({
+                            "type": "boolean",
+                            "description": "省略时根据认证握手自动选择，服务端支持可靠流就用它转发 TCP，否则使用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包",
+                        }),
                     ),
                 ),
                 (

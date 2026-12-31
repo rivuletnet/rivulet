@@ -174,3 +174,15 @@ fn authentication_precedes_replay_and_counters_are_per_path() {
     assert!(session.open(&second).is_err());
     assert!(session.seal(1, &[3]).is_ok());
 }
+
+impl Psk {
+    pub(crate) fn test_reply(&self, init: &[u8], capabilities: u64) -> Vec<u8> {
+        assert_eq!(&init[..4], &[0; 4]);
+        let responder = self.handshake(false, capabilities).unwrap();
+        let peer = &responder.public;
+        let key = expand(&self.0, &[HANDSHAKE, &init[4..36], peer]).unwrap();
+        let mut fields = vec![1, 1, VERSION, 2, 8];
+        fields.extend(capabilities.to_le_bytes());
+        response(&responder, peer, key, now().unwrap(), ID, &fields)
+    }
+}

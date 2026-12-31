@@ -115,11 +115,7 @@ impl NodeDefinition {
                 &node["sni"]
             },
             &node["relay_password"],
-            if node["streams"] == false {
-                &Value::Null
-            } else {
-                &node["streams"]
-            },
+            &node["streams"],
         ];
         (
             identity,

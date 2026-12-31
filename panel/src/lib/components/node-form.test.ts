@@ -178,6 +178,18 @@ describe('NodeForm', () => {
     expect((input(el, 'PSK') as HTMLInputElement).type).toBe('text');
   });
 
+  it.each([
+    ['false', { streams: false }],
+    ['true', { streams: true }],
+    ['', {}],
+  ] as const)('saves the Tsubasa Streams selection %j without filling an omitted value', (mode, expected) => {
+    const node = { type: 'tsubasa', name: 't', server: 'server.example:15300', password: 'p', pq: true };
+    const el = render({ ...node, ...(mode === '' ? { streams: false } : {}) });
+    expect(input(el, 'Streams').value).toBe(mode === '' ? 'false' : '');
+    type(el, 'Streams', mode);
+    expect(saved(el)).toEqual({ ...node, ...expected });
+  });
+
   it('checks the outer port, inner IPv4 prefix and path count separately', () => {
     const node = { type: 'tsubasa', name: 't', server: '[2001:db8::1]:65535', password: 'p' };
     expect(valid(node)).toEqual([]);
