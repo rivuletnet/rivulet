@@ -16,6 +16,8 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
     /// <param name="RetryMin">First delay between reconnection attempts; it doubles up to `RetryMax`.</param>
     public sealed record Settings(TimeSpan Timeout, TimeSpan RetryMin, TimeSpan RetryMax)
     {
+        public TimeSpan TakeTimeout { get; init; } = TimeSpan.FromMinutes(10);
+        public TimeSpan SendTimeout { get; init; } = TimeSpan.FromSeconds(30);
         public static readonly Settings Default = new(TimeSpan.FromSeconds(15), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(15));
     }
 
@@ -54,7 +56,13 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
     private readonly SortedDictionary<int, Pending> _pending = [];
     private readonly SemaphoreSlim _sending = new(1, 1);
     private CancellationTokenSource? _running;
-    private IMessageChannel? _channel;
+    private sealed class Session(IMessageChannel channel, CancellationTokenSource end)
+    {
+        public IMessageChannel Channel { get; } = channel;
+        public CancellationTokenSource End { get; } = end;
+        public TaskCompletionSource Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+    private Session? _session;
     private int _next = 1;
     private IReadOnlySet<EventKind> _kinds = new HashSet<EventKind>();
     // The subscription not answered yet, and the kinds this kernel has refused: an older one
@@ -121,6 +129,74 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         }
     }
 
+    public async Task<R> CallFile<P, R>(RpcMethod<P, R> method, P parameters, FileStream file)
+    {
+        if (!OperatingSystem.IsWindows() || transport is not PipeTransport ||
+            !(ReferenceEquals(method, Methods.TailscaleFileTake) && file.CanWrite || ReferenceEquals(method, Methods.TailscaleFileSend) && file.CanRead) ||
+            file.IsAsync || !file.CanSeek)
+            throw new RpcException(ErrorCode.Unsupported, L.Get("TaildropUpdate"));
+
+        // A numeric handle belongs to this process, on this connection only. Never queue
+        // it for reconnection. Once submitted, keep it live through the reply or pipe
+        // closure, even for a slow copy. Cancellation of a transfer is a separate RPC.
+        var handle = file.SafeFileHandle;
+        bool held = false;
+        try
+        {
+            handle.DangerousAddRef(ref held);
+            return await Pass(method, parameters, (ulong)handle.DangerousGetHandle()).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (held) handle.DangerousRelease();
+        }
+    }
+
+    private async Task<R> Pass<P, R>(RpcMethod<P, R> method, P parameters, ulong handle)
+    {
+        Session session;
+        lock (_lock) session = _session ?? throw new RpcException(ErrorCode.Disconnected, ConnectionStatus.Absent);
+        if (!await _sending.WaitAsync(_settings.Timeout).ConfigureAwait(false))
+            throw new RpcException(ErrorCode.Timeout, L.F("RequestTimeout", method.Name));
+        int id = 0;
+        using var deadline = new CancellationTokenSource(parameters is TaildropTake ? _settings.TakeTimeout : _settings.SendTimeout);
+        try
+        {
+            Pending<R> pending;
+            try
+            {
+                lock (_lock)
+                {
+                    if (_session != session || !_status.IsOpen || _running is null || session.End.IsCancellationRequested)
+                        throw new RpcException(ErrorCode.Disconnected, ConnectionStatus.Absent);
+                    id = _next++;
+                    pending = new(method.Name, Request(id, method.Name, parameters, handle)) { Sent = true };
+                    _pending[id] = pending;
+                }
+                await session.Channel.Send(pending.Frame, deadline.Token).ConfigureAwait(false);
+            }
+            finally { _sending.Release(); }
+            return await pending.Reply.Task.WaitAsync(deadline.Token).ConfigureAwait(false);
+        }
+        catch (Exception e) when (id != 0 && e is IOException or ObjectDisposedException or OperationCanceledException or RpcException { Code: ErrorCode.Disconnected })
+        {
+            // A canceled write can already be on the wire. Wait for this particular
+            // pipe to close before its peer could see a reused handle number.
+            lock (_lock)
+            {
+                if (_session == session) session.End.Cancel();
+            }
+            await session.Closed.Task.ConfigureAwait(false);
+            if (deadline.IsCancellationRequested)
+                throw new RpcException(ErrorCode.Timeout, L.F("RequestTimeout", method.Name));
+            throw new RpcException(ErrorCode.Disconnected, L.Get("LostConnectionToCore"));
+        }
+        finally
+        {
+            if (id != 0) lock (_lock) _pending.Remove(id);
+        }
+    }
+
     private static T Read<T>(ReadOnlySequence<byte> json)
     {
         var reader = new Utf8JsonReader(json);
@@ -134,7 +210,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         error.TryGetProperty("params", out var args) ? args.Deserialize<Dictionary<string, JsonElement>>(Wire.Options) : null,
         error.TryGetProperty("data", out var data) ? data : null);
 
-    private static byte[] Request<P>(int id, string method, P parameters)
+    internal static byte[] Request<P>(int id, string method, P parameters, ulong? handle = null)
     {
         var bytes = new ArrayBufferWriter<byte>();
         using (var json = new Utf8JsonWriter(bytes, new() { Encoder = Wire.Options.Encoder }))
@@ -143,6 +219,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
             json.WriteString("jsonrpc", "2.0");
             json.WriteNumber("id", id);
             json.WriteString("method", method);
+            if (handle is { } value) json.WriteNumber("file_handle", value);
             json.WritePropertyName("params");
             JsonSerializer.Serialize(json, parameters, Wire.Options);
             json.WriteEndObject();
@@ -157,20 +234,22 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         {
             SetStatus(new ConnectionStatus.Connecting());
             string reason = L.Get("ConnectionLost");
+            using var end = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            Session? current = null;
             try
             {
                 await using var channel = await transport.Open(cancel).ConfigureAwait(false);
                 attempts = 0;
                 lock (_lock)
                 {
-                    _channel = channel;
+                    _session = current = new(channel, end);
                     _refused.Clear();
                 }
                 SetStatus(new ConnectionStatus.Open());
                 SendSubscription();
                 Flush();
                 _signals.Writer.TryWrite(new KernelSignal.Opened());
-                while (await channel.Receive(Dispatch, cancel).ConfigureAwait(false));
+                while (await channel.Receive(Dispatch, end.Token).ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -182,7 +261,12 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
             }
             finally
             {
-                lock (_lock) _channel = null;
+                // The await using above has closed the pipe, including on Stop.
+                lock (_lock)
+                {
+                    if (_session == current) _session = null;
+                }
+                current?.Closed.TrySetResult();
             }
             // Requests already on the wire will never be answered by this connection.
             FailAll(sentOnly: true, L.Get("LostConnectionToCore"));
@@ -227,7 +311,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         List<(int, Pending)> ready = [];
         lock (_lock)
         {
-            if (!_status.IsOpen || _channel is null) return;
+            if (!_status.IsOpen || _session is null) return;
             foreach (var (id, p) in _pending)
             {
                 if (p.Sent) continue;
@@ -242,7 +326,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
     private async Task Send(byte[] frame, int? id)
     {
         IMessageChannel? channel;
-        lock (_lock) channel = _channel;
+        lock (_lock) channel = _session?.Channel;
         if (channel is null) return;
         await _sending.WaitAsync().ConfigureAwait(false);
         try

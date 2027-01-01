@@ -1065,6 +1065,32 @@
   <data name="TUNIsOff" xml:space="preserve"><value>TUN 未开</value></data>
   <data name="TUNStillActive" xml:space="preserve"><value>TUN 未撤下</value></data>
   <data name="Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="TaildropAuto" xml:space="preserve"><value>自动保存</value></data>
+  <data name="TaildropAutoHint" xml:space="preserve"><value>关闭时，所有 Tailscale 网络收到的文件会留在收件箱，直到手动保存或重新开启自动保存。</value></data>
+  <data name="TaildropCancelFailed" xml:space="preserve"><value>取消发送失败。</value></data>
+  <data name="TaildropChoose" xml:space="preserve"><value>选择收到文件的保存位置</value></data>
+  <data name="TaildropDeleteFailed" xml:space="preserve"><value>删除失败，请重试。</value></data>
+  <data name="TaildropDenied" xml:space="preserve"><value>没有权限，请检查文件夹和内核权限。</value></data>
+  <data name="TaildropDirect" xml:space="preserve"><value>内核直接保存到 taildrop_directory 指定的目录。</value></data>
+  <data name="TaildropDisabled" xml:space="preserve"><value>未开启文件共享</value></data>
+  <data name="TaildropDownload" xml:space="preserve"><value>下载</value></data>
+  <data name="TaildropEmpty" xml:space="preserve"><value>没有待保存的文件</value></data>
+  <data name="TaildropListFailed" xml:space="preserve"><value>无法读取收件箱，请检查内核运行状态和访问权限。</value></data>
+  <data name="TaildropMissing" xml:space="preserve"><value>文件已移动或无法访问。</value></data>
+  <data name="TaildropReady" xml:space="preserve"><value>可收发</value></data>
+  <data name="TaildropRetained" xml:space="preserve"><value>无法确认保存结果，已保留副本。使用前请检查文件。</value></data>
+  <data name="TaildropSaveAll" xml:space="preserve"><value>全部下载</value></data>
+  <data name="TaildropSaveFailed" xml:space="preserve"><value>保存失败。请检查文件夹和磁盘空间，然后重试。</value></data>
+  <data name="TaildropSend" xml:space="preserve"><value>发送文件…</value></data>
+  <data name="TaildropSendFailed" xml:space="preserve"><value>发送失败。请选择可读取的普通文件，文件夹和快捷方式无法发送。</value></data>
+  <data name="TaildropSending" xml:space="preserve"><value>发送中 {0}%</value></data>
+  <data name="TaildropSent" xml:space="preserve"><value>已发送</value></data>
+  <data name="TaildropSettings" xml:space="preserve"><value>接收文件设置</value></data>
+  <data name="TaildropTargets" xml:space="preserve"><value>能收文件</value></data>
+  <data name="TaildropTo" xml:space="preserve"><value>发送到 {0}</value></data>
+  <data name="TaildropUpdate" xml:space="preserve"><value>请更新内核以在 Windows 上发送或下载文件。</value></data>
+  <data name="TaildropView" xml:space="preserve"><value>查看文件</value></data>
+  <data name="TaildropWaiting" xml:space="preserve"><value>待下载 · {0}</value></data>
   <data name="TailscaleSignInAgain" xml:space="preserve"><value>此设备需要重新登录 Tailscale</value></data>
   <data name="Teal" xml:space="preserve"><value>青</value></data>
   <data name="TemporarilyChanged" xml:space="preserve"><value>临时改了</value></data>

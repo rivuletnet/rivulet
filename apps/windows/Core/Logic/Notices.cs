@@ -96,7 +96,7 @@ public sealed record PostedNotice(string Id, string Title, string Body, bool Sou
 /// <param name="Stop">The button stops the proxy.</param>
 /// <param name="Managed">It is about the provider the whole configuration follows.</param>
 /// <param name="Viewer">The paired device that looks at this one; the button ends that.</param>
-public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton? Button = null, string? Url = null, ulong? Change = null, bool Undo = false, bool Stop = false, bool Managed = false, string? Viewer = null, bool Update = false)
+public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton? Button = null, string? Url = null, ulong? Change = null, bool Undo = false, bool Stop = false, bool Managed = false, string? Viewer = null, bool Update = false, string? Taildrop = null, bool Saved = false)
 {
     public static NoticeAim Of(ActivityItem item)
     {
@@ -121,11 +121,11 @@ public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton?
 
     /// <summary>The words on its button, when it has one.</summary>
     [JsonIgnore]
-    public string? Label => Undo ? L.Get("Undo") : Stop ? L.Get("Stop") : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : Change is not null ? L.Get("View") : null;
+    public string? Label => Taildrop is not null ? L.Get(Saved ? "ShowInFolder" : "TaildropView") : Undo ? L.Get("Undo") : Stop ? L.Get("Stop") : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : Change is not null ? L.Get("View") : null;
 
     /// <summary>A navigation button opens the same view as the notification itself.</summary>
     [JsonIgnore]
-    public bool Opens => !Undo && Change is not null || Button is ConclusionButton.OpenGroup or ConclusionButton.OpenRuleSet or ConclusionButton.OpenSubscription;
+    public bool Opens => Taildrop is not null || !Undo && Change is not null || Button is ConclusionButton.OpenGroup or ConclusionButton.OpenRuleSet or ConclusionButton.OpenSubscription;
 
     /// <summary>Only a Tailscale login offers to open the endpoint removal dialog.</summary>
     [JsonIgnore]

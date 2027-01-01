@@ -31,6 +31,7 @@ public sealed record AppContext(KernelStore Store, ServiceModel Service, Command
     public required Action Repaint { get; init; }
     /// <summary>What is in the title bar's clock, and what the user has seen of it.</summary>
     public required ActivityModel Activity { get; init; }
+    public required TaildropModel Files { get; init; }
     /// <summary>That of the window it is for.</summary>
     public required Lifetime Life { get; init; }
 }

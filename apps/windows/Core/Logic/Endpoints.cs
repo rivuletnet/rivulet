@@ -226,6 +226,9 @@ public static class TailnetText
         }
         foreach (string address in s.Node?.Addresses ?? []) Add(address.Contains(':') ? "IPv6" : "IPv4", address);
         Add("MagicDNS", s.MagicDnsSuffix);
+        if (s.Taildrop is { } files)
+            Add("Taildrop", !files.Enabled ? L.Get("TaildropDisabled") : files.ToDirectory ? "taildrop_directory"
+                : files.Waiting > 0 ? L.F("TaildropWaiting", files.Waiting) : L.Get("TaildropReady"));
         if (s is { ExitNode: { } exit, ExitNodeOff: not true }) Add(L.Get("LocalNetwork"), exit.AllowLanAccess ? Words.Direct : L.Get("ViaExitNode"));
         if (s.PortMapping is { } m)
             Add(L.Get("PortMapping"), m.Protocol is { } p ? Words.Join(p switch { "nat-pmp" => "NAT-PMP", "pcp" => "PCP", "upnp" => "UPnP", _ => p }, m.ExternalAddress) : L.Get("Absent"));
