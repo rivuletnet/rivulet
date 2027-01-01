@@ -9,6 +9,19 @@ mod socket;
 pub use quinn::{AsyncUdpSocket, Connecting, TransportConfig, congestion};
 pub use socket::SocketLayer;
 
+/// Receive credit for proxies carrying TCP over QUIC streams. A single
+/// download on a 200 Mbit/s, 180 ms path needs 4.5 MB in flight, plus
+/// headroom for MAX_STREAM_DATA. Bound all streams together, including
+/// on compact clients. These grants do not allocate buffers up front.
+pub fn stream_transport(compact: bool) -> TransportConfig {
+    let (stream, connection): (u32, u32) = if compact { (2, 4) } else { (6, 15) };
+    let mut transport = TransportConfig::default();
+    transport
+        .stream_receive_window((stream << 20).into())
+        .receive_window((connection << 20).into());
+    transport
+}
+
 /// Number of times QUIC has fallen back from Apple's batch UDP APIs in this process.
 pub fn udp_batch_fallbacks() -> u64 {
     #[cfg(target_os = "macos")]

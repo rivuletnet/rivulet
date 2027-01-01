@@ -127,7 +127,7 @@ def patch_build(build):
 def rebuild(destination, vendor):
     if destination.name == "quinn-proto":
         ok = True
-        for name in ("datagram-pacing.patch", "bbr.patch", "max-data.patch"):
+        for name in ("datagram-pacing.patch", "bbr.patch", "max-data.patch", "writer-turns.patch"):
             shutil.copyfile(destination / name, vendor / name)
             ok &= apply(vendor, vendor / name)
         for name in ("LICENSE-MIT", "LICENSE-APACHE"):

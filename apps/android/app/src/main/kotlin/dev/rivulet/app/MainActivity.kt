@@ -5,6 +5,7 @@ import dev.rivulet.app.tr
 import android.content.Intent
 import android.net.VpnService
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import dev.rivulet.app.logic.WashChoice
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -47,7 +48,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** The system's page where the user lets this app install its update. */
-    private val installing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { app.updates.answered() }
+    private val installing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        lifecycleScope.launch { lifecycle.withResumed { app.updates.answered() } }
+    }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(newBase)
@@ -89,6 +92,11 @@ class MainActivity : ComponentActivity() {
                         request != null -> VpnService.SERVICE_INTERFACE.also { consent.launch(request) }
                         local -> LocalNetwork.PERMISSION.also { permissions.launch(arrayOf(it)) }
                         else -> null
+                    }
+                }
+                app.updates.confirmation?.let { request ->
+                    LaunchedEffect(request) {
+                        lifecycle.withResumed { app.updates.present(request) { startActivity(it) } }
                     }
                 }
                 val toInstall = app.updates.asking

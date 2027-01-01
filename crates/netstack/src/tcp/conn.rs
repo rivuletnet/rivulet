@@ -423,8 +423,13 @@ pub(crate) struct Conn {
     /// The receive buffer the latest window used: `rcv_cap`, or less while
     /// the stack's budget is shared.
     wnd_cap: usize,
-    /// Bytes the engine had read when `rcv_cap` last grew.
-    grown_at: u64,
+    /// Bytes read at the last window-sized delivery sample.
+    sampled_at: u64,
+    /// For active opens, the SYN timestamp until the handshake completes,
+    /// then the start of the current delivery sample.
+    sample_ms: u64,
+    /// A download may never send enough data to measure a data RTT.
+    handshake_ms: u32,
     pushed_chunks: u64,
     /// Where the application's FIN is, once seen.
     peer_fin: Option<u64>,
@@ -586,7 +591,9 @@ impl Conn {
                 .recv_buffer_initial
                 .min(config.recv_buffer_max)
                 .max(1),
-            grown_at: 0,
+            sampled_at: 0,
+            sample_ms: 0,
+            handshake_ms: 0,
             pushed_chunks: 0,
             peer_fin: None,
             ack_now: false,
@@ -848,6 +855,10 @@ impl Conn {
         self.ack_now = true;
         match ack {
             Some(ack) if ack_ok => {
+                if self.retries == 0 && self.neg.scale && self.sample_ms != 0 {
+                    self.handshake_ms = env.now_ms.saturating_sub(self.sample_ms) as u32;
+                }
+                self.sample_ms = 0;
                 self.snd_una = ack;
                 self.snd_wl2 = ack;
                 self.lost.clear();
@@ -1288,19 +1299,8 @@ impl Conn {
             if had_ooo || self.unacked_segs >= 2 {
                 self.ack_now = true;
             }
-            // The peer is limited by the window (it came within a quarter of
-            // the edge) and the engine read a whole buffer since the last
-            // growth, so it keeps up: allow a larger window (simple receive
-            // buffer tuning). The engine's reads are asynchronous, so what
-            // is unread right now says little about its speed.
-            if self.rcv_cap < env.config.recv_buffer_max
-                && self.rcv_adv.saturating_sub(self.rcv_nxt) < (self.rcv_cap / 4) as u64
-            {
-                let consumed = self.shared.consumed.load(SeqCst);
-                if consumed >= self.grown_at + self.rcv_cap as u64 {
-                    self.rcv_cap = (self.rcv_cap * 2).min(env.config.recv_buffer_max);
-                    self.grown_at = consumed;
-                }
+            if self.rcv_cap < env.config.recv_buffer_max {
+                self.tune_window(env);
             }
         } else {
             env.count(|c| &c.tcp_ooo_segments);
@@ -1313,6 +1313,37 @@ impl Conn {
             }
             self.ack_now = true;
         }
+    }
+
+    fn tune_window(&mut self, env: &Env) {
+        let cap = self.rcv_cap as u64;
+        let near_edge = self.rcv_adv.saturating_sub(self.rcv_nxt) < cap / 4;
+        // A fast reader advances the advertised edge on every ACK. The
+        // sender can still be window-limited a full RTT away. On active
+        // opens also grow if we drain one window within two round trips.
+        // This changes only the ceiling: rcv_window still applies the
+        // shared budget, chunk limit and fair share before advertising it.
+        if self.handshake_ms != 0 && self.sample_ms == 0 {
+            self.sample_ms = env.now_ms;
+        }
+        if (!near_edge && self.handshake_ms == 0)
+            || self.rcv_nxt - self.irs - 1 < self.sampled_at + cap
+        {
+            return;
+        }
+        let consumed = self.shared.consumed.load(SeqCst);
+        if consumed < self.sampled_at + cap {
+            return;
+        }
+        let rtt = self
+            .rtt
+            .srtt
+            .map_or(u64::from(self.handshake_ms), |d| d.as_millis() as u64);
+        if near_edge || env.now_ms.saturating_sub(self.sample_ms) <= 2 * rtt {
+            self.rcv_cap = (self.rcv_cap * 2).min(env.config.recv_buffer_max);
+        }
+        self.sampled_at = consumed;
+        self.sample_ms = env.now_ms;
     }
 
     /// Hands in-order data to the engine.
@@ -1678,6 +1709,9 @@ impl Conn {
                     }
                     self.lost.remove(self.iss, self.iss + 1);
                     self.snd_nxt = self.snd_nxt.max(self.iss + 1);
+                    if self.state == State::SynSent {
+                        self.sample_ms = env.now_ms;
+                    }
                     self.emit(self.iss, self.iss + 1, now, env, tx);
                     if self.rtx_at.is_none() {
                         self.rtx_at = Some(now + self.rto());

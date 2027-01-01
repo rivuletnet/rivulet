@@ -120,6 +120,7 @@ fn digest_path(executable: &Path) -> PathBuf {
 /// archive and returns its SHA-256.
 pub fn verify_installed(executable: &Path) -> Result<String, String> {
     let command = match executable.file_name().and_then(|name| name.to_str()) {
+        Some("trusttunnel_endpoint") => "rivulet-ruler fetch --bdp",
         Some("tsubasa-tun" | "yamabiko" | "meow") => "rivulet-ruler fetch --tsubasa",
         _ => "rivulet-ruler fetch",
     };
@@ -140,8 +141,7 @@ pub fn verify_installed(executable: &Path) -> Result<String, String> {
     Ok(actual)
 }
 
-/// Downloads, verifies and installs every pinned program.
-pub fn fetch(root: &Path) -> Result<(), String> {
+fn sing_box(root: &Path) -> Result<(), String> {
     let (arch, expected) = sing_box_archive()?;
     let url = format!(
         "https://github.com/SagerNet/sing-box/releases/download/v{SING_BOX_VERSION}/sing-box-{SING_BOX_VERSION}-{arch}.tar.gz"
@@ -159,6 +159,11 @@ pub fn fetch(root: &Path) -> Result<(), String> {
             crate::util::display_path(&path, root)
         );
     }
+    Ok(())
+}
+
+pub fn fetch(root: &Path) -> Result<(), String> {
+    sing_box(root)?;
     let (target, digest) = ssserver_archive()?;
     let url = format!(
         "https://github.com/shadowsocks/shadowsocks-rust/releases/download/{SHADOWSOCKS_RUST}/shadowsocks-{SHADOWSOCKS_RUST}.{target}.tar.xz"
@@ -169,12 +174,7 @@ pub fn fetch(root: &Path) -> Result<(), String> {
         crate::util::display_path(&path, root)
     );
     let dir = root.join(FIXTURES);
-    if let Some((asset, digest)) = xray_asset(consts::OS, consts::ARCH) {
-        let url =
-            format!("https://github.com/XTLS/Xray-core/releases/download/v{XRAY_VERSION}/{asset}");
-        install_zip(&dir, "xray", &xray_path(root), &url, digest)?;
-        println!("verified Xray {XRAY_VERSION} ({asset}), archive sha256 {digest}");
-    }
+    xray(root)?;
     if let Some((platform, digest)) = hysteria_asset(consts::OS, consts::ARCH) {
         let url = format!(
             "https://github.com/HyNetworks/hysteria/releases/download/{HYSTERIA_TAG}/hysteria-{platform}"
@@ -183,6 +183,45 @@ pub fn fetch(root: &Path) -> Result<(), String> {
         install_executable(&dir, &hysteria_path(root), &binary)?;
         println!("verified Hysteria {HYSTERIA_TAG} ({platform}), binary sha256 {digest}");
     }
+    snell(root)
+}
+
+fn xray(root: &Path) -> Result<(), String> {
+    let dir = root.join(FIXTURES);
+    if let Some((asset, digest)) = xray_asset(consts::OS, consts::ARCH) {
+        let url =
+            format!("https://github.com/XTLS/Xray-core/releases/download/v{XRAY_VERSION}/{asset}");
+        install_zip(&dir, "xray", &xray_path(root), &url, digest)?;
+        println!("verified Xray {XRAY_VERSION} ({asset}), archive sha256 {digest}");
+    }
+    Ok(())
+}
+
+/// Same TrustTunnel endpoint as conformance. Only fetch peers used by bdp.
+pub fn bdp(root: &Path) -> Result<(), String> {
+    let (platform, digest) = match (consts::OS, consts::ARCH) {
+        ("linux", "x86_64") => (
+            "linux-x86_64",
+            "29fd330eafab37eb8ab668dcbd57aa8f99b46e26b268e5dc9b416a483fadca97",
+        ),
+        ("linux", "aarch64") => (
+            "linux-aarch64",
+            "b82795893d50ea1ffe92fe5712d14282a024e87ee968cca25afdc4cb0aae6238",
+        ),
+        _ => return Err("bdp requires Linux x86-64 or arm64".into()),
+    };
+    sing_box(root)?;
+    xray(root)?;
+    snell(root)?;
+    crate::tsubasa::fetch_server(root)?;
+    let url = format!(
+        "https://github.com/TrustTunnel/TrustTunnel/releases/download/v1.3.1/trusttunnel-v1.3.1-{platform}.tar.gz"
+    );
+    install(&root.join(FIXTURES), "trusttunnel_endpoint", &url, digest)?;
+    Ok(())
+}
+
+fn snell(root: &Path) -> Result<(), String> {
     if (consts::OS, consts::ARCH) != ("linux", "aarch64") {
         println!("skipped snell-server: pinned for Linux arm64 only");
         return Ok(());

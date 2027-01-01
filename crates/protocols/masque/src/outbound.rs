@@ -201,7 +201,7 @@ impl SessionConnector for Connector {
                 .with_capacity(if self.compact { 128 } else { 1024 });
             let mut config = StackConfig::default().with_pool(self.buffers.clone());
             if self.compact {
-                config = config.with_compact_memory();
+                config = config.with_compact_tunnel_memory();
             }
             let (stack, port) = ChannelStack::new(channel, config);
             let dialer = stack.handle().dialer(&link.locals);

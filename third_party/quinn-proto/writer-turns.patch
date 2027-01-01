@@ -1,0 +1,126 @@
+diff --git a/src/connection/streams/mod.rs b/src/connection/streams/mod.rs
+index fe41e73..fbb4a01 100644
+--- a/src/connection/streams/mod.rs
++++ b/src/connection/streams/mod.rs
+@@ -258,7 +258,7 @@ impl<'a> SendStream<'a> {
+             );
+             if !stream.connection_blocked {
+                 stream.connection_blocked = true;
+-                self.state.connection_blocked.push(self.id);
++                self.state.connection_blocked.push_back(self.id);
+             }
+             // Only report blocking on the peer's limit, not on our own send window
+             if self.state.data_sent == self.state.max_data
+diff --git a/src/connection/streams/state.rs b/src/connection/streams/state.rs
+index 1b66835..a3a4a93 100644
+--- a/src/connection/streams/state.rs
++++ b/src/connection/streams/state.rs
+@@ -107,7 +107,8 @@ pub struct StreamsState {
+     /// Streams blocked on connection-level flow control or stream window space
+     ///
+     /// Streams are only added to this list when a write fails.
+-    pub(super) connection_blocked: Vec<StreamId>,
++    pub(super) connection_blocked: VecDeque<StreamId>,
++    waking_writers: bool,
+     /// Connection-level flow control budget dictated by the peer
+     pub(super) max_data: u64,
+     /// The initial receive window
+@@ -171,7 +172,8 @@ impl StreamsState {
+             send_streams: 0,
+             pending: PendingStreamsQueue::new(),
+             events: VecDeque::new(),
+-            connection_blocked: Vec::new(),
++            connection_blocked: VecDeque::new(),
++            waking_writers: false,
+             max_data: 0,
+             receive_window: receive_window.into(),
+             local_max_data: receive_window.into(),
+@@ -251,6 +253,7 @@ impl StreamsState {
+         self.data_sent = 0;
+         self.buffered_data = 0;
+         self.connection_blocked.clear();
++        self.waking_writers = false;
+         self.data_blocked_limit = None;
+     }
+
+@@ -824,7 +827,7 @@ impl StreamsState {
+                     // window. In order to get unblocked when the window relaxes
+                     // it needs to be in the connection blocked list.
+                     ss.connection_blocked = true;
+-                    self.connection_blocked.push(id);
++                    self.connection_blocked.push_back(id);
+                 }
+             }
+         } else if id.initiator() == self.side && self.is_local_unopened(id) {
+@@ -853,7 +856,16 @@ impl StreamsState {
+         }
+
+         if self.write_limit() > 0 {
+-            while let Some(id) = self.connection_blocked.pop() {
++            // A driver may drain all events before any writer runs. If
++            // the first writer consumes the whole grant, LIFO alternates
++            // between the two ends and FIFO always picks the same writer.
++            // Rotate once per batch, then serve waiters in order, even
++            // when a writer takes the grant between successive polls.
++            if !self.waking_writers && self.connection_blocked.len() > 1 {
++                self.connection_blocked.rotate_left(1);
++            }
++            while let Some(id) = self.connection_blocked.pop_front() {
++                self.waking_writers = !self.connection_blocked.is_empty();
+                 let stream = match self.send.get_mut(&id).and_then(|s| s.as_mut()) {
+                     None => continue,
+                     Some(s) => s,
+@@ -2148,6 +2160,53 @@ mod tests {
+         assert!(should_transmit.should_transmit());
+     }
+
++    #[test]
++    fn blocked_writers_share_repeated_small_grants() {
++        let mut server = make(Side::Server);
++        server.set_params(&TransportParameters {
++            initial_max_streams_uni: 4u32.into(),
++            initial_max_stream_data_uni: 1000u32.into(),
++            initial_max_data: 0u32.into(),
++            ..TransportParameters::default()
++        });
++        let state = ConnState::Established;
++        let mut pending = Retransmits::default();
++        let mut streams = Streams {
++            state: &mut server,
++            conn_state: &state,
++        };
++        let mut ready: Vec<_> = (0..4).map(|_| streams.open(Dir::Uni).unwrap()).collect();
++        let ids = ready.clone();
++        let mut delivered = [0; 4];
++
++        // One task drains all the events, then each writer runs in wake
++        // order until blocked. Only one can use each new byte of credit.
++        for grant in 0..=8 {
++            server.max_data = grant;
++            if grant != 0 {
++                while let Some(event) = server.poll() {
++                    if let StreamEvent::Writable { id } = event {
++                        ready.push(id);
++                    }
++                }
++            }
++            assert_eq!(ready.len(), 4);
++            for id in ready.drain(..) {
++                let mut stream = SendStream {
++                    id,
++                    state: &mut server,
++                    pending: &mut pending,
++                    conn_state: &state,
++                };
++                if stream.write(&[42]) == Ok(1) {
++                    delivered[ids.iter().position(|&i| i == id).unwrap()] += 1;
++                    assert_eq!(stream.write(&[42]), Err(WriteError::Blocked));
++                }
++            }
++        }
++        assert_eq!(delivered, [2; 4]);
++    }
++
+     #[test]
+     fn expand_send_window() {
+         let mut server = make(Side::Server);

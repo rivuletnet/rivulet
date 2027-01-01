@@ -1,8 +1,11 @@
 use super::{packet::put, pipe::Shared};
 use std::collections::BTreeMap;
 
+// Only a reader making progress earns more room. Keep the initial
+// handshake small and cap the sum of unread bytes at the connection.
 pub(super) const WINDOW: u64 = 256 * 1024;
 pub(super) const TOTAL: u64 = 2 * 1024 * 1024;
+const MAX_WINDOW: u64 = 1 << 20;
 pub(super) const DEFAULT: u64 = 8 * 1024 * 1024;
 pub(super) struct Flow {
     pub pipe: Shared,
@@ -88,6 +91,15 @@ impl Flow {
     fn queue(&mut self, offset: u64, last: u64, bytes: &[u8]) -> Option<()> {
         const MAX_RANGES: usize = 1024;
         // In a burst behind a gap most packets follow all buffered bytes.
+        // A single missing packet can hold more than MAX_RANGES packets
+        // behind it. Count contiguous bursts in bounded chunks instead.
+        if let Some(mut tail) = self.pending.last_entry()
+            && *tail.key() + tail.get().len() as u64 == offset
+            && tail.get().len() + bytes.len() <= 16 * 1024
+        {
+            tail.get_mut().extend_from_slice(bytes);
+            return Some(());
+        }
         if self
             .pending
             .last_key_value()
@@ -143,8 +155,10 @@ impl Flow {
             frame.push(3);
             return (frame, true);
         }
-        if !p.eof && read + WINDOW / 2 >= self.offered {
-            self.offered = read + WINDOW;
+        let window = read.clamp(WINDOW, MAX_WINDOW);
+        let next = read + window;
+        if !p.eof && next >= self.offered + window / 8 {
+            self.offered = next;
             frame.push(3);
             put(&mut frame, id);
             put(&mut frame, self.offered);

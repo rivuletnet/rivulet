@@ -71,7 +71,7 @@ fn truncated_then_full_reports_recover_multiple_gaps_without_replaying_the_tail(
 #[test]
 fn limited_flight_grows_on_delivery_but_a_persistent_gap_stops_it() {
     let mut s = sender();
-    for _ in 0..4 {
+    for _ in 0..(MAX_PENDING / INITIAL).next_power_of_two().ilog2() {
         while s.can_send() {
             s.issue(vec![6]);
         }

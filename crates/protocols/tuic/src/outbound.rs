@@ -23,7 +23,7 @@ use rivulet_transport::{
         PEER_LIMIT, PoolOptions, Session, SessionConnector, SessionPool, SessionState, Strategy,
         UdpAddressing,
     },
-    quic::{Client, Connection, TransportConfig},
+    quic::{Client, Connection, stream_transport},
     settings::tls::valid_pem,
 };
 use std::{
@@ -97,7 +97,7 @@ impl OutboundFactory for TuicFactory {
         }
         let egress = ctx.direct_udp.ok_or("TUIC needs direct UDP sockets")?;
         let tls = settings.tls.quic_config(ctx.base_dir.as_deref())?;
-        let mut transport = TransportConfig::default();
+        let mut transport = stream_transport(ctx.compact);
         // Only stream-based UDP needs peer-initiated streams. A mobile
         // extension also shares its memory budget with the rest of the engine.
         let unidirectional = match settings.mode {
@@ -107,7 +107,6 @@ impl OutboundFactory for TuicFactory {
         };
         if ctx.compact {
             transport
-                .receive_window((4u32 << 20).into())
                 .send_window(2 << 20)
                 .datagram_send_buffer_size(256 << 10)
                 .datagram_receive_buffer_size(Some(256 << 10));

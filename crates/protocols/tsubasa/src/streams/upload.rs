@@ -7,12 +7,13 @@ use super::{
 use std::{collections::BTreeSet, time::Duration};
 use tokio::time::Instant;
 
-// One window per tunnel, not per flow. At most ~420 KiB of payload.
+// One window per tunnel, not per flow. Start small and grow on delivery
+// up to about 1.6 MiB of outstanding payload per busy tunnel.
 // Also bound how long a gap can pin selectively acknowledged stripes
 // at the receiver, even if every subsequent packet gets through.
 const INITIAL: usize = 64;
-const MAX_PENDING: usize = 384;
-const MAX_SPAN: u64 = 768;
+const MAX_PENDING: usize = 1536;
+const MAX_SPAN: u64 = 2 * MAX_PENDING as u64;
 const RETRIES: u8 = 8;
 const MAX_TIMEOUT: Duration = Duration::from_millis(2800);
 

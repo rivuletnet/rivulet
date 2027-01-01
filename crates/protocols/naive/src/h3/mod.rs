@@ -28,7 +28,7 @@ use rivulet_transport::{
     carrier::{Host, Server},
     http3,
     pool::{PoolOptions, Session, SessionConnector, SessionPool, SessionState, Strategy},
-    quic::{Client, Connection, TransportConfig},
+    quic::{Client, Connection, stream_transport},
     settings::UdpOverTcp,
 };
 use std::{
@@ -66,12 +66,8 @@ pub(super) fn build(settings: Settings, ctx: BuildContext) -> Result<Arc<dyn Dia
             Ok::<_, http::header::InvalidHeaderValue>(header)
         })
         .transpose()?;
-    let mut transport = TransportConfig::default();
-    let (stream, connection): (u32, u32) = if ctx.compact { (2, 4) } else { (6, 15) };
-    transport
-        .max_concurrent_bidi_streams(0u32.into())
-        .stream_receive_window((stream << 20).into())
-        .receive_window((connection << 20).into());
+    let mut transport = stream_transport(ctx.compact);
+    transport.max_concurrent_bidi_streams(0u32.into());
     let connector = Connector {
         client: Client::new(egress.clone(), tls.build()?, transport).with_combined_driver(),
         server: Server {
