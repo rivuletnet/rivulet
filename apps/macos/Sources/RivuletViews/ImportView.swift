@@ -105,9 +105,9 @@ public struct ConfigPreviewView: View {
                 if !HomeMetrics.compact, let f = Ownership.format(preview.format) {
                     TokenLine(tokens: [f]).padding(.trailing, 14)
                 }
-                CountFigure(label: TextTable.text(.objectKind, "node"), value: counts.nodes)
+                CountFigure(label: L("节点"), value: counts.nodes)
                 if counts.sources > 0 { CountFigure(label: L("节点来源"), value: counts.sources) }
-                CountFigure(label: L("组"), value: counts.groups)
+                CountFigure(label: L("组列表"), value: counts.groups)
                 CountFigure(label: TextTable.text(.word, "mode.rule"), value: counts.rules)
                 CountFigure(label: L("跳过"), value: counts.skipped, warn: counts.skipped > 0)
                 Spacer(minLength: 0)
@@ -184,7 +184,7 @@ struct NodesPreviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
-                CountFigure(label: TextTable.text(.objectKind, "node"), value: count)
+                CountFigure(label: L("节点"), value: count)
                 if !skipped.isEmpty { CountFigure(label: L("跳过"), value: skipped.count, warn: true) }
                 Spacer(minLength: 0)
             }

@@ -85,7 +85,8 @@ public enum Format {
 
     static func significant(_ v: Double, whole: Bool) -> String {
         if whole { return String(Int(v.rounded())) }
-        if v >= 99.95 { return String(format: "%.0f", locale: RivuletLanguage.current.locale, v) }
+        // Binary plan units can still reach 1023. Keep the compact integer ungrouped.
+        if v >= 99.95 { return String(format: "%.0f", v) }
         if v >= 9.995 { return String(format: "%.1f", locale: RivuletLanguage.current.locale, v) }
         return String(format: "%.2f", locale: RivuletLanguage.current.locale, v)
     }

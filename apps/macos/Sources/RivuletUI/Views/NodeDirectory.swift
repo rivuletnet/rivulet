@@ -72,7 +72,8 @@ struct MemberCard: View {
     }
 
     private func header(_ title: String, total: Int, width: CGFloat, targets: [String]?, filtered: Bool) -> some View {
-        let count = filtered ? "\((targets?.count ?? 0).formatted()) / \(total.formatted())" : total == 0 && !model.store.configurationRead ? "" : total.formatted()
+        let style = IntegerFormatStyle<Int>.number.locale(RivuletLanguage.current.locale)
+        let count = filtered ? "\((targets?.count ?? 0).formatted(style)) / \(total.formatted(style))" : total == 0 && !model.store.configurationRead ? "" : total.formatted(style)
         let compact = width < 470
         let fieldWidth = min(210, width * 0.28)
         // Keep the field editor in one hierarchy as the result count changes.
@@ -233,10 +234,10 @@ struct MemberCard: View {
         case .group(let g):
             return (g, store.members(g), g)
         case .source(let t):
-            let name = model.source == nil ? TextTable.text(.objectKind, "node") : t
+            let name = model.source == nil ? L("节点") : t
             return (name, store.members(t), store.selected(t) != nil ? t : nil)
         case .provider:
-            return (TextTable.text(.objectKind, "node"), store.providerNodes, nil)
+            return (L("节点"), store.providerNodes, nil)
         case .all:
             return (L("全部节点"), inventory.all, nil)
         }

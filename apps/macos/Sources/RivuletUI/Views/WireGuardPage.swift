@@ -136,7 +136,7 @@ private struct WireGuardRow: View {
                 }
                 .help(L("180 秒内握过手的对端显示为在线"))
                 if let ms = peer.lastHandshakeMs {
-                    Text(Format.ago(ms, now: Date()) + TextTable.text(.word, "probe_stage.handshake"))
+                    Text(L("%@握手", Format.ago(ms, now: Date())))
                         .foregroundStyle(.secondary).font(.system(size: 11.5))
                 }
             }

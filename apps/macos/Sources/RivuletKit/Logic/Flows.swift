@@ -578,7 +578,7 @@ public enum Reroute {
     }
 
     /// What the rules `patch` makes for a while are called by, before what they are for.
-    static let prefix = L("临时：")
+    static let prefix = "临时："
 
     /// The rule that a temporary change puts in and nothing else, by name, and what it is for.
     package static func rule(of overlay: Overlay) -> (name: String, target: String)? {

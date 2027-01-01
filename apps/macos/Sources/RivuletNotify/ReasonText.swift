@@ -138,9 +138,4 @@ public enum ReasonText {
     package static func join(_ parts: String?...) -> String {
         parts.compactMap { $0 }.joined(separator: " · ")
     }
-
-    /// `latency.timeout`'s stage, as the latency details name it.
-    package static func latencyStage(_ s: String?) -> String {
-        s.flatMap { TextTable.phrase(.word, "latency_stage.\($0)") } ?? ""
-    }
 }

@@ -30,7 +30,7 @@ enum StatusMenu {
             }
             let groups = store.groups
             if !groups.isEmpty {
-                menu.addItem(.sectionHeader(title: TextTable.text(.objectKind, "node")))
+                menu.addItem(.sectionHeader(title: L("节点")))
                 for g in groups {
                     menu.addItem(NodeMenus.submenu(g, store: store))
                 }

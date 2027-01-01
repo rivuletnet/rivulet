@@ -221,8 +221,8 @@ struct ProfileOverview: View {
 extension ProfileDifference.Section {
     var title: String {
         switch self {
-        case .nodes: TextTable.text(.objectKind, "node")
-        case .groups: L("组")
+        case .nodes: L("节点")
+        case .groups: L("组列表")
         case .rules: TextTable.text(.word, "mode.rule")
         case .ruleSets: TextTable.text(.objectKind, "rule_set")
         case .subscriptions: L("节点来源")
@@ -287,7 +287,7 @@ public struct RevisionSheet: View {
                 Image(systemName: "clock.arrow.circlepath").font(.title).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(review.source).font(.title3.weight(.semibold))
-                    Text("\(Format.ago(review.date, now: Date())) · \(Date(timeIntervalSince1970: Double(review.date) / 1000).formatted(date: .abbreviated, time: .shortened))")
+                    Text("\(Format.ago(review.date, now: Date())) · \(Date(timeIntervalSince1970: Double(review.date) / 1000).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: RivuletLanguage.current.locale)))")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }.padding(22)

@@ -90,6 +90,7 @@
 "%@ 首次下载中" = "Downloading %@ for the first time";
 "%@\n和对方屏幕上的数字一样再接收" = "%@\nAccept only if the numbers match on both screens";
 "%@不是 WireGuard 的配置" = "%@Invalid WireGuard configuration";
+"%@判断结束，原因未知" = "Assessment ended for an unknown reason (%@)";
 "%@到期" = "Expires %@";
 "%@同时 %@ 条 · %@ 建立" = "%@Concurrent: %@ · Established %@";
 "%@后" = "in %@";
@@ -98,11 +99,16 @@
 "%@失败：" = "%@ failed: ";
 "%@失败：%@" = "%@ failed: %@";
 "%@已存好" = "Saved: %@";
+"%@已恢复" = "Back to normal: %@";
 "%@想分享「%@」给你" = "%@ wants to share “%@”";
 "%@想分享一份配置给你" = "%@ wants to share a configuration";
 "%@探测" = "Probed %@";
+"%@握手" = "Handshake %@";
+"%@暂时读不到" = "Temporarily unavailable: %@";
+"%@暂时读不到，正在重试" = "%@ unavailable. Retrying…";
 "%@更新" = "Updated %@";
 "%@月%@日" = "%@/%@";
+"%@样本不足，停止判断" = "Too little data to continue assessing %@";
 "%@流量" = "Traffic · %@";
 "%@第 %@ 行读不懂" = "%@Cannot parse line %@";
 "%@组" = "%@ group";
@@ -118,11 +124,13 @@
 "%@，改用默认配置" = "%@. Using the default configuration.";
 "%@：%@" = "%@: %@";
 "%@：之后又有别的改动" = "%@: further changes were made";
+"%@？" = "%@?";
 "/s" = "/s";
 "1 分钟" = "1 min";
 "1 天" = "1 day";
 "1 小时" = "1 hr";
 "10 天" = "10 days";
+"11月29日 周六 9:41" = "Sat Nov 29 9:41";
 "12 小时" = "12 hours";
 "180 秒内握过手的对端" = "Peers with a handshake in 180 sec";
 "180 秒内握过手的对端显示为在线" = "Peers with a handshake in the last 180 seconds appear online";
@@ -262,6 +270,7 @@
 "与当前运行配置的差异" = "Differences from running configuration";
 "与本组订阅筛选冲突，请先调整筛选规则。" = "Change the group’s subscription filter to resolve this conflict.";
 "与现在内容的差异" = "Differences from current contents";
+"丢包" = "Packet loss";
 "丢弃" = "Drop";
 "中断" = "Interrupted";
 "中继" = "Relay";
@@ -270,7 +279,7 @@
 "临时" = "Temporary";
 "临时 %@" = "Temporary · %@";
 "临时修改 %@" = "Temporary changes: %@";
-"临时修改 %@ · %@到期" = "Temporary changes: %@ · Expire %@";
+"临时修改 %@ · %@到期" = "Temporary: %@ · Expires %@";
 "临时修改 %@ 读不了，已忽略" = "Cannot read temporary change %@. Ignored.";
 "临时修改到期" = "Temporary changes expired";
 "临时修改到期：%@" = "Temporary change expired: %@";
@@ -283,7 +292,6 @@
 "临时改了%@" = "temporarily changed %@";
 "临时直连失败" = "Temporary direct connection failed";
 "临时签名（ad-hoc），系统不接受注册服务" = "An ad hoc signature prevents service registration";
-"临时：" = "Temporary: ";
 "主中继" = "Primary relay";
 "之前" = "Before";
 "之前提示过，不弹" = "Already shown. Suppressed.";
@@ -387,6 +395,7 @@
 "全选匹配" = "Select all matches";
 "全部" = "All";
 "全部 %@ 条" = "All %@";
+"全部%@" = "All %@";
 "全部更新" = "Update all";
 "全部来源" = "All sources";
 "全部满足" = "Match all";
@@ -492,7 +501,7 @@
 "删除这条规则…" = "Delete this rule…";
 "删除配置「%@」？" = "Delete configuration “%@”?";
 "判定过程" = "Decision steps";
-"判断结束，原因未知" = ": assessment ended for an unknown reason";
+"判断结束，原因未知" = "Assessment ended for an unknown reason";
 "到期" = "Expiry";
 "到期的临时修改没能移除，稍后重试" = "Could not remove expired changes. Will retry.";
 "前" = " ago";
@@ -634,7 +643,7 @@
 "唤醒后" = "After wake";
 "唤醒后 DNS" = "DNS after wake";
 "嗅探" = "Sniffing";
-"回到" = "Back to";
+"回到%@" = "Back to %@";
 "回到以前的版本" = "Restore an earlier version";
 "回到实时" = "Back to live";
 "回到最新" = "Jump to latest";
@@ -791,6 +800,7 @@
 "已存为「%@」" = "Saved as “%@”";
 "已安装" = "Installed";
 "已展开" = "Expanded";
+"已恢复" = "Recovered";
 "已打开" = "On";
 "已找回" = "Recovered";
 "已拦截" = "Blocked";
@@ -840,6 +850,7 @@
 "延迟" = "Latency";
 "延迟优选" = "Lowest latency";
 "建连中" = "Connecting";
+"建连超时" = "Connection timeout";
 "开发版" = "Development build";
 "开头要是 https:// 或 http://" = "Start with https:// or http://";
 "开始" = "Start";
@@ -994,7 +1005,9 @@
 "控制端状态未知" = "Control status unknown";
 "控制端离线" = "Control offline";
 "推导规则" = "Inferred rule";
+"握手超时" = "Handshake timeout";
 "搜索" = "Search";
+"搜索%@" = "Search %@";
 "搜索分组" = "Search groups";
 "搜索名称或协议" = "Search name or protocol";
 "搜索日志" = "Search logs";
@@ -1151,9 +1164,7 @@
 "暂时无法对比" = "Comparison unavailable";
 "暂时无法读取事件" = "Events unavailable";
 "暂时无法读取，请刷新后重试。" = "Cannot read now. Refresh and try again.";
-"暂时读不到" = "Temporarily unavailable";
 "暂时读不到规则，没有修改" = "Rules unavailable. Nothing changed.";
-"暂时读不到，正在重试" = "Cannot read yet. Retrying…";
 "更多" = "More";
 "更多设置" = "More settings";
 "更改" = "Change";
@@ -1235,6 +1246,7 @@
 "未能读取这一分钟的流量" = "Cannot read traffic for this minute";
 "未能读取连接" = "Cannot read connections";
 "未识别" = "Unknown";
+"未识别%@" = "Unknown %@";
 "未识别出单个节点，请检查分享链接" = "No single node recognized. Check the share link.";
 "未识别应用" = "Unknown app";
 "未识别服务" = "Unknown service";
@@ -1288,7 +1300,7 @@
 "标签" = "Tags";
 "校验并临时应用" = "Validate and apply temporarily";
 "校验并保存" = "Validate and save";
-"样本不足，停止判断" = ": too few samples to continue";
+"样本不足，停止判断" = "Assessment stopped due to insufficient data";
 "样本太少" = "Too few samples";
 "核对中…" = "Verifying…";
 "核对新连接" = "Verify new connections";
@@ -1570,7 +1582,8 @@
 "累计流量" = "Total traffic";
 "级别" = "Level";
 "线路选择按组名保存。当前为「%@」，新组名的默认成员为「%@」。" = "Selections are saved by group name. Currently “%@”. The new group defaults to “%@”.";
-"组" = "Groups";
+"组" = "Group";
+"组列表" = "Groups";
 "组合条件不成立" = "Combined condition failed";
 "组名" = "Group name";
 "组名不能换行" = "Group names cannot contain line breaks";
@@ -1637,6 +1650,7 @@
 "自选" = "Custom";
 "至少加一个成员" = "Add at least one member";
 "至少要有一个对端" = "Add at least one peer";
+"节点" = "Nodes";
 "节点、组与订阅" = "Nodes, groups and subscriptions";
 "节点名称" = "Node name";
 "节点和组" = "Nodes and groups";
@@ -1666,6 +1680,7 @@
 "要有名字" = "Name required";
 "要解析域名才能判断，解释到这里为止" = "Further evaluation requires DNS resolution";
 "要识别连接里的域名才能判断" = "Identify the domain in the connection to continue";
+"规则" = "Rule";
 "规则 %@" = "Rule %@";
 "规则 %@ · " = "Rule %@ · ";
 "规则「%@」移到第 %@ 条" = "Move rule “%@” to position %@";
@@ -1686,6 +1701,7 @@
 "解析后没有地址" = "No addresses returned";
 "解析失败（%@）" = "Resolution failed (%@)";
 "解析时失败" = "DNS resolution failed";
+"解析超时" = "DNS timeout";
 "警告" = "Warning";
 "订阅 %@ 跳过 %@ 个节点 · %@" = "Subscription %@ skipped nodes: %@ · %@";
 "订阅 · " = "Subscription · ";
@@ -1727,6 +1743,7 @@
 "请检查文件内容后重试。" = "Check the file contents and try again.";
 "请检查端口号" = "Check the port number";
 "请求自带" = "FakeIP lookup";
+"请求超时" = "Request timeout";
 "请至少添加一个成员" = "Add at least one member";
 "请补全条件或移除空行" = "Complete conditions or remove empty rows";
 "请输入组名" = "Enter a group name";
@@ -1748,6 +1765,7 @@
 "走向因此改变的连接会断开重连。选了时长就是临时修改，不写进配置文件，可以在菜单栏撤销。规则排在%@。" = "Connections that change route will reconnect. Timed changes are temporary, stay out of the file and can be undone from the menu bar. Rule position: %@.";
 "走它的网站 %@" = "Sites using it: %@";
 "起个名字" = "Give it a name";
+"超时" = "Timeout";
 "超过报告条数上限，少列了 %@ 条连接或日志。" = "Report limit reached. Connections or log entries omitted: %@.";
 "跟着订阅更新" = "Follow subscription";
 "跟踪" = "Trace";
@@ -1834,11 +1852,12 @@
 "远端重置" = "Remote reset";
 "连上网络" = "Joined network";
 "连了哪些网站" = "Sites accessed";
-"连接" = "Connections";
+"连接" = "Connection";
 "连接中…" = "Connecting…";
 "连接中断，重连后请重新生成预览。" = "Disconnected. Regenerate the preview after reconnecting.";
 "连接中断，重连后重新读取。" = "Disconnected. Reload after reconnecting.";
 "连接列表暂时读不到" = "Connection list temporarily unavailable";
+"连接列表标题" = "Connections";
 "连接变慢，耗时主要在建立连接" = "Connections are slower, mostly during setup";
 "连接已关闭" = "Connection closed";
 "连接已断开" = "Disconnected";

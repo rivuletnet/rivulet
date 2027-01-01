@@ -364,17 +364,17 @@ extension RuleSetText {
     public static func line(_ r: RuleSetStatus) -> String {
         let items = r.items.map { $0.domain + $0.domainSuffix + $0.domainKeyword + $0.domainRegex + $0.ipCidr + $0.sourceIpCidr } ?? 0
         let count = items > 0 ? items : r.entries
-        return [kind([r]), count > 0 ? L("%@ 条", count.formatted()) : nil].compactMap { $0 }.joined(separator: " · ")
+        return [kind([r]), count > 0 ? L("%@ 条", count.formatted(.number.locale(RivuletLanguage.current.locale))) : nil].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// What a rule set holds by kind of value: `12,480 个域名 · 230 个 IP 段`.
     public static func items(_ r: RuleSetStatus) -> String {
-        guard let i = r.items else { return r.entries > 0 || r.type == .local ? L("%@ 条", r.entries.formatted()) : "—" }
+        guard let i = r.items else { return r.entries > 0 || r.type == .local ? L("%@ 条", r.entries.formatted(.number.locale(RivuletLanguage.current.locale))) : "—" }
         let domains = i.domain + i.domainSuffix + i.domainKeyword + i.domainRegex
         let ips = i.ipCidr + i.sourceIpCidr
-        let parts = [domains > 0 ? L("%@ 个域名", domains.formatted()) : nil, ips > 0 ? L("%@ 个 IP 段", ips.formatted()) : nil].compactMap { $0 }
+        let parts = [domains > 0 ? L("%@ 个域名", domains.formatted(.number.locale(RivuletLanguage.current.locale))) : nil, ips > 0 ? L("%@ 个 IP 段", ips.formatted(.number.locale(RivuletLanguage.current.locale))) : nil].compactMap { $0 }
         if !parts.isEmpty { return parts.joined(separator: " · ") }
-        return r.entries > 0 ? L("%@ 条", r.entries.formatted()) : r.type == .local ? L("空") : "—"
+        return r.entries > 0 ? L("%@ 条", r.entries.formatted(.number.locale(RivuletLanguage.current.locale))) : r.type == .local ? L("空") : "—"
     }
 
     public static func view(_ r: RuleSetStatus, now: Date, errorKind: RuleSetErrorKind? = nil) -> View {

@@ -31,12 +31,25 @@ public enum LatencyText {
         guard let r else { return "—" }
         if let e = r.error {
             // The stage that ran out of time, without the limit, to stay short.
-            if e.code == .latencyTimeout { return ReasonText.latencyStage(e.params?["stage"]?.stringValue) + TextTable.text(.word, "io_kind.timed out") }
+            if e.code == .latencyTimeout {
+                return timeout(e.params?["stage"]?.stringValue, language: .current)
+            }
             if let code = e.code, let phrase = ReasonText.phrase(code, e.params ?? [:]) { return phrase }
             if e.kind == .status, let s = r.status { return TextTable.text(.reason, "latency.status", ["status": "\(s)"]) }
             return label(e.kind)
         }
         return figure(r).map { $0 + " " + Format.msUnit } ?? "—"
+    }
+
+    /// Stage names need different grammatical forms here and in the timing breakdown.
+    package static func timeout(_ stage: String?, language: RivuletLanguage) -> String {
+        switch stage {
+        case "connect": language.localized("建连超时")
+        case "resolve": language.localized("解析超时")
+        case "tls": language.localized("握手超时")
+        case "http": language.localized("请求超时")
+        default: language.localized("超时")
+        }
     }
 
     /// The figure shown, in whole milliseconds for the colour: the unified latency (a second

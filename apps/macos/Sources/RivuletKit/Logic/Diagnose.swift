@@ -188,7 +188,7 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
             let chain = r.chain.isEmpty ? [r.outbound ?? "—"] : r.chain
             let target = r.reject != nil ? L("拦截") : chain.map(Labels.outbound).joined(separator: " → ")
             value = "\(rule) → \(target)"
-            details.append(Detail(label: TextTable.text(.word, "mode.rule"), value: rule))
+            details.append(Detail(label: L("规则"), value: rule))
             if !r.chain.isEmpty { details.append(Detail(label: L("链路"), value: r.chain.map(Labels.outbound).joined(separator: " › "))) }
             if let o = r.outbound { details.append(Detail(label: L("出站"), value: o)) }
             if let reject = r.reject { details.append(Detail(label: L("拦截"), value: reject.rawValue)) }

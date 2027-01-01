@@ -2036,7 +2036,7 @@ public struct TakeoverRequest: Identifiable {
     var failed: (@MainActor (String) -> Void)?
     let then: @MainActor () async -> Void
 
-    public var title: String { doing + "？" }
+    public var title: String { L("%@？", doing) }
 
     public var consequence: String {
         if let source { return TextTable.text(.message, "customize_source_gone", ["name": source]) }

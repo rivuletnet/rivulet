@@ -14,7 +14,7 @@ extension RuleSetText {
     /// which the phrase says after a dot.
     public static func briefly(_ r: some KernelReason, category: RuleSetErrorKind?) -> String {
         let all = failure(r, category: category)
-        return ["（", " · "].compactMap { all.range(of: $0)?.lowerBound }.min().map { String(all[..<$0]) } ?? all
+        return [RivuletLanguage.current == .zh ? "（" : " (", " · "].compactMap { all.range(of: $0)?.lowerBound }.min().map { String(all[..<$0]) } ?? all
     }
 
     /// Whether the address is what to look at after a failure for `code`.

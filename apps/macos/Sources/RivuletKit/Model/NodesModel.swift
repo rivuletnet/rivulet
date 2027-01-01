@@ -183,7 +183,7 @@ public final class NodesModel {
         case nodes, cleaning, settings
         public var title: String {
             switch self {
-            case .nodes: TextTable.text(.objectKind, "node")
+            case .nodes: L("节点")
             case .cleaning: L("清洗")
             case .settings: L("设置")
             }

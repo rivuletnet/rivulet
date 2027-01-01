@@ -264,11 +264,16 @@ public struct ComponentRemoval: Equatable, Sendable {
     /// What is asked before.
     public var says: String {
         func groups(_ key: String, _ names: [String]) -> String {
-            names.isEmpty ? "" : TextTable.text(.message, key, ["groups": names.joined(separator: L("」、「"))])
+            names.isEmpty ? "" : TextTable.text(.message, key, ["groups": names.joined(separator: RivuletLanguage.current == .zh ? L("」、「") : L("、"))])
         }
-        let empty = groups("remove_empty", emptied)
-        if !places.isEmpty { return empty + TextTable.text(.message, "remove_first", ["places": places.joined(separator: L("、"))]) }
-        return (nodes ? TextTable.text(.message, "remove_nodes") : "") + empty + groups("remove_leaves", leaving)
+        var sentences = [groups("remove_empty", emptied)]
+        if !places.isEmpty {
+            sentences.append(TextTable.text(.message, "remove_first", ["places": places.joined(separator: L("、"))]))
+        } else {
+            if nodes { sentences.insert(TextTable.text(.message, "remove_nodes"), at: 0) }
+            sentences.append(groups("remove_leaves", leaving))
+        }
+        return sentences.filter { !$0.isEmpty }.joined(separator: RivuletLanguage.current == .zh ? "" : " ")
     }
 }
 

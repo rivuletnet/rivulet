@@ -18,7 +18,7 @@ struct OverviewColumns: View {
                         panel { direct }
                     } else {
                         column(
-                            readings.global ? L("全局节点") : TextTable.text(.objectKind, "node"), metric: L("往返延迟"),
+                            readings.global ? L("全局节点") : L("节点"), metric: L("往返延迟"),
                             entries: readings.nodes, total: nil, service: false,
                             help: L("近 15 分钟的节点路径和测速结果，点按查看全部节点")
                         ) { model.openConfigTarget(.members(.all)) }

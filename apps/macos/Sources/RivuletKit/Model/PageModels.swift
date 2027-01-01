@@ -195,7 +195,7 @@ public final class ConnectionsModel {
             closed == nil ? L("已结束连接") : nil,
             rejected == nil ? L("拦截记录") : nil,
         ].compactMap { $0 }
-        readFailure = failed.isEmpty ? nil : failed.joined(separator: L("、")) + L("暂时读不到")
+        readFailure = failed.isEmpty ? nil : L("%@暂时读不到", failed.joined(separator: L("、")))
         if !failed.isEmpty { retry(seq) }
         refreshFailure = nil
         lastCheck = now

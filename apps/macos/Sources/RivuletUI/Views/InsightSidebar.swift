@@ -85,7 +85,7 @@ private struct SubjectList: View, Equatable {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     pins
                     let chosen = state.filters.contains { $0.id.axis == axis }
-                    row(selected: !chosen, help: L("全部") + state.axis.title) { state.clear(axis) } label: {
+                    row(selected: !chosen, help: L("全部%@", state.axis.title)) { state.clear(axis) } label: {
                         Image(systemName: "list.bullet").font(.system(size: 12)).foregroundStyle(Theme.t2).frame(width: 20)
                         Text(L("全部"))
                         Spacer(minLength: 0)

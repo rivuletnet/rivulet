@@ -92,7 +92,7 @@ package struct ConditionRow: View {
             }
         } label: {
             HStack(spacing: 10) {
-                Text(row.values.isEmpty ? L("选一个") : row.values.map { RuleText.shown(row.field, $0) }.joined(separator: "、"))
+                Text(row.values.isEmpty ? L("选一个") : row.values.map { RuleText.shown(row.field, $0) }.joined(separator: L("、")))
                     .multilineTextAlignment(.trailing)
                 #if os(iOS)
                 Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
@@ -136,7 +136,7 @@ package struct ConditionRow: View {
 
     private var input: Binding<String> {
         #if os(iOS)
-        if !RuleText.linewise.contains(row.field) {
+        if RivuletLanguage.current == .zh, !RuleText.linewise.contains(row.field) {
             return Binding(get: { row.text.replacingOccurrences(of: ", ", with: "、") },
                            set: { row.text = $0.replacingOccurrences(of: "、", with: ", ") })
         }

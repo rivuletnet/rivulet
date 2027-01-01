@@ -132,7 +132,7 @@ public struct TrafficMinuteView: View {
     private func title(_ id: Row.Key) -> String {
         switch id {
         case .name(let name): dimension == .service ? data?.site(name) ?? name : name
-        case .unknown: L("未识别") + dimension.title
+        case .unknown: L("未识别%@", dimension.title)
         case .other: dimension == .outbound ? L("未归入出口") : L("无连接明细")
         }
     }

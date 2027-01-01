@@ -47,7 +47,7 @@ struct InsightTitle: View {
                         Image(systemName: "chevron.backward").font(.system(size: 11, weight: .semibold))
                         Text(InsightMode.discoveries.title).font(.system(size: 13, weight: .medium))
                     }.padding(.leading, 9).padding(.trailing, 12).frame(height: 29).contentShape(Rectangle())
-                }.buttonStyle(.plain).workspaceGlass(Capsule(), interactive: true).help(L("回到") + InsightMode.discoveries.title)
+                }.buttonStyle(.plain).workspaceGlass(Capsule(), interactive: true).help(L("回到%@", InsightMode.discoveries.title))
             }
             Text(window.insightMode.title).font(.system(size: 15, weight: .semibold)).fixedSize().padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)

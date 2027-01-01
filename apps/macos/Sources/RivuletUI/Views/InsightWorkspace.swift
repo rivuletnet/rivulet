@@ -49,7 +49,7 @@ package struct InsightWorkspace: View {
                     }
                     ToolbarItem(placement: .primaryAction) {
                         LinkSearch(query: live ? $model.links.search : Bindable(model.discovery).search, focus: find,
-                                   placeholder: L("搜索") + model.insightMode.title)
+                                   placeholder: L("搜索%@", model.insightMode.title))
                             .frame(width: search)
                     }.sharedBackgroundVisibility(.hidden)
                 }

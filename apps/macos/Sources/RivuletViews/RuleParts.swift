@@ -448,7 +448,7 @@ public struct HitFigure: View {
         VStack(alignment: .trailing, spacing: 3) {
             HStack(spacing: 6) {
                 bar
-                Text(hits?.formatted() ?? "—").font(.overview(13, .subheadline).monospacedDigit())
+                Text(hits?.formatted(.number.locale(RivuletLanguage.current.locale)) ?? "—").font(.overview(13, .subheadline).monospacedDigit())
                     #if os(iOS)
                     .lineLimit(1).minimumScaleFactor(0.72).frame(width: digits, alignment: .trailing)
                     #else

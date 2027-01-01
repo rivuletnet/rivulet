@@ -40,7 +40,7 @@ public final class EndpointRemoval: Identifiable {
                 return L("端点已变更，或有临时修改。请核对当前配置。")
             }
             let groups = followed ? [] : Profile.groups(config).filter { Profile.members($0).contains(name) }.compactMap(Profile.name)
-            if !groups.isEmpty { return L("请先从组「%@」中移除此端点。", groups.joined(separator: "」、「")) }
+            if !groups.isEmpty { return L("请先从组「%@」中移除此端点。", groups.joined(separator: L("」、「"))) }
             let places = ComponentRemoval(name, section: "endpoints", in: config, catalog: store.catalog).places
             if !places.isEmpty { return TextTable.text(.message, "remove_first", ["places": places.joined(separator: L("、"))]) }
         }

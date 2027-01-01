@@ -63,7 +63,7 @@ struct AgentChangeSheet: View {
     }
 
     private func meta(_ c: AgentChange) -> String {
-        Date(timeIntervalSince1970: Double(c.atMs) / 1000).formatted(date: .omitted, time: .shortened)
+        Date(timeIntervalSince1970: Double(c.atMs) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: RivuletLanguage.current.locale))
     }
 
     private func load(_ c: AgentChange) async {

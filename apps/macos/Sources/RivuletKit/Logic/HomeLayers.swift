@@ -607,16 +607,29 @@ public enum HomeLayers {
 
     /// How an inference ended, in a few words: `延迟已恢复`.
     public static func endLabel(_ f: InsightFinding) -> String {
+        if f.ended == .superseded { return TextTable.text(.conclusionEnd, "superseded") }
+        return endLabel(f, language: .current)
+    }
+
+    package static func endLabel(_ f: InsightFinding, language: RivuletLanguage) -> String {
         var metrics = [String]()
-        if f.states.contains(.slower) { metrics.append(L("延迟")) }
-        if f.states.contains(.failingMore) { metrics.append(L("失败率")) }
-        if f.states.contains(.lossy) { metrics.append(stateName(.lossy)) }
-        let metric = metrics.joined(separator: L("和"))
+        if f.states.contains(.slower) { metrics.append(language.localized("延迟")) }
+        if f.states.contains(.failingMore) { metrics.append(language.localized("失败率")) }
+        if f.states.contains(.lossy) { metrics.append(language.localized("丢包")) }
+        let metric: String
+        if language == .zh {
+            metric = metrics.joined(separator: language.localized("和"))
+        } else {
+            let names = metrics.map { $0.lowercased(with: language.locale) }
+            metric = names.formatted(.list(type: .and).locale(language.locale))
+        }
         switch f.ended {
-        case .recovered?: return metric + TextTable.text(.conclusionEnd, "recovered")
-        case .noSamples?: return metric + L("样本不足，停止判断")
-        case .superseded?: return TextTable.text(.conclusionEnd, "superseded")
-        default: return metric + L("判断结束，原因未知")
+        case .recovered?:
+            return metrics.isEmpty ? language.localized("已恢复") : language.localized("%@已恢复", arguments: [metric])
+        case .noSamples?:
+            return metrics.isEmpty ? language.localized("样本不足，停止判断") : language.localized("%@样本不足，停止判断", arguments: [metric])
+        default:
+            return metrics.isEmpty ? language.localized("判断结束，原因未知") : language.localized("%@判断结束，原因未知", arguments: [metric])
         }
     }
 

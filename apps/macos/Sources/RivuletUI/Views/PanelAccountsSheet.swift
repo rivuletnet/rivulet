@@ -41,7 +41,7 @@ public struct PanelAccountsSheet: View {
                 Image(systemName: adding ? "person.badge.plus" : "person.2")
                     .font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.accentText).accessibilityHidden(true)
                 Text(adding ? L("添加账户") : L("面板账户")).font(.system(size: 16, weight: .semibold))
-                if !adding { Text(list.count.formatted()).foregroundStyle(Theme.t3).monospacedDigit() }
+                if !adding { Text(list.count.formatted(.number.locale(RivuletLanguage.current.locale))).foregroundStyle(Theme.t3).monospacedDigit() }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if !adding {

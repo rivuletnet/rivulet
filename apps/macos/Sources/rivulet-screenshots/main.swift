@@ -748,7 +748,7 @@ func main() throws {
             sample.changeLinks { $0.devices = []; $0.listener = nil }
             try shoot("devices-none")
             sample.changeLinks { $0 = SampleKernel.links() }
-            sample.send(.status(.retrying(reason: "Rivulet 没有运行")))
+            sample.send(.status(.retrying(reason: L("Rivulet 没有运行"))))
             try shoot("devices-disconnected")
             model.page = .config
             try shoot("devices-config-disconnected", height: 640)
@@ -2201,7 +2201,7 @@ struct RenameAlertStandIn: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text("给网络起名").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.t1)
+            Text(L("给网络起名")).font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.t1)
             HStack {
                 Text(draft.isEmpty ? placeholder : draft).font(.system(size: 13))
                     .foregroundStyle(draft.isEmpty ? Theme.t4 : Theme.t1)
@@ -2211,10 +2211,10 @@ struct RenameAlertStandIn: View {
             .background(Theme.dialogField, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 2))
             HStack(spacing: 8) {
-                Text("取消").frame(maxWidth: .infinity).padding(.vertical, 6)
+                Text(L("取消")).frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(Theme.line, in: Capsule())
                     .foregroundStyle(Theme.t1)
-                Text("好").frame(maxWidth: .infinity).padding(.vertical, 6)
+                Text(L("好")).frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(Color.accentColor, in: Capsule())
                     .foregroundStyle(Theme.onAccent)
             }
@@ -2379,7 +2379,7 @@ func menuBar(store: KernelStore, out: URL) throws {
         ("light", NSAppearance.Name.aqua, [NSColor(Theme.wallpaperStart), NSColor(Theme.wallpaperEnd)]),
         ("dark", .darkAqua, [NSColor(Theme.wallpaperStart), NSColor(Theme.wallpaperEnd)]),
     ] {
-        let width: CGFloat = 520
+        let width: CGFloat = RivuletLanguage.current == .zh ? 520 : 640
         let gap: CGFloat = 6
         let height = rows.reduce(0) { $0 + $1.5 + gap } + gap
         let root = GradientView(frame: NSRect(x: 0, y: 0, width: width, height: height), colors: wallpaper)
@@ -2393,7 +2393,7 @@ func menuBar(store: KernelStore, out: URL) throws {
             label.setFrameOrigin(NSPoint(x: 12, y: ((h - label.frame.height) / 2).rounded()))
             strip.addSubview(label)
             // From the right: the clock, the battery, then Rivulet.
-            let clock = NSTextField(labelWithString: "11月29日 周六 9:41")
+            let clock = NSTextField(labelWithString: L("11月29日 周六 9:41"))
             clock.font = .menuBarFont(ofSize: 0)
             clock.sizeToFit()
             var x = width - 12 - clock.frame.width

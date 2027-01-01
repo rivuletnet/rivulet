@@ -112,7 +112,7 @@ private struct Stops: View {
                 Slider(value: Binding(get: { strength }, set: { setting.choice.strength = Wash.strength(steppedTo: $0, from: strength) }), in: 0...1) {
                     Text(L("明显程度"))
                 }
-                .accessibilityValue(stop.flatMap { Self.stops[$0].name } ?? strength.formatted(.percent.precision(.fractionLength(0))))
+                .accessibilityValue(stop.flatMap { Self.stops[$0].name } ?? strength.formatted(.percent.precision(.fractionLength(0)).locale(RivuletLanguage.current.locale)))
             }
             .padding(.bottom, names)
             .overlay(alignment: .bottom) {

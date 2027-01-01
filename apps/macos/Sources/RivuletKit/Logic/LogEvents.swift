@@ -509,7 +509,7 @@ extension LogEvent {
         let failing = (finding.failureStages ?? []).map { stage($0.rawValue) }
         let fields = f(
             (TextTable.text(.conclusion, "slower"), slower.joined(separator: L("、"))), (L("失败"), failing.joined(separator: L("、"))),
-            (L("依据"), L("%@ 组", finding.evidence.count)))
+            (L("依据"), RivuletLanguage.current.count(.groups, finding.evidence.count)))
         if ended {
             return said(kind, "insight_finding_ended", ["end": HomeLayers.endLabel(finding)], inline: ["subject": subject], fields: fields)
         }

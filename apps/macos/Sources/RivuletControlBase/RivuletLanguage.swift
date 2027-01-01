@@ -57,7 +57,7 @@ public enum RivuletLanguage: String, CaseIterable, Sendable {
         self == .zh ? source : Self.schemaText[source]?[rawValue] ?? source
     }
 
-    package enum Noun: String { case files, nodes, rules, connections, members, accounts }
+    package enum Noun: String { case files, nodes, rules, connections, members, accounts, groups }
 
     package func count(_ noun: Noun, _ number: some BinaryInteger) -> String {
         let format = Bundle.module.localizedString(forKey: noun.rawValue, value: nil, table: "Counts", localizations: [locale.language])

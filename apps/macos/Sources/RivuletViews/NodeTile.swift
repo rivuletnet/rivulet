@@ -63,8 +63,11 @@ package struct NodeLatency: View {
                 }
                 .foregroundStyle(ink)
             } else if result?.error != nil {
-                Text(LatencyText.short(result)).foregroundStyle(ink)
-                    .lineLimit(1).truncationMode(.tail)
+                ViewThatFits(in: .horizontal) {
+                    Text(LatencyText.short(result)).fixedSize()
+                    Text(result?.error?.code == .latencyTimeout ? L("超时") : L("失败"))
+                }
+                .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.85)
             } else {
                 Text("—").foregroundStyle(.tertiary)
             }

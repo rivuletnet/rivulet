@@ -322,7 +322,7 @@ struct RuleReach: View {
     var body: some View {
         if model.dirty, !model.restored, let changed = model.preview?.changed, !changed.isEmpty {
             LabeledContent(RuleText.ui("affected")) {
-                Button { shows = true } label: { Text(L("%@ 条", changed.count.formatted())).monospacedDigit().contentShape(Rectangle()) }
+                Button { shows = true } label: { Text(L("%@ 条", changed.count.formatted(.number.locale(RivuletLanguage.current.locale)))).monospacedDigit().contentShape(Rectangle()) }
                     .buttonStyle(.plain)
                     .popover(isPresented: $shows, arrowEdge: .leading) { list(changed) }
             }
@@ -353,7 +353,7 @@ private struct RuleHits: View {
     var body: some View {
         let hit = model.hit(origin)
         Section(header: EditorHeading(L("命中"))) {
-            LabeledContent(L("次数")) { Text((hit?.hits ?? 0).formatted()).monospacedDigit() }
+            LabeledContent(L("次数")) { Text((hit?.hits ?? 0).formatted(.number.locale(RivuletLanguage.current.locale))).monospacedDigit() }
             LabeledContent(L("上次")) { Text(hit?.lastHitMs.map { Format.ago($0, now: model.now) } ?? L("没命中过")).monospacedDigit() }
             ForEach(recent, id: \.id) { row in
                 Button { show(row) } label: {
