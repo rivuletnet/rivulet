@@ -89,19 +89,17 @@ fn repairs_before_and_after_an_original_recover_the_missing_member() {
 fn a_full_reassembly_queue_accepts_duplicates_and_drains_at_the_gap() {
     let (_duplex, mut s) = pair();
     let f = s.flows.get_mut(&1).unwrap();
-    for offset in 1..=1024 {
-        assert_eq!(
-            f.receive(offset, b"x", false, TOTAL),
-            Some(if offset == 1 { 2 } else { 1 })
-        );
+    // Leave actual holes. Adjacent packets need not occupy separate ranges.
+    for offset in (1..2048).step_by(2) {
+        assert_eq!(f.receive(offset, b"x", false, TOTAL), Some(2));
     }
-    assert_eq!(f.receive(1025, b"z", false, TOTAL), None);
-    assert_eq!(f.receive(512, b"xx", false, 0), Some(0));
-    assert_eq!(f.receive(0, b"y", false, 0), Some(0));
-    assert_eq!(f.receive(1025, b"z", true, 1), Some(1));
+    assert_eq!(f.receive(2049, b"z", false, TOTAL), None);
+    assert_eq!(f.receive(513, b"x", false, 0), Some(0));
+    assert_eq!(f.receive(0, &[42; 2048], false, 0), Some(0));
+    assert_eq!(f.receive(2048, b"z", true, 1), Some(1));
     let p = f.pipe.lock().unwrap();
-    assert_eq!(p.input.len(), 1026);
-    assert_eq!(p.input[1025], b'z');
+    assert_eq!(p.input.len(), 2049);
+    assert_eq!(p.input[2048], b'z');
     assert!(p.eof);
 }
 
@@ -185,6 +183,45 @@ fn read_chunk(peer: &mut Duplex) -> usize {
         panic!("expected buffered data")
     };
     buf.as_slice().len()
+}
+
+#[test]
+fn sustained_reads_grow_credit_but_one_gap_cannot_exhaust_the_range_table() {
+    let (mut peer, mut s) = pair();
+    let block = [42; 16384];
+    let mut grants = Vec::new();
+    for i in 0..384 {
+        let f = s.flows.get_mut(&1).unwrap();
+        s.used += f
+            .receive(i * 16384, &block, false, s.offered - s.used)
+            .unwrap();
+        assert!(s.send_one().is_none(), "unread bytes earned credit");
+        assert_eq!(read_chunk(&mut peer), 16384);
+        while let Some(frame) = s.send_one() {
+            for event in packet::parse(&frame[7..]).unwrap().events() {
+                if let Event::Credit(1, n) = event {
+                    assert!(n <= s.consumed + (1 << 20));
+                    grants.push((s.consumed, n));
+                }
+            }
+        }
+        assert!(s.offered <= s.consumed + (4 << 20));
+    }
+    assert_eq!(grants[0], (WINDOW / 8, WINDOW + WINDOW / 8));
+    let &(read, limit) = grants.last().unwrap();
+    assert_eq!(limit - read, 1 << 20);
+    assert!(s.offered > s.consumed + 3 * (1 << 20));
+    let f = s.flows.get_mut(&1).unwrap();
+    let start = f.read;
+    for i in 1..=1500 {
+        assert!(
+            f.receive(start + i * 512, &[1; 512], false, TOTAL)
+                .is_some()
+        );
+    }
+    assert_eq!(f.read, start);
+    assert_eq!(f.receive(start, &[0; 512], false, 0), Some(0));
+    assert_eq!(f.read, start + 1501 * 512);
 }
 
 fn full_window(readers: usize) -> (Handle, Vec<Duplex>, Streams) {

@@ -184,11 +184,14 @@ impl Streams {
     }
 
     fn connection_credit(&mut self) -> Option<Vec<u8>> {
-        let next = self.consumed + TOTAL;
+        // Keep the opening grant for short transfers. Long transfers can
+        // use up to 4 MiB across all streams, including out-of-order data.
+        let window = self.consumed.clamp(TOTAL, 4 << 20);
+        let next = self.consumed + window;
         let pending = next - self.offered;
         // Stalled readers may hold more than half the connection window.
         // Near exhaustion even a small read must eventually unblock the peer.
-        if pending == 0 || (pending < TOTAL / 2 && self.offered - self.used > WINDOW / 2) {
+        if pending == 0 || (pending < window / 8 && self.offered - self.used > WINDOW / 2) {
             return None;
         }
         if pending < WINDOW / 2 {
