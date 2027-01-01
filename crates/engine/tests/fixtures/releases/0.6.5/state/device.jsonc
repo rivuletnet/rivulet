@@ -1,0 +1,10 @@
+// Rivulet device generation 2
+{
+  "inbounds": [
+    {
+      "listen": "L1",
+      "name": "in",
+      "type": "fake"
+    }
+  ]
+}

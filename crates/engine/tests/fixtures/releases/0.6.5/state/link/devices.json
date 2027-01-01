@@ -1,0 +1,17 @@
+{
+  "port": 61983,
+  "devices": [
+    {
+      "id": "-KdsKpc2xC9GuWYBOmcD1m9hofRaLqdLVw9bm3ur3HQ",
+      "own_name": "Sample",
+      "platform": "macos",
+      "role": "guest",
+      "paired_at_ms": 1798764604670,
+      "left": "idle",
+      "last_seen_ms": 1798764604670,
+      "access": true,
+      "manage": true,
+      "may_follow": false
+    }
+  ]
+}
