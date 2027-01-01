@@ -124,6 +124,27 @@ fn a_timeout_retries_identical_bytes_with_bounded_backoff() {
     assert_eq!(s.retry(s.upload.deadline().unwrap()), None);
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_probe_cannot_keep_an_unacknowledged_gap_alive_forever() {
+    let mut s = sender();
+    let packet = s.issue(vec![6; 600]);
+    assert!(!s.resume(packet.len() - 1));
+    for pass in 0..2 {
+        let heard = Instant::now();
+        for _ in 0..RETRIES {
+            tokio::time::sleep_until(s.upload.deadline().unwrap()).await;
+            assert_eq!(s.retry(Instant::now()).unwrap(), packet);
+        }
+        tokio::time::sleep_until(s.upload.deadline().unwrap()).await;
+        assert!(s.retry(Instant::now()).is_none());
+        assert!(!s.stalled(Instant::now()));
+        assert_eq!(s.stalled(heard), pass == 0);
+        if pass == 0 {
+            assert!(s.resume(packet.len()));
+        }
+    }
+}
+
 #[test]
 fn a_second_loss_needs_new_evidence_and_further_retries_back_off() {
     let mut s = sender();

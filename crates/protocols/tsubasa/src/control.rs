@@ -27,6 +27,7 @@ pub(super) struct Control {
     address6: Option<Ipv6Addr>,
     repairs: bool,
     sizes: bool,
+    size_version: u16,
     request_reports: bool,
     report_tag: u8,
     pub(super) reports: Vec<Report>,
@@ -45,6 +46,7 @@ impl Control {
             address6: local.v6,
             repairs: fec,
             sizes: true,
+            size_version: 1,
             request_reports: false,
             report_tag: if capabilities & SHORT_REPORTS != 0 {
                 SHORT
@@ -59,6 +61,18 @@ impl Control {
             interval: None,
             wanted_version: None,
         }
+    }
+
+    // §5.2: keep the peer's exclusions and version the new local ceiling.
+    pub(super) fn rebound(&mut self, payload: u16) -> bool {
+        if payload < self.mtu.local {
+            if !self.mtu.shrink(payload) {
+                return false;
+            }
+            self.size_version = self.size_version.wrapping_add(1);
+            self.sizes = true;
+        }
+        true
     }
 
     pub(super) fn measure(&mut self) {
@@ -90,7 +104,9 @@ impl Control {
             fields.extend([REPAIRS, 7, 0, 1, 0, 2, 0, 0, 0]);
         }
         if self.sizes {
-            fields.extend([SIZES, 8, 0, 1, 0, 0, 0, 0]);
+            fields.extend([SIZES, 8]);
+            fields.extend(self.size_version.to_be_bytes());
+            fields.extend([0; 4]);
             fields.extend(self.mtu.local.to_be_bytes());
         }
         if self.request_reports {
@@ -148,7 +164,9 @@ impl Control {
                         [ADDRESS, 0, 1] => self.address = None,
                         [ADDRESS6, 0, 1] => self.address6 = None,
                         [REPAIRS, 0, 1] => self.repairs = false,
-                        [SIZES, 0, 1] => self.sizes = false,
+                        [SIZES, a, b] if u16::from_be_bytes([*a, *b]) == self.size_version => {
+                            self.sizes = false
+                        }
                         [WANTED, 0, 1] => self.request_reports = false,
                         [CARRY, 0, 1] => self.carry = None,
                         _ => {}
@@ -446,6 +464,18 @@ mod tests {
         let (_, reply) = c.accept(&mut good, &mut stats, pkt()).unwrap();
         assert_eq!(reply, Some(wrap(0, vec![SEEN, 3, SIZES, 0, 1])));
         assert_eq!(c.mtu.frame_limit(), 1024 - 28);
+        assert!(c.rebound(980));
+        c.accept(
+            &mut wrap(0, vec![SEEN, 6, ADDRESS, 0, 1, SIZES, 0, 1]),
+            &mut stats,
+            pkt(),
+        )
+        .unwrap();
+        assert_eq!(&c.announce(now)[1..5], &[SIZES, 8, 0, 2]);
+        assert_eq!(c.mtu.frame_limit(), 980 - 28);
+        c.accept(&mut wrap(0, vec![SEEN, 3, SIZES, 0, 2]), &mut stats, pkt())
+            .unwrap();
+        assert!(c.next.is_none());
     }
 
     #[test]

@@ -147,6 +147,7 @@ enum Outcome {
     Forged,
     NoGain,
     Faster,
+    Wake,
 }
 
 async fn exercise(outcome: Outcome) {
@@ -167,8 +168,13 @@ async fn exercise(outcome: Outcome) {
         incoming: mpsc::channel(1).0,
     };
     let key = Psk(zeroize::Zeroizing::new([5; 32]));
-    let (handshake, init) = key.initiate(false, 0).unwrap();
-    let (reply, mut server) = key.test_peer(&init);
+    let caps = if matches!(outcome, Outcome::Wake) {
+        crate::streams::CAP | resume::SLEEP | crate::control::SHORT_REPORTS
+    } else {
+        0
+    };
+    let (handshake, init) = key.initiate(false, caps).unwrap();
+    let (reply, mut server) = key.test_peer_with_caps(&init, caps);
     let path = Path::new(Wire::Datagram(Datagram::bind(&Local, addr).await.unwrap()));
     let mut peer = Peer::new(
         handshake.finish(&reply).unwrap(),
@@ -209,6 +215,30 @@ async fn exercise(outcome: Outcome) {
     }
     let read = probe.read().await;
     peer.probed(&mut link, probe, read).await.unwrap();
+    if matches!(outcome, Outcome::Wake) {
+        assert_eq!(packet(&socket, &mut server, 3, &[0x43]).await, new);
+        assert!(peer.rotation.backup.is_some());
+        assert!(peer.retention.is_some());
+        // A network change during the trial must discard its fallback socket.
+        let generation = link.egress.generation();
+        let mut buf = [0; 2048];
+        let answer = async {
+            let rebound = packet(&socket, &mut server, 4, &[0x43]).await;
+            socket
+                .send_to(&server.seal(0, &[3]).unwrap(), rebound)
+                .await
+                .unwrap();
+            rebound
+        };
+        let (result, rebound) =
+            tokio::join!(peer.probe_session(&mut link, generation, &mut buf), answer);
+        result.unwrap();
+        assert!(!peer.restore().await);
+        assert!(peer.rotation.trial.is_none());
+        peer.write(0, &[1, 44]).await.unwrap();
+        assert_eq!(packet(&socket, &mut server, 5, &[1, 44]).await, rebound);
+        return;
+    }
     let mut number = 3;
     if matches!(outcome, Outcome::NoGain | Outcome::Faster) {
         assert_eq!(packet(&socket, &mut server, number, &[0x43]).await, new);
@@ -250,6 +280,7 @@ async fn same_session_changes_port_only_after_authentication_and_restores_withou
         Outcome::Forged,
         Outcome::NoGain,
         Outcome::Faster,
+        Outcome::Wake,
     ] {
         time::timeout(Duration::from_secs(2), exercise(outcome))
             .await

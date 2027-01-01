@@ -4,7 +4,10 @@ use std::net::Ipv4Addr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::{net::UdpSocket, time::timeout};
 
+mod resume;
+
 struct Routes {
+    guards: Arc<()>,
     generation: AtomicU64,
     timeout_on_rebind: bool,
 }
@@ -18,7 +21,7 @@ impl DirectUdp for Routes {
         socket.set_nonblocking(true)?;
         Ok(Some(DirectSocket {
             socket,
-            guard: None,
+            guard: Some(Box::new(self.guards.clone())),
         }))
     }
 
@@ -65,6 +68,7 @@ async fn only_the_authenticated_exit_selects_the_mode_and_rebind_cannot_change_i
             let settings = Arc::new(Settings::from_json(&node).unwrap());
             let keys = Arc::new(tunnel::Keys::new(&settings, |_| Ok(psk())).unwrap());
             let routes = Arc::new(Routes {
+                guards: Arc::default(),
                 generation: AtomicU64::new(0),
                 timeout_on_rebind,
             });
@@ -80,8 +84,10 @@ async fn only_the_authenticated_exit_selects_the_mode_and_rebind_cannot_change_i
                 outgoing: tunnel::Source::Stack(outgoing),
                 incoming,
             };
-            let (prepared, ()) =
-                tokio::join!(link.prepare(keys, context().pool), answer(&server, caps));
+            let (prepared, ()) = tokio::join!(
+                link.prepare(keys, context().pool, Arc::default()),
+                answer(&server, caps)
+            );
             if mode == Some(true) && caps == 0 {
                 assert_eq!(prepared.err().unwrap().kind(), io::ErrorKind::Unsupported);
                 continue;

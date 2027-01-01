@@ -38,7 +38,7 @@ use std::{
     sync::{Arc, LazyLock},
     time::Duration,
 };
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 
 const CAPABILITIES: Capabilities = Capabilities {
     tcp: true,
@@ -140,7 +140,9 @@ impl OutboundFactory for TsubasaFactory {
         if matches!(settings.carrier, Carrier::Tcp(_)) && ctx.direct_dialer.is_none() {
             return Err("Tsubasa TCP needs a protected direct dialer".into());
         }
+        let network = Arc::new(Notify::new());
         let connector = Connector {
+            network: network.clone(),
             direct: ctx.direct_dialer,
             #[cfg(target_os = "ios")]
             base_dir: ctx.base_dir,
@@ -165,6 +167,7 @@ impl OutboundFactory for TsubasaFactory {
             &ctx.cancel,
         );
         Ok(Arc::new(Outbound {
+            network,
             local: settings.address,
             sessions,
             resolver: ctx.destination_resolver,
@@ -175,6 +178,7 @@ impl OutboundFactory for TsubasaFactory {
 }
 
 struct Outbound {
+    network: Arc<Notify>,
     local: Addresses,
     sessions: SessionPool,
     resolver: Arc<dyn Resolver>,
@@ -197,6 +201,11 @@ fn cancelled() -> FlowError {
 // The tunnel rebinds in place. Replacing the session here would leave two
 // stacks using the same address and independent ephemeral port tables.
 impl Dialer for Outbound {
+    fn network_changed(&self) {
+        // Wake a download even if no application write or timer is due.
+        self.network.notify_waiters();
+    }
+
     fn capabilities(&self) -> &Capabilities {
         &CAPABILITIES
     }
@@ -278,6 +287,7 @@ impl Dialer for Outbound {
 }
 
 struct Connector {
+    network: Arc<Notify>,
     #[cfg(target_os = "ios")]
     base_dir: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "ios"))]
@@ -365,7 +375,7 @@ impl SessionConnector for Connector {
             };
             let (streams, run) = self
                 .cancel
-                .run_until_cancelled(link.prepare(psk, self.pool.clone()))
+                .run_until_cancelled(link.prepare(psk, self.pool.clone(), self.network.clone()))
                 .await
                 .ok_or_else(cancelled)?
                 .map_err(|e| {

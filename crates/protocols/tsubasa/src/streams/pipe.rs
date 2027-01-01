@@ -55,6 +55,15 @@ impl State {
     }
 }
 impl super::Streams {
+    pub(crate) fn has_open_streams(&self) -> bool {
+        !self.ended
+            && !self.open.is_closed()
+            && self.flows.values().any(|flow| {
+                let p = flow.pipe.lock().unwrap();
+                !p.aborted && !(p.closed && (p.discard || p.eof))
+            })
+    }
+
     // Sample on the tunnel's existing keepalive. Retain burst capacity
     // while reads continue, even if the reader repeatedly catches up.
     pub(crate) fn trim_idle_inputs(&self) {

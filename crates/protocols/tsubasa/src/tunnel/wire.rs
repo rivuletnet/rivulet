@@ -7,6 +7,7 @@ use tokio::{io::ReadBuf, net::UdpSocket};
 
 pub(super) struct Datagram {
     pub(super) socket: UdpSocket,
+    pub(super) addr: SocketAddr,
     pub(super) payload: u16,
     _guard: Option<Box<dyn Any + Send + Sync>>,
     _observer: Option<PeerObservation>,
@@ -24,6 +25,7 @@ impl Datagram {
         Ok(Self {
             payload: crate::mtu::connected(&socket, addr.is_ipv6())?,
             socket,
+            addr,
             _guard: direct.guard,
             _observer: egress.observe_peer(&Target::Socket(addr), "tsubasa"),
         })
@@ -46,6 +48,8 @@ impl Drop for Relay {
 
 pub(super) enum Wire {
     Datagram(Datagram),
+    // Keep path numbers stable when a network loses an address family.
+    Offline(SocketAddr),
     Look(Datagram, Box<crate::look::Look>),
     Tcp(Box<crate::tcp::Tcp>),
     Relay(Relay),
@@ -92,6 +96,7 @@ impl Wire {
 
     pub(super) async fn send(&mut self, data: &[u8]) -> io::Result<()> {
         match self {
+            Self::Offline(_) => return Err(io::ErrorKind::NetworkUnreachable.into()),
             Self::Datagram(path) => {
                 path.socket.send(data).await?;
             }
@@ -132,6 +137,7 @@ impl Wire {
 
     pub(super) async fn recv(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let packet = match self {
+            Self::Offline(_) => return Err(io::ErrorKind::NetworkUnreachable.into()),
             Self::Datagram(path) => return path.socket.recv(buf).await,
             Self::Look(path, look) => loop {
                 let n = path.socket.recv(buf).await?;
@@ -215,7 +221,8 @@ pub(super) async fn receive(
                 return Poll::Ready(Ok((index, read.filled().len())));
             }
         }
-        if !paths.iter().any(Path::live) {
+        // During revalidation none is confirmed until the first reply.
+        if paths.iter().all(|path| path.failed) {
             return Poll::Ready(Err(io::ErrorKind::TimedOut.into()));
         }
         Poll::Pending
@@ -245,6 +252,13 @@ impl Caps {
                 },
             required: required | if streams == Some(true) { CAP } else { 0 },
         }
+    }
+
+    pub(super) fn retain_streams(mut self) -> Self {
+        if self.offered & crate::streams::CAP != 0 {
+            self.offered |= resume::SLEEP;
+        }
+        self
     }
 
     fn check(self, negotiated: u64) -> io::Result<()> {

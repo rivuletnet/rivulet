@@ -191,16 +191,22 @@ impl Psk {
 // so another attempt's response cannot accidentally win the race.
 impl Psk {
     pub(crate) fn test_peer(&self, init: &[u8]) -> (Vec<u8>, Session) {
+        self.test_peer_with_caps(init, 0)
+    }
+
+    pub(crate) fn test_peer_with_caps(&self, init: &[u8], caps: u64) -> (Vec<u8>, Session) {
         let client: &[u8; 32] = init[4..36].try_into().unwrap();
         let (private, public) = crypto::x25519_keypair();
         let key = expand(&self.0, &[HANDSHAKE, client, &public]).unwrap();
+        let mut fields = vec![1, 1, VERSION, 2, 8];
+        fields.extend(caps.to_le_bytes());
         let reply = response(
             &self.handshake(false, 0).unwrap(),
             &public,
             key,
             now().unwrap(),
             ID,
-            &[1, 1, 2],
+            &fields,
         );
         let dh = crypto::x25519(&private, client).unwrap();
         let prk = hmac_sha256(&self.0[..], &dh);
@@ -209,7 +215,7 @@ impl Psk {
             reply,
             Session {
                 id: ID,
-                capabilities: 0,
+                capabilities: caps,
                 kem: None,
                 send: traffic(b"tsubasa key s2c v0|"),
                 recv: traffic(b"tsubasa key c2s v0|"),

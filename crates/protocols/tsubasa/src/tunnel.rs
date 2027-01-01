@@ -13,11 +13,12 @@ use rivulet_core::{
 };
 use std::{io, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
-    sync::mpsc,
+    sync::{Notify, mpsc},
     time::{self, Instant},
 };
 mod entry;
 mod feedback;
+mod resume;
 mod rotation;
 mod wire;
 use feedback::Feedback;
@@ -96,6 +97,7 @@ impl Link {
         mut self,
         keys: Arc<Keys>,
         pool: BufPool,
+        network: Arc<Notify>,
     ) -> io::Result<(
         Option<crate::streams::Handle>,
         impl Future<Output = ()> + Send + 'static,
@@ -112,10 +114,16 @@ impl Link {
             .then(|| crate::streams::channel(pool))
             .unzip();
         self.streams = driver;
-        Ok((handle, self.serve(keys, initial, generation)))
+        Ok((handle, self.serve(keys, initial, generation, network)))
     }
 
-    async fn serve(mut self, keys: Arc<Keys>, mut initial: Option<Peer>, mut generation: u64) {
+    async fn serve(
+        mut self,
+        keys: Arc<Keys>,
+        mut initial: Option<Peer>,
+        mut generation: u64,
+        network: Arc<Notify>,
+    ) {
         let mut first = None;
         if initial.is_none() {
             first = self.next().await;
@@ -144,7 +152,7 @@ impl Link {
                     } else {
                         attempt.wrapping_add(1)
                     };
-                    match peer.transfer(&mut self, generation, &mut first).await {
+                    match peer.run(&mut self, generation, &mut first, &network).await {
                         Ok(()) => return,
                         Err(e) => {
                             tracing::debug!(%e, "Tsubasa session ended");
@@ -193,6 +201,8 @@ impl Link {
         let end = Caps::new(required, self.settings.streams);
         let caps = if relay {
             Caps::new(required | CARRY, Some(false))
+        } else if matches!(self.settings.carrier, Carrier::Udp) {
+            end.retain_streams()
         } else {
             end
         };
@@ -249,6 +259,7 @@ struct Peer {
     carry: bool,
     obfs: bool,
     session: Session,
+    retention: Option<resume::Retention>,
     paths: Vec<Path>,
     feedback: Feedback,
     rotation: rotation::Rotation,
@@ -294,6 +305,7 @@ impl Peer {
             control.multiple_addresses(paths.len() as u8);
         }
         Self {
+            retention: resume::Retention::new(&session, &paths[0].wire),
             session,
             feedback: Feedback::new(paths.len()),
             rotation: rotation::Rotation::new(if matches!(paths[0].wire, Wire::Datagram(_)) {
@@ -391,6 +403,9 @@ impl Peer {
         else {
             return Ok(());
         };
+        if let Some(retention) = &mut self.retention {
+            retention.heard(now)?;
+        }
         if let Some(wire) = candidate {
             self.promote(index, wire).await;
         }
@@ -409,6 +424,11 @@ impl Peer {
             self.apply_sizes(link);
         }
         if body.starts_with(&[3, 2]) {
+            // An authenticated release is final. A local UDP socket can
+            // independently return ConnectionReset while the peer lives.
+            if let Some(retention) = &mut self.retention {
+                retention.release();
+            }
             return Err(io::ErrorKind::ConnectionReset.into());
         }
         // Piggyback the path report on the inner acknowledgment. Keep
@@ -474,9 +494,16 @@ impl Peer {
         let mut start = 0;
         self.apply_sizes(link);
         let announcement = self.control.announce(Instant::now());
-        self.write(0, &announcement).await?;
-        for i in 1..self.paths.len() {
-            self.write(i, &[0x43]).await?;
+        let index = self
+            .paths
+            .iter()
+            .position(Path::live)
+            .ok_or(io::ErrorKind::TimedOut)?;
+        self.write(index, &announcement).await?;
+        for i in 0..self.paths.len() {
+            if i != index {
+                self.write(i, &[0x43]).await?;
+            }
         }
         let mut keep = Instant::now() + KEEP;
         let mut flush = None;
@@ -545,6 +572,9 @@ impl Peer {
             tokio::select! {
                 _ = time::sleep_until(deadline) => {
                     let now = Instant::now();
+                    if link.egress.generation() != generation || !self.paths.iter().any(Path::live) {
+                        return Err(io::ErrorKind::TimedOut.into());
+                    }
                     // A system TCP connection can remain open at a missing
                     // segment indefinitely. Probe once after a burst and
                     // rebind if even an authenticated keepalive goes unanswered.
@@ -591,6 +621,9 @@ impl Peer {
                     *first = Some(packet);
                 }
                 read = receive(&mut self.paths, start, &mut buf) => {
+                    if link.egress.generation() != generation {
+                        return Err(io::ErrorKind::NetworkUnreachable.into());
+                    }
                     let (index, n) = match read {
                         Ok(packet) => packet,
                         Err(_) if self.restore().await => continue,
