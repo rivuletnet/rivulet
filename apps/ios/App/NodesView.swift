@@ -33,7 +33,7 @@ struct NodesView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).workspacePage()
                 }
             }
-            .navigationTitle(TextTable.text(.objectKind, "node"))
+            .navigationTitle(Page.nodes.phoneTitle)
             .onChange(of: nodes?.initialScope, initial: true) { _, scope in
                 if let scope {
                     scopes = [scope]

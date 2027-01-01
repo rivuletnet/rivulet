@@ -14,6 +14,7 @@ struct HomeView: View {
     @Environment(\.horizontalSizeClass) private var width
     /// Opened on a VPN that runs: its figures are there in a moment, and nothing else is said before.
     @State private var opening = true
+    @State private var narrowBar = false
     /// The kernel has not answered for longer than a socket takes to open again.
     @State private var silent = false
 
@@ -45,7 +46,8 @@ struct HomeView: View {
             .navigationSubtitle(width == .regular && stage == .figures ? HomeTitle.connected : "")
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: width == .regular ? nil : .title)
-            .toolbar { HomeToolbar(model: model, figures: stage == .figures) }
+            .toolbar { HomeToolbar(model: model, figures: stage == .figures, narrow: narrowBar) }
+            .onGeometryChange(for: Bool.self) { $0.size.width < 390 } action: { narrowBar = $0 }
         }
         .onChange(of: running, initial: true) { window.updateHome(running: running) }
         .task(id: model.tunnel.loaded ? connected : nil) {
@@ -68,6 +70,7 @@ struct HomeView: View {
 private struct HomeToolbar: ToolbarContent {
     let model: AppModel
     let figures: Bool
+    let narrow: Bool
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some ToolbarContent {
@@ -88,7 +91,10 @@ private struct HomeToolbar: ToolbarContent {
         }
         if model.hasConfig, model.tunnel.loaded {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) { VPNButton(model: model) }
+            ToolbarItem(placement: .topBarTrailing) {
+                // Leave the VPN action in reach beside the longer Russian mode names.
+                VPNButton(model: model, iconOnly: figures && narrow && PhoneLanguage.current == .ru)
+            }
         }
     }
 }
@@ -139,6 +145,7 @@ private struct ModeMenu: View {
 /// 启动 prominent, 停止 plain glass, in one place and of one size; 停止 also gives up a start.
 private struct VPNButton: View {
     let model: AppModel
+    let iconOnly: Bool
 
     var body: some View {
         let tunnel = model.tunnel
@@ -148,7 +155,7 @@ private struct VPNButton: View {
             // The bar would keep a label's symbol only.
             HStack(spacing: 6) {
                 Image(systemName: on ? "stop.fill" : "play.fill").font(.footnote).frame(width: 13)
-                Text(title).font(.subheadline.weight(.medium))
+                if !iconOnly { Text(title).font(.subheadline.weight(.medium)) }
             }
             .padding(.horizontal, 4)
         }

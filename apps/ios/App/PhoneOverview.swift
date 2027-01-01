@@ -53,7 +53,7 @@ struct PhoneOverview: View {
 
     private func nodes(_ readings: OverviewReadings) -> some View {
         ReadingsPanel(
-            model: model, title: readings.global ? phoneText("Global node") : TextTable.text(.objectKind, "node"), service: false,
+            model: model, title: readings.global ? phoneText("Global node") : Page.nodes.phoneTitle, service: false,
             read: readings.nodesRead, entries: Array(readings.nodes.prefix(Self.rows)), total: nil, limit: readings.limit
         ) { model.openConfigTarget(.members(.all)) }
     }
@@ -152,10 +152,14 @@ private struct OverviewTraffic: View {
     }
 
     private func label(upload: Bool, average: Bool) -> some View {
-        HStack(spacing: 4) {
+        let title = if average {
+            upload ? phoneText("Avg. upload") : phoneText("Avg. download")
+        } else {
+            upload ? phoneText("Upload") : phoneText("Download")
+        }
+        return HStack(spacing: 4) {
             Image(systemName: upload ? "arrow.up" : "arrow.down").font(.caption.weight(.semibold))
-            Text(average ? (upload ? phoneText("Avg. upload") : phoneText("Avg. download")) : TextTable.text(.word, upload ? "side.upload" : "side.download"))
-                .font(.subheadline.weight(.medium))
+            Text(title).font(.subheadline.weight(.medium))
         }
         .foregroundStyle(upload ? Theme.upText : Theme.downText)
         .lineLimit(1).fixedSize()

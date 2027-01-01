@@ -93,7 +93,7 @@ struct RootView: View {
                     content(page)
                         .background { if page == .rules { ruleGuard(.page(page)) } }
                 } label: {
-                    Label { Text(page.title) } icon: {
+                    Label { Text(page.phoneTitle) } icon: {
                         page.glyph.image
                     }
                 }
@@ -207,6 +207,17 @@ enum TabKey: Hashable {
     case more
 }
 
+extension Page {
+    /// The connections view lives under Insights. The nodes tab and overview panel name the collection.
+    var phoneTitle: String {
+        switch self {
+        case .connections: Page.insight.title
+        case .nodes: phoneText("Nodes")
+        default: title
+        }
+    }
+}
+
 private extension Page {
     /// Whether everything on the page comes from the running kernel.
     var readsKernel: Bool {
@@ -229,7 +240,7 @@ struct OfflinePage: View {
         OfflineNote(app: app, page: page)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .workspacePage()
-            .navigationTitle(page == .connections ? Page.insight.title : page.title)
+            .navigationTitle(page.phoneTitle)
             .navigationBarTitleDisplayMode(.inline)
     }
 }
