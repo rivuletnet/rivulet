@@ -96,6 +96,42 @@ final class LanguageTests: XCTestCase {
     }
 
     @MainActor
+    func testOverviewAndNodeListUseTheSameLanguage() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for (language, nodes, download, upload) in [
+            ("zh", "节点", "下载", "上传"),
+            ("en", "Nodes", "Download", "Upload"),
+            ("ru", "Узлы", "Загрузка", "Отдача")
+        ] {
+            app.launchArguments = [
+                "-sample", "YES", "-home", "rule", "-notices", "none", "-RivuletLanguage", language
+            ]
+            app.launch()
+            XCTAssertTrue(app.staticTexts[download].waitForExistence(timeout: 8), language)
+            XCTAssertTrue(app.staticTexts[upload].exists)
+            let panel = app.scrollViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nodes)).firstMatch
+            XCTAssertTrue(panel.waitForExistence(timeout: 5))
+            if panel.frame.maxY > app.tabBars.firstMatch.frame.minY {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            XCTAssertTrue(panel.isHittable)
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = "\(language)-nodes-panel"
+            picture.lifetime = .keepAlways
+            add(picture)
+            let tab = app.tabBars.buttons[nodes]
+            XCTAssertTrue(tab.isHittable)
+            tab.tap()
+            XCTAssertTrue(app.navigationBars[nodes].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testPickerPersistsUntilSystemIsChosenAgain() {
         continueAfterFailure = false
         let app = XCUIApplication()

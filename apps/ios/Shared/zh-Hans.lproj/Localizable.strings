@@ -146,6 +146,7 @@
 "Discard the unsaved draft?" = "放弃未保存的草稿？";
 "Disconnect" = "断开";
 "Done" = "完成";
+"Download" = "下载";
 "Duplicate “%@”" = "复制「%@」";
 "Duplicate…" = "复制…";
 "Earlier entries" = "更早的日志";
@@ -254,6 +255,7 @@
 "No rule sets" = "没有规则集";
 "No sites affected" = "没有网站受影响";
 "No traffic" = "没有流量";
+"Nodes" = "节点";
 "Not applied: %lld" = "没生效 %lld 项";
 "Not connected" = "未连接";
 "Not imported: " = "未导入 ";
@@ -390,6 +392,7 @@
 "Update subscription" = "更新订阅";
 "Update" = "更新";
 "Updated" = "更新于";
+"Upload" = "上传";
 "Uptime" = "已运行";
 "Use as exit node" = "设为出口节点";
 "Use this configuration" = "使用这份配置";

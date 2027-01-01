@@ -139,6 +139,7 @@
 "Discard the unsaved draft?" = "Discard the unsaved draft?";
 "Disconnect" = "Disconnect";
 "Done" = "Done";
+"Download" = "Download";
 "Duplicate “%@”" = "Duplicate “%@”";
 "Duplicate…" = "Duplicate…";
 "Earlier entries" = "Earlier entries";
@@ -247,6 +248,7 @@
 "No rule sets" = "No rule sets";
 "No sites affected" = "No sites affected";
 "No traffic" = "No traffic";
+"Nodes" = "Nodes";
 "Not applied: %lld" = "Not applied: %lld";
 "Not connected" = "Not connected";
 "Not imported: " = "Not imported: ";
@@ -383,6 +385,7 @@
 "Update subscription" = "Update subscription";
 "Update" = "Update";
 "Updated" = "Updated";
+"Upload" = "Upload";
 "Uptime" = "Uptime";
 "Use as exit node" = "Use as exit node";
 "Use this configuration" = "Use this configuration";
