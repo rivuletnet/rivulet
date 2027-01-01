@@ -97,7 +97,7 @@ public sealed partial class InsightHead : Grid
     private const double Chip = 62;
 
     private static readonly (FlowScopeView View, string Label)[] States =
-        [(FlowScopeView.All, "全部"), (FlowScopeView.Active, "活动"), (FlowScopeView.Failed, "失败"), (FlowScopeView.Refused, Words.Blocked)];
+        [(FlowScopeView.All, L.Get("All")), (FlowScopeView.Active, L.Get("ActiveFilter")), (FlowScopeView.Failed, L.Get("Failed")), (FlowScopeView.Refused, L.Get("BlockedFilter"))];
 
     private readonly AppContext _app;
     private readonly InsightModel _model;
@@ -105,9 +105,9 @@ public sealed partial class InsightHead : Grid
     private readonly TextBlock _networkName = Build.Text(), _stateName = Build.Text();
     /// <summary>What the states take side by side, as last seen.</summary>
     private double _statesWidth;
-    private readonly Segments<FlowScopeView> _states = new("状态", States, FlowScopeView.All);
-    private readonly Segments<DiscoverySpan> _spans = new("时段", [.. Enum.GetValues<DiscoverySpan>().Select(s => (s, DiscoveryModel.Title(s)))], DiscoverySpan.Day);
-    private readonly SearchBox _links = new("搜索连接", double.NaN), _discoveries = new("搜索发现", double.NaN);
+    private readonly Segments<FlowScopeView> _states = new(L.Get("Status"), States, FlowScopeView.All);
+    private readonly Segments<DiscoverySpan> _spans = new(L.Get("TimeRange"), [.. Enum.GetValues<DiscoverySpan>().Select(s => (s, DiscoveryModel.Title(s)))], DiscoverySpan.Day);
+    private readonly SearchBox _links = new(L.Get("SearchConnections"), double.NaN), _discoveries = new(L.Get("SearchFindings"), double.NaN);
     private readonly Part _chips = new();
     private readonly Grid _search = new();
 
@@ -117,10 +117,10 @@ public sealed partial class InsightHead : Grid
     {
         (_app, _model) = (app, model);
         Padding = new(12, 0, 0, 0);
-        _back = Build.Quiet(Build.Row(7, Symbol.Back.View(11, Theme.AccentText), Build.Text("发现", 13, Theme.AccentText)), model.Return, 8);
+        _back = Build.Quiet(Build.Row(7, Symbol.Back.View(11, Theme.AccentText), Build.Text(L.Get("Findings"), 13, Theme.AccentText)), model.Return, 8);
         _back.Margin = new(0);
         _back.Height = 32;
-        _back.Named("回到发现");
+        _back.Named(L.Get("BackToFindings"));
         _networkName.MaxWidth = 130;
         _network = Build.MenuButton(_networkName, Networks);
         _state = Build.MenuButton(_stateName, StateMenu);
@@ -135,10 +135,12 @@ public sealed partial class InsightHead : Grid
         Children.Add(Build.Columns("*,auto,auto", 10, left, _network, search));
         SizeChanged += (_, e) =>
         {
-            search.Width = Math.Clamp(e.NewSize.Width * 0.22, 126, 240);
+            search.Width = SearchWidth(e.NewSize.Width);
             Fill();
         };
     }
+
+    private static double SearchWidth(double width) => Math.Clamp(width * (L.Language == "zh" ? 0.22 : 0.29), 126, 240);
 
     public void Find() => (_model.View == InsightView.Connections ? _links : _discoveries).Take();
 
@@ -156,7 +158,7 @@ public sealed partial class InsightHead : Grid
         string? current = store.Info?.Network?.Id;
         var menu = new MenuFlyout();
         void Add(string text, string? id) => menu.Items.Add(Build.Radio(text, _model.Discovery.Network == id, () => _model.Discovery.Network = id));
-        Add("全部网络", null);
+        Add(L.Get("AllNetworks"), null);
         foreach (string id in store.Networks.Keys.Where(k => k != current).OrderBy(Called, StringComparer.CurrentCulture).Prepend(current).OfType<string>()) Add(Called(id), id);
         return menu;
     }
@@ -175,7 +177,7 @@ public sealed partial class InsightHead : Grid
         Shows(_discoveries, !links);
         Shows(_network, !links);
         var conditions = Conditions();
-        double free = ActualWidth - 58 - Math.Clamp(ActualWidth * 0.22, 126, 240) - (_back.Visibility == Visibility.Visible ? _back.ActualWidth + 10 : 0);
+        double free = ActualWidth - 58 - SearchWidth(ActualWidth) - (_back.Visibility == Visibility.Visible ? _back.ActualWidth + 10 : 0);
         if (_states.ActualWidth > 0) _statesWidth = _states.ActualWidth;
         // With the icons of all that it is narrowed to there may be no room for the states side by side.
         bool apart = _statesWidth + Chip * conditions.Count <= free;
@@ -184,7 +186,7 @@ public sealed partial class InsightHead : Grid
         if (links)
         {
             _stateName.Text = States.First(s => s.View == flows.View).Label;
-            _state.Named("状态，" + _stateName.Text);
+            _state.Named(L.Get("StatusPrefix") + _stateName.Text);
             // The counts go first when the window is narrow.
             bool counts = flows.Loaded && ActualWidth - 130 * conditions.Count > 500;
             foreach (var (view, label) in States) _states.SetLabel(view, label, counts ? Format.Count((ulong)flows.Listing.Count(view)) : null, view == FlowScopeView.Failed && flows.Listing.Alarms);
@@ -193,7 +195,7 @@ public sealed partial class InsightHead : Grid
         else
         {
             _spans.Value = report.Span;
-            _networkName.Text = report.Network is { } id ? Called(id) : "全部网络";
+            _networkName.Text = report.Network is { } id ? Called(id) : L.Get("AllNetworks");
         }
         _links.Follow(flows.Search);
         _discoveries.Follow(report.Search);
@@ -230,14 +232,14 @@ public sealed partial class InsightHead : Grid
                 mark.Show(point, c.Program);
                 icon = mark;
             }
-            var close = Build.IconButton(Symbol.Close, "移除 " + c.Title, c.Remove, 9, 22);
+            var close = Build.IconButton(Symbol.Close, L.Get("RemovePrefix") + c.Title, c.Remove, 9, 22);
             var parts = Build.Row(6);
             if (icon is not null) parts.Children.Add(icon);
             parts.Children.Add(name);
             parts.Children.Add(close);
             var chip = new Border { Height = 28, CornerRadius = new(4), Padding = new(8, 0, 3, 0), Background = Theme.Accent.Fade(0.12, 0.2).Brush, Child = parts };
             ToolTipService.SetToolTip(chip, c.Title);
-            if (c.Point is not null) chip.Menu(() => new() { Items = { Build.Item("复制名称", () => Build.Copy(c.Title), Symbol.Copy) } });
+            if (c.Point is not null) chip.Menu(() => new() { Items = { Build.Item(L.Get("CopyName"), () => Build.Copy(c.Title), Symbol.Copy) } });
             row.Children.Add(chip);
         }
         return row;

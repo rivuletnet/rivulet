@@ -19,11 +19,11 @@ public sealed record PeerPing
     public TailscalePingResult? Answer => Samples.LastOrDefault(s => s is not null);
     public int Answered => Samples.Count(s => s is not null);
 
-    public static string Way(TailscalePingResult r) => r.DirectAddress is not null ? Words.Direct : r.Relay is not null ? "中继" : "路径未知";
+    public static string Way(TailscalePingResult r) => r.DirectAddress is not null ? Words.Direct : r.Relay is not null ? L.Get("Relay") : L.Get("UnknownPath");
 
     /// <summary>`探测中 3/10`, `12 ms · 直连`, `10 次均无响应`.</summary>
-    public string Text => Running ? $"探测中 {Samples.Count + 1}/{Limit}" : Failure is { } e ? "探测失败 · " + e
-        : Answer is { } r ? Words.Join(Format.Ms(r.LatencyMs), Way(r)) : Samples.Count == 0 ? L.Get("Stopped") : $"{Samples.Count} 次均无响应";
+    public string Text => Running ? L.F("Probing", Samples.Count + 1, Limit) : Failure is { } e ? L.Get("ProbeFailed") + e
+        : Answer is { } r ? Words.Join(Format.Ms(r.LatencyMs), Way(r)) : Samples.Count == 0 ? L.Get("Stopped") : L.Count("NoResponseAfterAttempt", Samples.Count);
 }
 
 /// <summary>
@@ -115,7 +115,7 @@ public sealed class EndpointsModel
         _asked.Add(editor.Draft.Name);
         if (await editor.Save()) return editor.Draft.Name;
         _asked.Remove(editor.Draft.Name);
-        _store.SetError($"添加 Tailscale 失败：{editor.Error}");
+        _store.SetError(L.F("CouldNotAddTailscale", editor.Error));
         return null;
     }
 
@@ -137,7 +137,7 @@ public sealed class EndpointsModel
         _loggingIn.Add(name);
         _asked.Add(name);
         if (Tailnet(name) is not { State: TailscaleState.NeedsLogin } t) return;
-        if (t.LoginUrl is null) await _store.Perform("登录失败", async () => Put(await _store.Connection.Call(Methods.TailscaleLogin, new TailscaleLogin { Name = name }, TimeSpan.FromSeconds(60))));
+        if (t.LoginUrl is null) await _store.Perform(L.Get("SignInFailed"), async () => Put(await _store.Connection.Call(Methods.TailscaleLogin, new TailscaleLogin { Name = name }, TimeSpan.FromSeconds(60))));
         if (Tailnet(name) is { } now) Follow(now, asked: true);
     }
 
@@ -203,7 +203,7 @@ public sealed class EndpointsModel
 
     public Task ChooseExit(TailscalePeer? peer, TailscaleStatus status) => SetExit(ExitNodes.Choose(peer, status));
     public Task RestoreExit(TailscaleStatus status) => SetExit(new() { Name = status.Name });
-    private Task SetExit(TailscaleSetExitNode request) => _store.Perform("改出口节点失败", async () => Put(await _store.Connection.Call(Methods.TailscaleSetExitNode, request)));
+    private Task SetExit(TailscaleSetExitNode request) => _store.Perform(L.Get("CouldNotChangeExitNode"), async () => Put(await _store.Connection.Call(Methods.TailscaleSetExitNode, request)));
 
     // Probing
 
@@ -312,7 +312,7 @@ public sealed class TailscaleJoin(EndpointsModel model, string? existing = null)
             model.Joining(null);
             return Done;
         }
-        model.Store.SetError($"{Words.Text(TextTable.Message, "endpoint_remove", new Dictionary<string, string> { ["type"] = "Tailscale", ["endpoint"] = name }).TrimEnd('？')}失败：{error}");
+        model.Store.SetError(L.F("ActionFailure", Words.Text(TextTable.Message, "endpoint_remove", new Dictionary<string, string> { ["type"] = "Tailscale", ["endpoint"] = name }).TrimEnd('？'), error));
         return false;
     }
 }
@@ -380,7 +380,7 @@ public sealed class EndpointEditor
     /// <summary>Whether something was typed that closing would lose.</summary>
     public bool Touched => Print(Draft) != _start || Joins;
     private bool Joins => MemberOf.Any(m => _startMember[m.Key] != m.Value);
-    public string? Problem => OwnServer && FieldText.Text(Draft.Shared["control_url"]).Trim().Length == 0 ? "要填服务器地址" : Draft.Problem(Names(_store), IsNew);
+    public string? Problem => OwnServer && FieldText.Text(Draft.Shared["control_url"]).Trim().Length == 0 ? L.Get("EnterTheServerAddress") : Draft.Problem(Names(_store), IsNew);
     public bool Ready => !Busy && Problem is null && (IsNew || Touched);
 
     /// <param name="file">The name of the file the text is from, if it is from one.</param>
@@ -409,9 +409,9 @@ public sealed class EndpointEditor
                 var view = await _store.Connection.Call(Methods.ConfigGet);
                 var there = DeviceShape.List(_store.Followed && !IsNew ? view.File.Config : view.Config, "endpoints").Where(e => DeviceShape.Text(e, "name") == name).Select(e => (JsonElement?)e).FirstOrDefault();
                 // The file was changed under the form: writing would undo that.
-                if (view.File.Path != _path) Error = "配置已经切换，重新打开再改";
+                if (view.File.Path != _path) Error = L.Get("ConfigurationSwitchedReopenBeforeEditing");
                 else if (IsNew ? there is not null || DeviceShape.List(view.File.Config, "nodes").Concat(DeviceShape.List(view.File.Config, "groups")).Any(c => DeviceShape.Text(c, "name") == name)
-                    : !JsonNode.DeepEquals(FieldText.Object(there), _entry)) Error = IsNew ? $"已经有「{name}」" : "端点刚被改过，重新打开再改";
+                    : !JsonNode.DeepEquals(FieldText.Object(there), _entry)) Error = IsNew ? L.F("AlreadyExists", name) : L.Get("EndpointChangedReopenBeforeEditing");
                 if (Error is not null) return false;
                 var ops = new JsonArray();
                 if (changed) ops.Add(ComponentChange.Op("upsert", "endpoints", name, entry));
@@ -430,7 +430,7 @@ public sealed class EndpointEditor
         }
         catch (Exception e) when (e is RpcException or JsonException or IOException)
         {
-            Error = (written ? "端点已保存，本机设置没有：" : "") + ReasonText.Of(e);
+            Error = (written ? L.Get("EndpointSavedButLocalSettingsWereNot") : "") + ReasonText.Of(e);
             return false;
         }
         finally
@@ -460,8 +460,8 @@ public sealed class EndpointRemoval(KernelStore store, Component endpoint)
             if ((Error = Obstacle(view)) is not null) return;
             string patch = new JsonArray(ComponentChange.Op("remove", "endpoints", endpoint.Name)).ToJsonString();
             var plan = await store.Connection.Call(Methods.ConfigPlan, new PlanRequest.Patch { PatchValue = patch, Target = PlanTarget.Write });
-            if (plan.BaseGeneration != view.Generation) Error = "配置刚更新过";
-            else if (plan.Invalidated.Count > 0) Error = "有临时修改用到它";
+            if (plan.BaseGeneration != view.Generation) Error = L.Get("ConfigurationWasJustUpdated");
+            else if (plan.Invalidated.Count > 0) Error = L.Get("UsedByATemporaryChange");
             else
             {
                 _write = new() { Actor = KernelStore.Actor, BaseGeneration = plan.BaseGeneration, BasePath = _path, ConnectionPolicy = ConnectionPolicy.Preserve, Patch = patch };
@@ -476,17 +476,17 @@ public sealed class EndpointRemoval(KernelStore store, Component endpoint)
 
     private string? Obstacle(ConfigView view)
     {
-        if (view.ManagedSections?.Contains("endpoints") == true) return "端点由订阅提供";
-        if (view.File is not { FromFile: true, Path: { } path } || path != _path) return "配置已经切换";
+        if (view.ManagedSections?.Contains("endpoints") == true) return L.Get("EndpointIsProvidedByASubscription");
+        if (view.File is not { FromFile: true, Path: { } path } || path != _path) return L.Get("ConfigurationSwitched");
         // In a followed configuration the kernel takes it out of the groups it was added to.
         bool followed = FollowedFile.Follows(view.File.Config);
         foreach (var config in followed ? [view.File.Config] : new[] { view.Config, view.File.Config })
         {
-            if (!DeviceShape.List(config, "endpoints").Any(e => JsonElement.DeepEquals(e, endpoint.Value))) return "端点刚被改过，或有临时修改";
+            if (!DeviceShape.List(config, "endpoints").Any(e => JsonElement.DeepEquals(e, endpoint.Value))) return L.Get("EndpointChangedOrHasTemporaryChanges");
             var uses = followed ? [.. ComponentChange.Uses(endpoint.Name, config, store.Catalog)]
-                : DeviceShape.List(config, "groups").Where(g => DeviceShape.List(g, "members").Any(m => m.GetString() == endpoint.Name)).Select(g => $"组「{DeviceShape.Text(g, "name")}」")
+                : DeviceShape.List(config, "groups").Where(g => DeviceShape.List(g, "members").Any(m => m.GetString() == endpoint.Name)).Select(g => L.F("NamedGroup", DeviceShape.Text(g, "name")))
                     .Concat(ComponentChange.Uses(endpoint.Name, config, store.Catalog)).ToList();
-            if (uses.Count > 0) return "还在用它：" + string.Join(L.Get("ListSeparator"), uses);
+            if (uses.Count > 0) return L.Get("StillInUseBy") + string.Join(L.Get("ListSeparator"), uses);
         }
         return null;
     }

@@ -39,7 +39,7 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
             if (draft.Comment.Length == 0) return;
             var said = Build.Wrapping(draft.Comment);
             said.IsTextSelectionEnabled = true;
-            form.Row("注释", said);
+            form.Row(L.Get("Comment"), said);
             return;
         }
         var box = new TextBox { Text = draft.Comment, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsSpellCheckEnabled = false, MaxHeight = 200, PlaceholderText = RuleWords.Of("add_note") }.Watched();
@@ -50,7 +50,7 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
             draft.Comment = now;
             Touch();
         };
-        form.Row("注释", box);
+        form.Row(L.Get("Comment"), box);
     }
 
     /// <summary>The latest connections that go another way once this is saved: how many, and which on a click.</summary>
@@ -73,7 +73,7 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
         if (_reach is null) return;
         int changed = model.Restored || !edit.Changed ? 0 : edit.Session.Route?.Changed.Count ?? 0;
         _reach.Visibility = changed > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (changed > 0) _count.Text = $"{Format.Count((ulong)changed)} 条";
+        if (changed > 0) _count.Text = L.Count("Entry", (ulong)changed, grouped: true);
     }
 
     protected void Foot()
@@ -85,20 +85,20 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
         }
         if (model.Restored)
         {
-            Bar(new(null, false, false, false, "已还原"));
+            Bar(new(null, false, false, false, L.Get("Restored")));
             return;
         }
         bool lasting = model.Lasting(edit);
         // Nothing is wrong with a new rule that is not finished yet.
         string? problem = edit.IsNew && !(edit.Draft.Rows.Count > 0 && edit.Draft.Rows.TrueForAll(r => r.Values.Count > 0)) ? null : model.Problem(edit);
-        Bar(new(lasting ? edit.IsNew ? L.Get("Add") : "保存" : "临时 " + Life.Hour.Label(), model.Savable(edit) && (lasting || model.Passing(edit)), !edit.IsNew, model.Saving,
+        Bar(new(lasting ? edit.IsNew ? L.Get("Add") : L.Get("Save") : L.Get("Temporary") + Life.Hour.Label(), model.Savable(edit) && (lasting || model.Passing(edit)), !edit.IsNew, model.Saving,
             model.Saving ? null : edit.Error ?? problem, edit.Error is null ? null : Theme.Danger, model.Passing(edit)));
     }
 
     protected override void Keep() => _ = model.Save(model.Usual);
     protected override void GiveUp() => model.Discard();
     protected override IEnumerable<MenuFlyoutItem> Ways() =>
-        Passing.Where(l => model.Lasting(edit) || l != Life.Hour).Select(l => Build.Item("临时 " + l.Label(), () => _ = model.Save(l)));
+        Passing.Where(l => model.Lasting(edit) || l != Life.Hour).Select(l => Build.Item(L.Get("Temporary") + l.Label(), () => _ = model.Save(l)));
 }
 
 /// <summary>A rule beside the list: what it is called, what it asks for, where that goes, and what it caught.</summary>
@@ -117,8 +117,8 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
         if (!ReferenceEquals(_draft, Edit.Draft)) Lay(rule);
         var about = Model.About(rule);
         string? trouble = about.Trouble is { Never: true } t && !RuleText.Disabled(rule.Rule) ? t.Words : null;
-        string left = rule.Overlay is not { } overlay ? "" : overlay.ExpiresAtMs is { } until ? Format.Until(until, Clock.Now) + "到期" : "临时";
-        string said = Words.Join($"规则 {rule.Index + 1}", RuleText.Disabled(rule.Rule) ? "已停用" : null, trouble);
+        string left = rule.Overlay is not { } overlay ? "" : overlay.ExpiresAtMs is { } until ? Words.Expires(Format.Until(until, Clock.Now)) : L.Get("TemporaryLabel");
+        string said = Words.Join(L.F("NumberedRule", rule.Index + 1), RuleText.Disabled(rule.Rule) ? L.Get("Disabled") : null, trouble);
         if (_said != RuleText.Title(rule.Rule) + said + left)
         {
             _said = RuleText.Title(rule.Rule) + said + left;
@@ -127,7 +127,7 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
             Title(RuleText.Title(rule.Rule), left.Length == 0 ? [note] : [note, Symbol.Clock.View(12, tint), Build.Text(left, 12, tint)]);
         }
         _hits.Text = !Model.HitsKnown ? "" : Format.Count(about.Hit?.Hits ?? 0);
-        _last.Text = !Model.HitsKnown ? "" : about.Hit?.LastHitMs is { } last ? Format.Ago(last, Clock.Now) : "没命中过";
+        _last.Text = !Model.HitsKnown ? "" : about.Hit?.LastHitMs is { } last ? Format.Ago(last, Clock.Now) : L.Get("NeverMatched");
         if (Model.Recent is { } recent) _recent.Show(string.Join('\n', recent.Select(r => $"{r.Host}\t{Ago(r)}")), () => Latest(recent));
         // All that comes under the form comes at once, with the connections in their place.
         if (_end is { Opacity: 0 } end && (Model.Recent is not null || !Model.Runs || !Model.Store.Status.IsOpen))
@@ -146,30 +146,30 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
         var draft = _draft = Edit.Draft;
         var form = Form();
         Named(form);
-        form.Heading("条件");
+        form.Heading(L.Get("Conditions"));
         var conditions = new RuleConditions(Model, false);
         conditions.Show(draft, Touch);
         form.Children.Add(conditions);
         form.Children.Add(new Border { Height = 2 });
-        form.Row("走向", RuleParts.Way(Model, draft, Touch));
-        form.More("更多设置", true, more =>
+        form.Row(L.Get("RouteTo"), RuleParts.Way(Model, draft, Touch));
+        form.More(L.Get("MoreSettings"), true, more =>
         {
             if (rule.Overlay is { } overlay)
             {
-                List<(string, string)> lives = [("", overlay.ExpiresAtMs is { } until ? Format.Until(until, Clock.Now) + "到期" : "不到期"), .. Passing.Select(l => ($"{l}", "从现在起 " + l.Label()))];
+                List<(string, string)> lives = [("", overlay.ExpiresAtMs is { } until ? Words.Expires(Format.Until(until, Clock.Now)) : L.Get("NeverExpires")), .. Passing.Select(l => ($"{l}", L.Get("FromNow") + l.Label()))];
                 if (Model.CanKeep(rule)) lives.Add(($"{Life.Always}", RuleWords.Of("forever")));
-                more.Row("有效期", SchemaForm.Pick(lives, $"{draft.Lasts}", key =>
+                more.Row(L.Get("Lifetime"), SchemaForm.Pick(lives, $"{draft.Lasts}", key =>
                 {
                     draft.Lasts = key.Length == 0 ? null : Enum.Parse<Life>(key);
                     Touch();
                 }));
             }
-            more.Row("先解析域名", RuleParts.Switch(draft.Resolve, on =>
+            more.Row(L.Get("ResolveDomainFirst"), RuleParts.Switch(draft.Resolve, on =>
             {
                 draft.Resolve = on;
                 Touch();
-            }), "让 IP 条件也能判断域名");
-            if (rule.Overlay is null) more.Row("停用", RuleParts.Switch(draft.Disabled, on =>
+            }), L.Get("AlsoCheckIPConditionsForDomains"));
+            if (rule.Overlay is null) more.Row(L.Get("Disable"), RuleParts.Switch(draft.Disabled, on =>
             {
                 draft.Disabled = on;
                 Touch();
@@ -182,8 +182,8 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
         {
             var hits = Form();
             hits.Children.Add(new Border { Height = 0 });
-            hits.Heading("命中");
-            foreach (var (name, figure) in new[] { ("次数", _hits), ("上次", _last) })
+            hits.Heading(L.Get("Matches"));
+            foreach (var (name, figure) in new[] { (L.Get("Count"), _hits), (L.Get("LastTime"), _last) })
             {
                 figure.HorizontalAlignment = HorizontalAlignment.Right;
                 hits.Children.Add(Build.Columns("*,auto", 12, Build.Text(name), figure).Sized(height: 24));
@@ -191,9 +191,9 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
             hits.Children.Add(_recent);
             _end.Children.Add(hits);
         }
-        if (rule.Overlay is not null) _end.Children.Add(NodeDialog.Removing("撤销这条临时规则", () => Model.Shut(() => _ = Model.End(rule))));
-        else if (Model.Owns(rule)) _end.Children.Add(NodeDialog.Removing("删除这条规则…", () => delete(Edit.Of ?? rule)));
-        else if (Model.Runs) _end.Children.Add(NodeDialog.Removing("临时去掉 " + Life.Hour.Label(), () => _ = Model.Delete(Edit.Of ?? rule, false)));
+        if (rule.Overlay is not null) _end.Children.Add(NodeDialog.Removing(L.Get("UndoThisTemporaryRule"), () => Model.Shut(() => _ = Model.End(rule))));
+        else if (Model.Owns(rule)) _end.Children.Add(NodeDialog.Removing(L.Get("DeleteThisRule"), () => delete(Edit.Of ?? rule)));
+        else if (Model.Runs) _end.Children.Add(NodeDialog.Removing(L.Get("TemporarilyRemove") + Life.Hour.Label(), () => _ = Model.Delete(Edit.Of ?? rule, false)));
         // The connections are read first: what stands under them would move.
         if (Model.Runs && Model.Recent is null) (_end.Opacity, _end.IsHitTestVisible) = (0, false);
         form.Children.Add(_end);
@@ -207,7 +207,7 @@ public sealed partial class RulePanel(AppContext app, RulesModel model, RuleEdit
         {
             var host = Build.Text(row.Host).Whole();
             var line = RuleParts.Line(host, Build.Text(Ago(row), 12.5, Theme.Caption), () => App.Go(PageKind.Insight, row.Names.Site));
-            list.Children.Add(line.Tip("在洞察里看"));
+            list.Children.Add(line.Tip(L.Get("ViewInInsights")));
         }
         return list;
     }
@@ -223,21 +223,21 @@ public sealed partial class RuleAddPanel : RuleEditor
     public RuleAddPanel(AppContext app, RulesModel model, RuleEditing edit) : base(app, model, edit)
     {
         _adding = edit.Adding!;
-        Title(L.Get("Add") + Words.Rule);
+        Title(L.Get("AddRule"));
         var form = Form();
         form.Children.Add(_about);
         form.Children.Add(_lately);
         form.Children.Add(new Border { Height = 2 });
-        form.Row("走向", RuleParts.Way(model, edit.Draft, Touch));
+        form.Row(L.Get("RouteTo"), RuleParts.Way(model, edit.Draft, Touch));
         form.Children.Add(_place);
-        form.More("更多设置", true, more =>
+        form.More(L.Get("MoreSettings"), true, more =>
         {
             Named(more);
-            more.Row("先解析域名", RuleParts.Switch(edit.Draft.Resolve, on =>
+            more.Row(L.Get("ResolveDomainFirst"), RuleParts.Switch(edit.Draft.Resolve, on =>
             {
                 edit.Draft.Resolve = on;
                 Touch();
-            }), "让 IP 条件也能判断域名");
+            }), L.Get("AlsoCheckIPConditionsForDomains"));
             Reach(more);
         });
         Put(form);
@@ -255,7 +255,7 @@ public sealed partial class RuleAddPanel : RuleEditor
         {
             int[] places = [.. new[] { 0, _adding.Natural ?? last, Edit.At, last }.Distinct().Order()];
             var form = Form();
-            form.Row("位置", SchemaForm.Pick([.. places.Select(p => ($"{p}", Model.PlaceText(p)))], $"{Edit.At}", key => Model.PlaceAt(int.Parse(key, System.Globalization.CultureInfo.InvariantCulture))));
+            form.Row(L.Get("Position"), SchemaForm.Pick([.. places.Select(p => ($"{p}", Model.PlaceText(p)))], $"{Edit.At}", key => Model.PlaceAt(int.Parse(key, System.Globalization.CultureInfo.InvariantCulture))));
             return form;
         });
         Reached();
@@ -271,7 +271,7 @@ public sealed partial class RuleAddPanel : RuleEditor
             conditions.Show(Edit.Draft, Touch);
             return conditions;
         }
-        var kinds = new Segments<RuleAbout>("条件", [(RuleAbout.Site, Words.Kind(ConclusionObjectKind.Site)), (RuleAbout.App, Words.Kind(ConclusionObjectKind.App)), (RuleAbout.RuleSet, Words.RuleSet), (RuleAbout.Protocol, "协议")], _adding.About) { Margin = new(-12, 0, 0, 0) };
+        var kinds = new Segments<RuleAbout>(L.Get("Conditions"), [(RuleAbout.Site, Words.Kind(ConclusionObjectKind.Site)), (RuleAbout.App, Words.Kind(ConclusionObjectKind.App)), (RuleAbout.RuleSet, Words.RuleSet), (RuleAbout.Protocol, L.Get("Protocol"))], _adding.About) { Margin = new(-12, 0, 0, 0) };
         kinds.Picked += Model.Choose;
         var form = Form();
         form.Children.Add(kinds);
@@ -284,18 +284,18 @@ public sealed partial class RuleAddPanel : RuleEditor
                 box.Loaded += (_, _) => box.Focus(FocusState.Programmatic);
                 if (app)
                 {
-                    var pick = Build.IconButton(Symbol.Expand, "选应用", null, 10, 30);
+                    var pick = Build.IconButton(Symbol.Expand, L.Get("ChooseApp"), null, 10, 30);
                     pick.Flyout = AppPicker.Open(Model, Pick);
-                    form.Row("进程名", Build.Columns("*,auto", 2, box, pick));
+                    form.Row(L.Get("ProcessName"), Build.Columns("*,auto", 2, box, pick));
                 }
-                else form.Row("域名或 IP", box);
+                else form.Row(L.Get("DomainOrIP"), box);
                 break;
             case RuleAbout.RuleSet:
-                form.Row(Words.RuleSet, SchemaForm.Pick([("", "选一个"), .. Model.AllSets.Select(s => (s.Name, s.Name))], _adding.Typed, Model.Type));
+                form.Row(Words.RuleSet, SchemaForm.Pick([("", L.Get("ChooseOne")), .. Model.AllSets.Select(s => (s.Name, s.Name))], _adding.Typed, Model.Type));
                 break;
             default:
                 var known = KnownProtocol.All.SelectMany(g => g).ToList();
-                form.Row("协议", SchemaForm.Pick([("", "选一个"), .. known.Select(k => (k.Title, k.Detail is { } port ? $"{k.Title}　{port}" : k.Title))], _adding.Protocol?.Title ?? "", key =>
+                form.Row(L.Get("Protocol"), SchemaForm.Pick([("", L.Get("ChooseOne")), .. known.Select(k => (k.Title, k.Detail is { } port ? $"{k.Title}　{port}" : k.Title))], _adding.Protocol?.Title ?? "", key =>
                 {
                     if (known.Find(k => k.Title == key) is { } one) Model.Choose(one);
                 }));
@@ -326,7 +326,7 @@ public sealed partial class RuleAddPanel : RuleEditor
     private StackPanel Lately(List<RuleChoice> shown)
     {
         var list = Build.Column(0);
-        if (shown.TrueForAll(c => c.Known)) list.Children.Add(Build.Text("最近连接", 12.5, Theme.Caption, Build.Semibold).Margin(0, 4, 0, 4));
+        if (shown.TrueForAll(c => c.Known)) list.Children.Add(Build.Text(L.Get("RecentConnections"), 12.5, Theme.Caption, Build.Semibold).Margin(0, 4, 0, 4));
         foreach (var choice in shown)
         {
             FrameworkElement picture;
@@ -345,7 +345,7 @@ public sealed partial class RuleAddPanel : RuleEditor
             bool on = _adding.Chosen == choice;
             var detail = Build.Text(choice.Detail ?? "", 12.5, Theme.Caption);
             detail.MaxWidth = 130;
-            list.Children.Add(RuleParts.Line(Build.Columns("auto,*", 10, picture, Build.Text(choice.Title).Whole()), on ? Symbol.Check.View(12, Theme.Accent) : detail, () => Pick(choice)).Named(choice.Title + (on ? "，已选" : "")));
+            list.Children.Add(RuleParts.Line(Build.Columns("auto,*", 10, picture, Build.Text(choice.Title).Whole()), on ? Symbol.Check.View(12, Theme.Accent) : detail, () => Pick(choice)).Named(choice.Title + (on ? L.Get("Selected") : "")));
         }
         return list;
     }
@@ -368,7 +368,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         if (_said != edit.Name + said)
         {
             _said = edit.Name + said;
-            Title(edit.Name ?? L.Get("Add") + Words.RuleSet, Build.Text(said, 12, Theme.Caption));
+            Title(edit.Name ?? L.Get("AddRuleSet"), Build.Text(said, 12, Theme.Caption));
         }
         if (status is not null && model.Runs)
         {
@@ -378,12 +378,12 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
             {
                 var form = new SchemaForm(model.Store.Catalog, [], Touch, 84);
                 form.Children.Add(new Border { Height = 0 });
-                form.Heading("更新");
+                form.Heading(L.Get("UpdateAction"));
                 if (failed) form.Children.Add(Build.Wrapping(RuleSetText.Updated(status, Clock.Now), 13, Theme.Danger));
-                if (updated.Length > 0) form.Children.Add(Fact("上次更新", updated));
+                if (updated.Length > 0) form.Children.Add(Fact(L.Get("LastUpdated"), updated));
                 if (status.Type != RuleSetType.Remote) return updated.Length > 0 || failed ? form : null;
-                if (next.Length > 0) form.Children.Add(Fact("下次检查", next));
-                var now = new Button { Content = "现在更新", IsEnabled = !busy };
+                if (next.Length > 0) form.Children.Add(Fact(L.Get("NextCheck"), next));
+                var now = new Button { Content = L.Get("UpdateNow"), IsEnabled = !busy };
                 now.Click += (_, _) => _ = model.Update(status.Name);
                 form.Children.Add(now);
                 return form;
@@ -391,9 +391,9 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         }
         bool saving = model.Saving;
         string? problem = edit.Changed ? edit.Draft.Problem : null;
-        if (model.Restored) Bar(new(null, false, false, false, "已还原"));
+        if (model.Restored) Bar(new(null, false, false, false, L.Get("Restored")));
         else if (edit.Name is not null && !edit.Changed) Bar(null);
-        else Bar(new(edit.Name is null ? L.Get("Add") : "保存", edit.Changed && problem is null, edit.Name is not null, saving, saving ? null : edit.Session.Error ?? (edit.Draft["url"].Length + edit.Draft["path"].Length == 0 && edit.Name is null ? null : problem), edit.Session.Error is null ? null : Theme.Danger));
+        else Bar(new(edit.Name is null ? L.Get("Add") : L.Get("Save"), edit.Changed && problem is null, edit.Name is not null, saving, saving ? null : edit.Session.Error ?? (edit.Draft["url"].Length + edit.Draft["path"].Length == 0 && edit.Name is null ? null : problem), edit.Session.Error is null ? null : Theme.Danger));
     }
 
     protected override void Keep() => _ = model.SaveSet();
@@ -407,7 +407,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         if (writes || draft.Original is null) Fields(form, draft);
         else foreach (var (label, value) in draft.Facts) form.Children.Add(Fact(label, value));
         form.Children.Add(_state = new());
-        if (draft.Original is { } name && writes) form.Children.Add(NodeDialog.Removing("删除这个规则集…", () => delete(name)));
+        if (draft.Original is { } name && writes) form.Children.Add(NodeDialog.Removing(L.Get("DeleteThisRuleSet"), () => delete(name)));
         Put(form);
     }
 
@@ -426,26 +426,26 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
             Touch();
         }
         if (draft.Original is null) form.Text(L.Get("Name"), draft["name"], "", t => draft["name"] = t);
-        var place = new Choice<bool>("来源", [(true, "远程地址"), (false, "本地文件")], draft.IsRemote);
+        var place = new Choice<bool>(L.Get("Source"), [(true, L.Get("RemoteURL")), (false, L.Get("LocalFile"))], draft.IsRemote);
         place.Picked += remote =>
         {
             draft.IsRemote = remote;
             Again();
         };
-        form.Row("来源", place);
-        if (draft.IsRemote) form.Text("地址", draft["url"], "https://", t => draft["url"] = t);
-        else form.Row(L.Get("File"), SourceDialog.FileBox(this, draft["path"], t =>
+        form.Row(L.Get("Source"), place);
+        if (draft.IsRemote) form.Text(L.Get("Address"), draft["url"], "https://", t => draft["url"] = t);
+        else form.Row(L.Get("FileLabel"), SourceDialog.FileBox(this, draft["path"], t =>
         {
             draft["path"] = t;
             Touch();
         }));
-        form.Row("格式", SchemaForm.Pick(RuleSetDraft.Formats, draft["format"], f =>
+        form.Row(L.Get("Format"), SchemaForm.Pick(RuleSetDraft.Formats, draft["format"], f =>
         {
             draft["format"] = f;
             Again();
         }));
         if (draft.HasBehavior)
-            form.Row("条目类型", SchemaForm.Pick([("", draft.NeedsBehavior ? "选择…" : "自动"), .. RuleSetDraft.Behaviors], draft["behavior"], b =>
+            form.Row(L.Get("EntryType"), SchemaForm.Pick([("", draft.NeedsBehavior ? L.Get("Choose") : L.Get("Automatic")), .. RuleSetDraft.Behaviors], draft["behavior"], b =>
             {
                 draft["behavior"] = b;
                 Touch();

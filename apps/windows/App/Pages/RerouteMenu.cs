@@ -28,7 +28,7 @@ public static class RerouteMenu
         }
         MenuFlyoutItemBase Way(string to) => Build.Radio(store.Summary.Label(to), to == now, () => Send(to));
 
-        var menu = new MenuFlyoutSubItem { Text = "改走", Icon = Symbol.Reroute.Icon() };
+        var menu = new MenuFlyoutSubItem { Text = L.Get("Reroute"), Icon = Symbol.Reroute.Icon() };
         var ways = store.Destinations.ToLookup(o => store.Summary.Find(o)?.Role is Role.Group or Role.Direct);
         foreach (string to in ways[true]) menu.Items.Add(Way(to));
         if (ways[false].Any())
@@ -41,7 +41,7 @@ public static class RerouteMenu
         {
             menu.Items.Add(new MenuFlyoutSeparator());
             if (Keep(from, app, overlay, site.Title) is { } keep) menu.Items.Add(keep);
-            menu.Items.Add(Build.Item("撤销改走", () => _ = reroute.Undo(overlay), Symbol.Undo));
+            menu.Items.Add(Build.Item(L.Get("UndoReroute"), () => _ = reroute.Undo(overlay), Symbol.Undo));
         }
         return menu.Items.Count > 0 ? menu : null;
     }
@@ -60,7 +60,7 @@ public static class RerouteMenu
         if (desk.IsManaged)
         {
             string? consequence = null;
-            await store.Perform("读取失败", async () => consequence = await desk.Consequence(edit));
+            await store.Perform(L.Get("CouldNotLoad"), async () => consequence = await desk.Consequence(edit));
             if (consequence is null || !await CustomizeDialog.Ask(from, consequence)) return;
         }
         string? said = reroute.Kept(overlay, title);

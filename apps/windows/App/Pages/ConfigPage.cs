@@ -14,7 +14,7 @@ namespace Rivulet.App;
 public sealed partial class ConfigPage : Page
 {
     private readonly ConfigModel _model;
-    private readonly Segments<bool> _views = new("显示", [(false, "概览"), (true, "原文")], false);
+    private readonly Segments<bool> _views = new(L.Get("Show"), [(false, L.Get("Overview")), (true, L.Get("Raw"))], false);
     private readonly ProfileStrip _strip;
     private readonly UseButton _use;
     private readonly Button _add, _more;
@@ -44,16 +44,16 @@ public sealed partial class ConfigPage : Page
         _strip = new(_model, async name => { if (name != _model.Shown && await Leave()) _model.Look(name); }, MoreMenu);
         _single = Build.Row(9, _sign, _name);
         _use = new(new() { Style = Build.Style("AccentButtonStyle"), Height = 32, Padding = new(12, 0, 12, 0) }, async () => _model.Looking is { } looked && await _model.Use(looked), Leave);
-        _add = Build.IconButton(Symbol.Add, "新建或导入", null, 13);
+        _add = Build.IconButton(Symbol.Add, L.Get("NewOrImport"), null, 13);
         _add.Click += (_, _) => AddMenu().ShowAt(_add, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
-        _more = Build.IconButton(Symbol.More, "更多", null, 14);
+        _more = Build.IconButton(Symbol.More, L.Get("MoreOptions"), null, 14);
         _more.Click += (_, _) => MoreMenu(_model.Shown).ShowAt(_more, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         var bar = Build.Row(2, _add, _more);
         _head = Build.Columns("auto,*,auto,auto,auto", 14, _single, _state, _use, _views, bar.Align(HorizontalAlignment.Right));
         _head.Padding = new(24, 0, 16, 0);
         _views.Picked += _ => Fill();
 
-        _changed = new("应用文件", async () => { if (await Leave()) await _model.ApplyFile(); });
+        _changed = new(L.Get("ApplyFile"), async () => { if (await Leave()) await _model.ApplyFile(); });
         _provider = new(() => _ = _model.UpdateManaged(), Customize, name => _ = _model.UpdateSource(name), FollowAgain, Correct);
         _followed = new(app.Store, Mend, StopFollowing);
         _overview = new(app, _model, Compare, TakeBack, FollowAgain);
@@ -87,7 +87,7 @@ public sealed partial class ConfigPage : Page
         {
             if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
             e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = "导入";
+            e.DragUIOverride.Caption = L.Get("Import");
         };
         Drop += async (_, e) =>
         {
@@ -175,7 +175,7 @@ public sealed partial class ConfigPage : Page
     public override async Task<bool> Leave()
     {
         if (!_model.Draft.Dirty) return true;
-        if (!EditorDialog.CanOpen(this) || await Dialog("放弃未保存的更改？", null, "放弃", ContentDialogButton.Close).ShowAsync() != ContentDialogResult.Primary) return false;
+        if (!EditorDialog.CanOpen(this) || await Dialog(L.Get("DiscardUnsavedChanges"), null, L.Get("Discard"), ContentDialogButton.Close).ShowAsync() != ContentDialogResult.Primary) return false;
         _model.Draft.Discard();
         return true;
     }
@@ -200,7 +200,7 @@ public sealed partial class ConfigPage : Page
         _stands = ready;
         // Until the first is read there is nothing to say of it.
         (_head.Opacity, _head.IsHitTestVisible) = reads && _model.View is null ? (0, false) : (1, true);
-        _name.Text = _model.Shown ?? "当前配置";
+        _name.Text = _model.Shown ?? L.Get("CurrentConfiguration");
         if (_signed != Signs.Of(profile)) _sign.Child = (_signed = Signs.Of(profile)).View(16, Theme.AccentText);
         // The strip above names it.
         _single.Visibility = On(_model.Profiles.Count <= 1);
@@ -212,7 +212,7 @@ public sealed partial class ConfigPage : Page
         Supplied(able);
         _reading.IsActive = reads;
         _reading.Visibility = On(_reading.IsActive);
-        _why.Text = wrong ? $"读取失败：{_model.Unread}" : "";
+        _why.Text = wrong ? L.F("ReadFailure", _model.Unread) : "";
         _unread.Visibility = On(wrong);
         _overview.Visibility = On(ready && !text);
         _text.Visibility = On(ready && text);
@@ -233,12 +233,12 @@ public sealed partial class ConfigPage : Page
 
     private MenuFlyout AddMenu()
     {
-        var menu = new MenuFlyout { Items = { Build.Item("导入…", () => Import(null), Symbol.Import), Build.Item(Words.Text(TextTable.Message, "guide_follow") + "…", () => JoinDialog.Show(this, App, null), Signs.Followed), new MenuFlyoutSeparator(), Build.Item("空白配置…", () => Ask("空白配置", "新建", "", _model.Blank), Signs.Config) } };
+        var menu = new MenuFlyout { Items = { Build.Item(L.Get("ImportDialog"), () => Import(null), Symbol.Import), Build.Item(Words.Text(TextTable.Message, "guide_follow") + "…", () => JoinDialog.Show(this, App, null), Signs.Followed), new MenuFlyoutSeparator(), Build.Item(L.Get("BlankConfiguration"), () => Ask(L.Get("BlankConfigurationTitle"), L.Get("New"), "", _model.Blank), Signs.Config) } };
         if (_model.Shown is { } name) menu.Items.Add(Copying(name));
         return menu;
     }
 
-    private MenuFlyoutItem Copying(string name) => Build.Item($"复制「{name}」…", () => Ask("复制配置", L.Get("Copy"), ImportPlan.Unique(name, _model.Names), to => _model.Copy(name, to)), Symbol.Copy);
+    private MenuFlyoutItem Copying(string name) => Build.Item(L.F("Duplicate", name), () => Ask(L.Get("DuplicateConfiguration"), L.Get("Copy"), ImportPlan.Unique(name, _model.Names), to => _model.Copy(name, to)), Symbol.Copy);
 
     private MenuFlyout MoreMenu(string? name)
     {
@@ -246,19 +246,19 @@ public sealed partial class ConfigPage : Page
         if (_model.InUse && name == _model.Shown && _model.Path is { } path)
         {
             bool there = File.Exists(path);
-            menu.Items.Add(Build.Item("打开文件", () => Shell(path), Symbol.Open, there));
-            menu.Items.Add(Build.Item("在文件夹中显示", () => Shell("explorer.exe", $"/select,\"{path}\""), Symbol.Folder, there));
-            menu.Items.Add(Build.Item("复制路径", () => Build.Copy(path)));
+            menu.Items.Add(Build.Item(L.Get("OpenFile"), () => Shell(path), Symbol.Open, there));
+            menu.Items.Add(Build.Item(L.Get("ShowInFolder"), () => Shell("explorer.exe", $"/select,\"{path}\""), Symbol.Folder, there));
+            menu.Items.Add(Build.Item(L.Get("CopyPath"), () => Build.Copy(path)));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
         if (name is not null && _model.Profiles.FirstOrDefault(p => p.Name == name) is { } shown)
         {
-            menu.Items.Add(Build.Item(L.Get("Rename"), () => Ask("配置改名", L.Get("RenameAction"), name, to => _model.Rename(name, to)), Symbol.Rename));
+            menu.Items.Add(Build.Item(L.Get("Rename"), () => Ask(L.Get("RenameConfiguration"), L.Get("RenameAction"), name, to => _model.Rename(name, to)), Symbol.Rename));
             menu.Items.Add(Copying(name));
-            menu.Items.Add(Build.Item("分享…", () => ShareDialog.Show(this, App, name), Symbol.Send));
-            menu.Items.Add(Build.Item(shown.Current ? "正在使用，不能删除" : "删除…", () => Delete(name), Symbol.Delete, !shown.Current));
+            menu.Items.Add(Build.Item(L.Get("Share"), () => ShareDialog.Show(this, App, name), Symbol.Send));
+            menu.Items.Add(Build.Item(shown.Current ? L.Get("CannotDeleteWhileInUse") : L.Get("DeleteDialog"), () => Delete(name), Symbol.Delete, !shown.Current));
         }
-        if (name == _model.Shown && _model.Text is { } text) menu.Items.Add(Build.Item("复制全文", () => Build.Copy(text)));
+        if (name == _model.Shown && _model.Text is { } text) menu.Items.Add(Build.Item(L.Get("CopyFullText"), () => Build.Copy(text)));
         return menu;
     }
 
@@ -271,7 +271,7 @@ public sealed partial class ConfigPage : Page
         }
         catch (System.ComponentModel.Win32Exception e)
         {
-            Store.SetError($"打不开：{e.Message}");
+            Store.SetError(L.F("CannotOpen", e.Message));
         }
     }
 
@@ -305,7 +305,7 @@ public sealed partial class ConfigPage : Page
 
     private async void StopFollowing(string name)
     {
-        if (EditorDialog.CanOpen(this) && await Dialog($"停止跟随，留下「{name}」？", null, "停止跟随", ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await Store.StopFollowing(name);
+        if (EditorDialog.CanOpen(this) && await Dialog(L.F("StopFollowingAndKeep", name), null, L.Get("StopFollowing"), ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await Store.StopFollowing(name);
     }
 
     /// <summary>Opens something added here that has no effect, to give it another name or group.</summary>
@@ -329,7 +329,7 @@ public sealed partial class ConfigPage : Page
         if (!await Leave() || !EditorDialog.CanOpen(this)) return;
         var drops = Build.Wrapping(Words.Text(TextTable.Message, "follow_again_drops"), 14);
         drops.Width = 380;
-        if (await Dialog(Words.Text(TextTable.Message, "follow_again_title"), drops, "改回", ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await _model.FollowAgain();
+        if (await Dialog(Words.Text(TextTable.Message, "follow_again_title"), drops, L.Get("Revert"), ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await _model.FollowAgain();
     }
 
     private async void Import(string? file)
@@ -375,11 +375,11 @@ public sealed partial class ConfigPage : Page
         var facts = Build.Column(9);
         var difference = ConfigDifference.Of(new(now, subject.Members), new(then.Config, subject.Members), versions: true);
         foreach (var part in difference) facts.Children.Add(Differs(part));
-        if (difference.Count == 0) facts.Children.Add(Build.Text("和现在的内容相同", 13, Theme.Caption));
+        if (difference.Count == 0) facts.Children.Add(Build.Text(L.Get("IdenticalToCurrentContents"), 13, Theme.Caption));
         facts.Width = 340;
         if (!EditorDialog.CanOpen(this)) return;
         string when = Format.Moment(entry.AppliedAtMs, Clock.Now);
-        var dialog = Dialog(_model.Shown is { } name ? $"回到 {when} 的「{name}」" : $"回到 {when} 的内容", facts, _model.CanReturn ? "回退" : "", ContentDialogButton.Close);
+        var dialog = Dialog(_model.Shown is { } name ? L.F("RestoreFrom", when, name) : L.F("RestoreContentsFrom", when), facts, _model.CanReturn ? L.Get("Restore") : "", ContentDialogButton.Close);
         // Meanwhile it may have come into use, or another one is shown.
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && await Leave() && subject == _model.Subject) await _model.Rollback(entry.Generation);
     }
@@ -486,11 +486,11 @@ public sealed partial class ConfigOverview : UserControl
         _right.Children.Clear();
         if (_model.Config is not { } config)
         {
-            _left.Children.Add(Build.Wrapping(_model.Unread is { } why ? $"读不出内容：{why}" : "读不出内容", 13, Theme.Caption));
+            _left.Children.Add(Build.Wrapping(_model.Unread is { } why ? L.F("CannotReadContents", why) : L.Get("UnreadableContents"), 13, Theme.Caption));
             return;
         }
         // With subscriptions the card above has it.
-        var contents = Section(Heading("内容", _model.Sources.Count == 0 && _model.CanFollowAgain ? Small(Words.Text(TextTable.Message, "follow_again"), _followAgain) : null));
+        var contents = Section(Heading(L.Get("Contents"), _model.Sources.Count == 0 && _model.CanFollowAgain ? Small(Words.Text(TextTable.Message, "follow_again"), _followAgain) : null));
         foreach (var count in ConfigContents.Of(config, _model.Store.Catalog, _model.Brought, _model.Managed?.Called)) contents.Children.Add(Part(count));
         if (!_model.InUse)
         {
@@ -584,13 +584,13 @@ public sealed partial class ConfigOverview : UserControl
         if (sought is not null) _all |= entries.Take(Few).All(e => e != sought);
         FrameworkElement? goes = null;
         var rows = _versions;
-        rows.Children.Add(Heading("版本记录").Margin(0, _right.Children.Count == 0 ? 0 : 22, 0, 0));
+        rows.Children.Add(Heading(L.Get("VersionHistory")).Margin(0, _right.Children.Count == 0 ? 0 : 22, 0, 0));
         foreach (var e in _all ? entries : entries.Take(Few))
         {
             var end = Build.Row(8);
             if (e == mine) end.Children.Add(Small(L.Get("Undo"), _takeBack));
             // What never was in the file cannot be gone back to.
-            if (_model.History.Contains(e)) end.Children.Add(_model.IsNow(e) ? Build.Text(L.Get("Current"), 12.5, Theme.Caption) : Small("比较…", () => _compare(e)));
+            if (_model.History.Contains(e)) end.Children.Add(_model.IsNow(e) ? Build.Text(L.Get("Current"), 12.5, Theme.Caption) : Small(L.Get("Compare"), () => _compare(e)));
             var (title, detail) = ConfigText.Kept(e, e == _model.History[^1]);
             var words = Build.Column(3, Build.Wrapping(title), Aging(() => Words.Join(Format.Ago(e.AppliedAtMs, Clock.Now), detail)));
             var row = Build.Columns("*,auto", 12, words, end);
@@ -607,7 +607,7 @@ public sealed partial class ConfigOverview : UserControl
             rows.Children.Add(row);
         }
         if (entries.Count > Few && !_all)
-            rows.Children.Add(Build.Link($"全部 {entries.Count} 版", () =>
+            rows.Children.Add(Build.Link(L.F("Versions", entries.Count), () =>
             {
                 _all = true;
                 Show();
@@ -630,7 +630,7 @@ public sealed partial class ConfigOverview : UserControl
 
     private void Differences(System.Text.Json.JsonElement config)
     {
-        _right.Children.Add(Heading($"和「{_model.Current}」的不同", _model.CanTakeBack && Mine is null ? Small("撤销修改", _takeBack) : null));
+        _right.Children.Add(Heading(L.F("DifferencesFrom", _model.Current), _model.CanTakeBack && Mine is null ? Small(L.Get("UndoChanges"), _takeBack) : null));
         if (_model.View is not { } view) return;
         var difference = ConfigDifference.Of(new(_model.Beside ?? view.File.Config, _app.Store.Members), new(config, _model.Members));
         foreach (var part in difference)
@@ -641,8 +641,8 @@ public sealed partial class ConfigOverview : UserControl
             fact.BorderThickness = new(0, 0, 0, 1);
             _right.Children.Add(fact);
         }
-        if (difference.Count == 0) _right.Children.Add(Build.Text("内容相同", 13, Theme.Caption).Margin(0, 8, 0, 0));
-        if (view.Overlays.Count > 0) _right.Children.Add(Build.Text($"切换会撤销 {view.Overlays.Count} 项{Words.Word("state_store.overlays")}", 12.5, Theme.Temporary.Mix(Theme.T1, 0.45, 0)).Margin(0, 14, 0, 0));
+        if (difference.Count == 0) _right.Children.Add(Build.Text(L.Get("IdenticalContents"), 13, Theme.Caption).Margin(0, 8, 0, 0));
+        if (view.Overlays.Count > 0) _right.Children.Add(Build.Text(L.F("SwitchingWillUndoChanges", view.Overlays.Count, Words.Word("state_store.overlays")), 12.5, Theme.Temporary.Mix(Theme.T1, 0.45, 0)).Margin(0, 14, 0, 0));
     }
 }
 
@@ -656,7 +656,7 @@ public sealed partial class DraftBar : StackPanel
     private readonly StackPanel _issues = new();
     private readonly TextBlock _state = Build.Text("", 12.5);
     private readonly ProgressRing _busy = new() { Width = 14, Height = 14, MinWidth = 0, MinHeight = 0 };
-    private readonly Button _save = new() { Content = "保存", FontSize = 12.5, Height = 28, Padding = new(14, 0, 14, 0), Style = Build.Style("AccentButtonStyle") };
+    private readonly Button _save = new() { Content = L.Get("Save"), FontSize = 12.5, Height = 28, Padding = new(14, 0, 14, 0), Style = Build.Style("AccentButtonStyle") };
     private IReadOnlyList<ConfigIssue>? _shown;
 
     public DraftBar(ConfigDraft draft, CodeEditor editor)
@@ -664,7 +664,7 @@ public sealed partial class DraftBar : StackPanel
         (_draft, _editor) = (draft, editor);
         BorderBrush = Theme.Line.Brush;
         BorderThickness = new(0, 1, 0, 0);
-        var discard = new Button { Content = "放弃更改", FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
+        var discard = new Button { Content = L.Get("DiscardChanges"), FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
         discard.Click += (_, _) => _draft.Discard();
         _save.Click += (_, _) => _ = _draft.Save();
         var row = Build.Columns("auto,*,auto,auto", 10, _busy, _state, discard, _save);
@@ -681,11 +681,11 @@ public sealed partial class DraftBar : StackPanel
         _busy.IsActive = busy;
         _busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         _save.IsEnabled = _draft.Ready;
-        var (text, tint) = _draft.Overtaken ? ("配置已经在别处改过", Theme.Danger)
+        var (text, tint) = _draft.Overtaken ? (L.Get("ConfigurationChangedElsewhere"), Theme.Danger)
             : _draft.Error is { } error ? (error, Theme.Danger)
-            : _draft.Issues.Count > 0 ? ($"{_draft.Issues.Count} 处不对", Theme.Danger)
-            : _draft.Plan is { AffectedFlows: > 0 } plan ? ($"影响 {plan.AffectedFlows} 条连接", Theme.Caption)
-            : ("有未保存的更改", Theme.Caption);
+            : _draft.Issues.Count > 0 ? (L.F("Errors", _draft.Issues.Count), Theme.Danger)
+            : _draft.Plan is { AffectedFlows: > 0 } plan ? (L.F("AffectedConnections", plan.AffectedFlows), Theme.Caption)
+            : (L.Get("UnsavedChanges"), Theme.Caption);
         _state.Text = text;
         _state.Foreground = tint.Brush;
         if (ReferenceEquals(_shown, _draft.Issues)) return;

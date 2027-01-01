@@ -15,7 +15,7 @@ public static class AgentText
     /// <summary>The name of an agent the command line knows by what it signs with; null for anyone else.</summary>
     public static string? Known(string actor) => TextTable.Word.GetValueOrDefault("agent." + actor);
 
-    public static string Title(AgentChange c) => $"{Name(c.Actor)} {Parts(c).FirstOrDefault("改了配置文件")}";
+    public static string Title(AgentChange c) => $"{Name(c.Actor)} {Parts(c).FirstOrDefault(L.Get("ChangedTheConfigurationFile"))}";
 
     /// <summary>Why it does not hold any more, if so, and what it changed besides what the title says.</summary>
     public static string? Detail(AgentChange c) =>
@@ -24,40 +24,46 @@ public static class AgentText
     private static List<string> Parts(AgentChange c)
     {
         var o = new List<string>();
-        if (c.Profile is { } profile) o.Add($"换用配置「{profile}」");
-        o.AddRange((c.Sections ?? []).Select(s => "改了" + Section(s)));
-        if (c.File == true && o.Count == 0) o.Add("改了配置文件");
-        o.AddRange((c.Temporary ?? []).Select(s => "临时改了" + Section(s)));
-        if (c.RemovedOverlays is > 0 and var removed) o.Add($"撤销了 {removed} 项{Words.Word("state_store.overlays")}");
-        if (c.Standby is { } standby) o.Add(standby ? "让内核待机" : "结束了待机");
+        if (c.Profile is { } profile) o.Add(L.F("SwitchedToConfiguration", profile));
+        o.AddRange((c.Sections ?? []).Select(s => Changed("AgentChanged", s)));
+        if (c.File == true && o.Count == 0) o.Add(L.Get("ChangedTheConfigurationFile"));
+        o.AddRange((c.Temporary ?? []).Select(s => Changed("TemporarilyChanged", s)));
+        if (c.RemovedOverlays is > 0 and var removed) o.Add(L.F("UndidChanges", removed, Words.Word("state_store.overlays")));
+        if (c.Standby is { } standby) o.Add(standby ? L.Get("PutTheCoreOnStandby") : L.Get("EndedStandby"));
         if (c.Capture is { } capture) o.Add(Capture(capture));
-        if (c.Mode is { } mode) o.Add($"切到{Words.Mode(mode)}模式");
-        if (c.Selections is [var one]) o.Add($"把「{one.Group}」换到「{one.Member}」");
-        else if (c.Selections is { Count: > 1 } several) o.Add($"换了 {several.Count} 个组的节点");
-        if (c.Device is { Count: > 0 }) o.Add("改了本机设置");
+        if (c.Mode is { } mode) o.Add(L.F("ChangedModeTo", Words.Mode(mode)));
+        if (c.Selections is [var one]) o.Add(L.F("ChangedMember", one.Group, one.Member));
+        else if (c.Selections is { Count: > 1 } several) o.Add(L.Count("ChangedNodeSelectionsInGroup", several.Count));
+        if (c.Device is { Count: > 0 }) o.Add(L.Get("ChangedLocalSettings"));
         return o;
+    }
+
+    private static string Changed(string key, SectionChange section)
+    {
+        string label = Section(section);
+        return L.Get(key) + (L.Language == "zh" ? label : " " + label.TrimStart());
     }
 
     private static string Capture(CaptureSettings c)
     {
-        string ways = string.Join("和 ", new[] { c.SystemProxy ? Words.SystemProxy : null, c.Tun ? Words.Tun : null }.OfType<string>());
-        return ways.Length == 0 ? "关闭了接管" : "打开了" + ways;
+        string ways = string.Join(L.Get("CaptureAnd"), new[] { c.SystemProxy ? Words.SystemProxy : null, c.Tun ? Words.Tun : null }.OfType<string>());
+        return ways.Length == 0 ? L.Get("DisabledTrafficCapture") : L.Get("Enabled") + ways;
     }
 
     /// <summary>` 2 条规则`, ` DNS`: with the space a number or a Latin word takes after Chinese.</summary>
     private static string Section(SectionChange s) => s.Section switch
     {
-        Control.Section.Nodes => $" {s.Changed} 个节点",
-        Control.Section.Groups => $" {s.Changed} 个组",
-        Control.Section.Subscriptions => $" {s.Changed} 个节点来源",
-        Control.Section.Endpoints => $" {s.Changed} 个网络端点",
-        Control.Section.RuleSets => $" {s.Changed} 个规则集",
-        Control.Section.Rules => $" {s.Changed} 条规则",
-        Control.Section.Final => "默认去向",
+        Control.Section.Nodes => L.Count("ChangedNode", s.Changed),
+        Control.Section.Groups => L.Count("ChangedGroup", s.Changed),
+        Control.Section.Subscriptions => L.Count("NodeSource", s.Changed),
+        Control.Section.Endpoints => L.Count("Endpoint", s.Changed),
+        Control.Section.RuleSets => L.Count("RuleSet", s.Changed),
+        Control.Section.Rules => L.Count("ChangedRule", s.Changed),
+        Control.Section.Final => L.Get("DefaultOutbound"),
         Control.Section.Dns => " DNS",
-        Control.Section.Managed => "订阅地址",
-        Control.Section.LatencyTest => "测速设置",
-        _ => "其他设置",
+        Control.Section.Managed => L.Get("SubscriptionURL"),
+        Control.Section.LatencyTest => L.Get("TestSettings"),
+        _ => L.Get("OtherSettings"),
     };
 }
 
@@ -101,11 +107,11 @@ public sealed record ConfigLine(LineChange Change, string Section, string Text, 
             ConfigLine Line(LineChange change, JsonElement rule) => new(change, title, RuleText.Name(rule) ?? RuleText.Summary(rule), target(rule));
             o.AddRange(fresh.Select(r => Line(LineChange.Added, r)));
             o.AddRange(left.Select(r => Line(LineChange.Removed, r)));
-            if (fresh.Count + left.Count == 0 && !old.Zip(now).All(p => Same(p.First, p.Second))) o.Add(new(LineChange.Edited, title, "顺序变化"));
+            if (fresh.Count + left.Count == 0 && !old.Zip(now).All(p => Same(p.First, p.Second))) o.Add(new(LineChange.Edited, title, L.Get("OrderChanged")));
         }
         static string To(JsonElement config) => DeviceShape.Text(config, "final") is { } to ? Nodes.Label(to) : "—";
 
-        Rules(ConfigContents.Title(ConfigPart.Rules), before, after, r => RuleText.Rejects(r) ? RuleText.Drops(r) ? "丢弃" : Words.Blocked : DeviceShape.Text(r, "to") is { } to ? Nodes.Label(to) : null);
+        Rules(ConfigContents.Title(ConfigPart.Rules), before, after, r => RuleText.Rejects(r) ? RuleText.Drops(r) ? L.Get("Drop") : Words.Blocked : DeviceShape.Text(r, "to") is { } to ? Nodes.Label(to) : null);
         if (To(before) != To(after)) o.Add(new(LineChange.Edited, ConfigContents.Title(ConfigPart.Final), To(before), To(after)));
         foreach (var part in Named) ByName(ConfigContents.Title(part), before, after, ConfigContents.Key(part));
         var (dns, dnsNow) = (DeviceShape.Get(before, "dns"), DeviceShape.Get(after, "dns"));

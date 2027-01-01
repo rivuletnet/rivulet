@@ -47,7 +47,7 @@ public sealed partial class ActivityButton : Grid
         var version = _app.Update.IsNews ? _app.Update.Release : null;
         _flag.Visibility = waiting > 0 || news is not null || version is not null ? Visibility.Visible : Visibility.Collapsed;
         _flag.Fill = (waiting > 0 ? Theme.Reject : Theme.T2).Brush;
-        _button.Tip(string.Join(L.Get("Comma"), new[] { "历史", news is null ? null : AgentText.Title(news), version is null ? null : UpdateLook.New(version.Version), waiting > 0 ? $"{waiting} 项{Words.Word("state_store.attention")}" : null }.OfType<string>()));
+        _button.Tip(string.Join(L.Get("Comma"), new[] { L.Get("History"), news is null ? null : AgentText.Title(news), version is null ? null : UpdateLook.New(version.Version), waiting > 0 ? L.F("ChangeCount", waiting, Words.Word("state_store.attention")) : null }.OfType<string>()));
     }
 }
 
@@ -73,7 +73,7 @@ public sealed partial class ActivityPanel : Flyout
         (_app, _model, _news) = (app, model, model.News is not null);
         Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom;
         this.Grounded();
-        _views = new("历史", [(true, Words.Word("state_store.attention")), (false, "近 1 小时")], true) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 14, 0, 6) };
+        _views = new(L.Get("History"), [(true, Words.Word("state_store.attention")), (false, L.Get("LastHour"))], true) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 14, 0, 6) };
         _views.Picked += _ =>
         {
             _picked = true;
@@ -109,7 +109,7 @@ public sealed partial class ActivityPanel : Flyout
         {
             Issues(now.Pending);
             if (_version is not null) Newer(_version);
-            else if (now.Pending.Count == 0) Empty(Symbol.Check, "没有待处理的事");
+            else if (now.Pending.Count == 0) Empty(Symbol.Check, L.Get("NothingNeedsYourAttention"));
             return;
         }
         if (_version is not null) Newer(_version);
@@ -120,9 +120,9 @@ public sealed partial class ActivityPanel : Flyout
             Heading(L.Get("Current"));
             Issues(now.Current);
         }
-        if ((now.Changes.Count + now.Current.Count > 0 || _version is not null) && now.Recent.Count > 0) Heading("刚才");
+        if ((now.Changes.Count + now.Current.Count > 0 || _version is not null) && now.Recent.Count > 0) Heading(L.Get("MomentsAgo"));
         foreach (var e in now.Recent) Happened(e);
-        if (_version is null && now.Changes.Count + now.Current.Count + now.Recent.Count == 0) Empty(Symbol.Clock, _model.Loaded ? "近 1 小时没有事件" : "读取中…");
+        if (_version is null && now.Changes.Count + now.Current.Count + now.Recent.Count == 0) Empty(Symbol.Clock, _model.Loaded ? L.Get("NoEventsInTheLastHour") : L.Get("Loading"));
     }
 
     private void Heading(string text) => _list.Children.Add(Build.Text(text, 12, Theme.Caption, Build.Medium).Margin(0, 10, 0, 2));
@@ -168,7 +168,7 @@ public sealed partial class ActivityPanel : Flyout
             if (!open) continue;
             var more = Build.Column(8);
             more.Margin = new(31, 0, 0, 12);
-            if (item.SinceMs is { } since) more.Children.Add(Build.Text($"{Format.Moment(since, Clock.Now)} 开始", 12, Theme.Caption));
+            if (item.SinceMs is { } since) more.Children.Add(Build.Text(L.F("StartedAt", Format.Moment(since, Clock.Now)), 12, Theme.Caption));
             var actions = Build.Row(8);
             foreach (var (text, act) in Actions(item))
             {
@@ -243,7 +243,7 @@ public sealed partial class ActivityPanel : Flyout
         if (o.Count > 0) return o;
         return item.About?.Kind switch
         {
-            ConclusionObjectKind.Node or ConclusionObjectKind.Group => [($"查看{Words.Node}", () => _app.Go(PageKind.Nodes, name))],
+            ConclusionObjectKind.Node or ConclusionObjectKind.Group => [(L.F("ViewObject", Words.Node), () => _app.Go(PageKind.Nodes, name))],
             ConclusionObjectKind.RuleSet => [(Words.Button(ConclusionButton.OpenRuleSet), () => _app.Go(PageKind.Rules, RulesPage.SetTarget + name))],
             _ => [],
         };
@@ -254,7 +254,7 @@ public sealed partial class ActivityPanel : Flyout
         Line();
         var words = Build.Column(3, Build.Wrapping(e.Text));
         if (e.Detail is { Length: > 0 } detail) words.Children.Add(Build.Wrapping(detail, 12, Theme.Caption));
-        if (e.EndedMs is { } over && over >= e.AtMs) words.Children.Add(Build.Text("持续 " + (over - e.AtMs < Traffic.MinuteMs ? "不到 1 分" : Format.Duration(over - e.AtMs)), 12, Theme.Caption));
+        if (e.EndedMs is { } over && over >= e.AtMs) words.Children.Add(Build.Text(L.Get("Duration") + (over - e.AtMs < Traffic.MinuteMs ? L.Get("UnderMin") : Format.Duration(over - e.AtMs)), 12, Theme.Caption));
         var time = Build.Text(Format.HourMinute(e.EndedMs ?? e.AtMs), 12, Theme.Caption);
         FrameworkElement end = Build.Text(e.Ending ?? "", 12, Theme.Caption);
         if (e.Undoable)

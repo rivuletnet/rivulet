@@ -22,7 +22,7 @@ public sealed partial class ShareDialog : ContentDialog
     private readonly TextBlock _trouble = Build.Wrapping("", 13, Theme.Danger), _problem = Build.Wrapping("", 12.5, Theme.Danger);
     private readonly TextBlock _passphrase = Build.Text("", 16);
     private readonly StackPanel _apart;
-    private readonly Button _send = new() { Content = "发送…", MinWidth = 88 }, _copy = new() { Content = L.Get("Copy"), MinWidth = 88 }, _save = new() { Content = "存成文件…" };
+    private readonly Button _send = new() { Content = L.Get("Send"), MinWidth = 88 }, _copy = new() { Content = L.Get("Copy"), MinWidth = 88 }, _save = new() { Content = L.Get("SaveToFile") };
 
     private ShareDialog(ShareModel model)
     {
@@ -30,14 +30,14 @@ public sealed partial class ShareDialog : ContentDialog
         Title = model.Title;
         CloseButtonText = L.Get("Done");
         _passphrase.FontFamily = Code;
-        _none = Build.Columns("*,auto", 12, Build.Text("让对方在「配置」里点「+」，打开「导入」", 13, Theme.Caption), new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 });
+        _none = Build.Columns("*,auto", 12, Build.Text(L.Get("AskTheRecipientToOpenConfigurationSelect"), 13, Theme.Caption), new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 });
         _none.Height = NearbyRow.Tall;
         _none.Padding = new(14, 0, 14, 0);
         _trouble.Margin = new(14, 14, 14, 14);
         _none.VerticalAlignment = VerticalAlignment.Top;
         // Room for two from the start: a dialog that grows moves its rows from under the pointer.
         var near = Build.Card(new ScrollViewer { Content = new Grid { Children = { _list, _none, _trouble } }, MinHeight = NearbyRow.Tall * 2, MaxHeight = NearbyRow.Tall * 4 }, "Tile");
-        _apart = Build.Row(14, Build.Copyable(_passphrase), Build.Text("口令另外告诉对方", 12.5, Theme.Caption));
+        _apart = Build.Row(14, Build.Copyable(_passphrase), Build.Text(L.Get("ShareThePassphraseSeparately"), 12.5, Theme.Caption));
         _apart.Margin = new(4, 0, 0, 0);
         _send.Click += (_, _) => Try(() =>
         {
@@ -47,7 +47,7 @@ public sealed partial class ShareDialog : ContentDialog
         _copy.Click += (_, _) => Try(async () =>
         {
             await Outbox.Copy(_model);
-            _copy.Content = "已复制";
+            _copy.Content = L.Get("ClipboardCopied");
             await Task.Delay(1400);
             _copy.Content = L.Get("Copy");
         });
@@ -56,7 +56,7 @@ public sealed partial class ShareDialog : ContentDialog
         Content = new Grid
         {
             Width = 400,
-            Children = { Build.Column(20, Build.Column(8, Heading("附近"), near), Build.Column(10, Heading("发到别的 App"), _apart, Build.Row(8, _send, _copy, _save), _problem)) },
+            Children = { Build.Column(20, Build.Column(8, Heading(L.Get("Nearby")), near), Build.Column(10, Heading(L.Get("SendToAnotherApp")), _apart, Build.Row(8, _send, _copy, _save), _problem)) },
         };
         _model.Changed += Update;
         Opened += async (_, _) => await _model.Open();
@@ -157,7 +157,7 @@ public sealed partial class NearbyRow : UserControl
     {
         if (_platform != device.Platform) _icon.Child = DevicesCard.Icon((_platform = device.Platform).Value, 17, Theme.T2);
         _name.Text = device.Name;
-        _state.Text = asked ? "等对方接收" : result?.Said ?? "";
+        _state.Text = asked ? L.Get("WaitingForTheRecipient") : result?.Said ?? "";
         _state.Foreground = (result is { Done: false } ? Theme.Danger : Theme.Caption).Brush;
         _state.Visibility = _state.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _digits.Text = asked ? digits ?? "" : "";
@@ -218,13 +218,13 @@ public sealed class OfferLayer
     {
         var digits = Build.Text(offer.Digits, 32, null, Build.Semibold).Align(HorizontalAlignment.Center);
         (digits.FontFamily, digits.CharacterSpacing) = (ShareDialog.Code, 120);
-        var same = Build.Wrapping("和对方屏幕上的数字一样再接收", 13, Theme.T2);
+        var same = Build.Wrapping(L.Get("AcceptOnlyIfTheNumbersMatchOn"), 13, Theme.T2);
         same.HorizontalAlignment = HorizontalAlignment.Center;
         var dialog = _dialog = new ContentDialog
         {
-            RequestedTheme = _root.ActualTheme, Title = offer.Name.Length > 0 ? $"{offer.Device} 想分享「{offer.Name}」给你" : $"{offer.Device} 想分享一份配置给你",
+            RequestedTheme = _root.ActualTheme, Title = offer.Name.Length > 0 ? L.F("WantsToShareWithYou", offer.Device, offer.Name) : L.F("WantsToShareAConfigurationWithYou", offer.Device),
             Content = new Grid { Width = 340, Children = { Build.Column(10, digits, same) } },
-            PrimaryButtonText = "接收", CloseButtonText = "不要", DefaultButton = ContentDialogButton.Primary,
+            PrimaryButtonText = L.Get("Accept"), CloseButtonText = L.Get("Decline"), DefaultButton = ContentDialogButton.Primary,
         };
         // Only a dialog in a layer of its own comes over another one; it does not darken the rest itself.
         var ground = new Grid { Background = (Brush)Application.Current.Resources["ContentDialogSmokeFill"], Width = _root.ActualWidth, Height = _root.ActualHeight, Children = { dialog } };

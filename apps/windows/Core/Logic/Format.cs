@@ -8,7 +8,9 @@ namespace Rivulet;
 /// </summary>
 public static class Format
 {
-    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    private static readonly string[] Russian = ["Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ"];
+    private static readonly string[] International = ["B", "KB", "MB", "GB", "TB", "PB"];
+    private static string[] Units => L.Language == "ru" ? Russian : International;
     private static CultureInfo C => L.Current;
 
     /// <summary>`18.4 GB`, `512 B`.</summary>

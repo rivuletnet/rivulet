@@ -183,7 +183,8 @@ public sealed partial class TrafficReadouts : Grid
 
         public void Show(double? rate, bool average, string? peak)
         {
-            _label.Text = (_upload ? Words.Upload : Words.Download) + (average ? L.Get("Average") : "");
+            string direction = _upload ? Words.Upload : Words.Download;
+            _label.Text = average ? L.F("AverageRate", direction) : direction;
             _peak.Text = peak ?? "";
             Build.Figure(_number, rate is { } r ? Format.Rate(r) : "—", 12, gap: "  ");
         }
@@ -276,7 +277,7 @@ public sealed partial class HomeTotals : Grid
 {
     private sealed class Total
     {
-        private readonly TextBlock _value = Build.Text("—", 14, null, Build.Medium), _detail = Build.Text("", 11.5, Theme.Caption);
+        private readonly TextBlock _value = Build.Text("—", 14, null, Build.Medium), _detail = Build.Text("", 11.5, Theme.Caption).Whole();
         private readonly string _title;
         public readonly Button Button;
 

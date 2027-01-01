@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 
 namespace Rivulet.Tests;
 
@@ -34,6 +35,25 @@ public class LanguageTests
             Assert.Equal(baseline.OrderBy(e => e.Key), Keys(CultureInfo.GetCultureInfo(code)).OrderBy(e => e.Key));
     }
 
+    [Theory]
+    [InlineData("zh", "强制使用可靠流", "只用 IP 包", "省略时")]
+    [InlineData("en", "Require reliable streams", "IP packets only", "By default")]
+    [InlineData("ru", "Требовать надёжные потоки", "Только IP-пакеты", "По умолчанию")]
+    public void TsubasaStreamLabelsKeepBooleanValues(string code, string enabled, string disabled, string description)
+    {
+        CultureInfo.CurrentUICulture = L.Culture(code);
+        using var stream = typeof(Catalog).Assembly.GetManifestResourceStream("sample/schema.json")!;
+        using var schema = JsonDocument.Parse(stream);
+        var catalog = new Catalog(schema.RootElement);
+        var streams = catalog.Spec("tsubasa")!.Fields.Single(f => f.Name == "streams");
+        Assert.Equal("Streams", streams.Title);
+        Assert.StartsWith(description, streams.Description);
+        var (kind, choices) = catalog.Input(streams);
+        Assert.Equal(Catalog.InputKind.Choice, kind);
+        Assert.Equal([enabled, disabled], choices.Select(c => c.Title));
+        Assert.Equal("[true,false]", JsonSerializer.Serialize(choices.Select(c => c.Value)));
+    }
+
     [Fact]
     public void RussianQuantitiesAndDates()
     {
@@ -41,7 +61,7 @@ public class LanguageTests
         Assert.Equal("1 узел", L.Count("Node", 1));
         Assert.Equal("22 узла", L.Count("Node", 22));
         Assert.Equal("111 узлов", L.Count("Node", 111));
-        Assert.Equal("1,50 MB/с", Format.Rate(1500000));
+        Assert.Equal("1,50 МБ/с", Format.Rate(1500000));
         Assert.Equal("через 2 мин", Format.Until(120000, 0));
         Assert.Equal("2 мин", Format.Left(120000, 0));
         Assert.Equal("https://rivuletnet.github.io/rivulet/ru/", L.Manual);

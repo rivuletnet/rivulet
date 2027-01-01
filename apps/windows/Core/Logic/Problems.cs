@@ -65,23 +65,23 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
     public string Start(ulong now) => (Format.Local(problem.StartedMs).Date == Format.Local(now).Date ? "" : Day(problem.StartedMs, now) + " ") + Format.HourMinute(problem.StartedMs);
 
     /// <summary>`01:27 起`, `21:10 · 42 分钟`. The day it is under says the rest.</summary>
-    public string When(ulong now) => Lasted is { } lasted ? Format.HourMinute(problem.StartedMs) + lasted : Start(now) + " 起";
+    public string When(ulong now) => Lasted is { } lasted ? Format.HourMinute(problem.StartedMs) + lasted : Start(now) + L.Get("OngoingSuffix");
 
     /// <summary>The same with its day, for where no day stands above: `昨天 21:10 · 42 分钟`.</summary>
-    public string Full(ulong now) => Start(now) + (Lasted ?? " 起");
+    public string Full(ulong now) => Start(now) + (Lasted ?? L.Get("OngoingSuffix"));
 
     private string? Lasted => problem.EndedMs is null ? null : " · " + Length(problem.LastMs - Math.Min(problem.LastMs, problem.StartedMs));
 
     public static string Length(ulong ms)
     {
         ulong minutes = ms / Traffic.MinuteMs, hours = minutes / 60;
-        return minutes < 1 ? "不到 1 分钟" : minutes < 60 ? L.F("Minutes", minutes)
+        return minutes < 1 ? L.Get("LessThanMinute") : minutes < 60 ? L.F("Minutes", minutes)
             : hours < 24 ? minutes % 60 == 0 || hours >= 10 ? L.F("Hours", hours) : L.F("HoursMinutes", hours, minutes % 60)
             : hours % 24 == 0 ? L.F("Days", hours / 24) : L.F("DaysHours", hours / 24, hours % 24);
     }
 
     /// <summary>`今天`, `昨天`, `12月22日`.</summary>
-    public static string Day(ulong ms, ulong now) => (Format.Local(now).Date - Format.Local(ms).Date).Days switch { 0 => "今天", 1 => "昨天", _ => Format.Day(ms) };
+    public static string Day(ulong ms, ulong now) => (Format.Local(now).Date - Format.Local(ms).Date).Days switch { 0 => L.Get("Today"), 1 => L.Get("Yesterday"), _ => Format.Day(ms) };
 
     // Facts
 
@@ -96,22 +96,22 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
             {
                 if (!string.IsNullOrEmpty(value)) facts.Add(new(label, value, bad));
             }
-            foreach (var way in (problem.Outbounds ?? []).Where(o => o.Flows > 0)) Add(outbound(way.Outbound), $"{way.Failed} / {way.Flows} 条失败", way.Failed * 2 > way.Flows);
+            foreach (var way in (problem.Outbounds ?? []).Where(o => o.Flows > 0)) Add(outbound(way.Outbound), L.F("FailuresOutOf", way.Failed, way.Flows), way.Failed * 2 > way.Flows);
             if (problem.Switch is { } change)
             {
-                Add("原来", outbound(change.From));
-                Add("换到", outbound(change.To));
+                Add(L.Get("Previously"), outbound(change.From));
+                Add(L.Get("SwitchedTo"), outbound(change.To));
                 Add(L.Get("Reason"), change.Reason is { } reason ? TextTable.Reason.GetValueOrDefault(reason) : null);
-                if (change.Failures is > 0 and var count) Add("连续失败", L.Count("Times", count));
+                if (change.Failures is > 0 and var count) Add(L.Get("ConsecutiveFailures"), L.Count("Times", count));
             }
             if (!measured && problem.Object.Kind != ConclusionObjectKind.Network && problem.NetworkId is { } id) Add(Words.Kind(ConclusionObjectKind.Network), network(id));
-            if (problem.NetworkChangedMs is { } changed) Add("连上网络", Format.HourMinute(changed));
-            if (!measured && problem.SitesAffected > 0) Add("影响的网站", L.F("ItemCount", problem.SitesAffected));
+            if (problem.NetworkChangedMs is { } changed) Add(L.Get("ConnectToNetwork"), Format.HourMinute(changed));
+            if (!measured && problem.SitesAffected > 0) Add(L.Get("ImpactedSites"), L.F("ItemCount", problem.SitesAffected));
             if (problem.Action is { } action) Add(Words.Level(ConclusionLevel.Handled), TextTable.Action.GetValueOrDefault(action.Name()));
-            if (!measured) Add("结束", End);
+            if (!measured) Add(L.Get("End"), End);
             // What had the same cause and is not listed as a problem of its own, nor beside it as a site.
             var sites = (problem.Sites ?? []).Select(s => s.Site.Key).ToHashSet();
-            Add("同一个原因", string.Join(L.Get("ListSeparator"), (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
+            Add(L.Get("SameCause"), string.Join(L.Get("ListSeparator"), (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
             return facts;
         }
     }

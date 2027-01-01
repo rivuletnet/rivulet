@@ -152,7 +152,7 @@ public sealed class Notifier
         double bytes = last.Bytes + file.Size;
         _files[file.Name] = (now, count, bytes, sender);
         string from = sender.Length > 0 ? L.F("FromSender", sender) : "";
-        string files = count == 1 ? L.Get("File") : L.Count("FileCount", count);
+        string files = count == 1 ? L.Get("FileReceived") : L.Count("FileCount", count);
         string names = count == 1 ? file.Filename : L.F("AndMore", file.Filename);
         var endpoint = new ConclusionObject { Kind = ConclusionObjectKind.Endpoint, Name = file.Name };
         _post(new($"taildrop-{file.Name}", L.F("ReceivedFiles", from, files), $"{names} · {Format.Bytes(bytes)}", false, new(endpoint), !again));

@@ -12,7 +12,7 @@ public sealed record ConfigIssue(int? Line, int? Column, string Path, string Mes
     public string Text => Path.Length > 0 ? L.F("WithDetail", Path, Message) : Message;
 
     /// <summary>For a text the user brought: `第 4 行 · nodes 1 · server：…`.</summary>
-    public string Located => Line is > 0 ? $"{Words.Line(Line.Value)}{(Path.Length > 0 ? " · " : "：")}{Text}" : Text;
+    public string Located => Line is > 0 ? $"{Words.Line(Line.Value)}{(Path.Length > 0 ? " · " : L.Get("Colon"))}{Text}" : Text;
 
     /// <summary>What a failed call says is wrong with the configuration it was given.</summary>
     public static IReadOnlyList<ConfigIssue> Of(RpcException error) =>

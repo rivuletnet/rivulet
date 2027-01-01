@@ -24,7 +24,7 @@ public sealed partial class EndpointHeading : Grid
         if (aside is not null) under.Children.Add(aside);
         var titles = Build.Column(4, _name, under);
         titles.VerticalAlignment = VerticalAlignment.Center;
-        var gear = Build.IconButton(Signs.Settings, "端点设置", edit, 15, 34);
+        var gear = Build.IconButton(Signs.Settings, L.Get("EndpointSettings"), edit, 15, 34);
         Children.Add(Build.Column(8, Build.Columns("auto,*,auto,auto", 14, icon, titles, actions, gear), _error));
         Margin = new(4, 0, 4, 0);
     }
@@ -107,14 +107,14 @@ public sealed partial class PeerList<T> : Grid where T : class
     public PeerList(string kind, IReadOnlyList<PeerScope> scopes, Func<Room, IRow<T>> row, Func<T, string> key, FrameworkElement inspector, FrameworkElement? filter, Func<T, MenuFlyout> menu)
     {
         (_kind, _scopes, _key, _room) = (kind, scopes, key, new());
-        _tabs = new("筛选", scopes.Select(s => (s, TailnetText.Scope(s))), PeerScope.All);
+        _tabs = new(L.Get("Filter"), scopes.Select(s => (s, TailnetText.Scope(s))), PeerScope.All);
         _tabs.Picked += Pick;
         _menu = Build.Quiet(Build.Row(6, _menuLabel, Symbol.Expand.View(9, Theme.T2)), null, 11);
         _menu.Height = 34;
         _menu.HorizontalAlignment = HorizontalAlignment.Left;
         _menu.Margin = new(0);
         _menu.Click += (_, _) => Choices().ShowAt(_menu);
-        _search = new($"搜索{kind}", 170);
+        _search = new(L.F("SearchItems", kind), 170);
         _search.Changed += _ => Changed?.Invoke();
         var tools = Build.Row(2, _search);
         if (filter is not null) tools.Children.Add(filter);
@@ -136,7 +136,7 @@ public sealed partial class PeerList<T> : Grid where T : class
             e.Handled = true;
             menu(item).ShowAt((FrameworkElement)e.OriginalSource);
         };
-        _clear = Build.Link("清除筛选", () =>
+        _clear = Build.Link(L.Get("ClearFilter"), () =>
         {
             Scope = PeerScope.All;
             Search = "";
@@ -199,7 +199,7 @@ public sealed partial class PeerList<T> : Grid where T : class
         if (_selected is not null && directory.Rows.All(r => _key(r) != _selected)) Selected = null;
         else if (_selected is not null && _rows.Current is null) _rows.Select(_selected);
         bool none = directory.Rows.Count == 0;
-        _empty.Text = !none ? "" : total == 0 ? $"还没有{_kind}" : $"没有匹配的{_kind}";
+        _empty.Text = !none ? "" : total == 0 ? L.F("NoEntriesYet", _kind) : L.F("NoMatchingItems", _kind);
         _clear.Visibility = none && total > 0 && (_scope != PeerScope.All || Search.Length > 0 || Filtered) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -244,6 +244,6 @@ public sealed partial class PeerTraffic : StackPanel
     {
         _down.Text = received is { } r ? Format.Bytes(r) : "—";
         _up.Text = sent is { } s ? Format.Bytes(s) : "—";
-        AutomationProperties.SetName(this, $"{Words.Download} {_down.Text}，{Words.Upload} {_up.Text}");
+        AutomationProperties.SetName(this, L.F("MetricPair", Words.Download, _down.Text, Words.Upload, _up.Text));
     }
 }

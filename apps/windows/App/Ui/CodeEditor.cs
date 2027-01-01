@@ -53,7 +53,7 @@ public sealed partial class CodeEditor : Grid
             _box.Resources["TextControlBorderBrush" + state] = Theme.T1.Fade(0).Brush;
         }
         _box.SelectionHighlightColorWhenNotFocused = Theme.Accent.Fade(0.28, 0.42).Brush;
-        _box.Named("配置原文");
+        _box.Named(L.Get("ConfigurationSource"));
         _box.Document.UndoLimit = 0;
         _gutter.Children.Add(_numbers);
         ColumnDefinitions.Add(new() { Width = GridLength.Auto });
@@ -329,15 +329,15 @@ public sealed partial class CodeEditor : Grid
     {
         bool some = _box.Document.Selection.Length != 0;
         menu.Items.Clear();
-        menu.Items.Add(Build.Item("剪切", () => _box.Document.Selection.Cut(), new("\uE8C6"), some && !_readOnly));
+        menu.Items.Add(Build.Item(L.Get("Cut"), () => _box.Document.Selection.Cut(), new("\uE8C6"), some && !_readOnly));
         menu.Items.Add(Build.Item(L.Get("Copy"), () => _box.Document.Selection.Copy(), Symbol.Copy, some));
         menu.Items.Add(Build.Item(L.Get("Paste"), Paste, new("\uE77F"), !_readOnly));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Build.Item(L.Get("Undo"), () => Step(_history.Undo), new("\uE7A7"), !_readOnly && _history.CanUndo));
-        menu.Items.Add(Build.Item("重做", () => Step(_history.Redo), new("\uE7A6"), !_readOnly && _history.CanRedo));
+        menu.Items.Add(Build.Item(L.Get("Redo"), () => Step(_history.Redo), new("\uE7A6"), !_readOnly && _history.CanRedo));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("全选", () => _box.Document.Selection.SetRange(0, _text.Length)));
-        menu.Items.Add(Build.Item("查找", Find, Symbol.Search));
+        menu.Items.Add(Build.Item(L.Get("SelectAll"), () => _box.Document.Selection.SetRange(0, _text.Length)));
+        menu.Items.Add(Build.Item(L.Get("Find"), Find, Symbol.Search));
     }
 
     /// <summary>Selects a line, or goes to a column in it, and shows it.</summary>
@@ -367,7 +367,7 @@ public sealed partial class CodeEditor : Grid
     private sealed partial class FindBar : Grid
     {
         private readonly CodeEditor _editor;
-        private readonly TextBox _box = new() { PlaceholderText = "查找", Width = 190, IsSpellCheckEnabled = false, FontSize = 13 };
+        private readonly TextBox _box = new() { PlaceholderText = L.Get("Find"), Width = 190, IsSpellCheckEnabled = false, FontSize = 13 };
         private readonly TextBlock _count = Build.Text("", 12, Theme.Caption);
 
         public FindBar(CodeEditor editor)
@@ -386,7 +386,7 @@ public sealed partial class CodeEditor : Grid
             };
             _count.MinWidth = 44;
             _count.TextAlignment = TextAlignment.Center;
-            var row = Build.Row(2, _box, _count, Build.IconButton(Symbol.Up, "上一个", () => Go(-1), 11, 28), Build.IconButton(Symbol.Down, "下一个", () => Go(1), 11, 28), Build.IconButton(Symbol.Close, "关闭", Leave, 10, 28));
+            var row = Build.Row(2, _box, _count, Build.IconButton(Symbol.Up, L.Get("Previous"), () => Go(-1), 11, 28), Build.IconButton(Symbol.Down, L.Get("Next"), () => Go(1), 11, 28), Build.IconButton(Symbol.Close, L.Get("Close"), Leave, 10, 28));
             row.Padding = new(5);
             Children.Add(Build.Card(row, "Floating"));
         }

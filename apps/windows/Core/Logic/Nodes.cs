@@ -37,14 +37,14 @@ public static class Nodes
         "proxy" or "proxies" or "select" or "selector" => L.Get("Proxy"),
         "udp" => "UDP",
         "auto" => Words.AutoGroup,
-        "fallback" => "备用",
-        "streaming" or "media" => "流媒体",
+        "fallback" => L.Get("Fallback"),
+        "streaming" or "media" => L.Get("Streaming"),
         "ai" or "openai" => "AI",
         "global" => Words.Global,
         _ => Label(tag),
     };
 
-    public static string Label(NodeOrder order) => order switch { NodeOrder.Latency => "延迟", NodeOrder.Name => L.Get("Name"), _ => "原顺序" };
+    public static string Label(NodeOrder order) => order switch { NodeOrder.Latency => L.Get("Latency"), NodeOrder.Name => L.Get("Name"), _ => L.Get("ConfigurationOrder") };
 
     /// <summary>A subscription's node without the subscription's name before it.</summary>
     public static string Short(string tag, IReadOnlyList<string> sources) =>
@@ -78,8 +78,8 @@ public static class ProviderPlan
 
     /// <summary>`剩余 12 GB / 100 GB · 2026年12月31日 到期`; empty when the provider says neither.</summary>
     public static string Text(UserInfo? info) => Words.Join(
-        Allowance(info) is { } a ? $"剩余 {Format.Plan(a.Left)} / {Format.Plan(a.Total)}" : null,
-        info?.Expire is > 0 and <= 253_402_300_799 and var at ? Format.Date(at * 1000) + " 到期" : null);
+        Allowance(info) is { } a ? L.F("Remaining", Format.Plan(a.Left), Format.Plan(a.Total)) : null,
+        info?.Expire is > 0 and <= 253_402_300_799 and var at ? L.F("ExpiresOn", Format.Date(at * 1000)) : null);
 
     /// <summary>`2027-06-03 到期`, near as `4 天后到期` in the week before; that it is over after it.</summary>
     public static (string Text, bool Near)? Ending(UserInfo? info, ulong now)
@@ -87,8 +87,8 @@ public static class ProviderPlan
         if (Expired(info, now) is { } over) return (over, true);
         if (info?.Expire is not (> 0 and <= 253_402_300_799 and var at)) return null;
         double days = (at - now / 1000.0) / 86_400;
-        if (days >= 7) return ($"{Format.Date(at * 1000)} 到期", false);
-        string when = days < 1 ? Format.Until(at * 1000, now) : $"{Math.Ceiling(days):0} 天后";
+        if (days >= 7) return (L.F("ExpiresOn", Format.Date(at * 1000)), false);
+        string when = days < 1 ? Format.Until(at * 1000, now) : L.F("InDays", Math.Ceiling(days));
         return (Words.Expires(when), true);
     }
 
@@ -105,11 +105,11 @@ public sealed record SourceOverview(SubscriptionStatus Status)
     public ulong? CurrentMs => Status.CurrentMs;
 
     /// <summary>`3 小时前更新`, or that the last update failed.</summary>
-    public string? Updated(ulong now) => Status.UsingCachedContent ? Freshness.CachedDownload(Status.Code, Status.UpdatedMs, now) : Failed ? "更新失败" : CurrentMs is { } at ? Format.Ago(at, now) + "更新" : IsLocal ? "本地文件" : null;
+    public string? Updated(ulong now) => Status.UsingCachedContent ? Freshness.CachedDownload(Status.Code, Status.UpdatedMs, now) : Failed ? L.Get("UpdateFailure") : CurrentMs is { } at ? L.F("UpdatedAt", Format.Ago(at, now)) : IsLocal ? L.Get("LocalFile") : null;
 
-    public string? Failure => Failed ? ReasonText.Of(Status.Code, Status.Params, Status.Error ?? "更新失败") : null;
+    public string? Failure => Failed ? ReasonText.Of(Status.Code, Status.Params, Status.Error ?? L.Get("UpdateFailure")) : null;
 
-    public string? Caption(ulong now) => !Failed && !Status.UsingCachedContent && ProviderPlan.Allowance(Status.Userinfo) is { } a ? "剩余 " + Format.Plan(a.Left) : Updated(now);
+    public string? Caption(ulong now) => !Failed && !Status.UsingCachedContent && ProviderPlan.Allowance(Status.Userinfo) is { } a ? L.Get("RemainingPrefix") + Format.Plan(a.Left) : Updated(now);
 }
 
 public static class Provider
@@ -154,8 +154,8 @@ public sealed record SourceLine(string Name, string? Said, string? Ends, bool Ne
         string? read = m.Pending is { } p ? ReasonText.Of(p.Code, p.Params, p.Reason) : Current(m.CurrentMs, now);
         return Of(m.Called, m.Userinfo, read, now) with
         {
-            Note = note, Failure = Failed(why), Why = why is null ? null : $"{why}，{Format.Until(m.Failure!.NextAttemptMs, now)}重试",
-            More = Words.Join(ConfigText.Format(m.Format), read, m.UpdateIntervalMs is { } every ? $"每 {Format.Interval(every)}检查" : null),
+            Note = note, Failure = Failed(why), Why = why is null ? null : L.F("Retrying", why, Format.Until(m.Failure!.NextAttemptMs, now)),
+            More = Words.Join(ConfigText.Format(m.Format), read, m.UpdateIntervalMs is { } every ? L.F("CheckEvery", Format.Interval(every)) : null),
         };
     }
 
@@ -163,9 +163,9 @@ public sealed record SourceLine(string Name, string? Said, string? Ends, bool Ne
     {
         var left = ProviderPlan.Allowance(info);
         var ends = ProviderPlan.Ending(info, now);
-        return new(name, left is { } a ? $"剩余 {Format.Plan(a.Left)}" : ends is null ? read : null, ends?.Text, ends?.Near == true, left is { } b ? $"共 {Format.Plan(b.Total)}" : null, left is { } c ? c.Left / c.Total : null, null, null, false);
+        return new(name, left is { } a ? L.F("RemainingValue", Format.Plan(a.Left)) : ends is null ? read : null, ends?.Text, ends?.Near == true, left is { } b ? L.F("TotalValue", Format.Plan(b.Total)) : null, left is { } c ? c.Left / c.Total : null, null, null, false);
     }
 
-    private static string? Current(ulong? at, ulong now) => at is { } ms ? $"{Format.Ago(ms, now)}更新" : null;
-    private static string? Failed(string? why) => why is null ? null : $"更新失败：{ReasonText.Briefly(why)}";
+    private static string? Current(ulong? at, ulong now) => at is { } ms ? L.F("UpdatedAt", Format.Ago(ms, now)) : null;
+    private static string? Failed(string? why) => why is null ? null : L.F("UpdateFailed", ReasonText.Briefly(why));
 }

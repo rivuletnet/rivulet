@@ -10,7 +10,7 @@ public sealed partial class NodeDialog : EditorDialog
 {
     private readonly ComponentDraft _draft;
     private readonly FrameworkElement _from;
-    private readonly TextBox _link = new() { PlaceholderText = "vless://、ss://、hysteria2://…", IsSpellCheckEnabled = false };
+    private readonly TextBox _link = new() { PlaceholderText = L.Get("VlessSsHysteria"), IsSpellCheckEnabled = false };
     private readonly TextBlock _unread = Build.Text("", 12, Theme.Danger).Margin(162, -6, 0, 0);
     private readonly Grid _settings = new();
     private int _read;
@@ -19,14 +19,14 @@ public sealed partial class NodeDialog : EditorDialog
     protected override IReadOnlyList<string> Follows => _draft.Follows;
 
     private NodeDialog(FrameworkElement from, KernelStore store, ComponentDraft draft, string title)
-        : base(new(new(store), () => draft.Edit, () => draft.Problem), title, draft.Original is null ? L.Get("Add") : "保存", 540, new EditDesk(store).CanKeep("nodes", draft.Original))
+        : base(new(new(store), () => draft.Edit, () => draft.Problem), title, draft.Original is null ? L.Get("Add") : L.Get("Save"), 540, new EditDesk(store).CanKeep("nodes", draft.Original))
     {
         (_from, _draft) = (from, draft);
         if (draft.Original is null)
         {
             // It stays while the settings under it follow what is typed into it.
             var link = new SchemaForm(store.Catalog, [], Touch);
-            link.Row("分享链接", _link);
+            link.Row(L.Get("ShareLink"), _link);
             link.Children.Add(_unread);
             Say("");
             _link.TextChanged += (_, _) => Read(_link.Text.Trim());
@@ -41,7 +41,7 @@ public sealed partial class NodeDialog : EditorDialog
         var barred = _draft.Barred;
         var form = new SchemaForm(Store.Catalog, Store.Summary.Ways(barred), Touch);
         if (_draft.Original is null)
-            form.Row("类型", SchemaForm.Pick([.. _draft.Types.Select(t => (t.Type, t.Title))], _draft.Type, type =>
+            form.Row(L.Get("Type"), SchemaForm.Pick([.. _draft.Types.Select(t => (t.Type, t.Title))], _draft.Type, type =>
             {
                 _draft.SetType(type);
                 Fill();
@@ -51,10 +51,10 @@ public sealed partial class NodeDialog : EditorDialog
         if (_draft.Spec is { } spec)
         {
             foreach (var f in spec.Primary) form.Field(f, _draft.Value);
-            form.More("更多设置", spec.More, _draft.Value);
+            form.More(L.Get("MoreSettings"), spec.More, _draft.Value);
         }
         Groups(form, _draft.MemberOf, _draft.IsOnlyMember, Touch);
-        if (_draft.Original is { } name) form.Children.Add(Removing("删除节点…", () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "nodes", name))));
+        if (_draft.Original is { } name) form.Children.Add(Removing(L.Get("DeleteNode"), () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "nodes", name))));
         Put(form, _settings);
     }
 
@@ -63,7 +63,7 @@ public sealed partial class NodeDialog : EditorDialog
     internal static void Groups(SchemaForm form, Dictionary<string, bool> of, Func<string, bool> held, Action changed)
     {
         if (of.Count == 0) return;
-        form.Heading("分组");
+        form.Heading(L.Get("Groups"));
         var grid = Build.Columns("*,*,*", 12);
         grid.RowSpacing = 2;
         int i = 0;
@@ -109,7 +109,7 @@ public sealed partial class NodeDialog : EditorDialog
             if (read != _read) return;
             if (found.Nodes.Count == 0)
             {
-                Say(found.Skipped.FirstOrDefault() is { } skipped ? ReasonText.Of(skipped.Code, skipped.Params, Words.Skipped(skipped.Reason)) : "没有找到节点或规则");
+                Say(found.Skipped.FirstOrDefault() is { } skipped ? ReasonText.Of(skipped.Code, skipped.Params, Words.Skipped(skipped.Reason)) : L.Get("NoNodesOrRulesFound"));
                 return;
             }
             _draft.Take(found.Nodes[0]);
@@ -131,6 +131,6 @@ public sealed partial class NodeDialog : EditorDialog
     /// <param name="like">A node whose settings it starts with.</param>
     public static void Add(FrameworkElement from, KernelStore store, string? group, string? like = null)
     {
-        if ((like is null ? ComponentDraft.NewNode(store, group) : ComponentDraft.Like(store, like)) is { } draft) _ = new NodeDialog(from, store, draft, L.Get("Add") + Words.Node).Open(from);
+        if ((like is null ? ComponentDraft.NewNode(store, group) : ComponentDraft.Like(store, like)) is { } draft) _ = new NodeDialog(from, store, draft, L.Get("AddNode")).Open(from);
     }
 }

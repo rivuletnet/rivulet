@@ -11,9 +11,9 @@ public static class FieldText
     /// <summary>A value in words: `是`, `10.0.0.1、10.0.0.2`.</summary>
     public static string Of(JsonElement v) => v.ValueKind switch
     {
-        JsonValueKind.True => "是",
-        JsonValueKind.False => "否",
-        JsonValueKind.Array => v.GetArrayLength() == 0 ? "无" : string.Join(L.Get("ListSeparator"), v.EnumerateArray().Select(Of)),
+        JsonValueKind.True => L.Get("Yes"),
+        JsonValueKind.False => L.Get("No"),
+        JsonValueKind.Array => v.GetArrayLength() == 0 ? L.Get("None") : string.Join(L.Get("ListSeparator"), v.EnumerateArray().Select(Of)),
         _ => RuleText.Plain(v),
     };
 

@@ -47,7 +47,7 @@ public sealed record RuleDone(string Text, string Act, Func<Task<string?>> Back)
 // leaves it unsaved without asking.
 public sealed partial class RulesModel
 {
-    private const string Meanwhile = "之后又有别的改动";
+    private static readonly string Meanwhile = L.Get("ThereWereSubsequentChanges");
 
     private int _restored, _recent;
     private Action? _next;
@@ -224,7 +224,7 @@ public sealed partial class RulesModel
     /// <summary>Whether the change can be made for a while: what is written of a rule is only in the file, and nothing runs by a configuration that is not in use.</summary>
     public bool Passing(RuleEditing e) => Runs && e.Of?.Overlay is null && (e.IsNew || !JsonElement.DeepEquals(e.Draft.Rule, e.Original.Rule));
 
-    public string? Problem(RuleEditing e) => e.Stale ? Again(e) is null ? "这条规则已经不在了" : "这条规则已在别处改过" : e.Draft.Problem(Names(e.Of));
+    public string? Problem(RuleEditing e) => e.Stale ? Again(e) is null ? L.Get("ThisRuleNoLongerExists") : L.Get("ThisRuleWasEditedElsewhere") : e.Draft.Problem(Names(e.Of));
 
     /// <summary>Whether what is chosen or typed for a new rule makes conditions.</summary>
     private static bool Complete(RuleEditing e) => e.Draft.Rows.Count > 0 && e.Draft.Rows.TrueForAll(r => r.Values.Count > 0);
@@ -302,7 +302,7 @@ public sealed partial class RulesModel
         try
         {
             var (written, kept) = (e.Draft.Rule, e.Draft.Copy());
-            string done = e.IsNew ? "已添加" : "已保存";
+            string done = e.IsNew ? L.Get("Added") : L.Get("Saved");
             if (e.Of?.Overlay is { } overlay)
             {
                 if (await SaveIn(e, overlay) is not { } made) return false;
@@ -345,7 +345,7 @@ public sealed partial class RulesModel
         try
         {
             if (!await Finish(set.Session)) return false;
-            SayWritten(added ? "已添加" : "已保存");
+            SayWritten(added ? L.Get("Added") : L.Get("Saved"));
             Load();
             if (SetDraft(name) is { } now) set.Draft = now; else SetEditing = null;
             return true;
@@ -430,7 +430,7 @@ public sealed partial class RulesModel
         Raise();
         try
         {
-            if (await done.Back() is { } wrong) store.SetError($"没有{done.Act}：{wrong}");
+            if (await done.Back() is { } wrong) store.SetError(L.F("CouldNot", done.Act, wrong));
         }
         finally
         {
@@ -459,7 +459,7 @@ public sealed partial class RulesModel
             if (desk.IsManaged)
             {
                 string consequence = "";
-                if (!await store.Perform(edit.Note + "失败", async () => consequence = await desk.Consequence(edit)) || !await Owning(consequence)) return false;
+                if (!await store.Perform(L.F("OperationFailed", edit.Note), async () => consequence = await desk.Consequence(edit)) || !await Owning(consequence)) return false;
             }
             if (!await desk.Run(edit)) return false;
             SayWritten(done);
@@ -474,7 +474,7 @@ public sealed partial class RulesModel
         }
     }
 
-    public Task<bool> Turn(RuleOrigin rule, bool on) => Write(Disable(rule, !on), on ? "已启用" : "已停用");
+    public Task<bool> Turn(RuleOrigin rule, bool on) => Write(Disable(rule, !on), on ? L.Get("EnabledState") : L.Get("Disabled"));
 
     /// <summary>Whether a rule can be moved, turned off or deleted for good: the file has it.</summary>
     public bool Owns(RuleOrigin rule) => Writes && rule.FileIndex is not null;
@@ -482,17 +482,17 @@ public sealed partial class RulesModel
     /// <summary>Deletes a rule from the file, or leaves it out for an hour.</summary>
     public async Task<bool> Delete(RuleOrigin rule, bool forGood)
     {
-        if (forGood) return await Write(Remove(rule), "已删除");
+        if (forGood) return await Write(Remove(rule), L.Get("Deleted"));
         var before = Overlays;
         if (!await new EditDesk(store).Run(Remove(rule), Life.Hour)) return false;
-        if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new("已临时去掉", L.Get("Undo"), () => End(added)));
+        if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new(L.Get("TemporarilyRemoved"), L.Get("Undo"), () => End(added)));
         return true;
     }
 
     /// <summary>A rule set was deleted from the file.</summary>
     public void SetDeleted()
     {
-        SayWritten("已删除");
+        SayWritten(L.Get("Deleted"));
         Load();
     }
 
@@ -507,7 +507,7 @@ public sealed partial class RulesModel
         Noting = null;
         if (new EditDesk(store).IsManaged)
         {
-            await Write(Move(rule, to), $"已移到第 {to.At + 1} 条");
+            await Write(Move(rule, to), L.F("MovedToPosition", to.At + 1));
             return;
         }
         _moving = store.Config;
@@ -522,7 +522,7 @@ public sealed partial class RulesModel
         // Where it was not moved after all, the list goes back to what there is.
         if (!done) _read = null;
         Rebuild();
-        if (done) SayWritten($"已移到第 {to.At + 1} 条");
+        if (done) SayWritten(L.F("MovedToPosition", to.At + 1));
     }
 
     // Temporary rules
@@ -534,8 +534,8 @@ public sealed partial class RulesModel
     public async Task End(RuleOrigin rule)
     {
         if (rule.Overlay is not { } overlay) return;
-        if (await End(overlay) is { } wrong) store.SetError($"撤销失败：{wrong}");
-        else Say(new("已撤销临时规则", "找回", () => Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs)));
+        if (await End(overlay) is { } wrong) store.SetError(L.F("UndoFailure", wrong));
+        else Say(new(L.Get("TemporaryRuleUndone"), L.Get("Recover"), () => Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs)));
         Rebuild();
     }
 
@@ -560,7 +560,7 @@ public sealed partial class RulesModel
         }
     }
 
-    private Task<string?> Put(Overlay like, string ops, ulong? until) => until is { } end && end <= Clock.Now ? Task.FromResult<string?>("已经到期") : Tried(() => Add(like, ops, until));
+    private Task<string?> Put(Overlay like, string ops, ulong? until) => until is { } end && end <= Clock.Now ? Task.FromResult<string?>(L.Get("AlreadyExpired")) : Tried(() => Add(like, ops, until));
 
     private Task Add(Overlay like, string ops, ulong? until) => store.Connection.Call(Methods.OverlayAdd, new NewOverlay
     {
@@ -590,7 +590,7 @@ public sealed partial class RulesModel
         {
             if (new Rerouting(store).Keeping(overlay, rule) is not { } edit)
             {
-                e.Refused = "配置文件里没有它的位置";
+                e.Refused = L.Get("NoPositionForItInTheConfiguration");
                 return null;
             }
             var desk = new EditDesk(store);
@@ -602,7 +602,7 @@ public sealed partial class RulesModel
             }
             if ((e.Refused = await desk.Apply(edit, Life.Always, store.Config?.File.Path, overlay)) is not null) return null;
             var written = store.Written;
-            return new(written?.Tell("已写进配置") ?? "已写进配置", L.Get("Undo"), async () => written is null ? Meanwhile : await desk.TakeBack(written) ?? await Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs));
+            return new(written?.Tell(L.Get("WrittenToConfiguration")) ?? L.Get("WrittenToConfiguration"), L.Get("Undo"), async () => written is null ? Meanwhile : await desk.TakeBack(written) ?? await Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs));
         }
         var old = e.Of!.Rule;
         var ops = new JsonArray([.. overlay.Ops.EnumerateArray().Select(op =>
@@ -612,7 +612,7 @@ public sealed partial class RulesModel
             return o;
         })]);
         if ((e.Refused = await Swap(overlay, ops.ToJsonString(), e.Draft.Lasts?.Ms() is { } lasts ? Clock.Now + lasts : overlay.ExpiresAtMs)) is not null) return null;
-        return new("已保存", L.Get("Undo"), () => RuleOrigin.List(store.Config!).FirstOrDefault(r => r.Overlay is not null && JsonElement.DeepEquals(r.Rule, rule))?.Overlay is { } now
+        return new(L.Get("Saved"), L.Get("Undo"), () => RuleOrigin.List(store.Config!).FirstOrDefault(r => r.Overlay is not null && JsonElement.DeepEquals(r.Rule, rule))?.Overlay is { } now
             ? Swap(now, overlay.Ops.GetRawText(), overlay.ExpiresAtMs) : Task.FromResult<string?>(Meanwhile));
     }
 

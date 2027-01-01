@@ -41,10 +41,10 @@ public sealed class NearbyModel
     public bool Lost { get; private set; }
 
     /// <summary>What to say where a configuration is added: that somebody can give one, or what is in the way of it.</summary>
-    public string? Note => Lost ? Again : Trouble == NearbyTrouble.Denied && _showing ? NoNetwork : _showing && Trouble is null && Receives ? "附近的人可以分享给这台设备" : null;
+    public string? Note => Lost ? Again : Trouble == NearbyTrouble.Denied && _showing ? NoNetwork : _showing && Trouble is null && Receives ? L.Get("NearbyDevicesCanShareWithThisDevice") : null;
 
-    private const string Again = "没收完，请对方再发一次";
-    internal const string NoNetwork = "不能访问本地网络";
+    private static readonly string Again = L.Get("TransferIncompleteAskTheSenderToTry");
+    internal static readonly string NoNetwork = L.Get("CannotAccessTheLocalNetwork");
 
     /// <summary>The user is where a configuration is added, sees it, and what comes could be kept.</summary>
     private bool Receives => _sight && (_adding || _first is { Shown: true, Step: FirstStep.Import }) && (_first.Shown || _store.Status.IsOpen);
@@ -185,11 +185,11 @@ public sealed class NearbyModel
             return;
         }
         string made = "";
-        if (await _store.Perform("新建失败", async () =>
+        if (await _store.Perform(L.Get("CreationFailed"), async () =>
         {
             made = ImportPlan.Name(name, (await _store.Connection.Call(Methods.ProfileList, new Empty())).Select(p => p.Name).ToHashSet());
             await _store.Connection.Call(Methods.ProfileCreate, new NewProfile { Actor = KernelStore.Actor, Name = made, Config = text });
-        })) Told?.Invoke($"已存为「{made}」", made);
+        })) Told?.Invoke(L.F("SavedAs", made), made);
     }
 }
 
@@ -204,10 +204,10 @@ public sealed class ShareModel(KernelStore store, NearbyModel nearby, IShare sha
     public event Action? Changed;
 
     public string Name => name;
-    public string Title => $"分享「{name}」";
+    public string Title => L.F("ShareNamed", name);
     /// <summary>The devices there are, and the one it was offered to even when that is not seen any more.</summary>
     public IReadOnlyList<NearbyDevice> Devices => _target is { } to && nearby.Devices.All(d => d.Id != to.Id) ? [.. nearby.Devices, to] : nearby.Devices;
-    public string? Trouble => nearby.Trouble switch { NearbyTrouble.Denied => NearbyModel.NoNetwork, NearbyTrouble.Failed => "找不了附近的设备", _ => null };
+    public string? Trouble => nearby.Trouble switch { NearbyTrouble.Denied => NearbyModel.NoNetwork, NearbyTrouble.Failed => L.Get("CannotFindNearbyDevices"), _ => null };
     /// <summary>The device whose user is asked.</summary>
     public string? Asked { get; private set; }
     /// <summary>What that one shows too, once it does.</summary>
@@ -290,8 +290,8 @@ public sealed class ShareModel(KernelStore store, NearbyModel nearby, IShare sha
         }
         (string, bool?)? result = e switch
         {
-            NearbyEvent.Sent => ("已发给对方", true),
-            NearbyEvent.Declined => ("对方没有接收", null),
+            NearbyEvent.Sent => (L.Get("Sent"), true),
+            NearbyEvent.Declined => (L.Get("RecipientDidNotAccept"), null),
             NearbyEvent.Failed { Why: var why } => (why, false),
             NearbyEvent.Ended => (NearbyEvent.Lost, false),
             _ => null,

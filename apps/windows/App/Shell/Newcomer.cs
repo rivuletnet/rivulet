@@ -24,7 +24,7 @@ public sealed partial class Newcomer : Grid
             Go();
             open();
         };
-        var row = Build.Row(12, sign.View(15, Theme.T2), _text.Margin(0, 0, 8, 0), press, Build.IconButton(Symbol.Close, "关闭", Go, 11, 28));
+        var row = Build.Row(12, sign.View(15, Theme.T2), _text.Margin(0, 0, 8, 0), press, Build.IconButton(Symbol.Close, L.Get("Close"), Go, 11, 28));
         _plate = new() { Style = Build.Style("Floating"), Shadow = new ThemeShadow(), Translation = new(0, 0, 24), Child = row, Padding = new(16, 8, 8, 8) };
         Children.Add(_plate);
         HorizontalAlignment = HorizontalAlignment.Right;

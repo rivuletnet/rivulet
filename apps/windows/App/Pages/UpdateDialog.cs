@@ -78,13 +78,13 @@ public sealed partial class UpdateDialog : ContentDialog
             return;
         }
         // The label of a button that is there goes on being read while it cannot be pressed.
-        PrimaryButtonText = !_update.Installs ? "打开安装程序" : _update.Error is not null ? Words.Text(TextTable.Button, "retry_managed") : "更新";
-        CloseButtonText = "以后";
+        PrimaryButtonText = !_update.Installs ? L.Get("OpenInstaller") : _update.Error is not null ? Words.Text(TextTable.Button, "retry_managed") : L.Get("UpdateAction");
+        CloseButtonText = L.Get("UpdateLater");
         IsPrimaryButtonEnabled = _update.CanInstall;
         if (GetTemplateChild("CloseButton") is Button close) close.IsEnabled = !_update.Busy;
         _ring.IsActive = _update.Busy;
         _ring.Visibility = _update.Busy ? Visibility.Visible : Visibility.Collapsed;
-        _said.Text = _update.Busy ? L.Get("Updating") : _update.Error is { } error ? $"更新失败：{error}" : _update.NeedsConsent ? "许可条款有变化" : "";
+        _said.Text = _update.Busy ? L.Get("Updating") : _update.Error is { } error ? L.F("UpdateFailed", error) : _update.NeedsConsent ? L.Get("LicenseTermsHaveChanged") : "";
         _said.Foreground = (_update.Error is null ? Theme.Caption : Theme.Danger).Brush;
         _state.Visibility = _said.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -145,7 +145,7 @@ public sealed partial class UpdateState : StackPanel
             UpdateStage.Ready or UpdateStage.Failed => L.Get("Update"),
             UpdateStage.Found or UpdateStage.Incomplete => Words.Text(TextTable.Message, "update.download"),
             UpdateStage.Downloading => L.Get("Cancel"),
-            _ => "检查更新",
+            _ => L.Get("CheckForUpdates"),
         };
         _act.IsEnabled = update.CanAsk && look.Stage != UpdateStage.Checking;
     }

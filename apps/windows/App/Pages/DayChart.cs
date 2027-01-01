@@ -45,7 +45,7 @@ public sealed partial class DayChart : UserControl
             if (BarAt(e.GetPosition(_canvas)) is { } i) Tell(i);
         };
         KeyDown += Walk;
-        AutomationProperties.SetName(this, "流量图");
+        AutomationProperties.SetName(this, L.Get("TrafficChart"));
     }
 
     private double Plot => Math.Max(0, ActualHeight - Axis);
@@ -169,7 +169,7 @@ public sealed partial class DayChart : UserControl
         _focus.Height = Math.Max(0, Plot - _tops[i] + 3);
         Canvas.SetLeft(_focus, _step * i);
         Canvas.SetTop(_focus, Math.Max(0, _tops[i] - 3));
-        AutomationProperties.SetHelpText(this, $"{When(Bars[i])}，↓ {Format.Bytes(Bars[i].DownloadedBytes)}，↑ {Format.Bytes(Bars[i].UploadedBytes)}");
+        AutomationProperties.SetHelpText(this, L.F("RateSummary", When(Bars[i]), Format.Bytes(Bars[i].DownloadedBytes), Format.Bytes(Bars[i].UploadedBytes)));
     }
 
     private void Walk(object sender, KeyRoutedEventArgs e)
@@ -217,9 +217,9 @@ public sealed partial class DayChart : UserControl
         if (ways.Count > most)
         {
             var rest = ways.Skip(most).ToList();
-            Row(Build.Text($"其余 {rest.Count} 个", 13, Theme.Caption), rest.Aggregate(0UL, (n, w) => n + w.DownloadedBytes), rest.Aggregate(0UL, (n, w) => n + w.UploadedBytes));
+            Row(Build.Text(L.F("Others", rest.Count), 13, Theme.Caption), rest.Aggregate(0UL, (n, w) => n + w.DownloadedBytes), rest.Aggregate(0UL, (n, w) => n + w.UploadedBytes));
         }
-        var all = Build.Column(6, Build.Text(When(bar), 13, null, Build.Semibold), ways.Count > 0 ? table : Build.Text("没有流量", 13, Theme.Caption));
+        var all = Build.Column(6, Build.Text(When(bar), 13, null, Build.Semibold), ways.Count > 0 ? table : Build.Text(L.Get("NoTraffic"), 13, Theme.Caption));
         var problems = _report.Listed.Where(p => p.StartedMs < bar.StartMs + bar.DurationMs && p.LastMs >= bar.StartMs).Take(4).ToList();
         if (problems.Count > 0) all.Children.Add(Build.Rule().Margin(0, 4, 0, 4));
         foreach (var p in problems)

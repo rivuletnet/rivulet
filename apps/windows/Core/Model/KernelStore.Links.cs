@@ -71,8 +71,8 @@ public sealed partial class KernelStore
     }
 
     /// <summary>Gives a paired device another name here; empty goes back to its own.</summary>
-    public Task RenameLink(string id, string name) => ChangeLinks("改名失败", () => Connection.Call(Methods.LinkRename, new LinkRename { Device = id, Name = name.Trim() }));
-    public Task RemoveLink(string id) => ChangeLinks("移除失败", () => Connection.Call(Methods.LinkRemove, new LinkTarget { Device = id }));
+    public Task RenameLink(string id, string name) => ChangeLinks(L.Get("RenameFailed"), () => Connection.Call(Methods.LinkRename, new LinkRename { Device = id, Name = name.Trim() }));
+    public Task RemoveLink(string id) => ChangeLinks(L.Get("RemoveFailed"), () => Connection.Call(Methods.LinkRemove, new LinkTarget { Device = id }));
     /// <summary>Whether a device looks at this computer now.</summary>
     public bool Looks(string id) => Attention.Any(a => a is AttentionItem.DeviceViewing { Data: { LookedMs: null } v } && v.Device == id);
     /// <summary>Lets a device look at this computer, or not any more.</summary>
@@ -103,7 +103,7 @@ public sealed partial class KernelStore
             {
                 (Leave.Look, true) => Methods.LinkAllow, (Leave.Look, false) => Methods.LinkDisallow, (_, true) => Methods.LinkAllowFollow, _ => Methods.LinkDisallowFollow,
             };
-            LinkError = await Wrong(asked ? "打开失败" : "关闭失败", () => Connection.Call(method, new LinkTarget { Device = id }));
+            LinkError = await Wrong(asked ? L.Get("OpenFailed") : L.Get("CloseFailed"), () => Connection.Call(method, new LinkTarget { Device = id }));
             await LoadLinks();
         }
         while (LinkError is null && _turned[(id, what)] != asked);
@@ -122,10 +122,10 @@ public sealed partial class KernelStore
     }
 
     /// <summary>Asks the followed device for a newer version now. It may have to be dialled first.</summary>
-    public Task UpdateFollow() => ChangeFollow("检查失败", async () => Follow = await Connection.Call(Methods.FollowUpdate, new Empty(), TimeSpan.FromSeconds(40)));
+    public Task UpdateFollow() => ChangeFollow(L.Get("CheckFailed"), async () => Follow = await Connection.Call(Methods.FollowUpdate, new Empty(), TimeSpan.FromSeconds(40)));
 
     /// <summary>Makes the configuration an ordinary one of this computer.</summary>
-    public Task StopFollowing(string name) => ChangeFollow("停止跟随失败", async () =>
+    public Task StopFollowing(string name) => ChangeFollow(L.Get("CouldNotStopFollowing"), async () =>
     {
         await Connection.Call(Methods.FollowStop, new ProfileName { Name = name });
         await Task.WhenAll(LoadFollow(), LoadConfig());

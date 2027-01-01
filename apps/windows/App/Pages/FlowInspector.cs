@@ -30,10 +30,10 @@ public sealed partial class FlowInspector : Grid
         _target.IsTextSelectionEnabled = _error.IsTextSelectionEnabled = true;
         _error.FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["CodeFont"];
         var names = Build.Column(2, Build.Row(8, _source, _number), Build.Row(8, _protocol, _target, _slow));
-        _end = Build.Quiet(Build.Text("断开", 12.5, Theme.Danger), () => { if (_row is { } row) _ = model.Connections.End([row]); }, 10);
+        _end = Build.Quiet(Build.Text(L.Get("Disconnect"), 12.5, Theme.Danger), () => { if (_row is { } row) _ = model.Connections.End([row]); }, 10);
         _end.Height = 28;
         _end.Margin = new(0);
-        var head = Build.Columns("auto,*,auto,auto,auto,auto", 11, _icon, names, _problem, _test, _end, Build.IconButton(Symbol.Close, "关闭", close, 12, 28));
+        var head = Build.Columns("auto,*,auto,auto,auto,auto", 11, _icon, names, _problem, _test, _end, Build.IconButton(Symbol.Close, L.Get("Close"), close, 12, 28));
         var body = new ScrollViewer { Content = Build.Column(10, _error, _facts), Padding = new(0, 0, Build.Bar, 0) };
         RowSpacing = 10;
         RowDefinitions.Add(new() { Height = GridLength.Auto });
@@ -70,9 +70,9 @@ public sealed partial class FlowInspector : Grid
         _test.Show((row.Key, row.TestTarget, testing), () =>
         {
             if (row.TestTarget is not { } target) return null;
-            var button = Build.Quiet(testing ? Build.Spinner(13) : Build.Text("测一下", 12.5), () => _ = _model.Connections.Test.Run(row.Key, target), 10).Sized(64, 28).Margin(0, 0, 0, 0);
+            var button = Build.Quiet(testing ? Build.Spinner(13) : Build.Text(L.Get("TestAction"), 12.5), () => _ = _model.Connections.Test.Run(row.Key, target), 10).Sized(64, 28).Margin(0, 0, 0, 0);
             button.IsEnabled = !testing;
-            return button.Named("测一下");
+            return button.Named(L.Get("TestAction"));
         });
         _tested.Show((row.Key, tested), () => tested is null ? null : NodeActions.Result(_store, tested));
         var before = _sections;

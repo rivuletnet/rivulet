@@ -50,8 +50,8 @@ public abstract partial class EditorDialog : ContentDialog
         Resources["ContentDialogMaxWidth"] = width + 100;
         Life[] lives = keep ? [Life.HalfHour, Life.Hour, Life.Day, Life.Always] : [Life.HalfHour, Life.Hour, Life.Day];
         if (!keep) session.Life = Life.Hour;
-        var life = SchemaForm.Pick([.. lives.Select(l => ($"{l}", l.Label()))], $"{session.Life}", key => _session.Life = Enum.Parse<Life>(key)).Named("保留");
-        var foot = Build.Columns("auto,136,*", 12, Build.Text("保留", 13, Theme.Caption), life, _said);
+        var life = SchemaForm.Pick([.. lives.Select(l => ($"{l}", l.Label()))], $"{session.Life}", key => _session.Life = Enum.Parse<Life>(key)).Named(L.Get("Keep"));
+        var foot = Build.Columns("auto,136,*", 12, Build.Text(L.Get("Keep"), 13, Theme.Caption), life, _said);
         foot.MinHeight = 34;
         // How long a change holds is a matter of the configuration in use.
         if (!Store.Runs) foreach (var part in foot.Children.Cast<FrameworkElement>().Take(2)) part.Visibility = Visibility.Collapsed;
@@ -149,13 +149,13 @@ public abstract partial class EditorDialog : ContentDialog
         _question.Width = _width;
         _question.Visibility = asks ? Visibility.Visible : Visibility.Collapsed;
         _form.Visibility = asks ? Visibility.Collapsed : Visibility.Visible;
-        PrimaryButtonText = asks ? "改" : _action;
-        CloseButtonText = _leaving && !asks ? "放弃更改" : L.Get("Cancel");
+        PrimaryButtonText = asks ? L.Get("Change") : _action;
+        CloseButtonText = _leaving && !asks ? L.Get("DiscardChanges") : L.Get("Cancel");
         IsPrimaryButtonEnabled = _session.Ready && _session.Error is null;
         _holder.IsHitTestVisible = !_session.Busy;
         var (text, tint) = _session.Error is { } error ? (error, Theme.Danger)
-            : _leaving ? ("有未保存的更改", Theme.Warning)
-            : (Dirty ? _session.Problem ?? (_session.Route is { } route ? RouteText.Count(route) : _session.Effect ?? (_session.Plan is null || !Store.Runs ? null : "不影响现有连接")) : null) is { } said ? (said, Theme.Caption) : ("", Theme.Caption);
+            : _leaving ? (L.Get("UnsavedChanges"), Theme.Warning)
+            : (Dirty ? _session.Problem ?? (_session.Route is { } route ? RouteText.Count(route) : _session.Effect ?? (_session.Plan is null || !Store.Runs ? null : L.Get("ExistingConnectionsAreUnaffected"))) : null) is { } said ? (said, Theme.Caption) : ("", Theme.Caption);
         _said.Text = text;
         _said.Foreground = tint.Brush;
         _ways.Children.Clear();
@@ -164,11 +164,11 @@ public abstract partial class EditorDialog : ContentDialog
             var all = RouteText.Changes(Store, changed);
             foreach (var (what, change, times) in all.Take(all.Count > Shown ? Shown - 1 : Shown))
                 _ways.Children.Add(Build.Columns("*,auto,30", 12, Build.Text(what, 12.5), Build.Text(change, 12.5, Theme.AccentText), Build.Text(times > 1 ? $"×{times}" : "", 12, Theme.Caption)));
-            if (all.Count > Shown) _ways.Children.Add(Build.Text($"另外 {all.Count - Shown + 1} 个", 12.5, Theme.Caption));
+            if (all.Count > Shown) _ways.Children.Add(Build.Text(L.F("More", all.Count - Shown + 1), 12.5, Theme.Caption));
         }
         if (_session.Problem is null && Follows is { Count: > 0 } follows)
         {
-            _ways.Children.Add(Build.Text($"一起改 {follows.Count} 处", 12.5, Theme.Caption));
+            _ways.Children.Add(Build.Text(L.Count("AlsoUpdateReference", follows.Count), 12.5, Theme.Caption));
             foreach (string place in follows) _ways.Children.Add(Build.Row(9, Symbol.Link.View(12, Theme.T3), Build.Text(place, 12.5)));
         }
         _more.Visibility = _ways.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -208,7 +208,7 @@ public static class CustomizeDialog
         return await new ContentDialog
         {
             XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Words.Text(TextTable.Message, "customize_title"), Content = text,
-            PrimaryButtonText = "改", CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
+            PrimaryButtonText = L.Get("Change"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
         }.ShowAsync() == ContentDialogResult.Primary;
     }
 }
@@ -219,7 +219,7 @@ public sealed partial class ChangeDialog : EditorDialog
     protected override bool Loses => false;
 
     private ChangeDialog(EditDesk desk, Edit edit, string title, string action, bool keep, IReadOnlyList<string> obstacles, bool routes, string says = "")
-        : base(new(desk, () => edit, () => obstacles.Count > 0 ? "先改掉这些地方" : null, routes), title, action, 420, keep)
+        : base(new(desk, () => edit, () => obstacles.Count > 0 ? L.Get("UpdateTheseReferencesFirst") : null, routes), title, action, 420, keep)
     {
         DefaultButton = ContentDialogButton.Close;
         PrimaryButtonStyle = Build.Style("DefaultButtonStyle");

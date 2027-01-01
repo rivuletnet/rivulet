@@ -25,7 +25,7 @@ public static class CommandIntro
         body.Width = 412;
         var dialog = new ContentDialog
         {
-            XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Agents, Content = body, PrimaryButtonText = "打开命令行", IsPrimaryButtonEnabled = command.CanSet,
+            XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Agents, Content = body, PrimaryButtonText = L.Get("EnableCommandLine"), IsPrimaryButtonEnabled = command.CanSet,
             CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
         };
         dialog.PrimaryButtonClick += (_, e) =>

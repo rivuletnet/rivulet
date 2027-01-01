@@ -16,12 +16,12 @@ public static partial class RuleText
     /// <summary>The conditions, in the order the editor lists them.</summary>
     public static readonly IReadOnlyList<Field> Fields =
     [
-        new("domain_suffix", "域名后缀"), new("domain", "域名"), new("domain_keyword", "域名关键字"), new("domain_wildcard", "域名通配"), new("domain_regex", "域名正则"),
-        new("rule_set", Words.RuleSet, Kind.Reference), new("ip_cidr", "IP 段"), new("ip_is_private", "私有地址", Kind.Bool), new("port", L.Get("Port"), Kind.Port),
-        new("port_range", "端口范围"), new("network", "协议", Kind.Network), new("ip_protocol", "IP 协议"), new("process_name", "进程名"), new("process_path", "进程路径"),
-        new("package_name", "应用标识"), new("protocol", "应用协议"), new("inbound", "入站", Kind.Reference), new("mode", "模式", Kind.Reference), new("preferred_by", "属于", Kind.Reference),
-        new("source_ip_cidr", "来源 IP 段"), new("source_ip_is_private", "来源是私有地址", Kind.Bool), new("source_port", "来源端口", Kind.Port),
-        new("source_port_range", "来源端口范围"), new("auth_user", "认证用户"), new("network_type", "网络类型", Kind.NetworkType), new("wifi_ssid", "Wi-Fi 名"),
+        new("domain_suffix", L.Get("DomainSuffix")), new("domain", L.Get("DomainName")), new("domain_keyword", L.Get("DomainKeyword")), new("domain_wildcard", L.Get("DomainWildcard")), new("domain_regex", L.Get("DomainRegex")),
+        new("rule_set", Words.RuleSet, Kind.Reference), new("ip_cidr", L.Get("IPRange")), new("ip_is_private", L.Get("PrivateAddress"), Kind.Bool), new("port", L.Get("Port"), Kind.Port),
+        new("port_range", L.Get("PortRange")), new("network", L.Get("Protocol"), Kind.Network), new("ip_protocol", L.Get("IPProtocol")), new("process_name", L.Get("ProcessName")), new("process_path", L.Get("ProcessPath")),
+        new("package_name", L.Get("AppID")), new("protocol", L.Get("ApplicationProtocol")), new("inbound", L.Get("Inbound"), Kind.Reference), new("mode", L.Get("Mode"), Kind.Reference), new("preferred_by", L.Get("BelongsTo"), Kind.Reference),
+        new("source_ip_cidr", L.Get("SourceIPRange")), new("source_ip_is_private", L.Get("PrivateSourceAddress"), Kind.Bool), new("source_port", L.Get("SourcePort"), Kind.Port),
+        new("source_port_range", L.Get("SourcePortRange")), new("auth_user", L.Get("AuthenticatedUser")), new("network_type", L.Get("NetworkType"), Kind.NetworkType), new("wifi_ssid", L.Get("WiFiName")),
     ];
 
     private static readonly Dictionary<string, int> Order = Fields.Select((f, i) => (f.Key, i)).ToDictionary(x => x.Key, x => x.i);
@@ -64,7 +64,7 @@ public static partial class RuleText
         if (r.Field is not { } field || r.Values is not { Count: > 0 } values) return Words.Text(TextTable.Message, "history_rule_some");
         // A domain, an app or a rule set says itself what it is.
         bool plain = field.StartsWith("domain", StringComparison.Ordinal) || field is "rule_set" or "ip_cidr" or "process_name" or "process_path" or "package_name";
-        return $"{(plain ? "" : $"{Find(field)?.Label ?? field} ")}{string.Join(L.Get("ListSeparator"), values)}{(r.Count > (ulong)values.Count ? $" 等 {r.Count} 个" : "")}";
+        return $"{(plain ? "" : $"{Find(field)?.Label ?? field} ")}{string.Join(L.Get("ListSeparator"), values)}{(r.Count > (ulong)values.Count ? L.F("TotalSuffix", r.Count) : "")}";
     }
 
     public sealed record Condition(bool Negate, string Field, IReadOnlyList<string> Values);
@@ -123,28 +123,28 @@ public static partial class RuleText
     {
         var field = Find(c.Field);
         string label = field?.Label ?? c.Field, not = c.Negate ? "≠ " : "";
-        if (field?.Kind == Kind.Bool) return (c.Values.FirstOrDefault() != "false") != c.Negate ? label : "非" + label;
+        if (field?.Kind == Kind.Bool) return (c.Values.FirstOrDefault() != "false") != c.Negate ? label : L.Get("Not") + label;
         var shown = c.Values.Select(v => Shown(c.Field, v)).ToList();
         if (Plainly(c.Field)) return not + string.Join(L.Get("ListSeparator"), shown);
-        return $"{label} {not}{(shown.Count <= most ? string.Join(L.Get("ListSeparator"), shown) : $"{string.Join(L.Get("ListSeparator"), shown.Take(most))} 等 {shown.Count} 个")}";
+        return $"{label} {not}{(shown.Count <= most ? string.Join(L.Get("ListSeparator"), shown) : L.F("ValueTotal", string.Join(L.Get("ListSeparator"), shown.Take(most)), shown.Count))}";
     }
 
     /// <summary>`域名后缀 example.com · UDP · 端口 ≠ 53`, or `… 或 …` where any one is enough.</summary>
     /// <param name="most">How many values of a condition it names.</param>
     public static string Summary(JsonElement rule, int most = 2)
     {
-        if (Alternatives(rule) is { } either) return string.Join(" 或 ", either.Select(c => Token(c, most)));
+        if (Alternatives(rule) is { } either) return string.Join(L.Get("Or"), either.Select(c => Token(c, most)));
         var (conditions, extra) = Conditions(rule);
         var parts = conditions.Select(c => Token(c, most)).Concat(extra.Select(e => Combined(e, DeviceShape.Get(rule, e)))).ToList();
-        return parts.Count > 0 ? string.Join(" · ", parts) : "所有连接";
+        return parts.Count > 0 ? string.Join(" · ", parts) : L.Get("AllConnections");
     }
 
     /// <summary>A combined condition in a few words, its first two parts: `任一：私有地址、IP 段 10.0.0.0/8`, `不满足：…`.</summary>
     public static string Combined(string key, JsonElement? value)
     {
         List<string> parts = value switch { { ValueKind: JsonValueKind.Array } list => [.. list.EnumerateArray().Select(v => Summary(v))], { } one => [Summary(one)], _ => [] };
-        string shown = parts.Count <= 2 ? string.Join(L.Get("ListSeparator"), parts) : $"{string.Join(L.Get("ListSeparator"), parts.Take(2))} 等 {parts.Count} 项";
-        return key switch { "any" => "任一：" + shown, "all" => "同时：" + shown, "not" => "不满足：" + shown, _ => shown.Length > 0 ? L.F("WithDetail", key, shown) : key };
+        string shown = parts.Count <= 2 ? string.Join(L.Get("ListSeparator"), parts) : L.F("ItemTotal", string.Join(L.Get("ListSeparator"), parts.Take(2)), parts.Count);
+        return key switch { "any" => L.Get("Any") + shown, "all" => L.Get("MatchAllPrefix") + shown, "not" => L.Get("NegatedPrefix") + shown, _ => shown.Length > 0 ? L.F("WithDetail", key, shown) : key };
     }
 
     /// <summary>What to call a rule in one line: its name, or else its conditions.</summary>
@@ -234,9 +234,9 @@ public sealed record RuleOrigin(int Index, JsonElement Rule, int? FileIndex, Ove
 /// <summary>Connections that would go another way after a change.</summary>
 public static class RouteText
 {
-    private static string Outcome(KernelStore store, RouteOutcome o) => o.Reject is { } reject ? reject == RejectMethod.Drop ? "丢弃" : Words.Blocked : o.Outbound is { } to ? store.Summary.Label(to) : o.Unresolved == true ? "要先解析域名" : "—";
+    private static string Outcome(KernelStore store, RouteOutcome o) => o.Reject is { } reject ? reject == RejectMethod.Drop ? L.Get("Drop") : Words.Blocked : o.Outbound is { } to ? store.Summary.Label(to) : o.Unresolved == true ? L.Get("NeedsResolution") : "—";
 
-    public static string Count(RoutePreview p) => p.Flows == 0 ? "没有可以比较的连接" : p.Changed.Count == 0 ? $"{Format.Count(p.Flows)} 条连接的走向都不变" : $"{Format.Count(p.Flows)} 条连接中，{Format.Count((ulong)p.Changed.Count)} 条走向会改变";
+    public static string Count(RoutePreview p) => p.Flows == 0 ? L.Get("NoConnectionsToCompare") : p.Changed.Count == 0 ? L.F("RoutesUnchangedForAllConnections", Format.Count(p.Flows)) : L.F("RoutesWillChangeForOfConnections", Format.Count(p.Flows), Format.Count((ulong)p.Changed.Count));
 
     /// <summary>`www.example.com`, `代理 → 直连`, the ones that come up most first.</summary>
     public static IReadOnlyList<(string What, string Change, int Times)> Changes(KernelStore store, RoutePreview p) =>
@@ -256,7 +256,7 @@ public static class RuleSetText
     {
         if (sets.Count == 0) return null;
         bool remote = sets.Any(s => s.Type != RuleSetType.Local), local = sets.Any(s => s.Type == RuleSetType.Local), domains = sets.Any(s => Counts(s).Domains > 0), addresses = sets.Any(s => Counts(s).Addresses > 0);
-        return Words.Join(remote && local ? "远程和本地" : remote ? "远程" : "本地", domains && addresses ? "域名和 IP" : domains ? "域名" : addresses ? "IP" : null);
+        return Words.Join(remote && local ? L.Get("RemoteAndLocal") : remote ? L.Get("Remote") : L.Get("Local"), domains && addresses ? L.Get("DomainsAndIPs") : domains ? L.Get("DomainName") : addresses ? "IP" : null);
     }
 
     /// <summary>`远程 · 域名 · 12,480 条`.</summary>
@@ -264,14 +264,14 @@ public static class RuleSetText
     {
         var (domains, addresses) = Counts(s);
         ulong count = domains + addresses > 0 ? domains + addresses : s.Entries;
-        return Words.Join(Kind([s]), count > 0 ? $"{Format.Count(count)} 条" : null);
+        return Words.Join(Kind([s]), count > 0 ? L.Count("Entry", count, grouped: true) : null);
     }
 
     /// <summary>Why the last download failed.</summary>
     private static string Failure(RuleSetStatus s) => ReasonText.Of(s.Code, s.Params, s.Category is { } c ? ConclusionText.Failure(c.Name()) ?? s.Error ?? "" : s.Error ?? "");
 
     /// <summary>`3 小时前更新`, `更新失败：连不上`.</summary>
-    public static string Updated(RuleSetStatus s, ulong now) => Failed(s) ? $"更新失败：{Failure(s)}" : Freshness.CachedDownload(s.Code, s.UpdatedAtMs, now) is { } note ? note : s.UpdatedAtMs is { } at ? $"{Format.Ago(at, now)}更新" : s.Type == RuleSetType.Local ? "" : "等待第一次下载";
+    public static string Updated(RuleSetStatus s, ulong now) => Failed(s) ? L.F("UpdateFailed", Failure(s)) : Freshness.CachedDownload(s.Code, s.UpdatedAtMs, now) is { } note ? note : s.UpdatedAtMs is { } at ? L.F("UpdatedAt", Format.Ago(at, now)) : s.Type == RuleSetType.Local ? "" : L.Get("WaitingForFirstDownload");
 }
 
 /// <summary>What the kernel says about where a destination goes.</summary>
@@ -292,7 +292,7 @@ public sealed record RouteAnswer(string Destination, int? Rule, bool Decided, IR
         var way = DeviceShape.List(route, "chain").Select(RuleText.Plain).ToList();
         if (DeviceShape.Text(route, "outbound") is { } outbound && way.LastOrDefault() != outbound) way.Add(outbound);
         bool rejected = DeviceShape.Get(DeviceShape.Get(decision, "action"), "reject") is not null;
-        string? note = DeviceShape.Text(route, "error") ?? DeviceShape.Text(record, "pending") switch { null => null, "resolve" => "待解析域名", _ => "待识别域名" };
+        string? note = DeviceShape.Text(route, "error") ?? DeviceShape.Text(record, "pending") switch { null => null, "resolve" => L.Get("AwaitingDomainResolution"), _ => L.Get("AwaitingDomainDetection") };
         if (note is null && DeviceShape.Get(record, "resolution") is { } resolution)
         {
             var addresses = DeviceShape.List(DeviceShape.Get(resolution, "result"), "addresses").Select(RuleText.Plain).ToList();

@@ -63,7 +63,7 @@ public sealed class ActivityModel
     /// <summary>Takes back this app's last change to the configuration, or a temporary one.</summary>
     public async Task TakeBack(ActivityEvent e)
     {
-        if (e.Overlay is null) await _store.Perform("撤销失败", () => new EditDesk(_store).TakeBack());
+        if (e.Overlay is null) await _store.Perform(L.Get("UndoFailed"), () => new EditDesk(_store).TakeBack());
         else if (Standing(e) is { } overlay) await new Rerouting(_store).Undo(overlay);
         Load();
     }

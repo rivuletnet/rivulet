@@ -11,7 +11,8 @@ public static class Quoted
     /// <summary>The part that can be cut at its end, and the part that is always there. Without anything after the name, all of it can be cut.</summary>
     public static (string Start, string End) Halves(string text)
     {
-        int open = text.IndexOf('「'), close = text.LastIndexOf('」');
+        var (left, right) = L.Language switch { "ru" => ('«', '»'), "en" => ('“', '”'), _ => ('「', '」') };
+        int open = text.IndexOf(left), close = text.LastIndexOf(right);
         if (open < 0 || close < open || close == text.Length - 1) return (text, "");
         string name = text[(open + 1)..close];
         // Not inside a letter that is made of several characters.

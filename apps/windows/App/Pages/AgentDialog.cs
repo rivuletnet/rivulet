@@ -21,7 +21,7 @@ public sealed partial class AgentDialog : ContentDialog
     private AgentDialog(KernelStore store, AgentChange change)
     {
         (_store, _change) = (store, change);
-        CloseButtonText = "关闭";
+        CloseButtonText = L.Get("Close");
         var body = Build.Column(14, _when, _lines, _detail, _problem);
         body.Width = 420;
         Content = Build.Gutter(new ScrollViewer { Content = body, MaxHeight = 360 });
@@ -70,7 +70,7 @@ public sealed partial class AgentDialog : ContentDialog
         DefaultButton = now.Undoable ? ContentDialogButton.Primary : ContentDialogButton.Close;
         IsPrimaryButtonEnabled = _store.Undoing is null;
         Say(_detail, AgentText.Detail(now));
-        Say(_problem, _error ?? (now.Undoable ? null : "之后又有别的改动，不能撤销"));
+        Say(_problem, _error ?? (now.Undoable ? null : L.Get("CannotUndoAfterSubsequentChanges")));
         if (_read != now.Generation) Read(now);
     }
 
@@ -101,7 +101,7 @@ public sealed partial class AgentDialog : ContentDialog
             {
                 LineChange.Added => (Symbol.Add, Theme.AccentText, Words.Reason("component.added")),
                 LineChange.Removed => (Symbol.Remove, Theme.Danger, L.Get("RemoveAction")),
-                _ => (Symbol.Edit, Theme.T3, "修改"),
+                _ => (Symbol.Edit, Theme.T3, L.Get("EditAction")),
             };
             var text = Build.Wrapping(line.Text, 13, line.Change == LineChange.Removed ? Theme.T2 : null);
             if (line.Change == LineChange.Removed) text.TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;

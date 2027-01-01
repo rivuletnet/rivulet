@@ -13,7 +13,7 @@ public sealed partial class TailscalePage : Page
     private readonly PeerList<TailscalePeer> _list;
     private readonly PeerInspector _inspector;
     private readonly Button _login, _copyLink, _exit, _restore, _more, _filter;
-    private readonly TextBlock _exitName = Build.Text("", 12.5), _exitLabel = Build.Text("出口节点", 12.5, Theme.Caption);
+    private readonly TextBlock _exitName = Build.Text("", 12.5), _exitLabel = Build.Text(L.Get("ExitNode"), 12.5, Theme.Caption);
     private readonly FrameworkElement _exitWarning = Symbol.WarningFilled.View(13, Theme.Reject);
     private readonly ProgressRing _starting = new() { Width = 18, Height = 18, MinWidth = 0, MinHeight = 0 };
     private readonly StackPanel _exits, _logins;
@@ -26,13 +26,13 @@ public sealed partial class TailscalePage : Page
     public TailscalePage(AppContext app) : base(app)
     {
         _model = app.Endpoints;
-        _more = Build.IconButton(Symbol.Info, "本机网络详情", () =>
+        _more = Build.IconButton(Symbol.Info, L.Get("LocalNetworkDetails"), () =>
         {
             _factsPanel!.Visibility = _factsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         }, 13, 22);
         _login = new Button { Content = Words.Text(TextTable.Button, "login"), Style = Build.Style("AccentButtonStyle") };
         _login.Click += (_, _) => _ = _model.LogIn(_name);
-        _copyLink = new Button { Content = "复制链接" };
+        _copyLink = new Button { Content = L.Get("CopyLink") };
         _copyLink.Click += (_, _) =>
         {
             if (Status?.LoginUrl is { } url) Build.Copy(url);
@@ -52,12 +52,12 @@ public sealed partial class TailscalePage : Page
         _exits.VerticalAlignment = VerticalAlignment.Center;
         _heading = new(Signs.Tailscale, _more, new Grid { Children = { _exits, _logins.Align(HorizontalAlignment.Right) } }, () => EndpointDialog.Edit(this, app, _name));
 
-        _filter = Build.IconButton(Symbol.Filter, "筛选设备", null, 13);
+        _filter = Build.IconButton(Symbol.Filter, L.Get("FilterDevices"), null, 13);
         _filter.Click += (_, _) => new MenuFlyout
         {
             Items =
             {
-                Build.Toggle("能当出口节点", _exitOnly, on =>
+                Build.Toggle(L.Get("EligibleExitNodes"), _exitOnly, on =>
                 {
                     _exitOnly = on;
                     Fill();
@@ -112,7 +112,7 @@ public sealed partial class TailscalePage : Page
         var s = Status;
         bool running = s?.State == TailscaleState.Running;
         var tone = s is null ? Theme.T4 : s.Error is not null ? Theme.Danger : running ? Theme.Ok : s.State == TailscaleState.Unknown ? Theme.T4 : Theme.Temporary;
-        _heading.Show(running && s!.Node is { } node ? TailnetText.Short(node.Name, s.MagicDnsSuffix) : s is null ? "未启动" : TailnetText.State(s.State),
+        _heading.Show(running && s!.Node is { } node ? TailnetText.Short(node.Name, s.MagicDnsSuffix) : s is null ? L.Get("NotStarted") : TailnetText.State(s.State),
             tone, running ? s!.Node?.Addresses.FirstOrDefault() : null, running ? s!.MagicDnsSuffix : null, s is null ? null : TailnetText.Error(s), s?.Error);
         _more.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         if (!running) _factsPanel.Visibility = Visibility.Collapsed;
@@ -138,12 +138,12 @@ public sealed partial class TailscalePage : Page
     {
         string? current = s is null ? null : ExitNodes.Current(s), before = s is null ? null : ExitNodes.Restorable(s);
         _exits.Visibility = s is not null && (current is not null || before is not null || ExitNodes.Options(s).Count > 0) ? Visibility.Visible : Visibility.Collapsed;
-        _exitName.Text = current ?? "不用";
-        AutomationProperties.SetName(_exit, $"出口节点，{_exitName.Text}");
+        _exitName.Text = current ?? L.Get("DoNotUse");
+        AutomationProperties.SetName(_exit, L.F("CurrentExitNode", _exitName.Text));
         _exitWarning.Visibility = current is not null && s!.ExitNode is { Usable: false } ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(_exitWarning, s?.ExitNode?.Problem);
         _restore.Visibility = before is null ? Visibility.Collapsed : Visibility.Visible;
-        ((TextBlock)_restore.Content).Text = $"恢复 {before}";
+        ((TextBlock)_restore.Content).Text = L.F("RestoreNamed", before);
         ((TextBlock)_restore.Content).FontSize = 12;
     }
 
@@ -158,7 +158,7 @@ public sealed partial class TailscalePage : Page
             item.Click += (_, _) => _ = _model.ChooseExit(peer, s);
             menu.Items.Add(item);
         }
-        Add("不用", null, ExitNodes.Current(s) is null);
+        Add(L.Get("DoNotUse"), null, ExitNodes.Current(s) is null);
         menu.Items.Add(new MenuFlyoutSeparator());
         foreach (var p in ExitNodes.Options(s)) Add(TailnetText.Short(p.Name, s.MagicDnsSuffix), p, p.Id == used?.Id);
         return menu;
@@ -169,15 +169,15 @@ public sealed partial class TailscalePage : Page
         var menu = new MenuFlyout();
         if (Status is not { } s) return menu;
         bool probing = _model.Ping(_name, p) is { Running: true };
-        menu.Items.Add(probing ? Build.Item("停止探测", () => _model.StopProbe(_name, p), Symbol.Stop) : Build.Item("探测路径", () =>
+        menu.Items.Add(probing ? Build.Item(L.Get("StopProbing"), () => _model.StopProbe(_name, p), Symbol.Stop) : Build.Item(L.Get("ProbePath"), () =>
         {
             _list.Selected = p.Id;
             _ = _model.Probe(_name, p);
         }, Symbol.Speed, s.State == TailscaleState.Running));
-        if (p is { ExitNode: true, ExitNodeInUse: not true }) menu.Items.Add(Build.Item("设为出口节点", () => _ = _model.ChooseExit(p, s), Signs.Site, p.Online != false));
+        if (p is { ExitNode: true, ExitNodeInUse: not true }) menu.Items.Add(Build.Item(L.Get("UseAsExitNode"), () => _ = _model.ChooseExit(p, s), Signs.Site, p.Online != false));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("复制地址", () => Build.Copy(p.Addresses.FirstOrDefault() ?? ""), Symbol.Copy, p.Addresses.Count > 0));
-        menu.Items.Add(Build.Item("复制名称", () => Build.Copy(p.Name)));
+        menu.Items.Add(Build.Item(L.Get("CopyAddress"), () => Build.Copy(p.Addresses.FirstOrDefault() ?? ""), Symbol.Copy, p.Addresses.Count > 0));
+        menu.Items.Add(Build.Item(L.Get("CopyName"), () => Build.Copy(p.Name)));
         return menu;
     }
 
@@ -238,7 +238,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
         _line.Text = room < 420 ? p.Addresses.FirstOrDefault() ?? "" : Words.Join(TailnetText.System(p), p.Addresses.FirstOrDefault());
         _exit.Visibility = p.ExitNode ? Visibility.Visible : Visibility.Collapsed;
         Symbols.Paint(_exit, p.ExitNodeInUse == true ? Theme.AccentText : Theme.T3);
-        ToolTipService.SetToolTip(_exit, p.ExitNodeInUse == true ? "出口节点，正在用" : "可当出口节点");
+        ToolTipService.SetToolTip(_exit, p.ExitNodeInUse == true ? L.Get("ExitNodeInUse") : L.Get("CanBeAnExitNode"));
         string? subnets = TailnetText.Subnets(p);
         _subnet.Visibility = subnets is null ? Visibility.Collapsed : Visibility.Visible;
         ToolTipService.SetToolTip(_subnet, subnets);
@@ -251,7 +251,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
         _way.HorizontalAlignment = _latency.HorizontalAlignment = HorizontalAlignment.Right;
         if (_model.Ping(s.Name, p) is { Running: true } ping)
         {
-            _way.Text = $"探测中 {ping.Samples.Count + 1}/{PeerPing.Limit}";
+            _way.Text = L.F("Probing", ping.Samples.Count + 1, PeerPing.Limit);
             _way.Foreground = Theme.AccentText.Brush;
             _latency.Text = ping.Answer is { } r ? Format.Ms(r.LatencyMs) : "";
         }
@@ -262,7 +262,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
             _latency.Text = p is { Online: true, Path: TailscalePath.Direct or TailscalePath.Relay, LatencyMs: { } ms } ? Format.Ms(ms) : "";
         }
         _latency.Visibility = p.Online == true ? Visibility.Visible : Visibility.Collapsed;
-        AutomationProperties.SetName(this, $"{_name.Text}，{_line.Text}，{_way.Text} {_latency.Text}".TrimEnd());
+        AutomationProperties.SetName(this, L.F("PeerSummary", _name.Text, _line.Text, _way.Text, _latency.Text).TrimEnd());
     }
 }
 
@@ -270,7 +270,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
 public sealed partial class PeerInspector : StackPanel
 {
     private readonly EndpointsModel _model;
-    private readonly TextBlock _name = Build.Text("", 17, null, Build.Semibold), _line = Build.Text("", 12, Theme.Caption), _probeText = Build.Text("", 12), _using = Build.Text("正在用", 12.5, Theme.AccentText);
+    private readonly TextBlock _name = Build.Text("", 17, null, Build.Semibold), _line = Build.Text("", 12, Theme.Caption), _probeText = Build.Text("", 12), _using = Build.Text(L.Get("CurrentlyUsing"), 12.5, Theme.AccentText);
     private readonly Details _details = new();
     private readonly Button _probe = new(), _exit = new();
     private readonly StackPanel _path, _exitRow, _samples = Build.Column(3);
@@ -282,7 +282,7 @@ public sealed partial class PeerInspector : StackPanel
         _model = model;
         Spacing = 18;
         _name.IsTextSelectionEnabled = true;
-        Children.Add(Build.Columns("*,auto", 8, Build.Column(3, _name, _line), Build.IconButton(Symbol.Close, "关闭", close, 11, 28).Align(HorizontalAlignment.Right, VerticalAlignment.Top)));
+        Children.Add(Build.Columns("*,auto", 8, Build.Column(3, _name, _line), Build.IconButton(Symbol.Close, L.Get("Close"), close, 11, 28).Align(HorizontalAlignment.Right, VerticalAlignment.Top)));
         Children.Add(_details);
         _probe.Click += (_, _) =>
         {
@@ -306,30 +306,30 @@ public sealed partial class PeerInspector : StackPanel
         _name.Text = name;
         _line.Text = Words.Join(TailnetText.System(p), p.Hostname.Length > 0 && p.Hostname != name ? p.Hostname : null);
         List<Detail> addresses = [.. p.Addresses.Select(a => new Detail(a.Contains(':') ? "IPv6" : "IPv4", a, Copy: true)), new("MagicDNS", p.Name, Copy: true)];
-        List<Detail> path = [new("方式", TailnetText.Path(p), TailscalePage.Tone(p))], device = [];
+        List<Detail> path = [new(L.Get("Method"), TailnetText.Path(p), TailscalePage.Tone(p))], device = [];
         if (p.DirectAddress is { } direct) path.Add(new(Words.Kind(ConclusionObjectKind.Endpoint), direct, Copy: true));
-        if (p is { Online: true, LatencyMs: { } ms }) path.Add(new("延迟", Format.Ms(ms)));
-        if (p.LastHandshakeMs is { } shaken) path.Add(new("最近握手", Format.Ago(shaken, now)));
-        if (p.RxBytes is { } received) path.Add(new("接收", Format.Bytes(received)));
-        if (p.TxBytes is { } sent) path.Add(new("发送", Format.Bytes(sent)));
+        if (p is { Online: true, LatencyMs: { } ms }) path.Add(new(L.Get("Latency"), Format.Ms(ms)));
+        if (p.LastHandshakeMs is { } shaken) path.Add(new(L.Get("LastHandshake"), Format.Ago(shaken, now)));
+        if (p.RxBytes is { } received) path.Add(new(L.Get("Accept"), Format.Bytes(received)));
+        if (p.TxBytes is { } sent) path.Add(new(L.Get("SendAction"), Format.Bytes(sent)));
         if (p.Version is { } version) device.Add(new("Tailscale", TailnetText.Version(version)));
-        if (p.Tags.Count > 0) device.Add(new("标签", string.Join("  ", p.Tags)));
-        if (TailnetText.Subnets(p) is { } subnets) device.Add(new("子网", subnets));
-        if (p.Online != true && p.LastSeenMs is { } seen) device.Add(new("上次在线", Format.Ago(seen, now)));
-        if (p.KeyExpiryMs is { } expiry) device.Add(new("密钥到期", Format.Date(expiry)));
-        List<DetailSection> sections = [new("地址", addresses), new("路径", path, _path)];
+        if (p.Tags.Count > 0) device.Add(new(L.Get("Tags"), string.Join("  ", p.Tags)));
+        if (TailnetText.Subnets(p) is { } subnets) device.Add(new(L.Get("Subnets"), subnets));
+        if (p.Online != true && p.LastSeenMs is { } seen) device.Add(new(L.Get("LastOnline"), Format.Ago(seen, now)));
+        if (p.KeyExpiryMs is { } expiry) device.Add(new(L.Get("KeyExpires"), Format.Date(expiry)));
+        List<DetailSection> sections = [new(L.Get("Address"), addresses), new(L.Get("Path"), path, _path)];
         if (device.Count > 0) sections.Add(new(L.Get("Devices"), device));
-        if (p.ExitNode) sections.Add(new("出口节点", [], _exitRow));
+        if (p.ExitNode) sections.Add(new(L.Get("ExitNode"), [], _exitRow));
         _details.Show(sections);
 
         var ping = _model.Ping(s.Name, p);
-        _probe.Content = ping is { Running: true } ? L.Get("Stop") : ping is null ? "探测路径" : "重新探测";
+        _probe.Content = ping is { Running: true } ? L.Get("Stop") : ping is null ? L.Get("ProbePath") : L.Get("ProbeAgain");
         _probe.IsEnabled = s.State == TailscaleState.Running;
         _probeText.Text = ping?.Text ?? "";
         _probeText.Foreground = (ping is { Running: false, Answer: null } ? Theme.Danger : Theme.T2).Brush;
         ShowSamples(ping?.Samples ?? []);
         _using.Visibility = p.ExitNodeInUse == true ? Visibility.Visible : Visibility.Collapsed;
-        _exit.Content = p.ExitNodeInUse == true ? "不用" : "设为出口节点";
+        _exit.Content = p.ExitNodeInUse == true ? L.Get("DoNotUse") : L.Get("UseAsExitNode");
         _exit.IsEnabled = p.Online != false || p.ExitNodeInUse == true;
     }
 

@@ -17,7 +17,7 @@ public sealed partial class ProblemPanel : Grid
     private readonly FactList _facts = new(13, 8);
     private readonly NodeActions _actions;
     private readonly TextBlock _sitesTitle = Build.Text("", 12.5, Theme.Caption, Build.Medium), _more = Build.Text("", 12.5, Theme.Caption),
-        _appsTitle = Build.Text("当时在用网的应用", 12.5, Theme.Caption, Build.Medium), _none = Build.Text("没有网站受影响", 13, Theme.Caption), _kept = Build.Text("", 13, Theme.Caption);
+        _appsTitle = Build.Text(L.Get("AppsUsingTheNetworkAtTheTime"), 12.5, Theme.Caption, Build.Medium), _none = Build.Text(L.Get("NoSitesAffected"), 13, Theme.Caption), _kept = Build.Text("", 13, Theme.Caption);
     private readonly LinkLines _apps;
     private readonly Grid _connections;
     private LinkLines? _sites;
@@ -43,7 +43,7 @@ public sealed partial class ProblemPanel : Grid
         foreach (var title in new[] { _sitesTitle, _more, _appsTitle, _none }) title.Margin = new(10, 0, 10, 4);
         _apps = Lines(new(36, 24, 56));
         var effects = Build.Column(0, _sitesTitle, _sitesHolder, _more, _appsTitle, _apps, _none);
-        var open = Build.Quiet(Build.Columns("*,auto,auto", 8, Build.Text(L.Get("Connect")), _kept, Symbol.Right.View(9, Theme.Caption)), () =>
+        var open = Build.Quiet(Build.Columns("*,auto,auto", 8, Build.Text(L.Get("Connections")), _kept, Symbol.Right.View(9, Theme.Caption)), () =>
         {
             if (_problem is { } p) _ = model.ShowConnections(p);
         }, 10);
@@ -101,7 +101,7 @@ public sealed partial class ProblemPanel : Grid
         Shows(_actions, node);
         if (node) _actions.Show(p.Object.Name);
         Effects(p);
-        _kept.Text = $"{Format.Count(report.Kept)} 条";
+        _kept.Text = L.Count("Entry", report.Kept, grouped: true);
         Shows(_connections, report.Kept > 0);
     }
 
@@ -142,14 +142,14 @@ public sealed partial class ProblemPanel : Grid
         var apps = p.Apps ?? [];
         double limit = Meter.Limit(sites.Select(s => s.Response));
         var hit = sites.Select(s => s.Condition).Where(c => c != InsightCondition.Fine).Distinct().ToList();
-        _sitesTitle.Text = hit switch { [] => "当时在用的网站", [InsightCondition.Slow] => "变慢的网站", [InsightCondition.Failing] => "打不开的网站", _ => "受影响的网站" };
+        _sitesTitle.Text = hit switch { [] => L.Get("SitesInUseAtTheTime"), [InsightCondition.Slow] => L.Get("SlowerSites"), [InsightCondition.Failing] => L.Get("UnreachableSites"), _ => L.Get("AffectedSites") };
         _sites.Show([.. sites.Select(s => new LinkLine(LinkPoint.Of(s.Site))
         {
-            Condition = s.Condition, Note = s.Condition switch { InsightCondition.Failing => $"{s.Failed} / {s.Flows} 条失败", InsightCondition.Slow => "", _ => null },
+            Condition = s.Condition, Note = s.Condition switch { InsightCondition.Failing => L.F("FailuresOutOf", s.Failed, s.Flows), InsightCondition.Slow => "", _ => null },
             Value = s.Condition is InsightCondition.Failing or InsightCondition.Fine ? null : s.Response.NowMs is { } ms ? Format.Ms(ms) : "—",
             Time = s.Condition is InsightCondition.Failing or InsightCondition.Fine ? null : s.Response, Limit = limit, Slow = true,
         })]);
-        _more.Text = $"还有 {p.SitesTotal - Math.Min(p.SitesTotal, (ulong)sites.Count)} 个";
+        _more.Text = L.F("MoreItems", p.SitesTotal - Math.Min(p.SitesTotal, (ulong)sites.Count));
         _apps.Show([.. apps.Select(a =>
         {
             var origin = LinkPoint.Of(_model.Discovery.Origin(a));

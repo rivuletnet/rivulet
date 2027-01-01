@@ -167,8 +167,8 @@ public static class ReasonText
         foreach (string way in new[] { "outbound", "member" }) if (p.String(way) is { } name) Put(way, Nodes.Label(name));
         if (p.String("group") is { } group) Put("group", Nodes.GroupLabel(group));
         if (p.Int("timeout_ms") is { } timeout)
-            Put("timeout", timeout < 1000 ? $"{timeout} ms" : (timeout / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " s");
-        if (p.Int("elapsed_ms") is { } elapsed) Put("elapsed", $"{elapsed} ms");
+            Put("timeout", timeout < 1000 ? $"{timeout} {L.Get("Millisecond")}" : (timeout / 1000.0).ToString("0.#", L.Current) + " " + L.Get("Second"));
+        if (p.Int("elapsed_ms") is { } elapsed) Put("elapsed", $"{elapsed} {L.Get("Millisecond")}");
         if (p.Int("last_seen_ms") is { } seen) Put("seen", $"{Format.Day((ulong)seen)} {Format.HourMinute((ulong)seen)}");
         if (p.Int("last_seen_ms") is { } last) Put("ago", Format.Ago((ulong)last, Clock.Now));
         if (p.Int("limit_bytes") is { } limit) Put("size_limit", Format.Bytes(limit));

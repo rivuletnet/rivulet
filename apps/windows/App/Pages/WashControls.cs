@@ -120,7 +120,8 @@ public sealed partial class WashStrength : Grid
             TextBlock? text = null;
             if (WashScale.Name(stop) is { } name)
             {
-                text = Build.Text(name, 12, Theme.Caption);
+                string label = L.Language == "zh" || stop == 0 ? name : L.Get(stop == 1 ? "Maximum" : "Minimum");
+                text = Build.Text(label, 12, Theme.Caption);
                 text.Padding = new(4, 2, 4, 2);
                 text.Tapped += (_, _) =>
                 {
@@ -189,7 +190,8 @@ public sealed partial class WashStrength : Grid
             Canvas.SetLeft(tick, Math.Round(x) - 0.5);
             if (name is null) continue;
             name.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(name, x - name.DesiredSize.Width / 2);
+            double left = x - name.DesiredSize.Width / 2;
+            Canvas.SetLeft(name, Math.Min(left, _marks.ActualWidth - name.DesiredSize.Width + 4));
             Canvas.SetTop(name, 5);
         }
     }

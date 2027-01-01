@@ -63,6 +63,6 @@ public sealed class PipeTransport(string? pipe = null) : IKernelTransport
         using var identity = WindowsIdentity.GetCurrent();
         var owner = stream.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
         if (owner is null || !(owner.Equals(System) || owner.Equals(Administrators) || name != Service && owner.Equals(identity.User)))
-            throw new UnauthorizedAccessException("控制管道属于别的用户");
+            throw new UnauthorizedAccessException(L.Get("TheControlPipeBelongsToAnotherUser"));
     }
 }

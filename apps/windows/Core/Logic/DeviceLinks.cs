@@ -40,7 +40,7 @@ public static class DeviceLinks
 
     /// <summary>That a device may look at this computer, and that it does or when it last did, and whether it may change it too; null when it may not.</summary>
     public static string? May(LinkedDevice d, bool looks, ulong now) => d.Access is not { } access || d.State == LinkState.Removed ? null
-        : Words.Join(Said(access.Manage == true ? "link_lets_manage" : "link_lets_look"), looks ? Said("link_viewing") : access.ViewedAtMs is { } at ? $"最近查看 {Format.Ago(at, now)}" : null);
+        : Words.Join(Said(access.Manage == true ? "link_lets_manage" : "link_lets_look"), looks ? Said("link_viewing") : access.ViewedAtMs is { } at ? L.F("LastViewed", Format.Ago(at, now)) : null);
 
     /// <summary>`iPhone 在跟随`, `3 台设备在跟随`; null when nothing follows the configuration.</summary>
     public static string? Followed(string? profile, LinkStatus? links)

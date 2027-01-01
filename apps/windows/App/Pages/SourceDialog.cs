@@ -20,19 +20,19 @@ public sealed partial class SourceDialog : EditorDialog
     protected override IReadOnlyList<string> Follows => _draft.Follows;
 
     private SourceDialog(FrameworkElement from, KernelStore store, SourceDraft draft, ulong? every = null)
-        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original, "保存", 540, new EditDesk(store).CanKeep("subscriptions", draft.Original))
+        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original, L.Get("Save"), 540, new EditDesk(store).CanKeep("subscriptions", draft.Original))
     {
         (_from, _draft) = (from, draft);
         var form = new SchemaForm(store.Catalog, [], Touch);
         var name = new TextBox { Text = FieldText.Text(draft.Value["name"]), IsSpellCheckEnabled = false }.Watched();
         void Named() => name.PlaceholderText = draft.Suggested;
         if (draft.IsRemote)
-            form.Text("地址", FieldText.Text(draft.Value["url"]), "https://", t =>
+            form.Text(L.Get("Address"), FieldText.Text(draft.Value["url"]), "https://", t =>
             {
                 draft.Set("url", t);
                 Named();
             });
-        else form.Row(L.Get("File"), FileBox(this, FieldText.Text(draft.Value["path"]), t =>
+        else form.Row(L.Get("FileLabel"), FileBox(this, FieldText.Text(draft.Value["path"]), t =>
         {
             draft.Set("path", t);
             Touch();
@@ -53,9 +53,9 @@ public sealed partial class SourceDialog : EditorDialog
             draft.OwnGroup = own.IsOn;
             Touch();
         };
-        form.Row("同名分组", own);
+        form.Row(L.Get("GroupWithTheSameName"), own);
         NodeDialog.Groups(form, draft.TakenBy, _ => false, Touch);
-        var add = Build.Quiet(Build.Row(5, Symbol.Add.View(11, Theme.AccentText), Build.Text("添加步骤", 12.5, Theme.AccentText)), null, 8);
+        var add = Build.Quiet(Build.Row(5, Symbol.Add.View(11, Theme.AccentText), Build.Text(L.Get("AddStep"), 12.5, Theme.AccentText)), null, 8);
         add.Height = 26;
         add.Flyout = new MenuFlyout();
         foreach (var kind in Enum.GetValues<CleaningStep.Kind>())
@@ -64,10 +64,10 @@ public sealed partial class SourceDialog : EditorDialog
                 draft.Steps.Add(new(kind));
                 Changed(again: true);
             }));
-        form.Heading("清洗", add);
+        form.Heading(L.Get("Cleanup"), add);
         form.Children.Add(_steps);
         form.Children.Add(_failed);
-        form.Children.Add(NodeDialog.Removing("删除订阅…", () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "subscriptions", draft.Original))));
+        form.Children.Add(NodeDialog.Removing(L.Get("DeleteSubscription"), () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "subscriptions", draft.Original))));
         draft.Previewed += Tell;
         Steps();
         _ = draft.Preview();
@@ -75,7 +75,7 @@ public sealed partial class SourceDialog : EditorDialog
     }
 
     /// <summary>The interval and the way of something the kernel downloads; `unset` is how often without an interval.</summary>
-    internal static void Downloads(SchemaForm form, KernelStore store, string interval, string through, string own, Action<string, string> set, Action changed, string unset = RuleSetDraft.Daily)
+    internal static void Downloads(SchemaForm form, KernelStore store, string interval, string through, string own, Action<string, string> set, Action changed, string? unset = null)
     {
         void Set(string key, string value)
         {
@@ -84,8 +84,8 @@ public sealed partial class SourceDialog : EditorDialog
         }
         var intervals = RuleSetDraft.Intervals.ToList();
         if (interval.Length > 0 && intervals.All(i => i.Key != interval)) intervals.Add((interval, interval));
-        form.Row("更新间隔", SchemaForm.Pick([("", unset), .. intervals], interval, v => Set("update_interval", v)));
-        form.Row("下载出口", SchemaForm.Pick([("", RuleSetDraft.ByRules), .. store.Summary.Ways([own])], through, v => Set("download_detour", v)));
+        form.Row(L.Get("UpdateInterval"), SchemaForm.Pick([("", unset ?? RuleSetDraft.Daily), .. intervals], interval, v => Set("update_interval", v)));
+        form.Row(L.Get("DownloadVia"), SchemaForm.Pick([("", RuleSetDraft.ByRules), .. store.Summary.Ways([own])], through, v => Set("download_detour", v)));
     }
 
     /// <summary>A path to type, or to pick.</summary>
@@ -93,7 +93,7 @@ public sealed partial class SourceDialog : EditorDialog
     {
         var box = new TextBox { Text = path, IsSpellCheckEnabled = false };
         box.TextChanged += (_, _) => set(box.Text);
-        return Build.Columns("*,auto", 6, box, Build.IconButton(Symbol.Folder, "选择文件", async () =>
+        return Build.Columns("*,auto", 6, box, Build.IconButton(Symbol.Folder, L.Get("ChooseFileAction"), async () =>
         {
             var picker = new FileOpenPicker(within.XamlRoot.ContentIslandEnvironment.AppWindowId) { FileTypeFilter = { "*" } };
             if (await picker.PickSingleFileAsync() is { } picked) box.Text = picked.Path;
@@ -126,7 +126,7 @@ public sealed partial class SourceDialog : EditorDialog
         switch (step.What)
         {
             case CleaningStep.Kind.Include or CleaningStep.Kind.Exclude:
-                return Pattern(step.Pattern, "正则", t =>
+                return Pattern(step.Pattern, L.Get("Regex"), t =>
                 {
                     step.Pattern = t;
                     Changed();
@@ -136,20 +136,20 @@ public sealed partial class SourceDialog : EditorDialog
                 for (int i = 0; i < step.Renames.Count; i++)
                 {
                     int at = i;
-                    var row = Build.Columns("*,auto,*,28", 6, Pattern(step.Renames[at].Pattern, "正则", t =>
+                    var row = Build.Columns("*,auto,*,28", 6, Pattern(step.Renames[at].Pattern, L.Get("Regex"), t =>
                     {
                         step.Renames[at] = (t, step.Renames[at].Replace);
                         Changed();
-                    }), Symbol.Right.View(9, Theme.T3), Pattern(step.Renames[at].Replace, "换成", t =>
+                    }), Symbol.Right.View(9, Theme.T3), Pattern(step.Renames[at].Replace, L.Get("ReplaceWith"), t =>
                     {
                         step.Renames[at] = (step.Renames[at].Pattern, t);
                         Changed();
                     }));
-                    row.Children.Add((at == step.Renames.Count - 1 ? Build.IconButton(Symbol.Add, "再加一条", () =>
+                    row.Children.Add((at == step.Renames.Count - 1 ? Build.IconButton(Symbol.Add, L.Get("AddAnother"), () =>
                     {
                         step.Renames.Add(("", ""));
                         Changed(again: true);
-                    }, 11, 28) : Build.IconButton(Symbol.Close, "去掉", () =>
+                    }, 11, 28) : Build.IconButton(Symbol.Close, L.Get("Exclude"), () =>
                     {
                         step.Renames.RemoveAt(at);
                         Changed(again: true);
@@ -158,7 +158,7 @@ public sealed partial class SourceDialog : EditorDialog
                 }
                 return rules;
             case CleaningStep.Kind.Sort:
-                return SchemaForm.Pick([(SortOrder.Name.Name(), "按名称"), (SortOrder.Original.Name(), "原来的顺序")], step.Order.Name(), key =>
+                return SchemaForm.Pick([(SortOrder.Name.Name(), L.Get("ByName")), (SortOrder.Original.Name(), L.Get("OriginalOrder"))], step.Order.Name(), key =>
                 {
                     step.Order = WireEnum<SortOrder>.Parse(key);
                     Changed();
@@ -183,9 +183,9 @@ public sealed partial class SourceDialog : EditorDialog
             }
             var said = Build.Text("", 12, Theme.Caption).Align(HorizontalAlignment.Right);
             _said.Add(said);
-            Button up = Build.IconButton(Symbol.Up, "上移", () => Move(at - 1), 11, 28), down = Build.IconButton(Symbol.Down, "下移", () => Move(at + 1), 11, 28);
+            Button up = Build.IconButton(Symbol.Up, L.Get("MoveUp"), () => Move(at - 1), 11, 28), down = Build.IconButton(Symbol.Down, L.Get("MoveDown"), () => Move(at + 1), 11, 28);
             (up.IsEnabled, down.IsEnabled) = (at > 0, at < _draft.Steps.Count - 1);
-            var tools = Build.Row(0, up, down, Build.IconButton(Symbol.Close, "去掉", () => Move(-1), 9, 28));
+            var tools = Build.Row(0, up, down, Build.IconButton(Symbol.Close, L.Get("Exclude"), () => Move(-1), 9, 28));
             var row = Build.Columns("38,*,72,auto", 8, Build.Text(CleaningStep.Title(step.What), 13, null, Build.Medium), Values(step), said, tools);
             row.MinHeight = 32;
             AutomationProperties.SetName(row, CleaningStep.Title(step.What));

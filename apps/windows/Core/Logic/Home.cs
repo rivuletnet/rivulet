@@ -34,7 +34,7 @@ public sealed record HomeInput
         var counts = outbounds.Where(o => o.ActiveFlows > 0)
             .GroupBy(o => RoleOf(o.Name) is { } r and not Role.Group ? r : Role.Node)
             .Select(g => (Role: g.Key, Count: g.Aggregate(0UL, (n, o) => n + o.ActiveFlows))).ToList();
-        return counts.Count == 0 ? "" : L.Get("ByOutbound") + Words.Join(from o in order from c in counts where c.Role == o.Role select $"{o.Label} {c.Count}");
+        return counts.Count == 0 ? "" : (L.Language == "zh" ? L.Get("ByOutbound") : "") + Words.Join(from o in order from c in counts where c.Role == o.Role select $"{o.Label} {c.Count}");
     }
 }
 

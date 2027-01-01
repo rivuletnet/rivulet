@@ -36,7 +36,7 @@ public sealed partial class ImportDialog : ContentDialog
         DefaultButton = ContentDialogButton.Primary;
         // The dialog drops its own accent when the button was off for a while.
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
-        _input.Named("要导入的内容");
+        _input.Named(L.Get("ContentToImport"));
         _input.TextChanged += (_, _) =>
         {
             // There is nothing to look over in what somebody shared: its passphrase is next.
@@ -49,7 +49,7 @@ public sealed partial class ImportDialog : ContentDialog
         _asking = Build.Column(10, _input, Build.Row(12, pick, _busy));
         // What somebody gives is a whole configuration, not nodes for one.
         if (into is null) _asking.Children.Add(_note = new(app.Nearby));
-        _groupRow = Labelled("放进组", _group);
+        _groupRow = Labelled(L.Get("AddToGroup"), _group);
         _body.Children.Add(Build.Column(10, _asking, _sealed, _found, _question, _problem));
         Content = Build.Gutter(new() { Content = _body });
         PrimaryButtonClick += (_, e) =>
@@ -163,7 +163,7 @@ public sealed partial class ImportDialog : ContentDialog
                 if (found.Joins && !_model.There) DispatcherQueue.TryEnqueue(() => _group.Focus(FocusState.Programmatic));
             }
         }
-        PrimaryButtonText = asks ? "改" : closed ? L.Get("Open") : found is null ? "导入" : found.Joins ? L.Get("Add") : "继续导入";
+        PrimaryButtonText = asks ? L.Get("Change") : closed ? L.Get("Open") : found is null ? L.Get("Import") : found.Joins ? L.Get("Add") : L.Get("ContinueImport");
         SecondaryButtonText = found is null && !closed || asks ? "" : L.Get("Back");
         IsPrimaryButtonEnabled = !_model.Busy && (found is not null || (closed ? _passphrase : _input).Text.Trim().Length > 0);
         _problem.Text = _model.Error ?? "";
@@ -178,20 +178,20 @@ public sealed partial class ImportDialog : ContentDialog
         if (found.Preview is { } p)
         {
             var f = p.Fragment;
-            if (ConfigText.Format(p.Format) is { } format) _found.Children.Add(Labelled("格式", Build.Text(format)));
+            if (ConfigText.Format(p.Format) is { } format) _found.Children.Add(Labelled(L.Get("Format"), Build.Text(format)));
             string holds = Words.Join(new (string Name, int Count)[]
             {
-                (Words.Node, f.Nodes.Count), ("节点来源", f.Subscriptions.Count), (Words.Kind(ConclusionObjectKind.Group), f.Groups.Count), (Words.Rule, f.Rules.Count), (Words.RuleSet, f.RuleSets.Count),
+                (Words.Node, f.Nodes.Count), (L.Get("NodeSources"), f.Subscriptions.Count), (Words.Kind(ConclusionObjectKind.Group), f.Groups.Count), (Words.Rule, f.Rules.Count), (Words.RuleSet, f.RuleSets.Count),
             }.Where(c => c.Count > 0).Select(c => $"{c.Name} {c.Count}"));
-            _found.Children.Add(Labelled("内容", Build.Wrapping(holds)));
+            _found.Children.Add(Labelled(L.Get("Contents"), Build.Wrapping(holds)));
         }
-        else _found.Children.Add(Labelled("内容", Build.Text($"{Words.Node} {found.Nodes.Count}")));
+        else _found.Children.Add(Labelled(L.Get("Contents"), Build.Text($"{Words.Node} {found.Nodes.Count}")));
         if (found.Expired is { } expired) _found.Children.Add(Build.Row(7, Symbol.WarningFilled.View(13, Theme.Danger), Build.Text(expired, 13, Theme.Danger)));
         if (found.Left.Count > 0)
         {
             var list = Build.Column(8);
             foreach (var (what, why) in found.Left) list.Children.Add(Build.Column(1, Build.Wrapping(what, 12.5), Build.Wrapping(why, 12, Theme.Caption)));
-            var shown = new Expander { Header = Build.Text($"没有导入 {found.Left.Count} 项", 13, Theme.Warning), Content = new ScrollViewer { Content = list, MaxHeight = 180, Padding = new(0, 0, Build.Bar, 0) }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            var shown = new Expander { Header = Build.Text(L.F("NotImported", found.Left.Count), 13, Theme.Warning), Content = new ScrollViewer { Content = list, MaxHeight = 180, Padding = new(0, 0, Build.Bar, 0) }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             _found.Children.Add(shown);
         }
         if (!found.Joins) return;

@@ -36,7 +36,7 @@ public sealed partial class PairingDialog : ContentDialog
                 return;
             }
             Build.Copy(code);
-            PrimaryButtonText = "已拷贝";
+            PrimaryButtonText = L.Get("Copied");
             await Task.Delay(1400);
             if (_model.Now is PairingModel.Phase.Waiting) PrimaryButtonText = Words.Text(TextTable.Message, "link_copy_code");
         };
@@ -152,7 +152,7 @@ public sealed partial class PairingDialog : ContentDialog
     private Border Code(string text)
     {
         const double side = 220, quiet = 16;
-        var plate = new Border { Width = side, Height = side, CornerRadius = new(8), Background = Theme.CodePaper.Brush, BorderBrush = Theme.Line.Brush, BorderThickness = new(1) }.Named("二维码");
+        var plate = new Border { Width = side, Height = side, CornerRadius = new(8), Background = Theme.CodePaper.Brush, BorderBrush = Theme.Line.Brush, BorderThickness = new(1) }.Named(L.Get("QRCode"));
         if (QrCode.Of(text) is not { } code) return plate;
         double scale = XamlRoot?.RasterizationScale ?? 1, module = Math.Max(1, Math.Floor((side - quiet) * scale / code.Size)) / scale;
         var runs = new StringBuilder();

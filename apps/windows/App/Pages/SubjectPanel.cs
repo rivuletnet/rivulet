@@ -11,7 +11,7 @@ public sealed partial class SubjectPanel : Grid
     private readonly AppContext _app;
     private readonly InsightModel _model;
     private readonly LinkIcon _icon;
-    private readonly TextBlock _name = Build.Text("", 15, null, Build.Semibold).Whole(), _said = Build.Text("", 12.5).Whole(), _listed = Heading(""), _none = Build.Text("没有记录", 12.5, Theme.Caption);
+    private readonly TextBlock _name = Build.Text("", 15, null, Build.Semibold).Whole(), _said = Build.Text("", 12.5).Whole(), _listed = Heading(""), _none = Build.Text(L.Get("NoRecords"), 12.5, Theme.Caption);
     private readonly Button _status;
     private readonly FactList _facts = new(12.5, 4);
     private readonly Part _middle = new();
@@ -52,7 +52,7 @@ public sealed partial class SubjectPanel : Grid
         _identity = Build.Rows("auto,*", 10, Build.Columns("auto,*", 10, _icon, names), _facts);
         _side = Build.Column(2, _listed, _none, _ways, _links);
         Children.Add(_columns.Margin(16, 13, 16, 12));
-        Children.Add(Build.IconButton(Symbol.Close, "关闭详情", close, 11, 26).Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(0, 6, 6, 0));
+        Children.Add(Build.IconButton(Symbol.Close, L.Get("CloseDetails"), close, 11, 26).Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(0, 6, 6, 0));
         SizeChanged += (_, e) => Lay(e.NewSize.Width);
     }
 
@@ -132,11 +132,11 @@ public sealed partial class SubjectPanel : Grid
     private void Hosts(SubjectLive live) => Status(live.Troubled!.Words, live.Trouble is null ? Theme.Caption : Theme.Danger, () => _model.Connections.View = FlowScopeView.Failed);
 
     private static Grid Troubled(SubjectLive live) =>
-        Build.Rows("auto,*", 4, Heading(live.Hosts.All(h => h.Broken) ? "传输中断的域名" : "没连上的域名"), new WholeScroll(new TroubledHosts(live.Hosts, live.Trouble is not null), new(0, 0, Build.Bar, 0)));
+        Build.Rows("auto,*", 4, Heading(live.Hosts.All(h => h.Broken) ? L.Get("DomainsWithInterruptedTransfers") : L.Get("UnreachableDomains")), new WholeScroll(new TroubledHosts(live.Hosts, live.Trouble is not null), new(0, 0, Build.Bar, 0)));
 
-    private static Fact[] Blocked(SubjectLive live) => live.Blocked > 0 ? [new("DNS 拦截", $"{live.Blocked} 个域名")] : [];
+    private static Fact[] Blocked(SubjectLive live) => live.Blocked > 0 ? [new(L.Get("DNSBlocking"), L.Count("Domain", live.Blocked))] : [];
     private static Fact[] Rates(SubjectLive live) => [new(L.Get("Now"), Format.Rate(live.Down), Up: false), new("", Format.Rate(live.Up), Up: true)];
-    private static Fact[] Day(ulong down, ulong up) => [new("24 小时", Format.Bytes(down), Up: false), new("", Format.Bytes(up), Up: true)];
+    private static Fact[] Day(ulong down, ulong up) => [new(L.Get("FullDay"), Format.Bytes(down), Up: false), new("", Format.Bytes(up), Up: true)];
 
     private void List(string? title, IReadOnlyList<LinkLine> ways, IReadOnlyList<LinkLine> links)
     {
@@ -147,7 +147,7 @@ public sealed partial class SubjectPanel : Grid
         _links.Show(links);
     }
 
-    private static Grid Titled(string title, FrameworkElement? body) => Build.Rows("auto,*", 10, Heading(title), body ?? Build.Text("样本太少", 12.5, Theme.Caption).Align(HorizontalAlignment.Left, VerticalAlignment.Top));
+    private static Grid Titled(string title, FrameworkElement? body) => Build.Rows("auto,*", 10, Heading(title), body ?? Build.Text(L.Get("TooFewSamples"), 12.5, Theme.Caption).Align(HorizontalAlignment.Left, VerticalAlignment.Top));
 
     // A site
 
@@ -156,10 +156,10 @@ public sealed partial class SubjectPanel : Grid
         var usage = detail.Usage;
         if ((live.Trouble?.Problem ?? _model.Discovery.Running(usage.Problem)) is { } problem) Status(_model.Discovery.Say(problem).Title, Marks.Words(problem.Marked), () => _model.ShowProblem(problem.Id));
         else if (live.Troubled is not null) Hosts(live);
-        else Status(usage.Flows == 0 && live.Total == 0 ? "没有连接" : "正常", Theme.Caption);
+        else Status(usage.Flows == 0 && live.Total == 0 ? L.Get("NoConnections") : L.Get("Normal"), Theme.Caption);
         List<Fact> facts = [];
         var (exit, rule) = live.Stands(detail);
-        if (exit is not null) facts.Add(new("出口", _app.Store.Summary.Label(exit)));
+        if (exit is not null) facts.Add(new(L.Get("Outbound"), _app.Store.Summary.Label(exit)));
         if (rule is not null) facts.Add(new(Words.Rule, rule));
         _facts.Show([.. facts, .. Blocked(live), .. Day(usage.DownloadedBytes, usage.UploadedBytes)]);
 
@@ -171,18 +171,18 @@ public sealed partial class SubjectPanel : Grid
             bool known = way is { Response.NowMs: not null, Segments.Count: > 0 };
             _middle.Show((name, known, way?.Response, detail.SlowIn, string.Join('|', way?.Segments ?? []), string.Join('|', live.Hosts), live.Trouble is null), () =>
             {
-                var times = Titled($"打开 {name} 要多久", known ? new WayTimes(way!, detail.SlowIn) : null);
+                var times = Titled(L.F("TimeToOpen", name), known ? new WayTimes(way!, detail.SlowIn) : null);
                 return live.Troubled is null ? times : Build.Rows("auto,*", 14, times, Troubled(live));
             });
         }
 
         double limit = Meter.Limit(detail.Outbounds.Select(o => o.Response));
-        List("各出口", [.. detail.Outbounds.Select(o =>
+        List(L.Get("OutboundList"), [.. detail.Outbounds.Select(o =>
         {
             bool current = o.Current == true, slow = (o.Condition != InsightCondition.Fine || current && usage.Condition != InsightCondition.Fine) && o.Response.NowMs > (o.Response.UsualHighMs ?? o.Response.UsualMs);
             return new LinkLine(LinkPoint.Exit(o.Outbound, _app.Store.Summary.Label(o.Outbound)))
             {
-                Strong = current, Note = current ? "正在用" : null, Condition = current ? InsightCondition.Fine : o.Condition, Value = o.Response.NowMs is { } ms ? Format.Ms(ms) : "—",
+                Strong = current, Note = current ? L.Get("CurrentlyUsing") : null, Condition = current ? InsightCondition.Fine : o.Condition, Value = o.Response.NowMs is { } ms ? Format.Ms(ms) : "—",
                 Time = o.Response, Limit = limit, Slow = slow,
             };
         })], []);
@@ -202,20 +202,20 @@ public sealed partial class SubjectPanel : Grid
             Status(string.Join(L.Get("Comma"), new[] { words.State, words.When(now) }.Where(s => s is not null)), Marks.Words(problem.Marked), () => _model.ShowProblem(problem.Id));
         }
         else if (live.Fails) Hosts(live);
-        else if (use.Flows == 0 && live.Total == 0) Status("没有连接", Theme.Caption);
+        else if (use.Flows == 0 && live.Total == 0) Status(L.Get("NoConnections"), Theme.Caption);
         // Slower than usual, but not found to be a problem: the two numbers below say it.
-        else Status(use.Time.NowMs > use.Time.UsualHighMs ? "" : "正常", Theme.Caption);
+        else Status(use.Time.NowMs > use.Time.UsualHighMs ? "" : L.Get("Normal"), Theme.Caption);
         // What got through before it failed says nothing of now.
         double? time = trouble?.Kind == InsightProblemKind.Failing ? null : use.Time.NowMs;
         List<Fact> facts =
         [
-            new("延迟", time is { } ms ? Format.Ms(ms) : "—", After: use.Time.UsualMs is { } usual ? L.Get("TypicalPrefix") + Format.Ms(usual) : null),
-            new("没连上", live.Hosts.Count > 0 ? $"{live.Hosts.Count} 个域名" : "无"),
+            new(L.Get("Latency"), time is { } ms ? Format.Ms(ms) : "—", After: use.Time.UsualMs is { } usual ? L.Get("TypicalPrefix") + Format.Ms(usual) : null),
+            new(L.Get("Unreachable"), live.Hosts.Count > 0 ? L.Count("Domain", live.Hosts.Count) : L.Get("None")),
         ];
-        if (use.Udp is { } udp) facts.Add(new("UDP", udp ? "可用" : "不可用"));
+        if (use.Udp is { } udp) facts.Add(new("UDP", udp ? L.Get("Available") : L.Get("Unavailable")));
         _facts.Show([.. facts, .. Day(use.DownloadedBytes, use.UploadedBytes)]);
 
-        string title = use.Direct == true ? "连接延迟" : ProblemWords.Leg(InsightLeg.Node);
+        string title = use.Direct == true ? L.Get("ConnectionLatency") : ProblemWords.Leg(InsightLeg.Node);
         bool known = curve?.Points.Any(p => p.MedianMs is not null) == true;
         _middle.Show((use.Outbound, known, known ? curve!.Points[^1] : null, problem?.StartedMs), () =>
         {
@@ -227,7 +227,7 @@ public sealed partial class SubjectPanel : Grid
             view.Show(curve, start, end, problem is null ? null : (problem.StartedMs, Math.Max(problem.StartedMs + 1, problem.LastMs)), true);
             return Titled(title, view);
         });
-        List($"走它的网站 {use.Sites}", [], Sorted(sites.Select(s => new LinkLine(LinkPoint.Of(s.Site))
+        List(L.F("SitesUsingThisRoute", use.Sites), [], Sorted(sites.Select(s => new LinkLine(LinkPoint.Of(s.Site))
         {
             Condition = live.Condition(s.Site), Troubled = live.Sites.GetValueOrDefault(s.Site.Key), Value = s.Response.NowMs is { } t ? Format.Ms(t) : "—",
         })));
@@ -240,11 +240,11 @@ public sealed partial class SubjectPanel : Grid
     {
         int slow = (origin.Sites ?? []).Count(s => live.Condition(s.Site) == InsightCondition.Slow);
         if (live.Troubled is not null && (live.Fails || live.Trouble?.Condition == InsightCondition.Failing || slow == 0)) Hosts(live);
-        else Status(slow > 0 ? $"{slow} 个网站变慢" : "正常", slow > 0 ? Theme.Warning : Theme.Caption);
+        else Status(slow > 0 ? L.F("SitesThatSlowedDown", slow) : L.Get("Normal"), slow > 0 ? Theme.Warning : Theme.Caption);
         _facts.Show([.. Rates(live), .. Blocked(live), .. Day(origin.DownloadedBytes, origin.UploadedBytes)]);
         // Only an app's hours are kept, not a system process's.
         _middle.Show((origin.Key, hours.Count, hours.LastOrDefault()), () => hours.Count > 0 ? new HourBars(hours) : null);
-        List("连了哪些网站", [], Sorted((origin.Sites ?? []).Select(s => new LinkLine(LinkPoint.Of(s.Site))
+        List(L.Get("SitesContacted"), [], Sorted((origin.Sites ?? []).Select(s => new LinkLine(LinkPoint.Of(s.Site))
         {
             Condition = live.Condition(s.Site), Troubled = live.Sites.GetValueOrDefault(s.Site.Key), Value = Format.Bytes(s.DownloadedBytes + s.UploadedBytes),
         })));
@@ -259,7 +259,7 @@ public sealed partial class SubjectPanel : Grid
     {
         private readonly IReadOnlyList<InsightAppPoint> _hours;
         private readonly Canvas _plot = new() { Background = Theme.T1.Fade(0).Brush };
-        private readonly TextBlock _title = Heading("24 小时流量"), _reading = Build.Text("", 12.5);
+        private readonly TextBlock _title = Heading(L.Get("TrafficOverHours")), _reading = Build.Text("", 12.5);
         private readonly List<(Rectangle Down, Rectangle Up)> _bars = [];
 
         public HourBars(IReadOnlyList<InsightAppPoint> hours)

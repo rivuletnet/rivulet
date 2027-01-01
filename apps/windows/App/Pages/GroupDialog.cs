@@ -14,8 +14,8 @@ public sealed partial class GroupDialog : EditorDialog
     private readonly TextBox _name = new() { IsSpellCheckEnabled = false, PlaceholderText = L.Get("Name") };
     private readonly Rows<GroupRow> _members;
     private readonly Rows<PickItem> _picks;
-    private readonly SearchBox _search = new("搜索", double.NaN);
-    private readonly TextBlock _count = Build.Text("", 12, Theme.Caption), _none = Build.Text("没有成员", 13, Theme.Caption);
+    private readonly SearchBox _search = new(L.Get("Search"), double.NaN);
+    private readonly TextBlock _count = Build.Text("", 12, Theme.Caption), _none = Build.Text(L.Get("NoMembers"), 13, Theme.Caption);
     private readonly Grid _settings = new();
     private IReadOnlyDictionary<string, IReadOnlyList<string>> _given = new Dictionary<string, IReadOnlyList<string>>();
     private readonly HashSet<string> _open = [];
@@ -23,10 +23,10 @@ public sealed partial class GroupDialog : EditorDialog
     protected override bool Dirty => _draft.Touched;
     protected override IReadOnlyList<string> Follows => _draft.Follows;
 
-    private static TextBox Filter(NamePattern pattern) => new() { Text = pattern.Custom, IsSpellCheckEnabled = false, PlaceholderText = "正则", FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["CodeFont"] };
+    private static TextBox Filter(NamePattern pattern) => new() { Text = pattern.Custom, IsSpellCheckEnabled = false, PlaceholderText = L.Get("Regex"), FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["CodeFont"] };
 
     private GroupDialog(FrameworkElement from, KernelStore store, ComponentDraft draft)
-        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original is null ? "添加分组" : Nodes.GroupLabel(draft.Original), draft.Original is null ? L.Get("Add") : "保存", 720, new EditDesk(store).CanKeep("groups", draft.Original))
+        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original is null ? L.Get("AddGroup") : Nodes.GroupLabel(draft.Original), draft.Original is null ? L.Get("Add") : L.Get("Save"), 720, new EditDesk(store).CanKeep("groups", draft.Original))
     {
         (_from, _draft) = (from, draft);
         _members = new(() => new MemberCells(this), m => m.Key) { Movable = true };
@@ -41,14 +41,14 @@ public sealed partial class GroupDialog : EditorDialog
             _draft.Name = _name.Text;
             Touch();
         };
-        var types = new Choice<string>("类型", draft.Types.Select(t => (t.Type, t.Title)), draft.Type);
+        var types = new Choice<string>(L.Get("Type"), draft.Types.Select(t => (t.Type, t.Title)), draft.Type);
         types.Picked += type => Change(() =>
         {
             _draft.SetType(type);
             Settings();
         });
         static Border Sheet(FrameworkElement content) => Build.Card(content, "Tile");
-        var left = Build.Rows("36,*", 0, Build.Columns("auto,*", 8, Build.Text("成员", 13, null, Build.Semibold), _count), Sheet(new Grid { Children = { _members, _none.Align(HorizontalAlignment.Center) } }));
+        var left = Build.Rows("36,*", 0, Build.Columns("auto,*", 8, Build.Text(L.Get("Members"), 13, null, Build.Semibold), _count), Sheet(new Grid { Children = { _members, _none.Align(HorizontalAlignment.Center) } }));
         var right = Build.Rows("36,*", 0, _search.Margin(0, 0, 0, 4), Sheet(_picks));
         var head = Build.Columns("*,auto", 14, _name, types);
         Settings();
@@ -66,8 +66,8 @@ public sealed partial class GroupDialog : EditorDialog
     {
         var form = new SchemaForm(Store.Catalog, [], Touch);
         string[] shown = [.. GroupMembers.Fields, "default"];
-        form.More("更多设置", [.. (_draft.Spec?.Fields ?? []).Where(f => !shown.Contains(f.Name))], _draft.Value);
-        if (_draft.Original is { } name) form.Children.Add(NodeDialog.Removing("删除分组…", () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "groups", name))));
+        form.More(L.Get("MoreSettings"), [.. (_draft.Spec?.Fields ?? []).Where(f => !shown.Contains(f.Name))], _draft.Value);
+        if (_draft.Original is { } name) form.Children.Add(NodeDialog.Removing(L.Get("DeleteGroup"), () => Leave(() => _ = ChangeDialog.Remove(_from, Store, "groups", name))));
         _settings.Children.Clear();
         _settings.Children.Add(form);
     }
@@ -104,7 +104,7 @@ public sealed partial class GroupDialog : EditorDialog
     {
         TextBox include = Filter(source.Include), exclude = Filter(source.Exclude);
         foreach (var box in new[] { include, exclude }) box.TextChanged += (_, _) => Change(() => _draft.Group.Narrow(key, include.Text.Trim(), exclude.Text.Trim()));
-        var form = Build.Column(8, Labelled("只取名字匹配的", include), Labelled("去掉名字匹配的", exclude));
+        var form = Build.Column(8, Labelled(L.Get("IncludeMatchingNamesOnly"), include), Labelled(L.Get("ExcludeMatchingNames"), exclude));
         Build.Flyout(380, form, Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight).ShowAt(from);
     }
 
@@ -135,7 +135,7 @@ public sealed partial class GroupDialog : EditorDialog
             if (q.Length > 0 && found.Count == 0 && !Found(source)) continue;
             var inside = group.Taken(source).ToHashSet();
             bool open = _open.Contains(source) || q.Length > 0 && found.Count > 0;
-            items.Add(new(source + "/", source, "", group.State(source), inside.Count > 0 && inside.Count < nodes.Count ? $"{inside.Count} / {nodes.Count} 个" : L.F("ItemCount", nodes.Count), open));
+            items.Add(new(source + "/", source, "", group.State(source), inside.Count > 0 && inside.Count < nodes.Count ? L.F("SelectedCount", inside.Count, nodes.Count) : L.F("ItemCount", nodes.Count), open));
             if (open) foreach (string node in found.Distinct()) items.Add(new($"{source}/{node}", source, node, inside.Contains(node), "", false));
         }
         _picks.Show(items);
@@ -179,8 +179,8 @@ public sealed partial class GroupDialog : EditorDialog
             _about.Text = item.About;
             _fold.Visibility = whole ? Visibility.Visible : Visibility.Collapsed;
             _arrow.Glyph = (item.Open ? Symbol.Expand : Symbol.Right).Font;
-            _fold.Tip(item.Open ? "收起" : "展开");
-            AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _name.Text, item.About, item.On switch { true => "已选", null => "选了一部分", _ => "" } }.Where(t => t.Length > 0)));
+            _fold.Tip(item.Open ? L.Get("Collapse") : L.Get("Expand"));
+            AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _name.Text, item.About, item.On switch { true => L.Get("SelectedState"), null => L.Get("PartiallySelected"), _ => "" } }.Where(t => t.Length > 0)));
         }
     }
 
@@ -198,8 +198,8 @@ public sealed partial class GroupDialog : EditorDialog
             Height = 32;
             _first = Build.Quiet(_star, () => dialog.Change(() => dialog._draft.SetDefault(dialog._draft.Default == _member.Name ? null : _member.Name)), 7);
             _filter = Build.Quiet(_funnel, () => { if (_member.Source is { } source) dialog.Filters(source, _member.Key, _filter!); }, 7);
-            _filter.Tip("按名字筛选");
-            _drop = Build.IconButton(Symbol.Close, "去掉", () => dialog.Change(() => dialog._draft.Regroup(g => g.Remove(_member.Key))), 9, 24);
+            _filter.Tip(L.Get("FilterByName"));
+            _drop = Build.IconButton(Symbol.Close, L.Get("Exclude"), () => dialog.Change(() => dialog._draft.Regroup(g => g.Remove(_member.Key))), 9, 24);
             foreach (var button in new[] { _first, _filter }) (button.Margin, button.Height) = (new(0), 24);
             var row = Build.Columns("*,auto,auto,auto", 6, _name, _about, new Grid { Children = { _first, _filter } }, _drop);
             row.Margin = new(12, 0, 12, 0);
@@ -219,13 +219,13 @@ public sealed partial class GroupDialog : EditorDialog
             _name.Inlines.Add(new Run { Text = name });
             if (nodes.Length > 0) _name.Inlines.Add(new Run { Text = "  " + nodes, FontSize = 12, Foreground = Theme.Caption.Brush });
             ToolTipService.SetToolTip(_name, nodes.Length > 0 ? nodes : null);
-            _about.Text = source is null ? _dialog.Store.TypeLabel(member.Name) ?? "" : $"{given.Count} / {_dialog._draft.NodesOf(source.Name).Count} 个";
+            _about.Text = source is null ? _dialog.Store.TypeLabel(member.Name) ?? "" : L.F("SelectedCount", given.Count, _dialog._draft.NodesOf(source.Name).Count);
             _first.Visibility = source is null && _dialog._draft.HasDefault ? Visibility.Visible : Visibility.Collapsed;
             _filter.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
             _funnel.Foreground = (source is { Include.Custom: "", Exclude.Custom: "" } ? Theme.T4 : Theme.AccentText).Brush;
             _star.Glyph = chosen ? "\uE735" : Symbol.Star.Font;
             _star.Foreground = (chosen ? Theme.AccentText : Theme.T4).Brush;
-            _first.Tip(chosen ? L.Get("Default") : "设为默认");
+            _first.Tip(chosen ? L.Get("Default") : L.Get("SetAsDefault"));
             AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { name, _about.Text, nodes, chosen ? L.Get("Default") : "" }.Where(t => t.Length > 0)));
         }
     }
