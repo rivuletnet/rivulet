@@ -382,12 +382,7 @@ object ImportPlan {
     private fun groupName(name: String, added: Nodes.List, taken: Set<String>) =
         ComponentCheck.uniqueName(name, taken + added.nodes.mapNotNull(Profile::name))
 
-    /**
-     * Adds nodes to [base], what a change is made to ([ChangeBase]): they
-     * go into [group] (an existing group, the new source's own group, or a new one), all traffic
-     * goes to it, and private addresses go direct. Unless it [routes], where traffic goes stays as
-     * it is.
-     */
+    /** Only start routing through the chosen group in a configuration without routing decisions. */
     fun addNodes(base: JsonElement, nodes: Nodes, group: String, catalog: Catalog, routes: Boolean = true): JsonElement {
         val o = (base as? JsonObject).orEmpty().toMutableMap()
         o.remove("managed")
@@ -424,15 +419,14 @@ object ImportPlan {
         if (list.isEmpty()) o.remove("nodes") else o["nodes"] = JsonArray(list)
         if (groups.isEmpty()) o.remove("groups") else o["groups"] = JsonArray(groups)
         if (subscriptions.isEmpty()) o.remove("subscriptions") else o["subscriptions"] = JsonArray(subscriptions)
-        if (!routes) return JsonObject(o)
+        if (!routes || Profile.rules(base).isNotEmpty() || (Profile.final(base) ?: "direct") != "direct") return JsonObject(o)
         // `direct` is built in unless something else took the name.
         val direct = list.firstOrNull { catalog.role(it["type"].string.orEmpty()) == Catalog.Role.Direct }?.let(Profile::name)
             ?: "direct".takeIf { it !in taken }
-        val rules = Profile.rules(base).toMutableList()
-        if (direct != null && rules.none { it["ip_is_private"] == JsonPrimitive(true) }) {
-            rules.add(0, JsonObject(mapOf("name" to JsonPrimitive(PRIVATE_RULE), "ip_is_private" to JsonPrimitive(true), "to" to JsonPrimitive(direct))))
+        if (direct != null) {
+            val rule = JsonObject(mapOf("name" to JsonPrimitive(PRIVATE_RULE), "ip_is_private" to JsonPrimitive(true), "to" to JsonPrimitive(direct)))
+            o["rules"] = JsonArray(listOf(rule))
         }
-        if (rules.isEmpty()) o.remove("rules") else o["rules"] = JsonArray(rules)
         o["final"] = JsonPrimitive(target)
         return JsonObject(o)
     }

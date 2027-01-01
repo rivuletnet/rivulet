@@ -172,7 +172,7 @@ class ConfigTest {
         val choices = ImportPlan.groupChoices(nodes, listOf("导入的节点-4"), Profile.names(base))
         assertEquals(listOf("导入的节点-6", "导入的节点-4"), choices)
         for (group in choices) {
-            val added = ImportPlan.addNodes(base, nodes, group, catalog, routes = false)
+            val added = ImportPlan.addNodes(base, nodes, group, catalog)
             val names = listOf("Node", "Узел", "导入的节点-5", if (group == choices.first()) "导入的节点-7" else "导入的节点-6")
             assertEquals(names, Profile.nodes(added).drop(1).map(Profile::name))
             assertEquals((if (group == choices.first()) emptyList() else listOf("direct")) + names, Profile.members(Profile.group(group, added)!!))
@@ -626,7 +626,9 @@ class ConfigTest {
         assertEquals("导入的节点", links.group)
         assertTrue(links.keep())
         val written = sample.sent.last { it.first == Methods.configWrite.name }.second
-        assertTrue(written, written.contains("HK") && written.contains("final"))
+        val patch = RivuletJson.parseToJsonElement(RivuletJson.decodeFromString(WritePatch.serializer(), written).patch!!).array!!
+        assertEquals(listOf("nodes", "nodes", "groups"), patch.map { it["section"].string })
+        assertEquals(listOf("HK", "JP", links.group), patch.map { it["name"].string })
         assertEquals(2, (links.done as ConfigImport.Result.Imported).nodes)
 
         // Not a configuration at all.

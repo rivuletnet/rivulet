@@ -76,6 +76,7 @@ public final class ImportModel: Identifiable {
     }
     /// The group the nodes go into, for a nodes-only import.
     public var group = ""
+    public private(set) var setsRoute = false
     /// The file the text came from, which names the configuration.
     public private(set) var file: URL?
     /// What to call what was read, never the address: it may hold a token.
@@ -300,6 +301,7 @@ public final class ImportModel: Identifiable {
         has = { [store] in ImportPlan.present($0, in: base, provider: store.managed) }
         let followed = FollowedFile.follows(base.file.config)
         let config = followed ? base.config : ChangeBase(base).config
+        setsRoute = into == nil && !followed && ImportPlan.canRoute(config)
         let groups = Set(Profile.groups(config).compactMap(Profile.name))
         written = store.summary.groups.filter { groups.contains($0) && !store.summary.subscriptions.contains($0) }
         picked = mainGroup(in: base.config).flatMap { written.contains($0) ? $0 : nil }
@@ -541,7 +543,7 @@ public final class ImportModel: Identifiable {
         } else if FollowedFile.follows(file) {
             FollowedFile.addNodes(nodes, into: group, taken: ImportPlan.names(file).union(ImportPlan.names(view.config)), in: file)
         } else {
-            ConfigPatch.ops(from: file, to: ImportPlan.addNodes(file, nodes: nodes, group: group, catalog: store.catalog, routes: into == nil))
+            ConfigPatch.ops(from: file, to: ImportPlan.addNodes(file, nodes: nodes, group: group, catalog: store.catalog, routes: setsRoute))
         }
         guard !ops.isEmpty else { return true }
         if store.isManaged {

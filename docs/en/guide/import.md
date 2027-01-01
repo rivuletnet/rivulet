@@ -35,7 +35,9 @@ Import converts only rule set and subscription URLs. Content downloads at runtim
 
 ## Node-only content
 
-For node-only subscriptions and links, the kernel creates Node Selection (`节点选择`) with all nodes. It defaults to Auto Select (`自动选择`), which picks the lowest latency. A single fixed node needs no automatic group. If you already have a configuration, the app can add nodes to one of its groups.
+For node-only subscriptions and links, the kernel creates Node Selection (`节点选择`) with all nodes. It defaults to Auto Select (`自动选择`), which picks the lowest latency. A single fixed node needs no automatic group. In an existing configuration, you can add nodes to a new or existing group.
+
+For share links, the app names a new group `导入的节点` and adds a number if the name is taken. The saved name is the same in every app language. Import preserves routing if the configuration has rules or `final` points to a destination other than `direct`.
 
 Auto Select runs tests only while in use. Each round tests all nodes, up to ten at once, every ten minutes. Testing stops after 30 idle minutes. For large lists, increase the group's [`interval`](../reference/config/groups.md).
 

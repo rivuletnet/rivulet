@@ -141,6 +141,7 @@ struct RealKernelEndToEndTests {
 
     @Test func importsNodesOnlySubscription() async throws {
         try await withKernel { store, observer, _ in
+            let original = try await observer.call(Methods.configGet).file.config
             let model = try await preview("nodes.yaml", store)
             guard case .nodes(.source(let tag, let url), let count, let skipped) = model.preview else {
                 Issue.record("expected nodes-only source preview, got \(String(describing: model.preview))")
@@ -156,8 +157,7 @@ struct RealKernelEndToEndTests {
             let written = try await configText(observer)
             print("nodes-only written file:\n\(written)")
             #expect(written.contains("// keep local settings") && written.contains("// keep latency test"))
-            #expect(file["final"]?.stringValue == group)
-            #expect(file["rules"]?.arrayValue?.first?["ip_is_private"] == .bool(true))
+            #expect(file["final"] == original["final"] && file["rules"] == original["rules"])
             #expect(Cleaning.source(tag, in: file)?["url"]?.stringValue == url)
 
             let nodes = NodesModel(store: store)
@@ -373,6 +373,7 @@ struct RealKernelEndToEndTests {
         try await withKernel { store, observer, _ in
             _ = try await observer.call(Methods.profileCreate, NewProfile(name: "机场", select: true, url: address("profile.yaml")))
             try #require(await until(.seconds(8)) { store.isManaged && store.members("Proxy") == ["Relay"] })
+            let original = try await observer.call(Methods.configGet).config
             let model = ImportModel(store: store)
             model.input = "socks5://127.0.0.1:17995#Mine"
             model.previewInput()
@@ -390,9 +391,8 @@ struct RealKernelEndToEndTests {
             try #require(await until(.seconds(12)) { model.done }, Comment(rawValue: model.error ?? "still open"))
             let file = try await observer.call(Methods.configGet).file
             print("a node of one's own:\n\(file.text ?? "")")
-            #expect(file.config["managed"] == nil && Profile.names(file.config).contains("Mine") && Profile.final(file.config) == "Proxy")
-            // The provider's rule is still there, behind the one for private addresses.
-            #expect(Profile.rules(file.config).compactMap(Profile.name) == [ImportPlan.privateRule] && Profile.rules(file.config).count == 2)
+            #expect(file.config["managed"] == nil && Profile.names(file.config).contains("Mine"))
+            #expect(Profile.final(file.config) == Profile.final(original) && Profile.rules(file.config) == Profile.rules(original))
             #expect(await until(.seconds(4)) { Set(store.members("Proxy").map { NodeName.short($0, source: store.subscriptionOwner[$0] ?? "") }) == ["Relay", "Mine"] })
         }
     }

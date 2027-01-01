@@ -209,7 +209,7 @@ import Testing
         let choices = ImportPlan.groupChoices(nodes: added, existing: ["导入的节点-4"], taken: Profile.names(base))
         #expect(choices == ["导入的节点-6", "导入的节点-4"])
         for choice in choices {
-            let next = ImportPlan.addNodes(base, nodes: added, group: choice, catalog: catalog, routes: false)
+            let next = ImportPlan.addNodes(base, nodes: added, group: choice, catalog: catalog)
             let group = try #require(Profile.group(choice, in: next))
             let members = ["Node", "Узел", "导入的节点-5", choice == choices.first ? "导入的节点-7" : "导入的节点-6"]
             #expect(Profile.members(group) == (choice == choices.first ? [] : ["direct"]) + members)
@@ -586,7 +586,7 @@ import Testing
         #expect(list.count == 4 && count == 4 && skipped.count == 1)
         // A new group first, then the configuration's own (not the node source's group).
         #expect(model.groupChoices == ["导入的节点", "proxy", "udp"])
-        #expect(model.group == "导入的节点")
+        #expect(model.group == "导入的节点" && !model.setsRoute)
     }
 
     @Test func managedStatusAndTakeover() async throws {

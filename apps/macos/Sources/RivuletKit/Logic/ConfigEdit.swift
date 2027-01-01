@@ -286,11 +286,13 @@ public enum ImportPlan {
         unique(name, taken: taken.union(added.compactMap(Profile.name)))
     }
 
-    /// Adds nodes to `base` (the file, or the configuration in effect when it is managed):
-    /// the nodes go into `group` (an existing group, the new source's own group, or a new
-    /// one), all traffic goes to it, and private addresses go direct (they can never be
-    /// reached through a remote proxy), the rule shown like any other. Unless it `routes`, where
-    /// traffic goes stays as it is.
+    /// Only a configuration without routing decisions can start using the imported group.
+    static func canRoute(_ base: JSONValue) -> Bool {
+        Profile.rules(base).isEmpty && (Profile.final(base) ?? "direct") == "direct"
+    }
+
+    /// Adds nodes to the chosen group. When starting an unrouted configuration, send private
+    /// addresses direct and everything else to that group.
     public static func addNodes(_ base: JSONValue, nodes: Nodes, group: String, catalog: Catalog, routes: Bool = true) -> JSONValue {
         var o = base.objectValue ?? [:]
         o["managed"] = nil
@@ -333,15 +335,13 @@ public enum ImportPlan {
         o["nodes"] = list.isEmpty ? nil : .array(list)
         o["groups"] = groups.isEmpty ? nil : .array(groups)
         o["subscriptions"] = subscriptions.isEmpty ? nil : .array(subscriptions)
-        if !routes { return .object(o) }
+        guard routes, canRoute(base) else { return .object(o) }
         // `direct` is built in unless something else took the name.
         let direct = list.first { catalog.role($0["type"]?.stringValue ?? "") == .direct }.flatMap(Profile.name)
             ?? (taken.contains("direct") ? nil : "direct")
-        var rules = Profile.rules(base)
-        if let direct, !rules.contains(where: { $0["ip_is_private"] == .bool(true) }) {
-            rules.insert(.object(["name": .string(privateRule), "ip_is_private": .bool(true), "to": .string(direct)]), at: 0)
+        if let direct {
+            o["rules"] = .array([.object(["name": .string(privateRule), "ip_is_private": .bool(true), "to": .string(direct)])])
         }
-        o["rules"] = rules.isEmpty ? nil : .array(rules)
         o["final"] = .string(group)
         return .object(o)
     }

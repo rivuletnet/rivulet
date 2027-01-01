@@ -210,11 +210,11 @@ struct NodesPreviewView: View {
     }
 
     @ViewBuilder private var route: some View {
-        Picker(L("流量走"), selection: $model.group) {
+        Picker(model.setsRoute ? L("流量走") : L("加入组"), selection: $model.group) {
             ForEach(model.groupChoices, id: \.self) { Text($0).tag($0) }
         }
         .fixedSize()
-        TokenLine(tokens: [L("私有地址 → 直连")])
+        if model.setsRoute { TokenLine(tokens: [L("私有地址 → 直连")]) }
     }
 
     @ViewBuilder private var buttons: some View {
