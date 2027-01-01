@@ -62,6 +62,20 @@ impl Windows {
         stream: 2 << 20,
         conn: 4 << 20,
     };
+
+    // On a high-BDP path the peer can spend the remaining half window before
+    // the update arrives. Compact mode batches 256 KiB per stream and 512 KiB
+    // per connection unless the usual timeout comes first.
+    fn update_due(self, window: u32, consumed: i64, elapsed: Duration) -> bool {
+        if elapsed >= WINDOW_UPDATE_DELAY {
+            return true;
+        }
+        if self == Self::COMPACT {
+            consumed >= i64::from(window / 8)
+        } else {
+            consumed > i64::from(window / 2)
+        }
+    }
 }
 /// MAX_HEADER_LIST_SIZE we advertise.
 pub(crate) const MAX_HEADER_LIST: u32 = 256 << 10;
@@ -905,8 +919,7 @@ impl Shared {
         Poll::Pending
     }
 
-    // Returns credit: the connection first, then the stream, each once more
-    // than half its window is pending or 5 s passed since its last update
+    // Returns credit to the connection first, then the stream
     // (`SpdySession::IncreaseRecvWindowSize`, `SpdyStream::IncreaseRecvWindowSize`).
     fn consume(&self, st: &mut State, id: Option<u32>, n: i64) {
         if n <= 0 {
@@ -914,9 +927,11 @@ impl Shared {
         }
         let now = Instant::now();
         st.conn_unacked += n;
-        if st.conn_unacked > i64::from(self.windows.conn / 2)
-            || now - st.conn_last_update >= WINDOW_UPDATE_DELAY
-        {
+        if self.windows.update_due(
+            self.windows.conn,
+            st.conn_unacked,
+            now - st.conn_last_update,
+        ) {
             st.conn_last_update = now;
             let mut wire = Vec::with_capacity(13);
             frame::push(
@@ -938,8 +953,9 @@ impl Shared {
             return;
         }
         s.unacked += n;
-        if s.unacked > i64::from(self.windows.stream / 2)
-            || now - s.last_update >= WINDOW_UPDATE_DELAY
+        if self
+            .windows
+            .update_due(self.windows.stream, s.unacked, now - s.last_update)
         {
             s.last_update = now;
             let mut wire = Vec::with_capacity(13);
@@ -1667,11 +1683,11 @@ async fn reader(shared: Arc<Shared>, recv: Pin<Box<dyn RecvStream>>) {
 mod tests {
     use super::*;
 
-    fn stalled(streams: usize) -> (Arc<Shared>, tokio::io::DuplexStream) {
+    fn stalled(streams: usize, windows: Windows) -> (Arc<Shared>, tokio::io::DuplexStream) {
         let pool = BufPool::new(1 << 20);
         let (socket, peer) = tokio::io::duplex(64 << 10);
         let io = crate::testing::duplex(socket, pool.clone());
-        let shared = Shared::new(io.recv, io.send, pool, Windows::OFFICIAL);
+        let shared = Shared::new(io.recv, io.send, pool, windows);
         {
             let mut st = shared.lock();
             st.conn_send_window = 0;
@@ -1689,11 +1705,139 @@ mod tests {
         (shared, peer)
     }
 
+    fn receiving(streams: usize, windows: Windows) -> Arc<Shared> {
+        let (shared, _peer) = stalled(streams, windows);
+        // Drive both sides before yielding to the writer.
+        shared.collect(&mut Vec::new()); // request HEADERS
+        for i in 0..streams {
+            shared
+                .on_header_block(shared.lock(), (2 * i + 1) as u32, 0, &[0x88]) // :status 200
+                .unwrap();
+        }
+        shared
+    }
+
+    fn data(shared: &Shared, id: u32, byte: u8) {
+        let head = Head {
+            len: frame::MAX_FRAME,
+            kind: frame::DATA,
+            flags: 0,
+            stream: id,
+        };
+        let buf = shared.buf_from(&[byte; frame::MAX_FRAME]);
+        shared.on_frame(head, Payload::Data(buf)).unwrap();
+    }
+
+    fn read_data(shared: &Shared, id: u32, byte: u8) {
+        let mut cx = Context::from_waker(Waker::noop());
+        let Poll::Ready(Ok(Some(buf))) = shared.poll_data(id, &mut cx) else {
+            panic!("missing DATA on stream {id}");
+        };
+        assert!(buf.as_slice() == [byte; frame::MAX_FRAME]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn compact_credit_keeps_up_with_delayed_window_updates() {
+        // One 16 KiB DATA per tick. An update takes 3/4 of a window to reach
+        // the peer: stream-limited with one stream, connection-limited with four.
+        for (streams, delay) in [(1, 96), (4, 192)] {
+            let shared = receiving(streams, Windows::COMPACT);
+            let mut credit = vec![Windows::COMPACT.stream; 2 * streams];
+            credit[0] = Windows::COMPACT.conn;
+            let mut flight = VecDeque::<(usize, usize, u32)>::new();
+            let mut out = Vec::new();
+            let mut sent = 0;
+            let mut updates = 0;
+            for tick in 0..1024 {
+                while let Some((_, id, n)) = flight.pop_front_if(|(due, ..)| *due == tick) {
+                    credit[id] += n;
+                }
+                let id = 2 * (sent % streams) + 1;
+                let size = frame::MAX_FRAME as u32;
+                if credit[0] < size || credit[id] < size {
+                    continue;
+                }
+                credit[0] -= size;
+                credit[id] -= size;
+                data(&shared, id as u32, sent as u8);
+                read_data(&shared, id as u32, sent as u8);
+                sent += 1;
+                shared.collect(&mut out);
+                for buf in out.drain(..) {
+                    let wire = buf.as_slice();
+                    let (header, payload) = wire.split_at(frame::HEADER_LEN);
+                    let head = Head::parse(header.try_into().unwrap());
+                    assert_eq!(
+                        (head.kind, head.len, payload.len()),
+                        (frame::WINDOW_UPDATE, 4, 4)
+                    );
+                    let n = frame::u31(payload);
+                    assert_eq!(
+                        n,
+                        if head.stream == 0 {
+                            512 << 10
+                        } else {
+                            256 << 10
+                        }
+                    );
+                    flight.push_back((tick + delay, head.stream as usize, n));
+                    updates += 1;
+                }
+            }
+            assert_eq!(sent, 1024, "credit stall with {streams} stream(s)");
+            assert_eq!(updates, 96); // Six per MiB across both levels.
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn compact_slow_readers_only_return_consumed_credit() {
+        let shared = receiving(2, Windows::COMPACT);
+        for byte in 0..128 {
+            for id in [1, 3] {
+                data(&shared, id, byte);
+            }
+        }
+        {
+            let st = shared.lock();
+            assert!(st.control.is_empty());
+            assert_eq!(st.conn_peer_avail, 0);
+            assert!(st.streams.values().all(|s| s.peer_avail == 0));
+        }
+        for byte in 0..32 {
+            read_data(&shared, 1, byte);
+        }
+        let st = shared.lock();
+        assert_eq!(st.conn_peer_avail, 512 << 10);
+        assert_eq!(st.streams[&1].peer_avail, 512 << 10);
+        assert_eq!(st.streams[&3].peer_avail, 0);
+        assert_eq!(st.control.len(), 3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn official_windows_still_require_more_than_half_consumed() {
+        let shared = receiving(2, Windows::OFFICIAL);
+        // Two streams at 32 MiB each also put the connection at half.
+        for i in 0..2048 {
+            for id in [1, 3] {
+                data(&shared, id, i as u8);
+                read_data(&shared, id, i as u8);
+            }
+        }
+        assert!(shared.lock().control.is_empty());
+        data(&shared, 1, 0);
+        read_data(&shared, 1, 0);
+        let st = shared.lock();
+        assert_eq!(st.control.len(), 2);
+        assert_eq!(st.conn_unacked, 0);
+        assert_eq!(st.streams[&1].unacked, 0);
+        assert_eq!(st.streams[&3].unacked, 32 << 20);
+    }
+
     #[tokio::test(start_paused = true)]
     async fn connection_credit_resumes_round_robin_without_visiting_idle_streams() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         use tokio::time::timeout;
-        let (shared, mut peer) = stalled(MAX_STREAMS_LIMIT);
+        let (shared, mut peer) = stalled(MAX_STREAMS_LIMIT, Windows::OFFICIAL);
         shared.start();
         for id in [1, 3] {
             shared
@@ -1733,7 +1877,7 @@ mod tests {
         use futures_util::FutureExt;
         // Drive the collector before yielding to the writer so that every
         // notification can be counted independently.
-        let (shared, _peer) = stalled(2);
+        let (shared, _peer) = stalled(2, Windows::OFFICIAL);
         let notified = || shared.write_wake.notified().now_or_never().is_some();
         let update = |stream, inc: u32| {
             let head = Head {
