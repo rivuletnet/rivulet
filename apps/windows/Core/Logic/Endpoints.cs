@@ -77,7 +77,7 @@ public sealed class EndpointDraft
     }
 
     /// <summary>The field's text while it is empty, where the schema's default is a value of the kernel's: port 0 takes a free one.</summary>
-    public static string? Hint(string field) => field switch { "listen_port" => "自动", "hostname" => "这台设备的名字", _ => null };
+    public static string? Hint(string field) => field switch { "listen_port" => L.Get("Automatic"), "hostname" => L.Get("DeviceName"), _ => null };
 
     public JsonObject Entry
     {
@@ -127,14 +127,14 @@ public sealed class EndpointDraft
     public string? Problem(IReadOnlySet<string> taken, bool isNew)
     {
         string name = Name.Trim();
-        if (name.Length == 0) return "没有名称";
-        if (isNew && taken.Contains(name)) return $"已经有「{name}」";
+        if (name.Length == 0) return L.Get("NameIsMissing");
+        if (isNew && taken.Contains(name)) return L.F("AlreadyExists", name);
         if (!HasPeers) return null;
-        if (Peers.Count == 0) return "没有对端";
+        if (Peers.Count == 0) return L.Get("NoPeers");
         for (int i = 0; i < Peers.Count; i++)
         {
-            if (Peers[i].PublicKey is null) return $"对端 {i + 1} 缺公钥";
-            if (FieldText.Empty(Peers[i].Value["allowed_ips"])) return $"对端 {i + 1} 缺允许的地址";
+            if (Peers[i].PublicKey is null) return L.F("PeerNeedsAPublicKey", i + 1);
+            if (FieldText.Empty(Peers[i].Value["allowed_ips"])) return L.F("PeerNeedsAllowedIPs", i + 1);
         }
         return null;
     }
@@ -169,7 +169,7 @@ public static class TailnetText
 {
     public static string Scope(PeerScope scope) => scope switch
     {
-        PeerScope.All => "全部", PeerScope.Online => "在线", PeerScope.Direct => Words.Direct, PeerScope.Relay => "中继", _ => "离线",
+        PeerScope.All => L.Get("All"), PeerScope.Online => L.Get("Online"), PeerScope.Direct => Words.Direct, PeerScope.Relay => L.Get("Relay"), _ => L.Get("Offline"),
     };
 
     public static string State(TailscaleState state) => Words.Word("tailscale_state", state.Name());
@@ -188,23 +188,23 @@ public static class TailnetText
         $"{Systems.GetValueOrDefault(p.Os.ToLowerInvariant()) ?? (p.Os.Length > 0 ? p.Os : "—")} {p.OsVersion}".TrimEnd();
 
     /// <summary>`3 小时前在线`, or `离线`.</summary>
-    public static string LastOnline(TailscalePeer p, ulong now) => p.LastSeenMs is { } seen ? Format.Ago(seen, now) + "在线" : "离线";
+    public static string LastOnline(TailscalePeer p, ulong now) => p.LastSeenMs is { } seen ? L.F("OnlineAt", Format.Ago(seen, now)) : L.Get("Offline");
 
     /// <summary>How a device is reached now.</summary>
     public static string Path(TailscalePeer p) => p.Online switch
     {
-        null => "状态未知",
-        false => "离线",
+        null => L.Get("UnknownStatus"),
+        false => L.Get("Offline"),
         _ => p.Path switch
         {
             TailscalePath.Direct => Words.Direct,
-            TailscalePath.Relay => (p.RelayName ?? p.Relay) is { } relay ? "中继 " + relay : "中继",
-            TailscalePath.Idle => "空闲",
+            TailscalePath.Relay => (p.RelayName ?? p.Relay) is { } relay ? L.Get("RelayPrefix") + relay : L.Get("Relay"),
+            TailscalePath.Idle => L.Get("Idle"),
             _ => p.Path.Name(),
         },
     };
 
-    public static string? Subnets(TailscalePeer p) => p.Subnets.Count == 0 ? null : string.Join("、", p.Subnets) + (p.SubnetsAccepted ? "" : "（本机未接受）");
+    public static string? Subnets(TailscalePeer p) => p.Subnets.Count == 0 ? null : string.Join(L.Get("ListSeparator"), p.Subnets) + (p.SubnetsAccepted ? "" : L.Get("NotAcceptedLocally"));
 
     /// <summary>`1.78.1` of `1.78.1-t0123abcd`.</summary>
     public static string Version(string version) => version.Split('-')[0];
@@ -226,13 +226,16 @@ public static class TailnetText
         }
         foreach (string address in s.Node?.Addresses ?? []) Add(address.Contains(':') ? "IPv6" : "IPv4", address);
         Add("MagicDNS", s.MagicDnsSuffix);
-        if (s is { ExitNode: { } exit, ExitNodeOff: not true }) Add("本地网络", exit.AllowLanAccess ? Words.Direct : "经出口节点");
+        if (s.Taildrop is { } files)
+            Add("Taildrop", !files.Enabled ? L.Get("TaildropDisabled") : files.ToDirectory ? "taildrop_directory"
+                : files.Waiting > 0 ? L.F("TaildropWaiting", files.Waiting) : L.Get("TaildropReady"));
+        if (s is { ExitNode: { } exit, ExitNodeOff: not true }) Add(L.Get("LocalNetwork"), exit.AllowLanAccess ? Words.Direct : L.Get("ViaExitNode"));
         if (s.PortMapping is { } m)
-            Add("端口映射", m.Protocol is { } p ? Words.Join(p switch { "nat-pmp" => "NAT-PMP", "pcp" => "PCP", "upnp" => "UPnP", _ => p }, m.ExternalAddress) : "没有");
-        Add("主中继", s.HomeRelayName ?? s.HomeRelay);
-        Add("账号", s.Node?.User);
-        Add("密钥到期", s.Node?.KeyExpiryMs is { } expiry ? Format.Date(expiry) : null);
-        Add("唤醒后", s.WakeRelay is { } wake ? ReasonText.Of(wake) : null);
+            Add(L.Get("PortMapping"), m.Protocol is { } p ? Words.Join(p switch { "nat-pmp" => "NAT-PMP", "pcp" => "PCP", "upnp" => "UPnP", _ => p }, m.ExternalAddress) : L.Get("Absent"));
+        Add(L.Get("PrimaryRelay"), s.HomeRelayName ?? s.HomeRelay);
+        Add(L.Get("Account"), s.Node?.User);
+        Add(L.Get("KeyExpires"), s.Node?.KeyExpiryMs is { } expiry ? Format.Date(expiry) : null);
+        Add(L.Get("AfterWake"), s.WakeRelay is { } wake ? ReasonText.Of(wake) : null);
         return o;
     }
 
@@ -274,9 +277,9 @@ public sealed record WireGuardView
         /// <summary>Whether it shook hands within a session's life; null while the endpoint does not run.</summary>
         public bool? Online => Live?.Online;
         public string Title => Endpoint ?? WireGuardKey.Short(PublicKey);
-        public string Address => Endpoint ?? "等对端连过来";
+        public string Address => Endpoint ?? L.Get("WaitingForPeer");
         /// <summary>`38 秒前握手`; null before the first.</summary>
-        public string? Handshake(ulong now) => Live?.LastHandshakeMs is { } at ? Format.Ago(at, now) + Words.Word("probe_stage.handshake") : null;
+        public string? Handshake(ulong now) => Live?.LastHandshakeMs is { } at ? L.F("HandshakeTime", Format.Ago(at, now)) : null;
     }
 
     private static readonly string[] Required = ["private_key", "address"];
@@ -327,7 +330,7 @@ public sealed record WireGuardView
 
     public string Status => !Works ? Words.Reason("config.device_identity_missing") : State switch
     {
-        "running" => Words.Word("tailscale_state.running"), "stopped" => "已停止", "draining" => "正在停止", null => "未启动", _ => "出错",
+        "running" => Words.Word("tailscale_state.running"), "stopped" => L.Get("Stopped"), "draining" => L.Get("Stopping"), null => L.Get("NotStarted"), _ => L.Get("ErrorStatus"),
     };
 
     public PeerDirectory<Peer> Directory(string search, PeerScope scope)

@@ -12,7 +12,7 @@ public sealed partial class DiscoveryView : Grid
     private readonly DiscoveryModel _model;
     private readonly BigBytes _down = new(false), _up = new(true);
     private readonly DayChart _chart;
-    private readonly TextBlock _empty = Build.Text("没有记录", 13, Theme.Caption).Align(HorizontalAlignment.Center);
+    private readonly TextBlock _empty = Build.Text(L.Get("NoRecords"), 13, Theme.Caption).Align(HorizontalAlignment.Center);
     private readonly ProgressRing _reading = Build.Reading(24);
     private readonly Movers _movers;
     private readonly Grid _below = new();
@@ -82,7 +82,7 @@ public sealed partial class Movers : Grid
     public Movers(AppContext app, InsightModel model)
     {
         (_app, _model) = (app, model);
-        _tables = [new(this, "流量最多的应用"), new(this, "流量最多的网站")];
+        _tables = [new(this, L.Get("TopAppsByTraffic")), new(this, L.Get("TopSitesByTraffic"))];
         Children.Add(Build.Columns("*,*", 12, _tables));
     }
 
@@ -131,7 +131,7 @@ public sealed partial class Movers : Grid
         {
             _lines = lines;
             _rows?.Show(lines);
-            _empty.Text = lines.Count > 0 ? "" : searched ? "没有匹配的结果" : "没有记录";
+            _empty.Text = lines.Count > 0 ? "" : searched ? L.Get("NoMatches") : L.Get("NoRecords");
         }
     }
 }

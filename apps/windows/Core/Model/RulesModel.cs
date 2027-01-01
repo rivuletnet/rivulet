@@ -160,8 +160,8 @@ public sealed partial class RulesModel(KernelStore store)
         _findings = null;
     }
 
-    internal static RuleTrouble Finding(RuleFinding f) => f.Level == FindingLevel.Hint ? new("只对直接用 IP 访问的连接有效", false)
-        : new(f.ShadowedBy is { } by ? $"被第 {by + 1} 条{(f.ShadowedByName is { } name ? $"「{name}」" : "")}挡住" : "不会命中", true);
+    internal static RuleTrouble Finding(RuleFinding f) => f.Level == FindingLevel.Hint ? new(L.Get("AppliesToIpConnections"), false)
+        : new(f.ShadowedBy is { } by ? L.F("ShadowedByRule", by + 1, (f.ShadowedByName is { } name ? L.F("QuotedName", name) : "")) : L.Get("WillNeverMatch"), true);
 
     private void Rebuild()
     {
@@ -239,7 +239,7 @@ public sealed partial class RulesModel(KernelStore store)
     public string Final => DeviceShape.Text(store.Summary.Config, "final") ?? "direct";
 
     /// <summary>`代理 → tokyo-naive`, `直连`, `拦截`.</summary>
-    public string Target(JsonElement? rule) => rule is { } r && RuleText.Rejects(r) ? RuleText.Drops(r) ? "丢弃" : Words.Blocked : Way(rule is { } to ? DeviceShape.Text(to, "to") ?? Final : Final);
+    public string Target(JsonElement? rule) => rule is { } r && RuleText.Rejects(r) ? RuleText.Drops(r) ? L.Get("Drop") : Words.Blocked : Way(rule is { } to ? DeviceShape.Text(to, "to") ?? Final : Final);
 
     /// <summary>A filter is on: the places between the rows are not the places between the rules.</summary>
     public bool IsFiltered => Search.Trim().Length > 0 && Destination is null;
@@ -301,7 +301,7 @@ public sealed partial class RulesModel(KernelStore store)
         Raise();
     }
 
-    public string AnswerRule => Answer?.Rule is { } i && i < Rules.Count ? $"#{i + 1} {RuleText.Title(Rules[i].Rule)}" : "默认";
+    public string AnswerRule => Answer?.Rule is { } i && i < Rules.Count ? $"#{i + 1} {RuleText.Title(Rules[i].Rule)}" : L.Get("Default");
 
     // Changing
 
@@ -322,23 +322,30 @@ public sealed partial class RulesModel(KernelStore store)
     {
         under &= at > 0;
         var beside = under ? now[at - 1] : at < now.Count ? now[at] : null;
-        return new($"新增规则「{RuleText.Title(value)}」", view =>
+        return new(L.F("AddNamedRule", RuleText.Title(value)), view =>
         {
             var rules = RuleOrigin.List(view);
             return beside is null ? RuleChange.Insert(rules, rules.Count, value, comment) : Again(rules, beside) is { } there ? RuleChange.Insert(rules, there.Index + (under ? 1 : 0), value, comment, under, joins && !under ? RuleChange.Alone(view, rules, there.Index) : null) : null;
-        });
+        }) { OverlayNote = "+ " + RouteNote(value, at) };
     }
 
+    private static string RuleLabel(JsonElement rule, int at) => RuleText.Name(rule) ?? $"#{at + 1}";
+
+    private static string RouteNote(JsonElement rule, int at) =>
+        $"{RuleLabel(rule, at)} → {DeviceShape.Text(rule, "to") ?? DeviceShape.Text(rule, "action")}";
+
     public static Edit Replace(RuleOrigin rule, JsonElement value, string? comment = null) =>
-        new($"修改规则「{RuleText.Title(value)}」", view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Replace(there, value, comment) : null);
-    public static Edit Remove(RuleOrigin rule) => new($"去掉规则「{RuleText.Title(rule.Rule)}」", view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Remove(there) : null);
+        new(L.F("EditRule", RuleText.Title(value)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Replace(there, value, comment) : null)
+        { OverlayNote = "~ " + RouteNote(value, rule.Index) };
+    public static Edit Remove(RuleOrigin rule) => new(L.F("RemoveRule", RuleText.Title(rule.Rule)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Remove(there) : null)
+        { OverlayNote = "− " + RuleLabel(rule.Rule, rule.Index) };
 
     /// <summary>Moves a rule so that it is in that place afterwards.</summary>
-    public static Edit Move(RuleOrigin rule, RuleLayout.Place to) => new($"规则「{RuleText.Title(rule.Rule)}」移到第 {to.At + 1} 条", view =>
+    public static Edit Move(RuleOrigin rule, RuleLayout.Place to) => new(L.F("MoveRuleToPosition", RuleText.Title(rule.Rule), to.At + 1), view =>
     {
         var rules = RuleOrigin.List(view);
         return Again(rules, rule) is { } there && to.At < rules.Count ? RuleChange.Move(rules, there, to.At, to.Under, to.Under ? null : RuleChange.Alone(view, rules, to.At, there)) : null;
-    });
+    }) { OverlayNote = $"#{rule.Index + 1} → #{to.At + 1}" };
 
     /// <summary>Turns a rule on or off.</summary>
     public static Edit Disable(RuleOrigin rule, bool disabled) => Replace(rule, new RuleDraft(rule.Rule) { Disabled = disabled }.Rule);
@@ -373,7 +380,7 @@ public sealed partial class RulesModel(KernelStore store)
         string[] wanted = [.. (names.Length > 0 ? names : [.. _sets.Where(s => s.Type == RuleSetType.Remote).Select(s => s.Name)]).Where(_updating.Add)];
         if (wanted.Length == 0) return;
         Raise();
-        await store.Perform("更新规则集失败", () => store.Connection.Call(Methods.RuleSetUpdate, new RuleSetUpdate { Names = wanted }, TimeSpan.FromSeconds(90)));
+        await store.Perform(L.Get("RuleSetUpdateFailed"), () => store.Connection.Call(Methods.RuleSetUpdate, new RuleSetUpdate { Names = wanted }, TimeSpan.FromSeconds(90)));
         foreach (string name in wanted) _updating.Remove(name);
         Load();
     }

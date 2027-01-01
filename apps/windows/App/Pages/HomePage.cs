@@ -21,7 +21,9 @@ public sealed partial class HomePage : Page
     private readonly Grid _figures;
     private HomeLayout _layout;
     private readonly Arrival _arrival;
-    private bool _watching, _open;
+    private readonly Ticker _late, _patience;
+    private readonly ProgressRing _reading = new() { Width = 22, Height = 22, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+    private bool _watching, _open, _waiting = true;
 
     public HomePage(AppContext app) : base(app)
     {
@@ -32,6 +34,7 @@ public sealed partial class HomePage : Page
         _services = new(app, _model, services: true);
         _footer = new(app, _model);
         _model.Changed += Fill;
+        _model.Reported += app.Activity.Report;
         _model.TrafficChanged += Tick;
         _figures = Build.Rows("auto,auto", 0, _traffic, _totals);
         _panels.ColumnDefinitions.Add(new());
@@ -54,19 +57,37 @@ public sealed partial class HomePage : Page
         _panels.PointerExited += (_, _) => _model.Held = [];
         SizeChanged += (_, e) => Arrange(new(e.NewSize.Width, e.NewSize.Height));
         this.Painted(Fill);
-        _arrival = new(_traffic, _totals, _nodes, _services, _footer);
+        _arrival = new(_traffic, _totals, _panels, _footer);
+        Children.Add(_reading.Named(L.Get("Loading")));
+        _late = new(TimeSpan.FromMilliseconds(500), () =>
+        {
+            _reading.IsActive = true;
+            _reading.Visibility = Visibility.Visible;
+            Motion.Fade(_reading, 1, 0.2, from: 0);
+        }, once: true);
+        _patience = new(TimeSpan.FromSeconds(2), () => Arrive(true), once: true);
         Loaded += (_, _) => Arrive();
         Unloaded += (_, _) => _arrival.Settle();
     }
 
     /// <summary>The window went: opened again, the page arrives again.</summary>
-    public void Renew() => _arrival.Wait();
+    public void Renew() => _waiting = true;
 
-    private void Arrive()
+    private void Arrive(bool timedOut = false)
     {
-        // Out of sight until there is something to show, each part has its place already.
-        if (Store.State != RunState.Running) _arrival.Wait();
-        else if (_open && IsLoaded && _model.Ready && _layout.RowLimit > 0) _arrival.Play();
+        if (!_waiting || !_open || !IsLoaded || _layout.RowLimit == 0 || Store.State != RunState.Running) return;
+        if (!timedOut && (!_model.Ready || _model.Reading)) return;
+        _waiting = false;
+        _late.Stop();
+        _patience.Stop();
+        if (_reading.IsActive) Motion.Fade(_reading, 0, 0.12, HideReading);
+        _arrival.Play();
+    }
+
+    private void HideReading()
+    {
+        _reading.IsActive = false;
+        _reading.Visibility = Visibility.Collapsed;
     }
 
     protected override void Open(object? target)
@@ -93,7 +114,7 @@ public sealed partial class HomePage : Page
         if (Store.State != RunState.Running || App.First.Covers)
         {
             Rest();
-            _arrival.Wait();
+            Renew();
             return;
         }
         if (_open)
@@ -102,6 +123,12 @@ public sealed partial class HomePage : Page
             return;
         }
         _open = true;
+        if (_waiting)
+        {
+            _arrival.Wait();
+            _late.Start();
+            _patience.Start();
+        }
         // Left by a click on a row, the page is not told that the pointer went.
         _model.Held = [];
         Store.LatencyChanged += Fill;
@@ -113,6 +140,9 @@ public sealed partial class HomePage : Page
     {
         if (!_open) return;
         _open = false;
+        _late.Stop();
+        _patience.Stop();
+        HideReading();
         Store.LatencyChanged -= Fill;
         _model.Dispose();
     }
@@ -183,7 +213,8 @@ public sealed partial class TrafficReadouts : Grid
 
         public void Show(double? rate, bool average, string? peak)
         {
-            _label.Text = (_upload ? Words.Upload : Words.Download) + (average ? "均速" : "");
+            string direction = _upload ? Words.Upload : Words.Download;
+            _label.Text = average ? L.F("AverageRate", direction) : _upload ? L.Get("Upload") : L.Get("Download");
             _peak.Text = peak ?? "";
             Build.Figure(_number, rate is { } r ? Format.Rate(r) : "—", 12, gap: "  ");
         }
@@ -239,7 +270,7 @@ public sealed partial class TrafficReadouts : Grid
         _down.Arrange(width);
         _up.Arrange(width);
         if (_period is not null) return;
-        _period = new("流量时段", Enum.GetValues<TrafficRange>().Select(r => (r, r.Label())), _range);
+        _period = new(L.Get("TrafficPeriod"), Enum.GetValues<TrafficRange>().Select(r => (r, r.Label())), _range);
         _period.Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(0, -10, -12, 0);
         _period.Picked += r => Range = r;
         Children.Add(_period);
@@ -265,7 +296,7 @@ public sealed partial class TrafficReadouts : Grid
         var minute = seen is { } s && _range == TrafficRange.Hour ? _model.Minute(s.T) : null;
         bool peaks = _peaks || _keepPeaks || seen is not null;
         var (down, up) = peaks && minute is null ? _model.Peak(_range) : default;
-        string Peak(double all, ulong? own) => minute is null ? "峰值 " + Format.Rate(all) : "分钟峰值 " + (own is { } o ? Format.Rate(o) : "—");
+        string Peak(double all, ulong? own) => minute is null ? L.Get("Peak") + Format.Rate(all) : L.Get("PeakThisMinute") + (own is { } o ? Format.Rate(o) : "—");
         _down.Show(now?.Down, average, peaks ? Peak(down, minute?.PeakDownloadRate) : null);
         _up.Show(now?.Up, average, peaks ? Peak(up, minute?.PeakUploadRate) : null);
     }
@@ -276,7 +307,7 @@ public sealed partial class HomeTotals : Grid
 {
     private sealed class Total
     {
-        private readonly TextBlock _value = Build.Text("—", 14, null, Build.Medium), _detail = Build.Text("", 11.5, Theme.Caption);
+        private readonly TextBlock _value = Build.Text("—", 14, null, Build.Medium), _detail = Build.Text("", 11.5, Theme.Caption).Whole();
         private readonly string _title;
         public readonly Button Button;
 
@@ -294,12 +325,12 @@ public sealed partial class HomeTotals : Grid
         {
             Build.Figure(_value, value, 12);
             _detail.Text = detail;
-            AutomationProperties.SetName(Button, $"{_title} {value}，{detail}");
+            AutomationProperties.SetName(Button, L.F("MetricWithDetail", _title, value, detail));
         }
     }
 
     private readonly HomeModel _model;
-    private readonly Total _today = new(Symbol.Share, "今日流量"), _flows = new(Symbol.Link, "活动连接");
+    private readonly Total _today = new(Symbol.Share, L.Get("TrafficToday")), _flows = new(Symbol.Link, L.Get("ActiveConnections"));
 
     public HomeTotals(AppContext app, HomeModel model, Action showDay)
     {
@@ -315,9 +346,9 @@ public sealed partial class HomeTotals : Grid
             var flyout = Build.Flyout(254, details);
             var (down, up) = _model.Today;
             var classes = _model.TodayClasses;
-            details.Children.Add(Build.Text("今日流量", 14, null, Build.Semibold));
-            details.Children.Add(Build.Fact(Words.Download, Format.Bytes(down)));
-            details.Children.Add(Build.Fact(Words.Upload, Format.Bytes(up)));
+            details.Children.Add(Build.Text(L.Get("TrafficToday"), 14, null, Build.Semibold));
+            details.Children.Add(Build.Fact(L.Get("Download"), Format.Bytes(down)));
+            details.Children.Add(Build.Fact(L.Get("Upload"), Format.Bytes(up)));
             if (classes.Total > 0) details.Children.Add(Build.Rule());
             void Share(string name, ulong bytes, bool always = false)
             {
@@ -325,13 +356,13 @@ public sealed partial class HomeTotals : Grid
             }
             if (classes.Total > classes.Unknown)
             {
-                Share("代理", classes.Proxy, true);
+                Share(L.Get("Proxy"), classes.Proxy, true);
                 Share(Words.Direct, classes.Direct, true);
-                Share("组网", classes.Mesh);
+                Share(L.Get("Mesh"), classes.Mesh);
             }
-            Share("未分类", classes.Unknown);
+            Share(L.Get("Unclassified"), classes.Unknown);
             details.Children.Add(Build.Rule());
-            details.Children.Add(Build.Link("查看全天流量", () =>
+            details.Children.Add(Build.Link(L.Get("ViewTrafficForTheWholeDay"), () =>
             {
                 flyout.Hide();
                 showDay();

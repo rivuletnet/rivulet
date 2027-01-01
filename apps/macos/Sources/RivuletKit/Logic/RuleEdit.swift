@@ -187,9 +187,9 @@ public struct RuleDraft: Equatable, Sendable {
 
     /// Why the draft cannot be a rule yet, in words; nil when it can.
     public func problem(otherNames: [String]) -> String? {
-        if action == .route && outbound.isEmpty { return "选一个走向" }
+        if action == .route && outbound.isEmpty { return L("选一个走向") }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if !trimmed.isEmpty && otherNames.contains(trimmed) { return "已经有一条规则叫「\(trimmed)」" }
+        if !trimmed.isEmpty && otherNames.contains(trimmed) { return L("已经有一条规则叫「%@」", trimmed) }
         return nil
     }
 }
@@ -312,7 +312,7 @@ public struct RuleChange: Equatable, Sendable {
 /// How a connection's route reads in the preview: `proxy`, `拦截`, `丢弃`.
 public enum RouteOutcomeText {
     @MainActor public static func text(_ o: RouteOutcome, _ store: KernelStore) -> String {
-        if let r = o.reject { return r == .drop ? "丢弃" : "拦截" }
+        if let r = o.reject { return r == .drop ? L("丢弃") : L("拦截") }
         return o.outbound.map(store.outboundName) ?? "—"
     }
 }

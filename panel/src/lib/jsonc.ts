@@ -1,3 +1,4 @@
+import { tr } from './locale.ts';
 // A JSONC parser that keeps positions: the configuration editor needs to know what is under
 // the cursor, where an error is, and how to change one value without touching the comments
 // and formatting around it. It recovers from errors, so a half-typed document still has a
@@ -74,7 +75,15 @@ class Parser {
       } else if (c === 47 && t[this.pos + 1] === '*') {
         const end = t.indexOf('*/', this.pos + 2);
         if (end < 0) {
-          this.error(this.pos, t.length, '注释没有结束（缺少 */）');
+          this.error(
+            this.pos,
+            t.length,
+            tr(
+              '注释没有结束（缺少 */）',
+              'Unterminated comment (missing */)',
+              'Незакрытый комментарий (нет */)',
+            ),
+          );
           this.pos = t.length;
         } else this.pos = end + 2;
       } else return;
@@ -108,12 +117,16 @@ class Parser {
       }
     }
     if (from >= t.length) {
-      this.error(from, from, '这里缺少一个值');
+      this.error(from, from, tr('这里缺少一个值', 'Missing value', 'Пропущено значение'));
       return null;
     }
     // Something else: take the word, so the error covers it.
     const word = /^[^\s,:{}[\]"]+/.exec(t.slice(from))?.[0] ?? c ?? '';
-    this.error(from, from + Math.max(1, word.length), `不认识的值：${word}`);
+    this.error(
+      from,
+      from + Math.max(1, word.length),
+      tr('不认识的值：$1', 'Unknown value: $1', 'Неизвестное значение: $1', word),
+    );
     if (word.length) this.pos += word.length;
     return null;
   }
@@ -126,7 +139,11 @@ class Parser {
     for (;;) {
       const c = t[this.pos];
       if (c === undefined || c === '\n') {
-        this.error(start, this.pos, '字符串没有结束（缺少 "）');
+        this.error(
+          start,
+          this.pos,
+          tr('字符串没有结束（缺少 "）', 'Unterminated string (missing ")', 'Незакрытая строка (нет ")'),
+        );
         return out;
       }
       if (c === '"') {
@@ -139,13 +156,32 @@ class Parser {
         if (e === 'u') {
           const hex = t.slice(this.pos + 2, this.pos + 6);
           if (/^[0-9a-fA-F]{4}$/.test(hex)) out += String.fromCharCode(parseInt(hex, 16));
-          else this.error(this.pos, this.pos + 2, '\\u 后面要有 4 位十六进制数');
+          else
+            this.error(
+              this.pos,
+              this.pos + 2,
+              tr(
+                '\\u 后面要有 4 位十六进制数',
+                'Expected 4 hexadecimal digits after \\u',
+                'После \\u нужны 4 шестнадцатеричные цифры',
+              ),
+            );
           this.pos += 6;
           continue;
         }
         if (e === '"' || e === '\\') out += e;
         else if (e && map[e]) out += map[e];
-        else this.error(this.pos, this.pos + 2, `不认识的转义：\\${e ?? ''}`);
+        else
+          this.error(
+            this.pos,
+            this.pos + 2,
+            tr(
+              '不认识的转义：\\$1',
+              'Unknown escape: \\$1',
+              'Неизвестная escape-последовательность: \\$1',
+              e ?? '',
+            ),
+          );
         this.pos += 2;
         continue;
       }
@@ -168,23 +204,41 @@ class Parser {
         break;
       }
       if (c === undefined) {
-        this.error(node.from, node.from + 1, '对象没有结束（缺少 }）');
+        this.error(
+          node.from,
+          node.from + 1,
+          tr('对象没有结束（缺少 }）', 'Unterminated object (missing })', 'Незакрытый объект (нет })'),
+        );
         break;
       }
       if (c === ',') {
-        if (!expectComma) this.error(this.pos, this.pos + 1, '多余的逗号');
+        if (!expectComma)
+          this.error(this.pos, this.pos + 1, tr('多余的逗号', 'Extra comma', 'Лишняя запятая'));
         this.pos++;
         expectComma = false;
         continue;
       }
       if (c === ']') {
-        this.error(this.pos, this.pos + 1, '这里应该是 }');
+        this.error(this.pos, this.pos + 1, tr('这里应该是 }', 'Expected }', 'Ожидается }'));
         break;
       }
-      if (expectComma) this.error(this.pos, this.pos + 1, '前面缺少逗号');
+      if (expectComma)
+        this.error(
+          this.pos,
+          this.pos + 1,
+          tr('前面缺少逗号', 'Missing comma before this field', 'Пропущена запятая перед полем'),
+        );
       if (c !== '"') {
         const word = /^[^\s,:{}[\]"]+/.exec(t.slice(this.pos))?.[0] ?? c;
-        this.error(this.pos, this.pos + word.length, '字段名要用双引号括起来');
+        this.error(
+          this.pos,
+          this.pos + word.length,
+          tr(
+            '字段名要用双引号括起来',
+            'Enclose field names in double quotes',
+            'Заключите имена полей в двойные кавычки',
+          ),
+        );
         this.pos += word.length;
         expectComma = false;
         continue;
@@ -200,9 +254,14 @@ class Parser {
         this.skip();
         const next = t[this.pos];
         if (next === ',' || next === '}' || next === undefined)
-          this.error(this.pos, this.pos, '这里缺少一个值');
+          this.error(this.pos, this.pos, tr('这里缺少一个值', 'Missing value', 'Пропущено значение'));
         else prop.value = this.value();
-      } else this.error(prop.keyTo, prop.keyTo, '字段名后面缺少冒号');
+      } else
+        this.error(
+          prop.keyTo,
+          prop.keyTo,
+          tr('字段名后面缺少冒号', 'Missing colon after field name', 'Нет двоеточия после имени поля'),
+        );
       expectComma = true;
     }
     node.to = this.pos;
@@ -223,20 +282,30 @@ class Parser {
         break;
       }
       if (c === undefined) {
-        this.error(node.from, node.from + 1, '数组没有结束（缺少 ]）');
+        this.error(
+          node.from,
+          node.from + 1,
+          tr('数组没有结束（缺少 ]）', 'Unterminated array (missing ])', 'Незакрытый массив (нет ])'),
+        );
         break;
       }
       if (c === ',') {
-        if (!expectComma) this.error(this.pos, this.pos + 1, '多余的逗号');
+        if (!expectComma)
+          this.error(this.pos, this.pos + 1, tr('多余的逗号', 'Extra comma', 'Лишняя запятая'));
         this.pos++;
         expectComma = false;
         continue;
       }
       if (c === '}') {
-        this.error(this.pos, this.pos + 1, '这里应该是 ]');
+        this.error(this.pos, this.pos + 1, tr('这里应该是 ]', 'Expected ]', 'Ожидается ]'));
         break;
       }
-      if (expectComma) this.error(this.pos, this.pos + 1, '前面缺少逗号');
+      if (expectComma)
+        this.error(
+          this.pos,
+          this.pos + 1,
+          tr('前面缺少逗号', 'Missing comma before this field', 'Пропущена запятая перед полем'),
+        );
       const before = this.pos;
       const v = this.value();
       if (v) node.items.push(v);
@@ -252,7 +321,16 @@ export function parse(text: string): Parsed {
   const p = new Parser(text);
   const root = p.value();
   p.skip();
-  if (p.pos < text.length) p.error(p.pos, text.length, '文档结束之后还有内容');
+  if (p.pos < text.length)
+    p.error(
+      p.pos,
+      text.length,
+      tr(
+        '文档结束之后还有内容',
+        'Trailing content after the document',
+        'Лишние данные после конца документа',
+      ),
+    );
   return { root, errors: p.errors.sort((a, b) => a.from - b.from) };
 }
 

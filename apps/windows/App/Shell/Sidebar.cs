@@ -21,7 +21,7 @@ public sealed partial class Sidebar : Grid
     private readonly List<Entry> _entries = [];
     private readonly EndpointsModel _endpoints;
     private bool _open = true;
-    private readonly NavigationViewItem _add = new() { Content = "添加", Icon = Symbol.Add.Icon(), SelectsOnInvoked = false };
+    private readonly NavigationViewItem _add = new() { Content = L.Get("Add"), Icon = Symbol.Add.Icon(), SelectsOnInvoked = false };
 
     /// <summary>A page was chosen, with the endpoint it should show.</summary>
     public event Action<PageKind, string?>? Picked;
@@ -39,7 +39,7 @@ public sealed partial class Sidebar : Grid
         Children.Add(_view);
         Group([PageKind.Home, PageKind.Nodes, PageKind.Rules, PageKind.Config], 0);
         Group([PageKind.Insight, PageKind.Logs], 12);
-        _view.MenuItems.Add(new NavigationViewItemHeader { Content = "网络端点" });
+        _view.MenuItems.Add(new NavigationViewItemHeader { Content = L.Get("NetworkEndpoints") });
         _view.MenuItems.Add(_add);
         ToolTipService.SetToolTip(_add, Words.Text(TextTable.Message, "endpoint_add"));
         AutomationProperties.SetName(_add, Words.Text(TextTable.Message, "endpoint_add"));
@@ -85,8 +85,8 @@ public sealed partial class Sidebar : Grid
             {
                 // It opens beside the page, which stays the one that is chosen.
                 item.SelectsOnInvoked = false;
-                AutomationProperties.SetName(item, Pages.Title(page) + "，在独立窗口打开");
-                ToolTipService.SetToolTip(item, "在独立窗口打开洞察");
+                AutomationProperties.SetName(item, Pages.Title(page) + L.Get("OpenSeparateSuffix"));
+                ToolTipService.SetToolTip(item, L.Get("OpenInsightsInASeparateWindow"));
             }
             _view.MenuItems.Add(item);
             gap = 0;
@@ -131,7 +131,7 @@ public sealed partial class Sidebar : Grid
                 {
                     Items =
                     {
-                        Build.Item("删除端点…", () =>
+                        Build.Item(L.Get("DeleteEndpoint"), () =>
                         {
                             if (_endpoints.All.FirstOrDefault(e => e.Name == name) is { } now) Removing?.Invoke(now);
                         }, Symbol.Delete, _endpoints.Store.Editable(name)),

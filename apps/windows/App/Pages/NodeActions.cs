@@ -18,8 +18,8 @@ public sealed partial class NodeActions(AppContext app, InsightModel model) : Gr
     public void Show(string outbound)
     {
         IReadOnlyList<string> tested = model.Subject.IsDirect(outbound) ? [] : model.Discovery.Trouble(outbound) is null ? [outbound] : model.Subject.Candidates(outbound);
-        string? result = tested.Count > 0 && Store.Measured(outbound) is { } r && r.TestedAtMs >= _opened ? r.Error is null ? Format.Ms(r.UnifiedMs ?? r.ColdMs ?? 0) : "失败" : null;
-        Lay(tested.Any(Store.IsTesting), result, null, result == "失败", tested.Count > 0 ? () => _ = Store.Test([.. tested]) : null, string.Join('\n', tested), Away(outbound), null);
+        string? result = tested.Count > 0 && Store.Measured(outbound) is { } r && r.TestedAtMs >= _opened ? r.Error is null ? Format.Ms(r.UnifiedMs ?? r.ColdMs ?? 0) : L.Get("Failed") : null;
+        Lay(tested.Any(Store.IsTesting), result, null, result == L.Get("Failed"), tested.Count > 0 ? () => _ = Store.Test([.. tested]) : null, string.Join('\n', tested), Away(outbound), null);
     }
 
     /// <summary>For a site: only it goes another way, or all that goes the way it does.</summary>
@@ -73,10 +73,10 @@ public sealed partial class NodeActions(AppContext app, InsightModel model) : Gr
             var row = new Wrap();
             if (test is not null)
             {
-                var button = Button(testing ? Build.Spinner(14) : Build.Text("测一下"), test);
+                var button = Button(testing ? Build.Spinner(14) : Build.Text(L.Get("TestAction")), test);
                 button.MinWidth = 72;
                 button.IsEnabled = !testing;
-                row.Children.Add(button.Named("测一下"));
+                row.Children.Add(button.Named(L.Get("TestAction")));
                 if (result is not null) row.Children.Add(Build.Text(result, 13, bad ? Theme.Danger : Theme.T1, Build.Medium));
             }
             Wrap? tested = null;
@@ -87,23 +87,23 @@ public sealed partial class NodeActions(AppContext app, InsightModel model) : Gr
             {
                 if (said == to) return;
                 said = to;
-                row.Children.Add(Build.Text("换到 " + Store.Summary.Label(to), 13, Theme.Caption).Margin(4, 0, 0, 0));
+                row.Children.Add(Build.Text(L.Get("SwitchTo") + Store.Summary.Label(to), 13, Theme.Caption).Margin(4, 0, 0, 0));
             }
             if (only is not null)
             {
                 To(only.To);
                 string name = only.Site.Usage.Site.Name ?? only.Site.Usage.Site.Key;
-                var one = Button(Build.Text($"只换 {name}…", 13, Theme.OnAccent), () => _ = Write(only));
+                var one = Button(Build.Text(L.F("SwitchOnly", name), 13, Theme.OnAccent), () => _ = Write(only));
                 one.Style = Build.Style("AccentButtonStyle");
                 one.IsEnabled = only.Latest is not null;
-                row.Children.Add(one.Named($"只换 {name}"));
+                row.Children.Add(one.Named(L.F("SwitchOnlySite", name)));
             }
             foreach (var way in ways)
             {
                 string group = Nodes.GroupLabel(way.Group), to = Store.Summary.Label(way.To);
                 if (!way.Back) To(way.To);
-                string text = way.Back ? $"{group}换回 {to}" : char.IsAscii(group[0]) ? $"换整个 {group}" : $"换整个{group}";
-                row.Children.Add(Button(Build.Text(text), () => _ = model.Subject.Switch(way.Group, way.From, way.To)).Named(way.Back ? text : $"{group}换到 {to}"));
+                string text = way.Back ? L.F("SwitchBackTo", group, to) : char.IsAscii(group[0]) ? L.F("SwitchAllOf", group) : L.F("SwitchWholeGroup", group);
+                row.Children.Add(Button(Build.Text(text), () => _ = model.Subject.Switch(way.Group, way.From, way.To)).Named(way.Back ? text : L.F("SwitchGroupTo", group, to)));
             }
             if (tested is not null)
             {

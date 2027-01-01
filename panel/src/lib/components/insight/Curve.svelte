@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // Times over a period, the usual range behind them. The stretch a problem ran in stands
   // out; the rest is quiet.
   import type { InsightCurve, InsightCurvePoint } from '../../api/schema.gen';
@@ -129,7 +131,7 @@
     {#if stretch && started !== null && started > 54 && started < plot - 54}
       <span class="at" style:left="{started}px">{clock(stretch.from)}</span>
     {/if}
-    <span>{live ? '现在' : clock(to)}</span>
+    <span>{live ? tr('现在', 'Now', 'Сейчас') : clock(to)}</span>
   </span>
 </div>
 

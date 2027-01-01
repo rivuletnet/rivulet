@@ -45,9 +45,15 @@ public sealed class Resident
     {
         (_store, _preferences, _options, _file, Look) = (store, preferences, options, options.File, options.Look ?? preferences.Look);
         var endpoints = new EndpointsModel(store);
+        if (options.Sample) preferences.TaildropSave = false;
+        var files = new TaildropModel(store, preferences, TaildropShell.Downloads);
+        endpoints.Changed += () =>
+        {
+            foreach (var t in endpoints.Tailnets) files.DirectoryMode(t.Name, t.Taildrop?.ToDirectory == true);
+        };
         _app = new(store, service, command, endpoints, new(store), preferences)
         {
-            Go = Go, Visit = (profile, page, target) => Main().Visit(profile, page, target), First = first, Share = share, Nearby = nearby, Activity = new(store),
+            Go = Go, Visit = (profile, page, target) => Main().Visit(profile, page, target), First = first, Share = share, Nearby = nearby, Activity = new(store), Files = files,
             Say = (text, action, act, about) => _main?.Say(text, action, act, about), ShowChange = ShowChange, ShowUpdate = ShowUpdate,
             Update = new(store, Pages.Version, preferences, Native.Run), NoticeSetting = () => _toasts?.Setting, Repaint = Repaint, Life = new(),
         };
@@ -70,10 +76,10 @@ public sealed class Resident
         var notifier = new Notifier(store, topic => preferences.Allows(topic) && topic switch
         {
             NoticeTopic.Disconnect => !service.IsMeantToRest && !InFront,
-            NoticeTopic.Update => !InFront,
             _ => true,
-        }, _toasts.Tell, _toasts.Withdraw)
+        }, _toasts.Tell, _toasts.Withdraw, files)
         {
+            ToldInApp = () => _main?.ShowsNotices == true,
             Known = item => item is AttentionItem.TailscaleNeedsLogin login && endpoints.LoginAsked(login.Data.Endpoint),
             Reminders = options.Sample ? null : new(preferences.Reminders, ahead =>
             {
@@ -81,6 +87,7 @@ public sealed class Resident
                 preferences.Save();
             }),
         };
+        preferences.Allowed += notifier.FilesAllowed;
         preferences.Allowed += () => _ = notifier.Remind();
         notifier.Follow(_app.Update);
         _app.Update.CameBack += async () =>
@@ -177,6 +184,15 @@ public sealed class Resident
     /// <summary>A navigation button opens the same view as a click. Only actions can run without the window.</summary>
     private async void Clicked(NoticeAim aim, NoticeClick click)
     {
+        if (aim is { Taildrop: { } arrival, About: { Kind: ConclusionObjectKind.Endpoint, Name: var endpoint } })
+        {
+            // An activation argument is never a path. A stale click still reaches the inbox.
+            if (_app.Files.Files.FirstOrDefault(a => a.Id == arrival && a.File.Name == endpoint)?.Path is { } path &&
+                await TaildropShell.Reveal(path)) return;
+            Show();
+            Go(PageKind.Tailscale, new TaildropTarget(endpoint, arrival));
+            return;
+        }
         if (click == NoticeClick.ConfirmRemoval && aim.Unwanted is { } name)
         {
             Show();

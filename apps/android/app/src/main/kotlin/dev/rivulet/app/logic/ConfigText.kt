@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Change
 import dev.rivulet.control.ConfigImportFormat
 import dev.rivulet.control.ConfigImportStatus
@@ -31,22 +33,22 @@ object ConfigText {
 
     /** Where a generation came from: `启动`, `改了配置文件`, `临时修改`. */
     fun source(s: HistorySource?): String = when (s) {
-        HistorySource.Startup -> "启动"
-        HistorySource.StartupChanged -> "启动时配置变了"
-        HistorySource.Apply -> "重新读取配置文件"
-        HistorySource.Write -> "改了配置文件"
-        HistorySource.Rollback -> "回到以前的版本"
+        HistorySource.Startup -> tr(S.start)
+        HistorySource.StartupChanged -> tr(S.configuration_changed_at_startup)
+        HistorySource.Apply -> tr(S.reload_configuration_file)
+        HistorySource.Write -> tr(S.edited_configuration_file)
+        HistorySource.Rollback -> tr(S.reverted_to_earlier_version)
         HistorySource.OverlayAdded -> Phrase.word("state_store.overlays")
-        HistorySource.OverlayRemoved -> "撤销临时修改"
-        HistorySource.OverlayExpired -> "临时修改到期"
-        HistorySource.ManagedUpdate -> "订阅更新"
-        HistorySource.Takeover -> "改成自定义"
-        HistorySource.HandBack -> "改回跟随机场"
-        HistorySource.FollowUpdate -> "跟随更新"
-        HistorySource.Conversion -> "转换旧格式"
-        HistorySource.Device -> "本机设置"
-        HistorySource.ProfileSwitch -> "切换配置"
-        null -> "已应用"
+        HistorySource.OverlayRemoved -> tr(S.undid_temporary_change)
+        HistorySource.OverlayExpired -> tr(S.temporary_change_expired)
+        HistorySource.ManagedUpdate -> tr(S.subscription_update)
+        HistorySource.Takeover -> tr(S.switched_to_custom)
+        HistorySource.HandBack -> tr(S.resumed_following_provider)
+        HistorySource.FollowUpdate -> tr(S.synced_update)
+        HistorySource.Conversion -> tr(S.converted_legacy_format)
+        HistorySource.Device -> tr(S.device_settings)
+        HistorySource.ProfileSwitch -> tr(S.switch_configuration)
+        null -> tr(S.applied)
         else -> s.raw
     }
 
@@ -66,25 +68,25 @@ object ConfigText {
     private data class Named(val names: List<String>, val count: Int)
 
     private fun changes(added: Named, modified: Named, removed: Named, settings: List<String>): String {
-        return (components(added, modified, removed) + settings).ifEmpty { listOf(NOTHING) }.joinToString("，")
+        return (components(added, modified, removed) + settings).ifEmpty { listOf(NOTHING) }.joinToString(Format.comma)
     }
 
     private fun components(added: Named, modified: Named, removed: Named): List<String> =
-        listOf(Phrase.reason("component.added") to added, "修改" to modified, "去掉" to removed)
+        listOf(Phrase.reason("component.added") to added, tr(S.modify) to modified, tr(S.remove_action) to removed)
             .filter { (_, what) -> what.count > 0 }
-            .map { (verb, what) -> "$verb ${what.names.take(3).joinToString("、")}" + if (what.count > 3) " 等 ${what.count} 个" else "" }
+            .map { (verb, what) -> "$verb ${what.names.take(3).joinToString(Format.listSeparator)}" + if (what.count > 3) tr(S.and_others_total, what.count) else "" }
 
     /** What changed besides the components. */
     private fun settings(rules: Boolean, route: Boolean, dns: Boolean, sources: Boolean, latencyTest: Boolean, control: Boolean): List<String> = listOfNotNull(
-        "路由规则变了".takeIf { rules },
-        "路由设置变了".takeIf { route },
-        "DNS 变了".takeIf { dns },
-        "节点来源变了".takeIf { sources },
-        "测速设置变了".takeIf { latencyTest },
-        "控制接口的设置变了".takeIf { control },
+        tr(S.routing_rules_changed).takeIf { rules },
+        tr(S.routing_settings_changed).takeIf { route },
+        tr(S.dns_changed).takeIf { dns },
+        tr(S.node_sources_changed).takeIf { sources },
+        tr(S.latency_test_settings_changed).takeIf { latencyTest },
+        tr(S.control_interface_settings_changed).takeIf { control },
     )
 
-    const val NOTHING = "没有实质变化"
+    val NOTHING: String get() = tr(S.no_effective_changes)
 
     /** The versions the history lists: the [current] one, and those that changed something. */
     fun history(entries: List<HistoryEntry>, current: Long?): List<HistoryEntry> =
@@ -122,7 +124,7 @@ object ConfigText {
 
     /** What a version changed in the configuration, then what else it changed (`本机设置变了`), in a
      * line. Null when its source has said all of it. */
-    fun changes(e: HistoryEntry): String? = lines(e, few = true).ifEmpty { if (handsOver(e)) return null else listOf(NOTHING) }.joinToString("，")
+    fun changes(e: HistoryEntry): String? = lines(e, few = true).ifEmpty { if (handsOver(e)) return null else listOf(NOTHING) }.joinToString(Format.comma)
 
     /** A change in two lines, what it changed and how it was made: `example.com 改走 直连`,
      * `改了配置文件 · App`. Null when it tells no more than that something was applied. */
@@ -190,16 +192,16 @@ object ConfigText {
     private fun each(items: List<HistoryChange>): List<String> = items.flatMap { c ->
         val verb = when (c.change) {
             HistoryVerb.Added -> Phrase.reason("component.added")
-            HistoryVerb.Removed -> "去掉"
-            else -> "修改"
+            HistoryVerb.Removed -> tr(S.remove_action)
+            else -> tr(S.modify)
         }
-        if (c.count > c.names.size) listOf("$verb ${c.names.joinToString("、")} 等 ${c.count} 个") else c.names.map { "$verb $it" }
+        if (c.count > c.names.size) listOf(tr(S.named_others, verb, c.names.joinToString(Format.listSeparator), c.count)) else c.names.map { "$verb $it" }
     }
 
     /** `加了「远山网络」的 6 个节点`. */
     private fun source(c: HistoryChange): String {
         val counted = c.nodes != null || c.change == HistoryVerb.Modified
-        return Phrase.message("history_source_${c.change.raw}${if (counted) "" else "/unknown"}", "name" to c.names.joinToString("」「"), "count" to "${c.nodes ?: 0}")
+        return Phrase.message("history_source_${c.change.raw}${if (counted) "" else "/unknown"}", "name" to c.names.joinToString(if (dev.rivulet.app.Language.locale.language == "zh") "」「" else Format.listSeparator), "count" to "${c.nodes ?: 0}")
     }
 
     /** What became of rules: of up to [most] each, of more how many. */
@@ -219,11 +221,11 @@ object ConfigText {
     }
 
     private fun layer(l: HistoryLayer): String = when (l) {
-        HistoryLayer.Device -> "本机设置变了"
-        HistoryLayer.Overlays -> "临时修改变了"
-        HistoryLayer.BaseDir -> "规则集目录变了"
-        HistoryLayer.Managed -> "订阅地址变了"
-        HistoryLayer.Config -> "配置变了"
+        HistoryLayer.Device -> tr(S.device_settings_changed)
+        HistoryLayer.Overlays -> tr(S.temporary_changes_updated)
+        HistoryLayer.BaseDir -> tr(S.rule_set_directory_changed)
+        HistoryLayer.Managed -> tr(S.subscription_url_changed)
+        HistoryLayer.Config -> tr(S.configuration_changed)
         is HistoryLayer.Unknown -> l.raw
     }
 
@@ -314,7 +316,7 @@ object ConfigText {
 
     /** `更新失败：超时 · 4 分钟后重试`. */
     fun managedFailure(f: ManagedFailure, nowMs: Long): String =
-        "更新失败：${RuleSetText.shortError(null, f.category)} · ${Format.until(f.nextAttemptMs, nowMs)}重试"
+        tr(S.update_failed_retrying, RuleSetText.shortError(null, f.category), Format.until(f.nextAttemptMs, nowMs))
 
     /** Items the provider's profile had that could not be taken. */
     fun skipped(m: ManagedStatus): Int {

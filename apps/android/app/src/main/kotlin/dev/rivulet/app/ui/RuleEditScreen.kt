@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +50,7 @@ fun RuleEditScreen(model: RulesModel, nav: NavHostController) {
     if (e == null) LaunchedEffect(Unit) { back.go() }
     val leave = discardGuard(e != null && model.unsaved(e) && !model.committing, back)
     SubScaffold(
-        "更改走向", nav, onBack = leave, about = model.store,
+        tr(S.change_route_action), nav, onBack = leave, about = model.store,
         bottomBar = { EditBar(if (e == null) EditActions.None else model.rerouteActions(e, back::go), Wash.Bar) },
     ) { padding ->
         val lookup = e?.lookup ?: return@SubScaffold
@@ -71,7 +73,7 @@ private fun RulesModel.rerouteActions(e: RuleEditing, done: () -> Unit): EditAct
     }
     val writable = writable(e)
     return EditActions(
-        shows = change(e) != null, ready = problem(e) == null && previewError == null && (store.runs || writable), title = if (store.runs) HOUR else "保存",
+        shows = change(e) != null, ready = problem(e) == null && previewError == null && (store.runs || writable), title = if (store.runs) HOUR else tr(S.save),
         save = { apply(!store.runs, Duration.Hour) }, discard = done, stays = false,
         apply = if (store.runs) ({ d -> apply(false, d) }) else null, always = if (store.runs && writable) ({ apply(true, Duration.Hour) }) else null,
         message = commitError ?: problem(e) ?: previewError, busy = committing,
@@ -113,15 +115,15 @@ private fun Destination(model: RulesModel, e: RuleEditing, lookup: RuleEditing.L
 @Composable
 private fun Target(model: RulesModel, e: RuleEditing) {
     val d = e.draft
-    Block("走向") {
-        Segments(RuleDraft.Action.entries, d.action, { if (it == RuleDraft.Action.Route) "走出口" else "拦截" }) { a -> model.updateDraft { it.copy(action = a) } }
+    Block(tr(S.route)) {
+        Segments(RuleDraft.Action.entries, d.action, { if (it == RuleDraft.Action.Route) tr(S.use_outbound) else tr(S.block) }) { a -> model.updateDraft { it.copy(action = a) } }
         if (d.action == RuleDraft.Action.Route) {
             var choosing by remember { mutableStateOf(false) }
-            ChoiceField("出口", d.outbound.ifEmpty { null }?.let { shortName(Labels.outbound(it), model.store.summary.subscriptions) } ?: "选一个", open = choosing) { choosing = true }
-            if (choosing) ExitSheet(model.store, "出口", model.exits, d.outbound, { choosing = false }) { v -> model.updateDraft { it.copy(outbound = v) } }
+            ChoiceField(tr(S.outbound), d.outbound.ifEmpty { null }?.let { shortName(Labels.outbound(it), model.store.summary.subscriptions) } ?: tr(S.choose_one), open = choosing) { choosing = true }
+            if (choosing) ExitSheet(model.store, tr(S.outbound), model.exits, d.outbound, { choosing = false }) { v -> model.updateDraft { it.copy(outbound = v) } }
         } else {
             Row(Modifier.fillMaxWidth().clickable { model.updateDraft { it.copy(drop = !it.drop) } }, verticalAlignment = Alignment.CenterVertically) {
-                Text("不回应（丢弃）", Modifier.weight(1f))
+                Text(tr(S.no_response_drop), Modifier.weight(1f))
                 Switch(checked = d.drop, onCheckedChange = { on -> model.updateDraft { it.copy(drop = on) } })
             }
         }
@@ -137,14 +139,14 @@ internal fun VerifyRow(model: RulesModel, target: String, modifier: Modifier = M
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
-                v.outbound != null -> "已收到响应 · ${Labels.outbound(v.outbound)}"
-                v.looked -> "近期未找到新响应"
-                else -> "等待重新访问"
+                v.outbound != null -> tr(S.response_received, Labels.outbound(v.outbound))
+                v.looked -> tr(S.no_recent_response)
+                else -> tr(S.waiting_for_another_visit)
             },
             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (v.outbound != null) colors.ok else if (v.looked) colors.reject else colors.t3,
         )
-        TextButton(onClick = model::verify, enabled = !v.checking) { Text(if (v.checking) "核对中…" else "核对新连接") }
+        TextButton(onClick = model::verify, enabled = !v.checking) { Text(if (v.checking) tr(S.verifying) else tr(S.check_new_connections)) }
     }
 }
 
@@ -156,12 +158,12 @@ private fun PreviewBlock(model: RulesModel, e: RuleEditing) {
     RaisedCard {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("会换路的连接", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Data.colors.t2)
+                Text(tr(S.connections_that_will_change_route), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Data.colors.t2)
                 if (p == null) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 else Text("${p.changed.size} / ${p.flows}", style = MaterialTheme.typography.bodyMedium.tabular, color = if (p.changed.isEmpty()) Data.colors.t3 else Data.colors.accentText)
             }
             p?.changed.orEmpty().take(12).forEach { RouteChangeRow(model.store, it) }
-            if (p != null && p.changed.size > 12) Caption("还有 ${p.changed.size - 12} 条")
+            if (p != null && p.changed.size > 12) Caption(tr(S.more_records, p.changed.size - 12))
         }
     }
 }

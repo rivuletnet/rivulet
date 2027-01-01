@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConnectionPolicy
 import dev.rivulet.control.LatencyResult
 import dev.rivulet.control.PlanTarget
@@ -28,11 +30,11 @@ object JsonText {
         is JsonNull -> "—"
         is JsonPrimitive -> when {
             e.isString -> e.content
-            e.content == "true" -> "是"
-            e.content == "false" -> "否"
+            e.content == "true" -> tr(S.yes)
+            e.content == "false" -> tr(S.no)
             else -> e.double?.let { if (it == Math.rint(it)) it.toLong().toString() else it.toString() } ?: e.content
         }
-        is JsonArray -> if (e.isEmpty()) "无" else e.joinToString("、", transform = ::text)
+        is JsonArray -> if (e.isEmpty()) tr(S.none_label) else e.joinToString(Format.listSeparator, transform = ::text)
         is JsonObject -> canonical(e)
     }
 
@@ -158,7 +160,7 @@ fun Catalog.choiceTitle(f: Catalog.Field, v: JsonElement): String? {
         val titles = r["x-rivulet-enum-titles"].array
         if (values != null && titles != null) {
             val i = values.indexOfFirst { JsonText.canonical(it) == key }
-            if (i >= 0) titles.getOrNull(i)?.string?.let { return it }
+            if (i >= 0) titles.getOrNull(i)?.string?.let { return SchemaText.annotation(it) }
         }
         for (k in listOf("anyOf", "oneOf")) r[k].array?.forEach { b -> visit(b, depth + 1)?.let { return it } }
         return null
@@ -200,8 +202,10 @@ fun Catalog.newComponent(spec: Catalog.TypeSpec, name: String): Map<String, Json
 }
 
 /** How long a temporary change lasts; one that is to stay goes into the file. */
-enum class Duration(val label: String, val ms: Long) {
-    HalfHour("30 分钟", 1_800_000), Hour("1 小时", 3_600_000), Day("1 天", 86_400_000)
+enum class Duration(private val localized: () -> String, val ms: Long) {
+    HalfHour({ tr(S.minutes) }, 1_800_000), Hour({ tr(S.hour) }, 3_600_000), Day({ tr(S.day) }, 86_400_000);
+
+    val label: String get() = localized()
 }
 
 /** A change as patch operations: against the configuration in effect (temporary) and against the
@@ -318,9 +322,9 @@ class ComponentRemoval(name: String, private val section: String, config: JsonEl
     /** What is asked before. */
     val says: String
         get() {
-            fun groups(key: String, names: List<String>) = if (names.isEmpty()) "" else Phrase.message(key, "groups" to names.joinToString("」、「"))
+            fun groups(key: String, names: List<String>) = if (names.isEmpty()) "" else Phrase.message(key, "groups" to names.joinToString(if (dev.rivulet.app.Language.locale.language == "zh") "」、「" else Format.listSeparator))
             val empty = groups("remove_empty", emptied)
-            if (places.isNotEmpty()) return empty + Phrase.message("remove_first", "places" to places.joinToString("、"))
+            if (places.isNotEmpty()) return empty + Phrase.message("remove_first", "places" to places.joinToString(Format.listSeparator))
             return (if (section == "subscriptions") Phrase.message("remove_nodes") else "") + empty + groups("remove_leaves", leaving)
         }
 
@@ -356,8 +360,8 @@ class ComponentRemoval(name: String, private val section: String, config: JsonEl
                 val spec = catalog.spec(c["type"].string.orEmpty()) ?: continue
                 for (f in spec.primary + spec.more) if (f.reference) add(c, f.name, f.title)
             }
-            for (section in listOf("subscriptions", "rule_sets")) config[section].array?.forEach { add(it, "download_detour", "下载出口") }
-            config["dns"]["servers"].array?.forEach { add(it, "detour", "出口") }
+            for (section in listOf("subscriptions", "rule_sets")) config[section].array?.forEach { add(it, "download_detour", tr(S.download_via)) }
+            config["dns"]["servers"].array?.forEach { add(it, "detour", tr(S.outbound)) }
         }
     }
 }
@@ -366,10 +370,10 @@ class ComponentRemoval(name: String, private val section: String, config: JsonEl
 object ComponentCheck {
     fun problem(value: Map<String, JsonElement>, original: String?, taken: Set<String>, catalog: Catalog): String? {
         val name = value["name"].string?.trim().orEmpty()
-        if (name.isEmpty()) return "起个名字"
-        if (name != original && name in taken) return "已经有一个叫「$name」的出口"
+        if (name.isEmpty()) return tr(S.enter_a_name)
+        if (name != original && name in taken) return tr(S.an_outbound_named_already_exists, name)
         val type = value["type"].string
-        val spec = type?.let(catalog::spec) ?: return "不认识的类型 ${type.orEmpty()}"
+        val spec = type?.let(catalog::spec) ?: return tr(S.unknown_type, type.orEmpty())
         fun empty(v: JsonElement?) = when (v) {
             null, JsonNull -> true
             is JsonPrimitive -> v.isString && v.content.isBlank()
@@ -377,17 +381,17 @@ object ComponentCheck {
             else -> false
         }
         spec.server?.let { server ->
-            if (empty(value[server])) return "填上${spec.primary.firstOrNull { it.name == server }?.title ?: server}"
+            if (empty(value[server])) return tr(S.enter, spec.primary.firstOrNull { it.name == server }?.title ?: server)
         }
         for (f in spec.primary + spec.more) {
-            if (f.required && f.name != "type" && f.name != "name" && empty(value[f.name])) return "填上${f.title}"
+            if (f.required && f.name != "type" && f.name != "name" && empty(value[f.name])) return tr(S.enter, f.title)
         }
         for (f in spec.primary + spec.more) {
             val v = value[f.name]
-            if (catalog.input(f) == FieldInput.Number && v is JsonPrimitive && v.isString) return "${f.title}要填数字，现在是「${v.content}」"
+            if (catalog.input(f) == FieldInput.Number && v is JsonPrimitive && v.isString) return tr(S.requires_a_number_got, f.title, v.content)
         }
         if (spec.role == Catalog.Role.Group && value["members"].array.isNullOrEmpty()) {
-            return "至少加一个成员"
+            return tr(S.add_at_least_one_member)
         }
         return null
     }

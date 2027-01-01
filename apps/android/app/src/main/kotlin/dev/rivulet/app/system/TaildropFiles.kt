@@ -1,5 +1,7 @@
 package dev.rivulet.app.system
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.DownloadManager
 import android.app.Notification
 import android.app.NotificationManager
@@ -53,9 +55,9 @@ class AndroidTaildropFiles(
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: error("没法在“下载”里建文件")
+            ?: error(tr(S.can_t_create_file_in_downloads))
         val pfd = try {
-            resolver.openFileDescriptor(uri, "w") ?: error("没法写入“下载”里的文件")
+            resolver.openFileDescriptor(uri, "w") ?: error(tr(S.can_t_write_to_file_in_downloads))
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
             throw e
@@ -91,7 +93,7 @@ class AndroidTaildropFiles(
         val notification = Notification.Builder(context, Notices.Channel.Files.id)
             .setSmallIcon(R.drawable.ic_stat_rivulet)
             .setContentTitle(tally.title)
-            .setContentText("${tally.body} · 下载/$FOLDER")
+            .setContentText(tr(S.downloads, tally.body, FOLDER))
             .setContentIntent(PendingIntent.getActivity(context, id, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
             .build()
@@ -124,7 +126,7 @@ class AndroidTaildropFiles(
 
         /** Files opened for sending, and why the others could not be. */
         class Opened(val sources: List<TaildropSource>, val failures: List<String>) {
-            val error: String? get() = failures.takeIf { it.isNotEmpty() }?.let { "有 ${it.size} 个文件打不开：${it.first()}" }
+            val error: String? get() = failures.takeIf { it.isNotEmpty() }?.let { tr(S.files_that_can_t_be_opened, it.size, it.first()) }
         }
 
         private fun openOne(context: Context, uri: Uri): TaildropSource {
@@ -138,7 +140,7 @@ class AndroidTaildropFiles(
                 }
             }
             val fileName = name?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
-            val pfd = resolver.openFileDescriptor(uri, "r") ?: error("打不开 $fileName")
+            val pfd = resolver.openFileDescriptor(uri, "r") ?: error(tr(S.can_t_open, fileName))
             val stat = Os.fstat(pfd.fileDescriptor)
             if (OsConstants.S_ISREG(stat.st_mode)) {
                 return TaildropSource(fileName, size ?: stat.st_size, pfd.fileDescriptor) { pfd.close() }
@@ -155,6 +157,6 @@ class AndroidTaildropFiles(
 
         /** `3 个文件，共 12.4 MB`. */
         fun describe(sources: List<TaildropSource>): String =
-            if (sources.size == 1) sources[0].name else "${sources.size} 个文件，共 ${Format.bytes(sources.sumOf { it.size })}"
+            if (sources.size == 1) sources[0].name else tr(S.files_total, sources.size, Format.bytes(sources.sumOf { it.size }))
     }
 }

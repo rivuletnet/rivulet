@@ -304,3 +304,26 @@ fn stale_fragment_does_not_survive_a_full_sequence_cycle() {
     assert!(rx.receive(&new[1]).is_empty());
     assert_eq!(rx.receive(&new[0]), [vec![2; MTU]]);
 }
+
+#[test]
+fn short_sources_and_repairs_share_the_long_sequence_space() {
+    let mut rx = Frames::new(true);
+    let source = [0x15, 0, 1, 0, 0x14, 0, 0, 1, 0xab];
+    assert!(rx.receive(&source).is_empty());
+    rx.compact = true;
+    assert_eq!(rx.receive(&[0x15, 0, 0, 0, 0x14, 0, 0, 0, 0xaa]), [[0xaa]]);
+    // Generation 1, ordinal 1. The repair covers the short inner encoding.
+    assert_eq!(
+        rx.receive(&[0x16, 0, 1, 0, 1, 0, 42, 168, 0, 0, 91, 38]),
+        [[0xab]]
+    );
+    assert!(rx.receive(&source).is_empty());
+    assert!(rx.receive(&[1, 0, 1, 0, 0, 0, 1, 0xab]).is_empty());
+    assert_eq!(rx.receive(&[1, 0, 1, 0, 255, 255, 255, 0xbb]), [[0xbb]]);
+    assert_eq!(rx.receive(&[0x14, 0, 0, 0, 0xcc]), [[0xcc]]);
+    assert_eq!(rx.received, 0x100_0000);
+    assert_eq!(rx.receive(&[0x14, 255, 255, 254, 0xdd]), [[0xdd]]);
+    assert_eq!(rx.received, 0x100_0000);
+    assert_eq!(extend(0xffff, 1, 16), 0x1_0001);
+    assert_eq!(extend(0xffff_ffff, 0, 24), 0);
+}

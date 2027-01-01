@@ -144,7 +144,7 @@ class FirstChangeTest(
             }
         }),
         RemoveRuleSet("remove rule_sets", open = { ruleSet("news") }),
-        ImportNodes("upsert nodes", "upsert nodes", "upsert groups", "insert_rule rules", open = { importing("ss://a@x:1#HK\ntrojan://b@y:2#JP", null) }),
+        ImportNodes("upsert nodes", "upsert nodes", "upsert groups", open = { importing("ss://a@x:1#HK\ntrojan://b@y:2#JP", null) }),
         ;
 
         companion object {

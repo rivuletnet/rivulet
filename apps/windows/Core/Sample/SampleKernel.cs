@@ -13,7 +13,7 @@ namespace Rivulet;
 /// placeholders. It changes its own state as the calls ask, and makes up a second of traffic
 /// every second.
 /// </summary>
-public sealed class SampleKernel : IKernelConnection
+public sealed partial class SampleKernel : IKernelConnection
 {
     /// <summary>When the answers were recorded, and the time zone they were recorded in.</summary>
     public const ulong RecordedAtMs = 1_797_560_460_000;
@@ -77,6 +77,7 @@ public sealed class SampleKernel : IKernelConnection
         (_live, _scene) = (live, scene ?? "");
         Clock.Set(RecordedAtMs, Zone);
         if (scene == Setup) SampleEndpoints.Wait(_answers);
+        else if (scene == Drop) FillInbox();
         else if (scene is not null and not Managed and not Absent and not Agent and not Busy && !scene.StartsWith(Looked, StringComparison.Ordinal) && !scene.StartsWith(Newer, StringComparison.Ordinal) && !scene.StartsWith(SampleRules.Scene, StringComparison.Ordinal) && !scene.StartsWith(First, StringComparison.Ordinal) && !scene.StartsWith(Followed, StringComparison.Ordinal) && !scene.StartsWith(Sources, StringComparison.Ordinal) && !Days.Contains(scene)) Replace(Load("home-" + scene), _ => true);
         if (scene != Setup) SampleEndpoints.Fill(_answers);
         SampleConfig.Fill(_answers);
@@ -297,6 +298,12 @@ public sealed class SampleKernel : IKernelConnection
             case RemoveOverlay overlay: return RemoveOverlay(overlay.Id);
             case PlanRequest { Target: PlanTarget.Takeover }: return TakeoverPlan(_answers);
             case PlanRequest: return Plan();
+            case TaildropQuery query: return Node(_inbox.Where(f => query.Name is null || f.Name == query.Name).ToArray());
+            case TaildropDelete delete: Take(delete.Name, delete.Filename); return new JsonObject();
+            case TaildropCancel cancel:
+                if (!_sending.Remove((cancel.Name!, cancel.Id), out var stopped)) throw new RpcException(ErrorCode.NotFound, method);
+                Report(stopped with { State = TaildropSendState.Canceled });
+                return new JsonObject();
             case TailscaleLogin login: return SampleEndpoints.LogIn(_answers, login.Name);
             case TailscaleSetExitNode exit: return SampleEndpoints.SetExit(_answers, exit);
             case TailscalePing ping: return SampleEndpoints.Ping(_answers, ping);

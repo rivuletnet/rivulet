@@ -172,7 +172,7 @@ package struct ReadingDetails: View {
             OverviewLine()
             OverviewValue(entry.metric, entry.reading)
             if let ref = entry.measure?.reference {
-                OverviewValue("平时", Format.ms(ref))
+                OverviewValue(L("平时"), Format.ms(ref))
             }
             if !provenance.isEmpty {
                 Text(provenance).font(.callout).foregroundStyle(.secondary)
@@ -181,19 +181,19 @@ package struct ReadingDetails: View {
                 ForEach(service.segments.filter { $0.stage != .firstDownload }, id: \.stage) { segment in
                     OverviewValue(HomeLayers.stageName(segment.stage), Format.ms(segment.measure.median))
                 }
-                OverviewValue("近 15 分钟已结束连接", String(service.flows))
+                OverviewValue(L("近 15 分钟已结束连接"), String(service.flows))
             } else if !entry.routes.isEmpty, entry.probe == nil {
                 // Of every group the row names.
                 let grouped = entry.routes.contains { $0.group != nil }
                 let tcp = entry.routes.reduce(0) { $0 + $1.tcpFlows }, udp = entry.routes.reduce(0) { $0 + $1.udpFlows }
                 OverviewLine()
-                OverviewValue(grouped ? "近 15 分钟分组流量占比" : "近 15 分钟流量占比", OverviewReadings.percent(entry.routes.reduce(0) { $0 + $1.share }))
-                OverviewValue(grouped ? "分组连接" : "连接记录", "TCP \(tcp)   UDP \(udp)")
+                OverviewValue(grouped ? L("近 15 分钟分组流量占比") : L("近 15 分钟流量占比"), OverviewReadings.percent(entry.routes.reduce(0) { $0 + $1.share }))
+                OverviewValue(grouped ? L("分组连接") : L("连接记录"), "TCP \(tcp)   UDP \(udp)")
             }
             if let change = entry.switched { Text(change).foregroundStyle(.secondary) }
             OverviewNotes(lines: entry.extraNotes)
             OverviewLine()
-            Button("在洞察中查看") {
+            Button(L("在洞察中查看")) {
                 dismiss()
                 let layer: HomeLayer = entry.service == nil ? .nodes : .services
                 layer.open(model, name: entry.key)
@@ -204,11 +204,11 @@ package struct ReadingDetails: View {
 
     private var provenance: String {
         let source: String? = switch entry.source {
-        case .session: "复用会话"
-        case .connect: "新建连接"
+        case .session: L("复用会话")
+        case .connect: L("新建连接")
         default: nil
         }
-        let samples = entry.measure?.samples.map { "\($0) 个样本" }
+        let samples = entry.measure?.samples.map { L("%@ 个样本", $0) }
         return [source, samples].compactMap { $0 }.joined(separator: " · ")
     }
 }
@@ -224,7 +224,7 @@ package struct FamilyMarks: View {
         HStack(spacing: 11) {
             if network.ipv4 != .unused { FamilyMark(label: "IPv4", family: network.ipv4) }
             if network.ipv6 == .handled {
-                Text("IPv6 已绕过").font(.caption).foregroundStyle(.secondary).fixedSize()
+                Text(L("IPv6 已绕过")).font(.caption).foregroundStyle(.secondary).fixedSize()
             } else if network.ipv6 != .unused {
                 FamilyMark(label: "IPv6", family: network.ipv6)
             }
@@ -247,34 +247,34 @@ package struct OverviewNetworkDetails: View {
     package var body: some View {
         OverviewPopover(width: 365) {
             HStack {
-                Text("当前网络").font(.headline)
+                Text(L("当前网络")).font(.headline)
                 Spacer()
                 if let identity = network.identity {
                     NetworkNameMenu(store: model.store, network: identity) {
-                        Text("管理名称").foregroundStyle(.tint)
+                        Text(L("管理名称")).foregroundStyle(.tint)
                     }
                 }
             }
-            Text(network.name ?? "未知网络").font(.overview(14, .body)).textSelection(.enabled)
+            Text(network.name ?? L("未知网络")).font(.overview(14, .body)).textSelection(.enabled)
             if let id = network.identity, NetworkNames.userName(id) != nil, NetworkNames.fallback(id) != network.name {
                 Text(NetworkNames.fallback(id)).foregroundStyle(.secondary).textSelection(.enabled)
             }
             OverviewLine()
             if network.ipv4 != .unused || network.ipv6 != .unused {
                 HStack {
-                    Text("网络协议").foregroundStyle(.secondary)
+                    Text(L("网络协议")).foregroundStyle(.secondary)
                     Spacer()
                     FamilyMarks(network: network)
                 }
             }
-            OverviewValue("直连延迟", network.direct.map { Format.ms($0.median) } ?? "—")
-            if let ref = network.direct?.reference { OverviewValue("平时", Format.ms(ref)) }
-            Text("近 15 分钟").font(.subheadline).foregroundStyle(.secondary)
-            if let share = network.share { OverviewValue("直连流量占比", OverviewReadings.percent(share)) }
-            OverviewValue("直连记录", "TCP \(network.tcpFlows)   UDP \(network.udpFlows)")
+            OverviewValue(L("直连延迟"), network.direct.map { Format.ms($0.median) } ?? "—")
+            if let ref = network.direct?.reference { OverviewValue(L("平时"), Format.ms(ref)) }
+            Text(L("近 15 分钟")).font(.subheadline).foregroundStyle(.secondary)
+            if let share = network.share { OverviewValue(L("直连流量占比"), OverviewReadings.percent(share)) }
+            OverviewValue(L("直连记录"), "TCP \(network.tcpFlows)   UDP \(network.udpFlows)")
             OverviewNotes(lines: notes)
             OverviewLine()
-            Button("在洞察中查看") {
+            Button(L("在洞察中查看")) {
                 dismiss()
                 HomeLayer.network.open(model)
             }.overviewLink()
@@ -295,20 +295,20 @@ package struct DailyTraffic: View {
         let data = model.today()
         let split = model.todayDestinations()
         VStack(alignment: .leading, spacing: 10) {
-            Text("今日流量").font(.headline)
+            Text(L("今日流量")).font(.headline)
             OverviewValue(TextTable.text(.word, "side.download"), Format.bytes(Double(data.down)))
             OverviewValue(TextTable.text(.word, "side.upload"), Format.bytes(Double(data.up)))
             if split.total > 0 {
                 OverviewLine()
                 if split.total > split.unknown {
-                    share("代理", split.proxy, split.total)
+                    share(L("代理"), split.proxy, split.total)
                     share(TextTable.text(.word, "mode.direct"), split.direct, split.total)
-                    if split.mesh > 0 { share("组网", split.mesh, split.total) }
+                    if split.mesh > 0 { share(L("组网"), split.mesh, split.total) }
                 }
-                if split.unknown > 0 { share("未分类", split.unknown, split.total) }
+                if split.unknown > 0 { share(L("未分类"), split.unknown, split.total) }
             }
             OverviewLine()
-            Button("查看全天流量") {
+            Button(L("查看全天流量")) {
                 model.range = .day
                 dismiss()
             }.overviewLink()
@@ -334,11 +334,11 @@ package struct RuntimeDetails: View {
         VStack(alignment: .leading, spacing: 11) {
             Text(TextTable.text(.word, "state_store.runtime_state")).font(.headline)
             if let since = model.store.activeSinceMs {
-                OverviewValue("已运行", HomeData.uptime(since: since, now: Date()))
+                OverviewValue(L("已运行"), HomeData.uptime(since: since, now: Date()))
             }
-            OverviewValue("常驻内存", resident > 0 ? Format.bytes(Double(resident)) : "—")
-            if let bytes = model.appFootprint { OverviewValue("客户端内存占用", Format.bytes(Double(bytes))) }
-            if let stats = model.stats { OverviewValue("活动连接", String(stats.usersFlows)) }
+            OverviewValue(L("常驻内存"), resident > 0 ? Format.bytes(Double(resident)) : "—")
+            if let bytes = model.appFootprint { OverviewValue(L("客户端内存占用"), Format.bytes(Double(bytes))) }
+            if let stats = model.stats { OverviewValue(L("活动连接"), String(stats.usersFlows)) }
         }
         .modifier(OverviewPanel(width: 220))
     }

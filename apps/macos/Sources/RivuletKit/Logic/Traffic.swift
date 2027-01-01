@@ -21,9 +21,9 @@ public enum TrafficRange: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .minute: "1 分钟"
-        case .hour: "1 小时"
-        case .day: "今天"
+        case .minute: L("1 分钟")
+        case .hour: L("1 小时")
+        case .day: L("今天")
         }
     }
 

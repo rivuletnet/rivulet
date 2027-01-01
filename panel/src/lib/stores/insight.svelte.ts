@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 /* eslint svelte/prefer-svelte-reactivity: off -- these are built anew, or never shown */
 // 洞察: what its lists are narrowed to, what the kernel found in the last days, and how an
 // app, a site or an outbound is doing. It outlives the page, so that coming back finds it as
@@ -250,8 +251,8 @@ export class LinksState {
 export type Span = 'day' | 'days';
 const LENGTH: Record<Span, number> = { day: DAY, days: 10 * DAY };
 export const SPANS: readonly { value: Span; label: string }[] = [
-  { value: 'day', label: '24 小时' },
-  { value: 'days', label: '10 天' },
+  { value: 'day', label: tr('24 小时', '24 hours', '24 часа') },
+  { value: 'days', label: tr('10 天', '10 days', '10 дней') },
 ];
 /** Quarter hours, or three hours at a time. */
 const BARS: Record<Span, number> = { day: 96, days: 80 };
@@ -616,7 +617,7 @@ export class SubjectReport {
     const { app } = this.insight;
     const done = await app.run(
       () => app.kernel.rpc.call('selector.select', { group, member: to }),
-      `切换 ${group} 失败`,
+      tr('切换 $1 失败', 'Could not switch $1', 'Не удалось переключить $1', group),
     );
     if (done === undefined) return;
     if (app.runtime) app.runtime.selectors[group] = to;
@@ -639,7 +640,10 @@ export class SubjectReport {
 
   async takeBack(overlay: number): Promise<void> {
     const { app } = this.insight;
-    await app.run(() => app.kernel.rpc.call('overlay.remove', { id: overlay }), '撤销失败');
+    await app.run(
+      () => app.kernel.rpc.call('overlay.remove', { id: overlay }),
+      tr('撤销失败', 'Could not undo', 'Не удалось отменить'),
+    );
     this.again();
   }
 
@@ -661,12 +665,12 @@ export class SubjectReport {
       () =>
         app.kernel.rpc.call('overlay.add', {
           patch: JSON.stringify(change.overlay),
-          note: name,
+          note: `${key} → ${outbound}`,
           expires_in_ms: expires,
           base_generation: config.generation,
           connection_policy: 'disconnect',
         }),
-      '添加规则失败',
+      tr('添加规则失败', 'Could not add rule', 'Не удалось добавить правило'),
     );
     this.again();
   }

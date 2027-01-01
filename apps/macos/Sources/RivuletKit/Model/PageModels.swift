@@ -185,17 +185,17 @@ public final class ConnectionsModel {
         guard seq == snapshotSeq else { return }
         // What could be read shows; what could not is said and read again shortly.
         guard active != nil || closed != nil || rejected != nil else {
-            readFailure = "连接列表暂时读不到"
+            readFailure = L("连接列表暂时读不到")
             rereading = false
             retry(seq)
             return
         }
         let failed = [
-            active == nil ? "活动连接" : nil,
-            closed == nil ? "已结束连接" : nil,
-            rejected == nil ? "拦截记录" : nil,
+            active == nil ? L("活动连接") : nil,
+            closed == nil ? L("已结束连接") : nil,
+            rejected == nil ? L("拦截记录") : nil,
         ].compactMap { $0 }
-        readFailure = failed.isEmpty ? nil : failed.joined(separator: "、") + "暂时读不到"
+        readFailure = failed.isEmpty ? nil : L("%@暂时读不到", failed.joined(separator: L("、")))
         if !failed.isEmpty { retry(seq) }
         refreshFailure = nil
         lastCheck = now
@@ -270,7 +270,7 @@ public final class ConnectionsModel {
         if row.generation == rulesGeneration { list = rules }
         else if includingPast { list = rulesForGeneration(row.generation) }
         else { return row.rule }
-        guard list.indices.contains(n - 1) else { return "规则 \(n)" }
+        guard list.indices.contains(n - 1) else { return L("规则 %@", n) }
         return RuleText.title(list[n - 1], index: n - 1)
     }
 
@@ -323,7 +323,7 @@ public final class ConnectionsModel {
         guard seq == snapshotSeq, !Task.isCancelled else { return }
         guard let result else {
             pendingRefusals = true
-            refreshFailure = "拦截记录的网络和时间暂时无法核对"
+            refreshFailure = L("拦截记录的网络和时间暂时无法核对")
             return
         }
         refreshFailure = nil
@@ -365,7 +365,7 @@ public final class ConnectionsModel {
         guard seq == snapshotSeq, !Task.isCancelled,
               context == HomeLayers.Context(store.info) else { return }
         guard let result = recent else {
-            refreshFailure = "最近的结束记录暂时无法核对"
+            refreshFailure = L("最近的结束记录暂时无法核对")
             return
         }
         if !pendingRefusals { refreshFailure = nil }
@@ -671,7 +671,7 @@ public final class ConnectionsModel {
                 let active = try? await connection.call(Methods.flowsList, page)
                 guard session == epoch, store.status.isOpen else { return }
                 guard let active, active.flows.count == 1, let flow = active.flows.first, FlowRecord(flow) == member else {
-                    store.actionError = "无法核对原活动连接，已跳过关闭"
+                    store.actionError = L("无法核对原活动连接，已跳过关闭")
                     continue
                 }
                 guard pendingEnds[id] == nil,
@@ -683,7 +683,7 @@ public final class ConnectionsModel {
                 do {
                     _ = try await connection.call(Methods.flowsClose, CloseFlows(selection: .flowId(id)))
                 } catch {
-                    store.actionError = "关闭连接失败：\(KernelStore.message(error))"
+                    store.actionError = L("关闭连接失败：%@", KernelStore.message(error))
                 }
             }
         }
@@ -697,7 +697,7 @@ public final class ConnectionsModel {
         guard let current, Member(row).matches(current),
               current.host == row.host, current.registrable == row.registrable,
               row.targetAddress != nil else {
-            store.actionError = "连接已更新，请重新选择目标"
+            store.actionError = L("连接已更新，请重新选择目标")
             return
         }
         reroute = RerouteDraft(
@@ -723,7 +723,7 @@ public final class ConnectionsModel {
     package func beginReroute(site: SiteKey, domains: [String] = []) {
         let rows = rows.filter { $0.kind != .rejected && $0.targetAddress != nil && $0.belongs(to: .site(site.key)) }
         guard let last = rows.max(by: { $0.startedMs < $1.startedMs }) else {
-            store.actionError = "最近没有到 \(site.name ?? site.key) 的连接"
+            store.actionError = L("最近没有到 %@ 的连接", site.name ?? site.key)
             return
         }
         // A menu knows the site by its connections alone.
@@ -738,11 +738,11 @@ public final class ConnectionsModel {
     /// Where the new rule goes, in words.
     public func placement(_ draft: RerouteDraft) -> String {
         switch draft.position {
-        case .end: return "末尾（默认之前）"
+        case .end: return L("末尾（默认之前）")
         case .before(let i):
-            guard i > 0 else { return "最前" }
-            let name = rules.indices.contains(i) ? Explanation.ruleName(i, nil, rules[i]) : "规则 \(i + 1)"
-            return "「\(name)」之前"
+            guard i > 0 else { return L("最前") }
+            let name = rules.indices.contains(i) ? Explanation.ruleName(i, nil, rules[i]) : L("规则 %@", i + 1)
+            return L("「%@」之前", name)
         }
     }
 
@@ -750,7 +750,7 @@ public final class ConnectionsModel {
     public func commitReroute(_ draft: RerouteDraft) {
         reroute = nil
         guard draft.generation == store.info?.generation else {
-            store.actionError = "配置已更新，请重新更改走向"
+            store.actionError = L("配置已更新，请重新更改走向")
             return
         }
         Task { await store.add(draft, rules: rules) }
@@ -769,9 +769,9 @@ public struct RerouteDraft: Identifiable, Equatable, Sendable {
 
         public var label: String {
             switch self {
-            case .halfHour: "30 分钟"
-            case .hour: "1 小时"
-            case .day: "1 天"
+            case .halfHour: L("30 分钟")
+            case .hour: L("1 小时")
+            case .day: L("1 天")
             case .always: TextTable.text(.message, "reroute_always")
             }
         }
@@ -909,13 +909,13 @@ extension KernelStore {
         do {
             if ends {
                 try await modify(
-                    TextTable.text(.message, "history_rule_to", ["what": draft.target, "outbound": outboundName(draft.outbound)]), Reroute.patch(rule, position: draft.position), for: draft.duration,
+                    "\(draft.target) → \(draft.outbound)", Reroute.patch(rule, position: draft.position), for: draft.duration,
                     base: draft.generation, policy: .disconnect, saying: done)
             } else {
                 try await write(rule, for: draft.target, at: draft.position, base: draft.generation, saying: done)
             }
         } catch {
-            actionError = "没有改成：\(KernelStore.message(error))"
+            actionError = L("没有改成：%@", KernelStore.message(error))
         }
     }
 
@@ -930,8 +930,8 @@ extension KernelStore {
         let ops = RuleChange.insert(list, file: Profile.rules(base.config), at: at, value: rule).write ?? []
         let replaced = view.overlays.filter { Reroute.rule(of: $0)?.target == target }.map(\.id)
         if isManaged {
-            requestTakeover(with: ops, base: view.generation, doing: "更改走向", policy: .disconnect, replacing: replaced) { [weak self] in
-                self?.actionError = "没有改成：\($0)"
+            requestTakeover(with: ops, base: view.generation, doing: L("更改走向"), policy: .disconnect, replacing: replaced) { [weak self] in
+                self?.actionError = L("没有改成：%@", $0)
             } then: { [weak self] in
                 self?.onChanged?(done, nil)
             }
@@ -943,13 +943,13 @@ extension KernelStore {
         }
     }
 
-    /// Puts a temporary modification into effect, and says so: `done`, or the note and how long.
+    /// Keep the localized confirmation separate from the note shared with other clients.
     /// Its end treats the connections as `policy` says too.
-    func modify(_ note: String, _ patch: String, for duration: RerouteDraft.Duration, base: UInt64?, policy: ConnectionPolicy? = nil, saying done: String? = nil) async throws {
+    func modify(_ note: String?, _ patch: String, for duration: RerouteDraft.Duration, base: UInt64?, policy: ConnectionPolicy? = nil, saying done: String) async throws {
         let added = try await connection.call(
             Methods.overlayAdd,
             NewOverlay(actor: KernelStore.actor, baseGeneration: base, connectionPolicy: policy, expiresInMs: duration.milliseconds, note: note, patch: patch))
-        onChanged?(done ?? "\(note) · \(duration.label)", added.id)
+        onChanged?(done, added.id)
     }
 
     /// Outbounds a host can be sent to: selector groups first, then the rest by name.
@@ -1197,7 +1197,7 @@ public final class LogsModel {
                 let change = try await store.connection.call(Methods.logsSetLevel, SetLogLevel(level: l))
                 kept = change.level
             } catch {
-                store.actionError = "改日志级别失败：\(KernelStore.message(error))"
+                store.actionError = L("改日志级别失败：%@", KernelStore.message(error))
             }
         }
     }

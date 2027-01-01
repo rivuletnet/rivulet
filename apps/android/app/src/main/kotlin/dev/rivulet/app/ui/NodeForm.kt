@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -203,7 +205,7 @@ fun DestructiveRow(title: String, onClick: () -> Unit) {
 @Composable
 fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, referable: List<String>, placeholder: String? = null, set: (JsonElement?) -> Unit) {
     val label = field.title + if (field.required) " *" else ""
-    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { "默认 ${catalog.choiceTitle(field, it) ?: JsonText.text(it)}" }
+    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.default_with_value, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
     when (val input = catalog.input(field)) {
         is FieldInput.Nested -> {
             var open by remember { mutableStateOf(false) }
@@ -224,7 +226,7 @@ fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, refer
             ToggleRow(label, on) { set(JsonPrimitive(it)) }
         }
         is FieldInput.Select -> {
-            val none = if (!field.required || value == null) hint ?: if (field.required) "选择…" else "不设置" else null
+            val none = if (!field.required || value == null) hint ?: if (field.required) tr(S.choose) else tr(S.none) else null
             val options = (if (none != null) listOf("" to none) else emptyList()) + input.choices.map { JsonText.canonical(it) to (catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
             PickerRow(label, value?.let { catalog.choiceTitle(field, it) ?: JsonText.text(it) } ?: none.orEmpty(), options, value?.let(JsonText::canonical) ?: "") { key ->
                 set(input.choices.firstOrNull { JsonText.canonical(it) == key })
@@ -232,8 +234,8 @@ fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, refer
         }
         FieldInput.Reference -> {
             val v = value.string
-            val options = listOf("" to "无") + referable.map { it to it } + listOfNotNull(v?.takeIf { it.isNotEmpty() && it !in referable }?.let { it to it })
-            PickerRow(label, v ?: "无", options, v.orEmpty()) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
+            val options = listOf("" to tr(S.none_label)) + referable.map { it to it } + listOfNotNull(v?.takeIf { it.isNotEmpty() && it !in referable }?.let { it to it })
+            PickerRow(label, v ?: tr(S.none_label), options, v.orEmpty()) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
         }
         FieldInput.Number -> FieldRowText(label, value?.let(JsonText::plain).orEmpty(), hint.orEmpty(), KeyboardOptions(keyboardType = KeyboardType.Number)) { t ->
             val s = t.trim()
@@ -242,22 +244,22 @@ fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, refer
         FieldInput.Secret -> {
             var revealed by remember { mutableStateOf(false) }
             FieldRowText(
-                label, value.string.orEmpty(), if (field.required) "必填" else "", secret = !revealed,
+                label, value.string.orEmpty(), if (field.required) tr(S.required) else "", secret = !revealed,
                 trailing = {
-                    Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = if (revealed) "遮住" else "显示") { revealed = !revealed }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = if (revealed) tr(S.hide) else tr(S.show)) { revealed = !revealed }, contentAlignment = Alignment.Center) {
                         Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(22.dp))
                     }
                 },
             ) { set(if (it.isEmpty() && !field.required) null else JsonPrimitive(it)) }
         }
-        FieldInput.List -> FieldRowText(label, value.array.orEmpty().joinToString(", ", transform = JsonText::plain), "用逗号分开") { t ->
+        FieldInput.List -> FieldRowText(label, value.array.orEmpty().joinToString(", ", transform = JsonText::plain), tr(S.separate_with_commas)) { t ->
             val items = t.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
             set(if (items.isEmpty()) null else JsonArray(items.map(::JsonPrimitive)))
         }
         FieldInput.Numbers -> {
             var text by remember { mutableStateOf(NumberList.text(value)) }
             LaunchedEffect(value) { if (NumberList.parse(text) != value && !(text.isBlank() && value == null)) text = NumberList.text(value) }
-            FieldRowText(label, text, "用逗号分开，如 0, 0, 0", KeyboardOptions(keyboardType = KeyboardType.Number), error = text.isNotBlank() && NumberList.parse(text) == null) { t ->
+            FieldRowText(label, text, tr(S.separate_with_commas_e_g), KeyboardOptions(keyboardType = KeyboardType.Number), error = text.isNotBlank() && NumberList.parse(text) == null) { t ->
                 text = t
                 if (t.isBlank()) set(null) else NumberList.parse(t)?.let(set)
             }
@@ -278,7 +280,7 @@ fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, refer
                             error = null
                             set(null)
                         } else {
-                            runCatching { RivuletJson.parseToJsonElement(t) }.onSuccess { error = null; set(it) }.onFailure { error = "不是有效的 JSON" }
+                            runCatching { RivuletJson.parseToJsonElement(t) }.onSuccess { error = null; set(it) }.onFailure { error = tr(S.invalid_json) }
                         }
                     },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = Data.colors.t1),
@@ -314,7 +316,7 @@ fun EditorHeader(model: NodesModel, e: ComponentEditing) {
         Column(Modifier.fillMaxWidth().padding(horizontal = FormInset, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    NameField(e.name, if (role == Catalog.Role.Group) "新选择组" else "新节点", startEditing = tag == null) { model.setField("name", JsonPrimitive(it)) }
+                    NameField(e.name, if (role == Catalog.Role.Group) tr(S.new_selection_group) else tr(S.new_node), startEditing = tag == null) { model.setField("name", JsonPrimitive(it)) }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             model.catalog.label(e.type),
@@ -323,7 +325,7 @@ fun EditorHeader(model: NodesModel, e: ComponentEditing) {
                         spec?.description?.takeIf { it.isNotBlank() }?.let { HelpTip(it.replace("`", "")) }
                         if (tag != null && model.loaded && !model.inFile(tag)) {
                             Icon(Icons.Outlined.Timer, contentDescription = null, tint = Data.colors.temporary, modifier = Modifier.size(12.dp))
-                            Text("临时", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.temporary)
+                            Text(tr(S.temporary_label), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.temporary)
                         }
                     }
                 }
@@ -345,7 +347,7 @@ fun HelpTip(text: String) {
     var open by remember { mutableStateOf(false) }
     Box {
         Icon(
-            Icons.Outlined.Info, contentDescription = "说明", tint = Data.colors.accent,
+            Icons.Outlined.Info, contentDescription = tr(S.description), tint = Data.colors.accent,
             modifier = Modifier.size(16.dp).clip(CircleShape).clickable { open = true },
         )
         Menu(expanded = open, onDismissRequest = { open = false }) {
@@ -362,7 +364,7 @@ fun NameField(name: String, prompt: String, startEditing: Boolean, set: (String)
     if (editing || startEditing || name.isEmpty()) {
         InlineText(name, prompt, Modifier.fillMaxWidth(), align = TextAlign.Start, style = style, onChange = set)
     } else {
-        Text(name, style = style, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.clickable(onClickLabel = "改名") { editing = true })
+        Text(name, style = style, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.clickable(onClickLabel = tr(S.rename_action)) { editing = true })
     }
 }
 
@@ -389,10 +391,10 @@ fun StageBar(segments: dev.rivulet.control.LatencySegments) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(tones[i % tones.size]))
                         val figure = if (s.us == null) "${s.ms}" else Format.msFigure(s.us, s.ms)
-                        Text("${s.label} $figure${if (units) " ms" else ""}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3, maxLines = 1)
+                        Text("${s.label} $figure${if (units) " ${Format.millis}" else ""}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3, maxLines = 1)
                     }
                 }
-                if (!units) Text("ms", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.t4)
+                if (!units) Text(Format.millis, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.t4)
             }
         }
     }
@@ -410,9 +412,9 @@ internal fun NodesModel.componentActions(e: ComponentEditing, close: () -> Unit)
     }
     return EditActions(
         shows = changed || commitError != null || new, ready = problem(e) == null && changed && planError == null && (writable || store.runs),
-        title = if (store.runs && !writable) HOUR else if (new) "添加" else "保存", save = { apply(writable || !store.runs, Duration.Hour) },
+        title = if (store.runs && !writable) HOUR else if (new) tr(S.add_action) else tr(S.save), save = { apply(writable || !store.runs, Duration.Hour) },
         discard = { if (new) close() else revert() }, stays = !new, apply = if (store.runs) ({ d -> apply(false, d) }) else null,
-        message = commitError ?: problem(e) ?: planError ?: plan?.let { planSummary(it, e.original, store.runs) } ?: if (changed) "检查中" else null, busy = committing,
+        message = commitError ?: problem(e) ?: planError ?: plan?.let { planSummary(it, e.original, store.runs) } ?: if (changed) tr(S.checking_status) else null, busy = committing,
     )
 }
 
@@ -425,15 +427,15 @@ fun planSummary(p: Preview, editing: String? = null, runs: Boolean = true): Stri
     for (c in if (p.takeover == null) p.diff.components else emptyList()) {
         val verb = when (c.change) {
             Change.Added -> Phrase.reason("component.added")
-            Change.Removed -> "去掉"
-            else -> "修改"
+            Change.Removed -> tr(S.remove_action)
+            else -> tr(S.modify)
         }
-        if (verb == "修改" && c.name == editing) continue
+        if (verb == tr(S.modify) && c.name == editing) continue
         by.getOrPut(verb) { mutableListOf() } += c.name
     }
-    val parts = listOf(Phrase.reason("component.added"), "修改", "去掉").mapNotNull { v -> by[v]?.let { "$v ${it.joinToString("、")}" } }.toMutableList()
-    if (parts.isEmpty() && p.affectedFlows == 0L && runs) parts += "不影响现有连接"
-    if (p.affectedFlows > 0) parts += "影响 ${p.affectedFlows} 条连接"
+    val parts = listOf(Phrase.reason("component.added"), tr(S.modify), tr(S.remove_action)).mapNotNull { v -> by[v]?.let { "$v ${it.joinToString(Format.listSeparator)}" } }.toMutableList()
+    if (parts.isEmpty() && p.affectedFlows == 0L && runs) parts += tr(S.existing_connections_stay_open)
+    if (p.affectedFlows > 0) parts += tr(S.affected_connections, p.affectedFlows)
     return parts.joinToString(" · ")
 }
 
@@ -444,19 +446,19 @@ fun DeleteDialog(model: NodesModel, tag: String, closed: (Boolean) -> Unit) {
     val removal = model.removal(tag)
     AlertDialog(
         onDismissRequest = { closed(false) },
-        title = { Text("删除「$tag」？") },
+        title = { Text(tr(S.delete, tag)) },
         text = removal.says.ifEmpty { null }?.let { { Text(it) } },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
                 if (removal.places.isNotEmpty()) {
-                    TextButton(onClick = { closed(false) }) { Text("好") }
+                    TextButton(onClick = { closed(false) }) { Text(tr(S.ok)) }
                 } else {
                     // Nothing runs to leave it out of for a while.
                     if (model.canWriteDelete(tag)) {
-                        TextButton(onClick = { model.delete(tag, write = true) { closed(true) } }) { Text("从配置文件删除", color = Data.colors.danger) }
+                        TextButton(onClick = { model.delete(tag, write = true) { closed(true) } }) { Text(tr(S.delete_from_file), color = Data.colors.danger) }
                     }
-                    if (model.store.runs) TextButton(onClick = { model.delete(tag, write = false) { closed(true) } }) { Text("临时去掉 1 小时") }
-                    TextButton(onClick = { closed(false) }) { Text("取消") }
+                    if (model.store.runs) TextButton(onClick = { model.delete(tag, write = false) { closed(true) } }) { Text(tr(S.remove_for_hour)) }
+                    TextButton(onClick = { closed(false) }) { Text(tr(S.cancel)) }
                 }
             }
         },

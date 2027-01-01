@@ -14,7 +14,7 @@ public sealed partial class NodesPage : Page
     private readonly Rows<string> _tiles;
     private readonly TextBlock _title = Build.Text("", 17, null, Build.Semibold), _caption = Build.Text("", 11.5, Theme.Caption);
     private readonly TextBlock _empty = Build.Text("", 13, Theme.Caption);
-    private readonly SearchBox _search = new("搜索节点", 190);
+    private readonly SearchBox _search = new(L.Get("SearchNodes"), 190);
     private readonly TextBlock _testLabel = Build.Text("", 12.5);
     private readonly Button _test, _options, _update;
     private readonly Grid _head;
@@ -60,9 +60,9 @@ public sealed partial class NodesPage : Page
         };
         // Tests, selections and imports are about the configuration in use.
         _test = Build.Quiet(Build.Row(6, Symbol.Speed.View(14, Theme.T2), _testLabel), () => _ = _model.Test(), 9);
-        _options = Build.IconButton(Symbol.Sort, "排序和显示", null, 14);
+        _options = Build.IconButton(Symbol.Sort, L.Get("SortAndDisplay"), null, 14);
         _options.Click += (_, _) => Options().ShowAt(_options);
-        _update = Build.Quiet(Build.Row(6, Symbol.Refresh.View(12, Theme.T2), Build.Text("更新", 12.5)), () =>
+        _update = Build.Quiet(Build.Row(6, Symbol.Refresh.View(12, Theme.T2), Build.Text(L.Get("UpdateAction"), 12.5)), () =>
         {
             _ = _model.Update(_model.Scope);
         }, 9);
@@ -71,7 +71,7 @@ public sealed partial class NodesPage : Page
             button.Margin = new(0);
             button.Height = 32;
         }
-        var add = Build.IconButton(Symbol.Add, "添加", null, 13);
+        var add = Build.IconButton(Symbol.Add, L.Get("Add"), null, 13);
         add.Click += (_, _) => Adding().ShowAt(add, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         var bar = Store.Runs ? Build.Row(2, _search, _options, Build.Divider(), _test, _update, Build.Divider(), add) : Build.Row(2, _search, _options, Build.Divider(), _update, add);
         bar.VerticalAlignment = VerticalAlignment.Center;
@@ -159,13 +159,13 @@ public sealed partial class NodesPage : Page
         var scope = _model.Scope;
         var shown = _model.Shown;
         int total = _model.Members.Count;
-        string count = shown.Count == total ? $"{total} 个" : $"{shown.Count} / {total} 个";
+        string count = shown.Count == total ? L.F("ItemCount", total) : L.F("SelectedCount", shown.Count, total);
         (_title.Text, _caption.Text) = scope switch
         {
             NodeScope.Group g => (Nodes.GroupLabel(g.Tag), Words.Join(Store.TypeLabel(g.Tag), count, _model.AutoState(g.Tag))),
             NodeScope.Source s => (s.Tag, Source(s, count)),
             NodeScope.Provider => (_model.Provider?.Name ?? "", Source(scope, count)),
-            _ => ("全部节点", count),
+            _ => (L.Get("AllNodes"), count),
         };
         _title.Tip(scope is NodeScope.Group { Tag: var tag } && tag != _title.Text ? tag : null);
         _update.Visibility = _model.SourceIn(scope) is { IsLocal: false } ? Visibility.Visible : Visibility.Collapsed;
@@ -173,7 +173,7 @@ public sealed partial class NodesPage : Page
         _scopes.Update();
         _tiles.Show(shown, still: _over);
         _tiles.Refresh();
-        _empty.Text = shown.Count > 0 ? "" : total > 0 ? "没有匹配的节点" : scope is NodeScope.All ? "没有节点" : "没有成员";
+        _empty.Text = shown.Count > 0 ? "" : total > 0 ? L.Get("NoMatchingNodes") : scope is NodeScope.All ? L.Get("NoNodes") : L.Get("NoMembers");
         Test();
     }
 
@@ -183,7 +183,7 @@ public sealed partial class NodesPage : Page
     private void Test()
     {
         int shown = _model.Shown.Count;
-        _testLabel.Text = _model.Search.Trim().Length > 0 ? $"测 {shown} 个" : Words.Test;
+        _testLabel.Text = _model.Search.Trim().Length > 0 ? L.F("TestCount", shown) : L.Get("TestAction");
         _test.IsEnabled = shown > 0 && !Store.IsTestingAny;
         AutomationProperties.SetName(_test, _testLabel.Text);
     }
@@ -233,7 +233,7 @@ public sealed partial class NodesPage : Page
             menu.Items.Add(item);
         }
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Toggle("显示协议", _model.ShowProtocol, on =>
+        menu.Items.Add(Build.Toggle(L.Get("ShowProtocol"), _model.ShowProtocol, on =>
         {
             _model.ShowProtocol = on;
             Measure();
@@ -247,11 +247,11 @@ public sealed partial class NodesPage : Page
         var menu = new MenuFlyout();
         menu.Items.Add(Build.Item(Words.Node + "…", () => NodeDialog.Add(this, Store, _model.Scope is NodeScope.Group g ? g.Tag : null), Signs.Node));
         // Of a followed configuration the groups are the other device's.
-        if (!Store.Followed) menu.Items.Add(Build.Item("分组…", () => GroupDialog.Add(this, Store), Signs.Group));
+        if (!Store.Followed) menu.Items.Add(Build.Item(L.Get("Group"), () => GroupDialog.Add(this, Store), Signs.Group));
         menu.Items.Add(Build.Item(Words.Subscription + "…", AddNodes, Signs.Subscription));
         if (!Store.Runs) return menu;
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("导入…", () => App.Go(PageKind.Config, "import"), Symbol.Import));
+        menu.Items.Add(Build.Item(L.Get("ImportDialog"), () => App.Go(PageKind.Config, "import"), Symbol.Import));
         return menu;
     }
 
@@ -276,16 +276,16 @@ public sealed partial class NodesPage : Page
     private MenuFlyout ScopeMenu(NodeScope scope)
     {
         var menu = new MenuFlyout();
-        if (scope is not NodeScope.Group) menu.Items.Add(Build.Item("更新", () => _ = _model.Update(scope), Symbol.Refresh, _model.SourceIn(scope) is { IsLocal: false } && !_model.IsUpdating(scope)));
+        if (scope is not NodeScope.Group) menu.Items.Add(Build.Item(L.Get("UpdateAction"), () => _ = _model.Update(scope), Symbol.Refresh, _model.SourceIn(scope) is { IsLocal: false } && !_model.IsUpdating(scope)));
         // The provider of the whole is no part to test or to change by itself.
         if (scope is NodeScope.Provider) return menu;
         string tag = scope is NodeScope.Group g ? g.Tag : ((NodeScope.Source)scope).Tag;
         bool source = scope is NodeScope.Source;
-        if (Store.Runs) menu.Items.Add(Build.Item(Words.Test, () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTestingAny));
+        if (Store.Runs) menu.Items.Add(Build.Item(L.Get("TestAction"), () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTestingAny));
         if (source ? !Store.Editable(tag) : Store.Followed) return menu;
         if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("编辑…", () => { if (source) SourceDialog.Edit(this, Store, tag, _model.Source(tag)?.Status.UpdateIntervalMs); else GroupDialog.Edit(this, Store, tag); }, Symbol.Edit));
-        menu.Items.Add(Build.Item("删除…", () => _ = ChangeDialog.Remove(this, Store, source ? "subscriptions" : "groups", tag), Symbol.Delete));
+        menu.Items.Add(Build.Item(L.Get("EditDialog"), () => { if (source) SourceDialog.Edit(this, Store, tag, _model.Source(tag)?.Status.UpdateIntervalMs); else GroupDialog.Edit(this, Store, tag); }, Symbol.Edit));
+        menu.Items.Add(Build.Item(L.Get("DeleteDialog"), () => _ = ChangeDialog.Remove(this, Store, source ? "subscriptions" : "groups", tag), Symbol.Delete));
         return menu;
     }
 
@@ -294,32 +294,32 @@ public sealed partial class NodesPage : Page
         var menu = new MenuFlyout();
         foreach (string group in _model.Groups.Where(g => Store.Runs && Store.IsManual(g) && Store.Selected(g) != tag && Store.Members(g).Contains(tag)))
         {
-            var into = new MenuFlyoutSubItem { Text = $"用于「{Nodes.GroupLabel(group)}」" };
-            into.Items.Add(Build.Item("保留已有连接", () => _ = Store.Select(group, tag, ConnectionPolicy.Preserve)));
-            into.Items.Add(Build.Item("已有连接结束后切换", () => _ = Store.Select(group, tag, ConnectionPolicy.Drain)));
-            into.Items.Add(Build.Item("断开已有连接", () => _ = Store.Select(group, tag, ConnectionPolicy.Disconnect)));
+            var into = new MenuFlyoutSubItem { Text = L.F("UseFor", Nodes.GroupLabel(group)) };
+            into.Items.Add(Build.Item(L.Get("KeepExistingConnections"), () => _ = Store.Select(group, tag, ConnectionPolicy.Preserve)));
+            into.Items.Add(Build.Item(L.Get("SwitchAfterExistingConnectionsEnd"), () => _ = Store.Select(group, tag, ConnectionPolicy.Drain)));
+            into.Items.Add(Build.Item(L.Get("CloseExistingConnections"), () => _ = Store.Select(group, tag, ConnectionPolicy.Disconnect)));
             menu.Items.Add(into);
         }
         if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
-        if (Store.Runs && Store.Summary.Find(tag)?.Role != Role.Block) menu.Items.Add(Build.Item(Words.Test, () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTesting(tag)));
-        menu.Items.Add(Build.Item("复制名称", () => Build.Copy(tag), Symbol.Copy));
+        if (Store.Runs && Store.Summary.Find(tag)?.Role != Role.Block) menu.Items.Add(Build.Item(L.Get("TestAction"), () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTesting(tag)));
+        menu.Items.Add(Build.Item(L.Get("CopyName"), () => Build.Copy(tag), Symbol.Copy));
         if (Store.Summary.Find(tag) is not { Builtin: false } own || !Store.Runs && own.Role == Role.Endpoint) return menu;
         menu.Items.Add(new MenuFlyoutSeparator());
         if (own.Role == Role.Endpoint)
         {
-            menu.Items.Add(Build.Item("编辑…", () => EndpointDialog.Edit(this, App, tag), Symbol.Edit));
+            menu.Items.Add(Build.Item(L.Get("EditDialog"), () => EndpointDialog.Edit(this, App, tag), Symbol.Edit));
             return menu;
         }
         bool many = own.Role == Role.Group;
         if (!Store.Editable(tag))
         {
             if (many) menu.Items.RemoveAt(menu.Items.Count - 1);
-            else menu.Items.Add(Build.Item("以此为模板添加…", () => NodeDialog.Add(this, Store, null, tag)));
+            else menu.Items.Add(Build.Item(L.Get("AddUsingThisAsATemplate"), () => NodeDialog.Add(this, Store, null, tag)));
             return menu;
         }
-        menu.Items.Add(Build.Item("编辑…", () => Edit(tag), Symbol.Edit));
-        if (!many) menu.Items.Add(Build.Item("以此为模板添加…", () => NodeDialog.Add(this, Store, null, tag)));
-        menu.Items.Add(Build.Item("删除…", () => _ = ChangeDialog.Remove(this, Store, many ? "groups" : "nodes", tag), Symbol.Delete));
+        menu.Items.Add(Build.Item(L.Get("EditDialog"), () => Edit(tag), Symbol.Edit));
+        if (!many) menu.Items.Add(Build.Item(L.Get("AddUsingThisAsATemplate"), () => NodeDialog.Add(this, Store, null, tag)));
+        menu.Items.Add(Build.Item(L.Get("DeleteDialog"), () => _ = ChangeDialog.Remove(this, Store, many ? "groups" : "nodes", tag), Symbol.Delete));
         return menu;
     }
 }
@@ -368,7 +368,7 @@ public sealed partial class NodeTile : Grid, IRow<string>
         _second.Visibility = two ? Visibility.Visible : Visibility.Collapsed;
         (two ? _beside : _latency).Visibility = Visibility.Collapsed;
         _plate.Style = Build.Style(on ? "ChosenTile" : "Tile");
-        AutomationProperties.SetName(this, string.Join("，", new[] { _name.Text, _subtitle.Text, caution ?? "", _way.Text, probe ? Rivulet.Latency.Short(_store.Latency(tag)) : "", on ? "在用" : "" }.Where(s => s.Length > 0)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _name.Text, _subtitle.Text, caution ?? "", _way.Text, probe ? Rivulet.Latency.Short(_store.Latency(tag)) : "", on ? L.Get("InUseStatus") : "" }.Where(s => s.Length > 0)));
     }
 }
 
@@ -407,16 +407,16 @@ public sealed partial class LatencyButton : Button
         _label.Show(result, testing);
         // Stopped, the last figure only stands there, and a click is one on the tile.
         IsHitTestVisible = IsTabStop = _store.State == RunState.Running;
-        string said = testing ? "测速中" : Latency.Short(result);
-        if (ToolTipService.GetToolTip(this) as string is var tip && $"单独测速 · {said}" is var now && tip != now) ToolTipService.SetToolTip(this, now);
-        this.Named($"{tag}，单独测速，{said}");
+        string said = testing ? L.Get("Testing") : Latency.Short(result);
+        if (ToolTipService.GetToolTip(this) as string is var tip && L.F("TestSeparately", said) is var now && tip != now) ToolTipService.SetToolTip(this, now);
+        this.Named(L.F("TestNodeWithResult", tag, said));
     }
 }
 
 /// <summary>`86 ms` in its color, a failure in a word, or a ring while the test runs.</summary>
 public sealed partial class LatencyLabel : Grid
 {
-    private readonly TextBlock _text = Build.Text("", 12);
+    private readonly TextBlock _text = Build.Text("", 12).Whole();
     private ProgressRing? _ring;
 
     public LatencyLabel()
@@ -483,9 +483,9 @@ public sealed partial class ScopeList : Grid
     public void Update()
     {
         List<object> wanted = [new NodeScope.All()];
-        if (_model.Groups.Count > 0) wanted.Add("分组");
+        if (_model.Groups.Count > 0) wanted.Add(L.Get("Groups"));
         wanted.AddRange(_model.Groups.Select(g => new NodeScope.Group(g)));
-        if (_model.Provider is not null || _model.Sources.Count > 0) wanted.Add(Words.Subscription);
+        if (_model.Provider is not null || _model.Sources.Count > 0) wanted.Add(L.Get("Subscriptions"));
         if (_model.Provider is not null) wanted.Add(new NodeScope.Provider());
         wanted.AddRange(_model.Sources.Select(s => new NodeScope.Source(s)));
         _list.Value = _model.Scope;
@@ -513,7 +513,7 @@ public sealed partial class ScopeList : Grid
             NodeScope.Group g => (Nodes.GroupLabel(g.Tag), _store.Runs ? Using(g.Tag) : null, _store.Members(g.Tag).Count, _store.Selected(g.Tag) is { } m ? _store.Latency(m) : null),
             NodeScope.Source s => (s.Tag, Source(), _store.Members(s.Tag).Count, null),
             NodeScope.Provider => (_model.Provider?.Name ?? "", Source(), _model.ProviderNodes.Count, null),
-            _ => ("全部节点", (string?)null, _model.All.Count, null),
+            _ => (L.Get("AllNodes"), (string?)null, _model.All.Count, null),
         };
         string? Source() => _model.IsUpdating(scope) ? Words.Updating : _model.SourceIn(scope)?.Caption(Clock.Now);
         entry.Title.Text = title;
@@ -523,7 +523,7 @@ public sealed partial class ScopeList : Grid
         entry.Second.Visibility = detail is null ? Visibility.Collapsed : Visibility.Visible;
         entry.View.Margin = detail is null ? new() : new(0, 7, 0, 7);
         entry.Latency.Show(latency, false, latency is not null);
-        _list.Call(scope, string.Join("，", new[] { title, detail, $"{count} 个" }.Where(s => !string.IsNullOrEmpty(s))));
+        _list.Call(scope, string.Join(L.Get("Comma"), new[] { title, detail, L.F("ItemCount", count) }.Where(s => !string.IsNullOrEmpty(s))));
     }
 
     private string Using(string group)

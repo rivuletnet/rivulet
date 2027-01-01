@@ -15,7 +15,7 @@ namespace Rivulet.App;
 /// <summary>First use: the steps on the window's material, the one being done on a page's ground beside them.</summary>
 public sealed partial class GuideView : Grid
 {
-    private const double Side = 220, Bar = 48;
+    private const double Bar = 48;
 
     private readonly AppContext _app;
     private readonly FirstRun _first;
@@ -24,7 +24,7 @@ public sealed partial class GuideView : Grid
     private readonly Button _later;
     private readonly TextBlock _title = Build.Text("", 24, null, Build.Semibold);
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
-    private readonly HyperlinkButton _why = new() { Content = "原因" };
+    private readonly HyperlinkButton _why = new() { Content = L.Get("Reason") };
     private readonly ScrollViewer _scroll;
     private readonly GuideImport _import;
     private readonly GuideConnect _connect;
@@ -39,14 +39,14 @@ public sealed partial class GuideView : Grid
     public GuideView(AppContext app)
     {
         (_app, _first, _store) = (app, app.First, app.Store);
-        ColumnDefinitions.Add(new() { Width = new(Side) });
+        ColumnDefinitions.Add(new() { Width = new(L.Language == "ru" ? 264 : 220) });
         ColumnDefinitions.Add(new());
         var wash = new Wash { Choice = app.Preferences.Wash, Reach = WashReach.Near };
         app.Life.Hears(() => { wash.Choice = app.Preferences.Wash; }, on => app.Preferences.Washed += on, on => app.Preferences.Washed -= on);
         Children.Add(new Border { Style = Build.Style("Ground"), Child = wash }.At(column: 1));
 
         var icon = new Image { Width = 60, Height = 60, Margin = new(-3, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Source = new BitmapImage(new(Path.Combine(System.AppContext.BaseDirectory, "Assets", "Rivulet.ico"))) };
-        _later = Build.Link("稍后再说", _first.Later);
+        _later = Build.Link(L.Get("Later"), _first.Later);
         _later.HorizontalAlignment = HorizontalAlignment.Left;
         var side = Build.Rows("auto,*,auto", 0, Build.Column(12, icon, Build.Text("Rivulet", 23, null, Build.Semibold), _steps.Margin(0, 24, 0, 0)), new Border(), _later);
         side.Margin = new(32, Bar, 12, 28);
@@ -72,7 +72,7 @@ public sealed partial class GuideView : Grid
         _body.VerticalAlignment = VerticalAlignment.Center;
         _body.Margin = new(34, Bar, 34, 26);
         Children.Add(_body.At(column: 1));
-        Children.Add(_waiting.Named("正在连接内核").At(column: 1));
+        Children.Add(_waiting.Named(L.Get("ConnectingToCore")).At(column: 1));
         _looking = new(TimeSpan.FromSeconds(2), () =>
         {
             app.Service.Refresh();
@@ -99,7 +99,7 @@ public sealed partial class GuideView : Grid
         string? error = _first.Error, why = _first.Why;
         // What the kernel refused with is its own words, for whoever asks.
         if (error is null && _first is { Step: FirstStep.Use, Busy: false, Confirmed: false } && (_store.ActionError ?? _store.CaptureLook?.Reason) is { } refused)
-            (error, why) = (_first.Ways == (false, false) ? "接管没有关掉，仍可重试。" : $"{CaptureLook.Label(_first.Ways.SystemProxy, _first.Ways.Tun)}{(_first.Ways.Tun ? " " : "")}没有打开，仍可重试。", refused);
+            (error, why) = (_first.Ways == (false, false) ? L.Get("TrafficCaptureIsStillOnTryAgain") : L.F("CouldNotEnableTryAgain", CaptureLook.Label(_first.Ways.SystemProxy, _first.Ways.Tun), (_first.Ways.Tun && L.Language == "zh" ? " " : "")), refused);
         _error.Message = error is null ? "" : _open && why is not null ? $"{error}\n{why}" : error;
         _error.ActionButton = why is not null && !_open ? _why : null;
         _error.IsOpen = error is not null;
@@ -128,9 +128,9 @@ public sealed partial class GuideView : Grid
         _later.Visibility = On(step != FirstStep.Use);
         _title.Text = step switch
         {
-            FirstStep.Import => "从哪里开始？",
-            FirstStep.Connect => "连接网络",
-            _ => _first.Confirmed ? _first.IsDead ? "节点没有回应" : "已连接" : _first.Busy || _store.CaptureBusy ? "正在连接" : "没有连上",
+            FirstStep.Import => L.Get("WhereWouldYouLikeToStart"),
+            FirstStep.Connect => L.Get("ConnectToTheNetwork"),
+            _ => _first.Confirmed ? _first.IsDead ? L.Get("NoResponseFromNode") : L.Get("Connected") : _first.Busy || _store.CaptureBusy ? L.Get("Connecting") : L.Get("NotConnected"),
         };
         Say();
         _import.Visibility = On(step == FirstStep.Import);
@@ -164,7 +164,7 @@ public sealed partial class GuideView : Grid
 /// <summary>The three steps, with a mark on the ones that are done.</summary>
 public sealed partial class GuideSteps : UserControl
 {
-    private static readonly string[] Names = ["导入配置", "连接网络", "开始使用"];
+    private static readonly string[] Names = [L.Get("ImportConfigurationTitle"), L.Get("ConnectToTheNetwork"), L.Get("GetStarted")];
     private readonly List<(Ellipse Ground, TextBlock Number, FrameworkElement Check, TextBlock Name)> _rows = [];
 
     public GuideSteps()
@@ -198,7 +198,7 @@ public sealed partial class GuideSteps : UserControl
             Symbols.Paint(check, now ? Theme.OnAccent : Theme.AccentText);
             name.FontWeight = now ? Build.Semibold : Microsoft.UI.Text.FontWeights.Normal;
             name.Foreground = (now ? Theme.T1 : Theme.T2).Brush;
-            AutomationProperties.SetItemStatus(name, now ? "当前" : done ? "已完成" : "");
+            AutomationProperties.SetItemStatus(name, now ? L.Get("Current") : done ? L.Get("Completed") : "");
         }
     }
 }
@@ -207,20 +207,20 @@ public sealed partial class GuideSteps : UserControl
 public sealed partial class GuideImport : UserControl
 {
     private readonly FirstRun _first;
-    private readonly TextBox _input = new() { PlaceholderText = "订阅地址、节点链接或配置文本", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 104, IsSpellCheckEnabled = false };
-    private readonly Button _paste = new() { Content = "粘贴" }, _pick = new() { Content = "选择文件…" }, _next = new() { Content = "继续", Style = Build.Style("AccentButtonStyle"), MinWidth = 88 };
+    private readonly TextBox _input = new() { PlaceholderText = L.Get("SubscriptionURLNodeLinkOrConfigurationText"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 104, IsSpellCheckEnabled = false };
+    private readonly Button _paste = new() { Content = L.Get("Paste") }, _pick = new() { Content = L.Get("ChooseFile") }, _next = new() { Content = L.Get("Continue"), Style = Build.Style("AccentButtonStyle"), MinWidth = 88 };
     private readonly ProgressRing _busy = new() { Width = 18, Height = 18, MinWidth = 0, MinHeight = 0 };
     private readonly StackPanel _others = Build.Column(4);
-    private readonly TextBlock _empty = Build.Text("剪贴板没有可用文本", 12.5, Theme.Caption);
+    private readonly TextBlock _empty = Build.Text(L.Get("NoUsableTextOnTheClipboard"), 12.5, Theme.Caption);
     private readonly TextBox _passphrase = new() { IsSpellCheckEnabled = false, FontFamily = ShareDialog.Code };
-    private readonly Button _back = new() { Content = "返回", MinWidth = 88 }, _open = new() { Content = "打开", Style = Build.Style("AccentButtonStyle"), MinWidth = 88 };
+    private readonly Button _back = new() { Content = L.Get("Back"), MinWidth = 88 }, _open = new() { Content = L.Get("Open"), Style = Build.Style("AccentButtonStyle"), MinWidth = 88 };
     private readonly ProgressRing _opening = new() { Width = 18, Height = 18, MinWidth = 0, MinHeight = 0 };
     private readonly StackPanel _asking, _sealed;
 
     public GuideImport(AppContext app)
     {
         _first = app.First;
-        _input.Named("订阅地址、节点链接或配置文本");
+        _input.Named(L.Get("SubscriptionURLNodeLinkOrConfigurationText"));
         ScrollViewer.SetVerticalScrollBarVisibility(_input, ScrollBarVisibility.Auto);
         _input.TextChanged += (_, _) =>
         {
@@ -229,7 +229,7 @@ public sealed partial class GuideImport : UserControl
             // There is nothing to look over in what somebody shared: its passphrase is next.
             if (ShareText.Is(_input.Text)) Read(); else Ready();
         };
-        _passphrase.Named("口令").TextChanged += (_, _) => Ready();
+        _passphrase.Named(L.Get("Passphrase")).TextChanged += (_, _) => Ready();
         _passphrase.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != VirtualKey.Enter || !_open.IsEnabled) return;
@@ -255,10 +255,10 @@ public sealed partial class GuideImport : UserControl
         _empty.Visibility = Visibility.Collapsed;
         var buttons = Build.Columns("auto,auto,*,auto,auto", 8, _paste, _pick, _empty.Margin(6, 0, 0, 0), _busy, _next);
         _others.Children.Add(Way(Signs.Followed, Words.Text(TextTable.Message, "guide_follow"), null, new FirstSource.Follow()));
-        if (_first.OwnConfig is { } path) _others.Children.Add(Way(Symbol.Folder, "现有配置", path, new FirstSource.Existing(path)));
-        _others.Children.Add(Way(Signs.Config, "使用示例", "仅直连", new FirstSource.Example()));
+        if (_first.OwnConfig is { } path) _others.Children.Add(Way(Symbol.Folder, L.Get("ExistingConfiguration"), path, new FirstSource.Existing(path)));
+        _others.Children.Add(Way(Signs.Config, L.Get("UseSample"), L.Get("DirectOnly"), new FirstSource.Example()));
         _asking = Build.Column(16, Build.Column(10, _input, buttons), _others, new NearbyNote(app.Nearby));
-        _sealed = Build.Column(16, Build.Column(6, Build.Text("口令", 12.5, Theme.Caption), _passphrase), Build.Columns("auto,*,auto,auto", 8, _back, new Border(), _opening, _open));
+        _sealed = Build.Column(16, Build.Column(6, Build.Text(L.Get("Passphrase"), 12.5, Theme.Caption), _passphrase), Build.Columns("auto,*,auto,auto", 8, _back, new Border(), _opening, _open));
         Content = new Grid { Children = { _asking, _sealed } };
         IsTabStop = false;
     }
@@ -325,7 +325,7 @@ public sealed partial class GuideConnect : UserControl
     private readonly TextBlock _name = Build.Text("", 14, null, Build.Semibold).Whole(), _holds = Build.Text("", 12.5, Theme.Caption).Whole();
     private readonly Expander _left = new() { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private readonly List<CheckBox> _ways = [];
-    private readonly Button _back = new() { Content = "返回", MinWidth = 88 }, _go = new() { Style = Build.Style("AccentButtonStyle"), MinWidth = 116 };
+    private readonly Button _back = new() { Content = L.Get("Back"), MinWidth = 88 }, _go = new() { Style = Build.Style("AccentButtonStyle"), MinWidth = 116 };
     private readonly TextBlock _label = Build.Text("", 14, Theme.OnAccent);
     private readonly FrameworkElement _shield = Symbol.Administrator.View(14, Theme.OnAccent);
     private readonly ProgressRing _busy = new() { Width = 18, Height = 18, MinWidth = 0, MinHeight = 0 };
@@ -351,7 +351,7 @@ public sealed partial class GuideConnect : UserControl
                 Padding = new(8, 0, 14, 1), Margin = new(14, 7, 0, 7), MinHeight = 32, Content = Build.Columns("auto,*", 12, Build.Text(title, 14, null, Build.Medium), Build.Text(far, 12.5, Theme.Caption).Align(HorizontalAlignment.Right)),
             };
             way.Click += (_, _) => _first.Choose(_ways![0].IsChecked == true, _ways[1].IsChecked == true);
-            _ways.Add(way.Named($"{title}，{far}"));
+            _ways.Add(way.Named(L.F("CommaPair", title, far)));
             ways.Children.Add(way);
         }
         _back.Click += (_, _) => _first.Back();
@@ -381,7 +381,7 @@ public sealed partial class GuideConnect : UserControl
             var left = _first.Left;
             _left.Visibility = left.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             _left.IsExpanded = false;
-            _left.Header = Build.Text($"跳过 {left.Count} 项", 13, Theme.Caption);
+            _left.Header = Build.Text(L.F("Skipped", left.Count), 13, Theme.Caption);
             var list = Build.Column(8);
             foreach (var (item, why) in left) list.Children.Add(Build.Column(1, Build.Wrapping(item, 12.5), Build.Wrapping(why, 12, Theme.Caption)));
             _left.Content = new ScrollViewer { Content = list, MaxHeight = 160, Padding = new(0, 0, Build.Bar, 0) };
@@ -390,8 +390,8 @@ public sealed partial class GuideConnect : UserControl
         foreach (var way in _ways) way.IsEnabled = !_first.Busy;
         var asks = _first.Asks;
         _shield.Visibility = asks is null || _first.Busy ? Visibility.Collapsed : Visibility.Visible;
-        _label.Text = _first.Busy ? _service.Busy switch { ServiceVerb.Install => "正在安装", ServiceVerb.Start => "正在启动", _ => "正在连接" }
-            : asks switch { ServiceVerb.Install => "安装并启动…", ServiceVerb.Start => "启动服务…", _ => _first.Ways == (false, false) ? "继续" : "连接" };
+        _label.Text = _first.Busy ? _service.Busy switch { ServiceVerb.Install => L.Get("Installing"), ServiceVerb.Start => L.Get("Starting"), _ => L.Get("Connecting") }
+            : asks switch { ServiceVerb.Install => L.Get("InstallAndStart"), ServiceVerb.Start => L.Get("StartServiceDialog"), _ => _first.Ways == (false, false) ? L.Get("Continue") : L.Get("Connect") };
         _go.Named(_label.Text);
         _busy.IsActive = _first.Busy;
         _go.IsEnabled = _back.IsEnabled = !_first.Busy;
@@ -413,7 +413,7 @@ public sealed partial class GuideUse : UserControl
     private readonly TextBlock _tailscaleState = Build.Text("", 12.5, Theme.Caption);
     private readonly Button _tailscale, _agents;
     private readonly FrameworkElement _agentsOn = Symbol.Check.View(13, Theme.AccentText), _agentsOff = Symbol.Right.View(10, Theme.T3);
-    private readonly Button _back = new() { Content = "返回", MinWidth = 88 }, _again = new() { Content = Words.Button(ConclusionButton.RetryManaged), MinWidth = 88 }, _home = new() { Content = "进入首页", Style = Build.Style("AccentButtonStyle"), MinWidth = 116 };
+    private readonly Button _back = new() { Content = L.Get("Back"), MinWidth = 88 }, _again = new() { Content = Words.Button(ConclusionButton.RetryManaged), MinWidth = 88 }, _home = new() { Content = L.Get("GoToHome"), Style = Build.Style("AccentButtonStyle"), MinWidth = 116 };
 
     public GuideUse(AppContext app)
     {
@@ -484,7 +484,7 @@ public sealed partial class GuideUse : UserControl
         (_agentsOn.Visibility, _agentsOff.Visibility) = (On(command), On(!command));
         _agents.IsTabStop = _agents.IsHitTestVisible = !command;
         _facts.Children.Clear();
-        _facts.Children.Add(Fact("接管", _store.Capture is { } capture && CaptureLook.Label(capture.Actual) is { } label ? label : "—"));
+        _facts.Children.Add(Fact(L.Get("TrafficCapture"), _store.Capture is { } capture && CaptureLook.Label(capture.Actual) is { } label ? label : "—"));
         foreach (var (group, node) in _first.InUse)
         {
             var latency = new LatencyLabel();

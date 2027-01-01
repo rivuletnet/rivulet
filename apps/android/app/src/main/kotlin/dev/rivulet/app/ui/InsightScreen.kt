@@ -1,8 +1,11 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -17,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +137,7 @@ internal class InsightWays(
             val problem = insight.discovery.problem(id) ?: return@launch
             runCatching { insight.discovery.connections(problem) }
                 .onSuccess { state.showEvidence(insight.store.words(problem).run { title + " " + full(System.currentTimeMillis()) }, it) }
-                .onFailure { insight.store.actionError = "读取连接失败：${KernelStore.message(it)}" }
+                .onFailure { insight.store.actionError = tr(S.couldn_t_read_connections, KernelStore.message(it)) }
         }
     }
 }
@@ -179,7 +183,7 @@ internal fun NavGraphBuilder.insightPages(models: PageModels, nav: NavHostContro
         val number = e.toRoute<LinkRoute>().number
         LinkPage(rememberWays(models, nav), models.insight.list(number), nav)
     }
-    composable<ReportRoute> { SubScaffold("诊断报告", nav) { padding -> InsightReport(models.insight.store, padding) } }
+    composable<ReportRoute> { SubScaffold(tr(S.diagnostic_report), nav) { padding -> InsightReport(models.insight.store, padding) } }
 }
 
 /** The insight tab: 连接 is about who, 发现 about when. A name leads to its own page from either. */
@@ -196,14 +200,16 @@ internal fun InsightPage(models: PageModels, nav: NavHostController) {
 /** 连接 or 发现, with how many problems there are now. */
 @Composable
 private fun ModeSwitch(model: InsightModel) {
-    Box(Modifier.horizontalScroll(rememberScrollState())) {
+    BoxWithConstraints {
+        val narrow = maxWidth < 228.dp * LocalDensity.current.fontScale
         Segments(
-            InsightMode.entries, model.mode, { it.title }, height = BarControl - 6.dp,
+            InsightMode.entries, model.mode, { it.title }, Modifier.horizontalScroll(rememberScrollState()),
+            height = BarControl - 6.dp, compact = narrow, labelInset = if (narrow) 3.dp else 12.dp,
             badge = {
                 val count = if (it == InsightMode.Discoveries) model.discovery.pressing else 0
                 if (count > 0) Box(
                     Modifier.background(Data.colors.reject, CircleShape).sizeIn(minWidth = 18.dp, minHeight = 18.dp).padding(horizontal = 4.dp)
-                        .clearAndSetSemantics { contentDescription = "$count 个正在发生的问题" },
+                        .clearAndSetSemantics { contentDescription = tr(S.ongoing_issues, count) },
                     contentAlignment = Alignment.Center,
                 ) { Text("$count", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold).tabular, color = Data.colors.page, maxLines = 1) }
             },

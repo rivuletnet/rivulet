@@ -26,8 +26,8 @@ public sealed partial class HomePanel : Grid
         // Of the nodes the card has only those in use: a number would read as all there are.
         _count.Visibility = services ? Visibility.Visible : Visibility.Collapsed;
         _metric = Build.Text("", 11.5, Theme.Caption);
-        _empty = Build.Text("暂无记录", 13, Theme.Caption);
-        _import = new Button { Content = "导入配置…", Style = Build.Style("AccentButtonStyle"), Margin = new(0, 6, 0, 0) };
+        _empty = Build.Text(L.Get("NoDataYet"), 13, Theme.Caption);
+        _import = new Button { Content = L.Get("ImportConfiguration"), Style = Build.Style("AccentButtonStyle"), Margin = new(0, 6, 0, 0) };
         _import.Click += (_, _) =>
         {
             if (app.First.Fresh) app.First.Resume(); else app.Go(PageKind.Config, ConfigPage.ImportTarget);
@@ -55,9 +55,9 @@ public sealed partial class HomePanel : Grid
     {
         if (!_services && _app.Store.IsBlank)
         {
-            _name.Text = Words.Node;
+            _name.Text = Pages.Title(PageKind.Nodes);
             _count.Text = _metric.Text = "";
-            _import.Content = _app.First.Fresh ? "继续设置" : "导入配置…";
+            _import.Content = _app.First.Fresh ? L.Get("ContinueSetup") : L.Get("ImportConfiguration");
             Fill([_import]);
             return;
         }
@@ -67,9 +67,9 @@ public sealed partial class HomePanel : Grid
             return;
         }
         var entries = _services ? readings.Services : readings.Nodes;
-        _name.Text = _services ? "常用服务" : readings.Global ? "全局节点" : Words.Node;
+        _name.Text = _services ? L.Get("FrequentServices") : readings.Global ? L.Get("GlobalNode") : Pages.Title(PageKind.Nodes);
         _count.Text = readings.ServiceCount > 0 ? readings.ServiceCount.ToString() : "";
-        _metric.Text = entries.Count == 0 ? "" : _services ? "首字节时间" : "往返延迟";
+        _metric.Text = entries.Count == 0 ? "" : _services ? L.Get("TimeToFirstByte") : L.Get("RoundTripTime");
         while (_made.Count < entries.Count) _made.Add(new(_app, _model, _services));
         int shown = Math.Min(entries.Count, _layout.RowLimit);
         for (int i = 0; i < shown; i++) _made[i].Show(entries[i], _layout, readings.Limit);
@@ -80,10 +80,10 @@ public sealed partial class HomePanel : Grid
     {
         _name.Text = Words.Direct;
         _count.Text = _metric.Text = "";
-        List<(string, string)> facts = [("直连延迟", network.Direct is { } d ? Format.Ms(d.Median) : "—")];
-        if (network.Direct?.Reference is { } usual) facts.Add(("平时", Format.Ms(usual)));
-        if (network.Share is { } share) facts.Add(("直连流量占比", Format.Percent(share)));
-        facts.Add(("连接记录", $"TCP {network.TcpFlows}   UDP {network.UdpFlows}"));
+        List<(string, string)> facts = [(L.Get("DirectLatency"), network.Direct is { } d ? Format.Ms(d.Median) : "—")];
+        if (network.Direct?.Reference is { } usual) facts.Add((L.Get("Typical"), Format.Ms(usual)));
+        if (network.Share is { } share) facts.Add((L.Get("DirectTrafficShare"), Format.Percent(share)));
+        facts.Add((L.Get("ConnectionHistory"), $"TCP {network.TcpFlows}   UDP {network.UdpFlows}"));
         _rows.Children.Clear();
         foreach (var (name, value) in facts) _rows.Children.Add(Build.Fact(name, value).Sized(height: _layout.Row));
     }
@@ -151,7 +151,7 @@ public sealed partial class HomeRow : Grid
         _usual.Text = worse ? entry.Comparison ?? "" : "";
         _usual.Visibility = _usual.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _meter.Show(entry.Bar, limit, worse ? Theme.Reject : Theme.LegNode);
-        AutomationProperties.SetName(_button, string.Join("，", new[] { entry.Title, entry.Subtitle, $"{entry.Metric} {Reading}", entry.Comparison }.Where(s => !string.IsNullOrEmpty(s))));
+        AutomationProperties.SetName(_button, string.Join(L.Get("Comma"), new[] { entry.Title, entry.Subtitle, $"{entry.Metric} {Reading}", entry.Comparison }.Where(s => !string.IsNullOrEmpty(s))));
     }
 
     private string Reading => _entry?.Measure is { } m ? Format.Ms(m.Median) : "—";
@@ -169,30 +169,30 @@ public sealed partial class HomeRow : Grid
         details.Children.Add(under.Length > 0 ? Build.Column(3, title, Build.Wrapping(under, 12.5, Theme.Caption)) : title);
         details.Children.Add(Build.Rule());
         Fact(entry.Metric, Reading);
-        if (entry.Measure?.Reference is { } usual) Fact("平时", Format.Ms(usual));
+        if (entry.Measure?.Reference is { } usual) Fact(L.Get("Typical"), Format.Ms(usual));
         string origin = Words.Join([
-            entry.Source switch { RttSource.Session => "复用会话", RttSource.Connect => "新建连接", _ => null },
-            entry.Measure?.Samples is { } n ? $"{n} 个样本" : null]);
+            entry.Source switch { RttSource.Session => L.Get("ReusedSessions"), RttSource.Connect => L.Get("NewConnections"), _ => null },
+            entry.Measure?.Samples is { } n ? L.Count("Sample", n) : null]);
         if (origin.Length > 0) details.Children.Add(Build.Wrapping(origin, 12, Theme.Caption));
         if (entry.Service is { } service)
         {
             foreach (var (stage, measure) in service.Stages)
                 if (stage != Rivulet.Control.InsightStage.FirstDownload) Fact(Words.Stage(stage), Format.Ms(measure.Median));
-            Fact("近 15 分钟已结束连接", service.Flows.ToString());
+            Fact(L.Get("ConnectionsClosedInTheLastMinutes"), service.Flows.ToString());
         }
         else if (entry is { Routes: { Count: > 0 } routes, Tested: false })
         {
             bool grouped = routes.Any(r => r.Group is not null);
             details.Children.Add(Build.Rule());
-            Fact(grouped ? "近 15 分钟分组流量占比" : "近 15 分钟流量占比", Format.Percent(routes.Sum(r => r.Share)));
-            Fact(grouped ? "分组连接" : "连接记录", $"TCP {routes.Sum(r => (long)r.TcpFlows)}   UDP {routes.Sum(r => (long)r.UdpFlows)}");
+            Fact(grouped ? L.Get("TrafficShareByGroupInTheLast") : L.Get("TrafficShareInTheLastMinutes"), Format.Percent(routes.Sum(r => r.Share)));
+            Fact(grouped ? L.Get("ConnectionsByGroup") : L.Get("ConnectionHistory"), $"TCP {routes.Sum(r => (long)r.TcpFlows)}   UDP {routes.Sum(r => (long)r.UdpFlows)}");
         }
         foreach (var note in entry.ExtraNotes)
             details.Children.Add(Build.Wrapping(note.Line, 12.5, note.Tone == HomeTone.Orange ? Theme.Warning : Theme.Caption));
         if (entry.Service is null)
         {
             details.Children.Add(Build.Rule());
-            details.Children.Add(Build.Link("在节点中查看", () =>
+            details.Children.Add(Build.Link(L.Get("ViewInNodes"), () =>
             {
                 flyout.Hide();
                 _app.Go(PageKind.Nodes, entry.Name);

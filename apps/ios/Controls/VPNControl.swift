@@ -16,12 +16,12 @@ struct VPNControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: VPNSwitch.controlKind, provider: Provider()) { on in
             ControlWidgetToggle("Rivulet", isOn: on, action: SetVPNIntent()) { on in
-                Label(on ? "已连接" : TextTable.text(.word, "io_kind.not connected"), systemImage: on ? "network.badge.shield.half.filled" : "network.slash")
+                Label(on ? phoneText("Connected") : phoneText("Not connected"), systemImage: on ? "network.badge.shield.half.filled" : "network.slash")
             }
             .tint(Theme.ok)
         }
         .displayName("Rivulet VPN")
-        .description("启动或停止 Rivulet 的 VPN。")
+        .description("Start or stop the Rivulet VPN.")
     }
 
     /// Whether the VPN runs, read when the system shows the switch; the app reloads it
@@ -37,9 +37,9 @@ struct VPNControl: ControlWidget {
 
 /// What the switch does: start or stop the VPN.
 struct SetVPNIntent: SetValueIntent {
-    static let title: LocalizedStringResource = "启动或停止 Rivulet"
+    static let title: LocalizedStringResource = "Start or stop Rivulet"
 
-    @Parameter(title: "运行")
+    @Parameter(title: "Running")
     var value: Bool
 
     func perform() async throws -> some IntentResult {

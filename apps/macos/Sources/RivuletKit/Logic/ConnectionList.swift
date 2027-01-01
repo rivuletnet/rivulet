@@ -59,9 +59,9 @@ public enum ConnectionList {
         switch s {
         case .resolve: TextTable.text(.stage, "resolve")
         case .connect: TextTable.text(.stage, "connect")
-        case .tls: "TLS 握手"
-        case .confirm: "等节点连网站"
-        case .transfer: "传数据"
+        case .tls: L("TLS 握手")
+        case .confirm: L("等节点连网站")
+        case .transfer: L("传数据")
         case .unknown(let v): v
         }
     }

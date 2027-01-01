@@ -1,11 +1,9 @@
 use crate::coding::{Generation, add, coefficients};
 use std::collections::VecDeque;
 
-use super::{
-    DATA_HEADER, FECDATA, FECREPAIR, FRAG_HEADER, MTU, REPAIR_HEADER, SOURCE_HEADER, short, word,
-};
+use super::{FECDATA, FECREPAIR, FRAG_HEADER, MTU, REPAIR_HEADER, SOURCE_HEADER, short, word};
 
-const MAX_SOURCES: usize = 128;
+const MAX_SOURCES: usize = 256;
 const GENERATIONS: usize = 64;
 const MAX_SYMBOL: usize = 2 + FRAG_HEADER + MTU;
 
@@ -144,19 +142,22 @@ impl Fec {
 
     pub(super) fn repair(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
         let k = short(frame, 5);
-        let width = short(frame, 7);
-        if !(1..=MAX_SOURCES).contains(&k)
-            || !(DATA_HEADER + 3..=MAX_SYMBOL).contains(&width)
-            || frame.len() < REPAIR_HEADER + width
-        {
+        if k > 128 {
             return Vec::new();
         }
-        let group = self.incoming(word(frame, 1));
-        group
-            .repair(
-                coefficients(word(frame, 9)).take(k).collect(),
-                &frame[REPAIR_HEADER..REPAIR_HEADER + width],
-            )
+        let width = short(frame, 7);
+        let Some(data) = frame.get(REPAIR_HEADER..REPAIR_HEADER + width) else {
+            return Vec::new();
+        };
+        self.decode(word(frame, 1), k, word(frame, 9), data)
+    }
+
+    pub(super) fn decode(&mut self, id: u32, k: usize, seed: u32, data: &[u8]) -> Vec<Vec<u8>> {
+        if !(1..=MAX_SOURCES).contains(&k) || !(7..=MAX_SYMBOL).contains(&data.len()) {
+            return Vec::new();
+        }
+        self.incoming(id)
+            .repair(coefficients(seed).take(k).collect(), data)
             .into_iter()
             .map(|(_, bytes)| bytes)
             .collect()

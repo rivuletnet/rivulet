@@ -5,6 +5,7 @@
 use crate::access::LocalUsers;
 use rivulet_windows::{
     fs::{Descriptor, owner},
+    pipe::{FileAccess, PipeClient},
     user::{ADMINISTRATORS, SYSTEM, Token, current, pipe_client},
 };
 use std::{
@@ -16,7 +17,7 @@ use std::{
     time::Duration,
 };
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt, split},
+    io::{AsyncReadExt, split},
     net::windows::named_pipe::{ClientOptions, NamedPipeServer, PipeMode, ServerOptions},
 };
 
@@ -105,13 +106,18 @@ impl Listener {
         &mut self,
         users: &LocalUsers,
         _: Option<&tokio::sync::mpsc::UnboundedSender<i32>>,
-    ) -> io::Result<Option<(ReadHalf, WriteHalf)>> {
+    ) -> io::Result<Option<((ReadHalf, Option<PipeClient>), WriteHalf)>> {
         let connected = self.next.connect().await;
         // The next instance comes first, so that the name never goes away.
         let pipe = std::mem::replace(&mut self.next, instance(&self.path, users, false)?);
         // The client may have left again.
         let allowed = connected.is_ok() && (!users.allows_console_user() || admits(users, &pipe));
-        Ok(allowed.then(|| split(Box::new(pipe) as Stream)))
+        Ok(allowed.then(|| {
+            // Failure to identify a file source need not break ordinary calls.
+            let client = PipeClient::identify(pipe.as_handle()).ok();
+            let (read, write) = split(Box::new(pipe) as Stream);
+            ((read, client), write)
+        }))
     }
 
     /// A pipe does not outlive its instances, so there is nothing to repair.
@@ -187,13 +193,22 @@ pub(crate) async fn recv(
     read.read_buf(buffered).await
 }
 
-/// A pipe carries no files.
-pub(crate) async fn send_with_file(write: &mut WriteHalf, _: Vec<u8>, _: &File) -> io::Result<()> {
-    let _ = write.flush().await;
-    Err(io::Error::new(
-        io::ErrorKind::Unsupported,
-        "files cannot be passed to the daemon on Windows yet",
-    ))
+/// Only local named pipes can carry a client's handle values.
+pub(crate) fn is_local(path: &Path) -> bool {
+    let prefix = br"\\.\pipe\";
+    path.as_os_str()
+        .as_encoded_bytes()
+        .get(..prefix.len())
+        .is_some_and(|p| p.eq_ignore_ascii_case(prefix))
+}
+
+pub(crate) fn file_access(method: &str) -> Option<FileAccess> {
+    use crate::methods::{Method, TailscaleFileSend, TailscaleFileTake};
+    match method {
+        TailscaleFileSend::NAME => Some(FileAccess::Read),
+        TailscaleFileTake::NAME => Some(FileAccess::Write),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -204,11 +219,13 @@ mod tests {
     fn only_the_system_serves_the_system_pipe() {
         let me = "S-1-5-21-1-2-3-1001";
         let mine = Path::new(r"\\.\pipe\rivulet-S-1-5-21-1-2-3-1001");
+        assert!(!is_local(Path::new(r"\\host\pipe\rivulet")));
         for pipe in [
             Path::new(crate::SYSTEM_PIPE),
             Path::new(r"\\.\PIPE\Rivulet"),
             mine,
         ] {
+            assert!(is_local(pipe));
             assert!(trusted(pipe, SYSTEM, me) && trusted(pipe, ADMINISTRATORS, me));
             assert!(!trusted(pipe, "S-1-5-21-1-2-3-1002", me));
             assert_eq!(trusted(pipe, me, me), pipe == mine);

@@ -42,11 +42,11 @@ struct RulesContent: View {
         .navigationTitle(model.store.profile == nil ? TextTable.text(.word, "mode.rule") : model.tab.label)
         .navigationBarTitleDisplayMode(.inline)
         .unusedProfile(model.store)
-        .pageSearch($model.search, prompt: model.store.runs ? "筛选或查询域名、IP" : "筛选", pushed: true)
+        .pageSearch($model.search, prompt: model.store.runs ? phoneText("Filter or look up a domain or IP") : phoneText("Filter"), pushed: true)
         .onSubmit(of: .search) { model.resolveSearch() }
         .toolbar {
             if model.store.profile == nil { ToolbarItem(placement: .principal) {
-                Picker("显示", selection: $model.tab) {
+                Picker(phoneText("View"), selection: $model.tab) {
                     ForEach(RulesModel.Tab.allCases, id: \.self) { tab in
                         Text("\(tab.label) \(tab == .rules ? model.list.count : model.ruleSets.count)").tag(tab)
                     }
@@ -58,19 +58,19 @@ struct RulesContent: View {
             case .rules:
                 if model.writes || model.store.runs {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("添加规则", systemImage: "plus") { model.add() }
+                        Button(phoneText("Add rule"), systemImage: "plus") { model.add() }
                     }
                 }
             case .ruleSets:
                 if model.store.runs {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("全部更新", systemImage: "arrow.clockwise") { model.update(nil) }
+                        Button(phoneText("Update all"), systemImage: "arrow.clockwise") { model.update(nil) }
                             .disabled(!model.updating.isEmpty || !model.ruleSets.contains { $0.type == .remote })
                     }
                 }
                 if model.writes {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("添加规则集", systemImage: "plus") { model.openSet(nil) }
+                        Button(phoneText("Add rule set"), systemImage: "plus") { model.openSet(nil) }
                     }
                 }
             }
@@ -142,8 +142,8 @@ private struct RulesList: View {
                     }
                     if rows.isEmpty && !model.list.isEmpty {
                         Group {
-                            Text("没有匹配的规则").foregroundStyle(.secondary)
-                            Button("清除筛选") { model.search = "" }
+                            Text(phoneText("No matching rules")).foregroundStyle(.secondary)
+                            Button(phoneText("Clear filters")) { model.search = "" }
                         }
                         .listRowBackground(WorkspaceRow())
                     } else {
@@ -210,11 +210,11 @@ private struct RuleLine: View {
                 .listRowSeparator(.hidden)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     if o.overlay != nil {
-                        Button("撤销", systemImage: "arrow.uturn.backward") { model.end(o) }
+                        Button(phoneText("Undo"), systemImage: "arrow.uturn.backward") { model.end(o) }
                             .tint(Theme.temporary)
                     } else if model.writes {
                         // A destructive swipe removes the cell before the confirmation can be answered.
-                        Button("删除", systemImage: "trash") { deleting = o }
+                        Button(phoneText("Delete"), systemImage: "trash") { deleting = o }
                             .tint(Theme.danger)
                     }
                 }
@@ -232,26 +232,26 @@ private struct RuleLine: View {
             .accessibilityLabel(text)
             .contextMenu {
                 if editable { Button(RuleText.ui("edit_note")) { model.note(side, at: at) } }
-                Button("拷贝") { UIPasteboard.general.string = text }
+                Button(phoneText("Copy")) { UIPasteboard.general.string = text }
             }
     }
 
     @ViewBuilder private func menu(_ o: RuleOrigin) -> some View {
         if model.notable(o.index) {
-            Button(o.disabled ? "启用" : "停用") { model.setEnabled(o, o.disabled, told: true) }
+            Button(o.disabled ? phoneText("Enable") : phoneText("Disable")) { model.setEnabled(o, o.disabled, told: true) }
             if model.notable(over: [o]) {
                 Button(model.titled([o]) ? RuleText.ui("edit_note") : RuleText.ui("note_above")) { model.note(over: [o]) }
             }
             if moves {
-                Button("上移") { model.move(from: o.index, to: .init(at: o.index - 1, under: false)) }.disabled(o.index == 0)
-                Button("下移") { model.move(from: o.index, to: .init(at: o.index + 1, under: true)) }.disabled(o.index >= model.list.count - 1)
+                Button(phoneText("Move up")) { model.move(from: o.index, to: .init(at: o.index - 1, under: false)) }.disabled(o.index == 0)
+                Button(phoneText("Move down")) { model.move(from: o.index, to: .init(at: o.index + 1, under: true)) }.disabled(o.index >= model.list.count - 1)
             }
         }
-        if model.writes || model.store.runs { Button("在下面新增规则") { model.add(at: o.index + 1, under: true) } }
-        Button("拷贝规则") { UIPasteboard.general.string = RuleText.pretty(o.rule) }
+        if model.writes || model.store.runs { Button(phoneText("Insert rule below")) { model.add(at: o.index + 1, under: true) } }
+        Button(phoneText("Copy rule")) { UIPasteboard.general.string = RuleText.pretty(o.rule) }
         Divider()
-        if o.overlay != nil { Button("撤销这条临时规则") { model.end(o) } }
-        else if model.writes { Button("删除…", role: .destructive) { deleting = o } }
+        if o.overlay != nil { Button(phoneText("Undo temporary rule")) { model.end(o) } }
+        else if model.writes { Button(phoneText("Delete…"), role: .destructive) { deleting = o } }
     }
 }
 
@@ -295,15 +295,22 @@ private struct RuleRow: View {
             Text("\(o.index + 1)").monospacedDigit().fontWeight(matched ? .bold : .regular)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(matched ? Color.accentColor : .secondary)
-                .accessibilityLabel(matched ? "命中规则 \(o.index + 1)" : "规则 \(o.index + 1)")
+                .accessibilityLabel(matched ? phoneText("Matched rule \(o.index + 1)") : phoneText("Rule \(o.index + 1)"))
         } words: {
             let route = RouteWords(model: model, outbound: o.rule["to"]?.stringValue, reject: RuleText.isReject(o.rule),
                                    drop: o.rule["method"]?.stringValue == "drop", brief: true)
-            HStack(spacing: 6) {
-                Text(RuleText.title(o.rule)).fontWeight(matched ? .semibold : .regular)
-                    .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            let title = Text(RuleText.title(o.rule)).fontWeight(matched ? .semibold : .regular)
+                .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
                 if !size.isAccessibilitySize {
-                    route.layoutPriority(1).frame(maxWidth: 76, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
+                    HStack(spacing: 6) {
+                        title
+                        route.fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    if !size.isAccessibilitySize { route }
                 }
             }
             let note = model.layout.beside(o.index)
@@ -336,7 +343,7 @@ private struct FinalRow: View {
         EntryRow(hits: model.store.runs ? HitFigure(hits: model.hits?.final.hits, last: model.hits?.final.lastHitMs, top: model.topHits, now: model.now, full: !size.isAccessibilitySize) : nil) {
             Image(systemName: "arrow.turn.down.right").foregroundStyle(matched ? Color.accentColor : .secondary)
         } words: {
-            Text("默认").fontWeight(.semibold)
+            Text(phoneText("Default")).fontWeight(.semibold)
             if let f = model.final { RouteWords(model: model, outbound: f, reject: false) }
         }
         .listRowBackground(MatchedRow(id: id, matched: matched, final: true))
@@ -389,10 +396,10 @@ private struct RuleSetsList: View {
             Section {
                 if rows.isEmpty, model.setsLoaded {
                     if model.ruleSets.isEmpty {
-                        Text("没有规则集").foregroundStyle(.secondary)
+                        Text(phoneText("No rule sets")).foregroundStyle(.secondary)
                     } else {
-                        Text("没有匹配的规则集").foregroundStyle(.secondary)
-                        Button("清除筛选") { model.search = "" }
+                        Text(phoneText("No matching rule sets")).foregroundStyle(.secondary)
+                        Button(phoneText("Clear filters")) { model.search = "" }
                     }
                 }
                 ForEach(rows) { r in
@@ -400,7 +407,7 @@ private struct RuleSetsList: View {
                         .tint(.primary).contextMenu { menu(r) }
                         .swipeActions(edge: .trailing) {
                             if r.type == .remote, model.store.runs {
-                                Button("更新", systemImage: "arrow.clockwise") { model.update([r.name]) }
+                                Button(phoneText("Update"), systemImage: "arrow.clockwise") { model.update([r.name]) }
                                     .tint(Theme.accent)
                                     .disabled(model.updating.contains(r.name))
                             }
@@ -415,12 +422,12 @@ private struct RuleSetsList: View {
     @ViewBuilder
     private func menu(_ r: RuleSetStatus) -> some View {
         if r.type == .remote, model.store.runs {
-            Button("现在更新", systemImage: "arrow.clockwise") { model.update([r.name]) }
+            Button(phoneText("Update now"), systemImage: "arrow.clockwise") { model.update([r.name]) }
                 .disabled(model.updating.contains(r.name))
         }
-        Button("拷贝来源", systemImage: "doc.on.doc") { UIPasteboard.general.string = r.source }
+        Button(phoneText("Copy source"), systemImage: "doc.on.doc") { UIPasteboard.general.string = r.source }
         if let e = r.error {
-            Button("拷贝错误信息", systemImage: "exclamationmark.triangle") {
+            Button(phoneText("Copy error details"), systemImage: "exclamationmark.triangle") {
                 UIPasteboard.general.string = "\(r.name): \(e)"
             }
         }

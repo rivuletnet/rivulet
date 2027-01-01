@@ -21,12 +21,9 @@ import java.net.InetAddress
 class NetworkMonitor(
     private val connectivity: ConnectivityManager,
     private val handler: Handler,
-    /** Called with the new network (null when offline) on [handler]'s thread. */
-    private val changed: (Network?, NetworkSnapshot) -> Unit,
+    /** Called with the new snapshot on [handler]'s thread. */
+    private val changed: (NetworkSnapshot) -> Unit,
 ) {
-    private var network: Network? = null
-    private var last: NetworkSnapshot? = null
-
     // Seed before establish() can install our own VPN. Later changes are
     // delivered on the same handler as the default network callbacks.
     @Suppress("DEPRECATION")
@@ -45,38 +42,32 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) {
-            network = n
             connectivity.getLinkProperties(n)?.let { report(n, it) }
         }
 
         override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
-            network = n
             report(n, lp)
         }
 
         // A captive portal found or logged into changes the capabilities only.
         override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) {
-            network = n
             connectivity.getLinkProperties(n)?.let { report(n, it) }
         }
 
         override fun onLost(n: Network) {
-            if (n != network) return
-            network = null
-            snapshot = OFFLINE
-            publish(null)
+            if (n.networkHandle == snapshot.connection) publish(OFFLINE)
         }
     }
 
     private val prefixCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
             visible[n] = prefixes(lp)
-            publish(network)
+            publish(snapshot)
         }
 
         override fun onLost(n: Network) {
             visible.remove(n)
-            publish(network)
+            publish(snapshot)
         }
     }
 
@@ -97,18 +88,19 @@ class NetworkMonitor(
 
     private fun report(n: Network, lp: LinkProperties) {
         visible[n] = prefixes(lp)
-        snapshot = of(n, lp)
-        publish(n)
+        publish(of(n, lp))
     }
 
     /** The handle tells this connection from the next one, which may look the same. */
     private fun of(n: Network, lp: LinkProperties) = of(lp, connectivity.getNetworkCapabilities(n)).copy(connection = n.networkHandle)
 
-    private fun publish(n: Network?) {
-        snapshot = snapshot.copy(prefixes = visible.values.flatten().distinct().sorted())
-        if (snapshot == last) return
-        last = snapshot
-        changed(n, snapshot)
+    // A prefix callback may arrive before the best-network callback. Keep the handle
+    // with the snapshot, including the one seeded from activeNetwork.
+    private fun publish(network: NetworkSnapshot) {
+        val next = network.copy(prefixes = visible.values.flatten().distinct().sorted())
+        if (next == snapshot) return
+        snapshot = next
+        changed(next)
     }
 
     companion object {

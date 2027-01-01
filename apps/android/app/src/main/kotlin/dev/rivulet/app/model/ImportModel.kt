@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -106,6 +108,7 @@ class ImportModel(
             override val userinfo: UserInfo? = null,
             /** From an address that is there already: it is only updated, and what has them keeps them. */
             val there: Boolean = false,
+            val choices: List<String> = emptyList(),
         ) : Preview
     }
 
@@ -159,8 +162,8 @@ class ImportModel(
     /** The group the nodes go into. */
     var group by mutableStateOf("")
 
-    /** The groups the configuration has that can take more. */
-    private var groups: List<String> = emptyList()
+    /** The available destinations at preview time. */
+    val groupChoices: List<String> get() = (preview as? Preview.Nodes)?.choices.orEmpty()
 
     /** Set once kept. */
     var done: ConfigImport.Result? by mutableStateOf(null)
@@ -253,7 +256,7 @@ class ImportModel(
     /** The camera did not open, or another app took it. */
     fun cameraFailed() {
         scanning = false
-        error = Problem("相机打不开")
+        error = Problem(tr(S.can_t_open_camera))
     }
 
     fun scanned(text: String) {
@@ -307,11 +310,21 @@ class ImportModel(
         }
     }
 
-    /** [p] by the name its nodes have where they come from the same address already. */
+    /** Resolve group choices and the source name against the same configuration. */
     private suspend fun known(p: Preview): Preview {
-        val source = (p as? Preview.Nodes)?.nodes as? ImportPlan.Nodes.Source ?: return p
-        val name = present(source.url, store.configView()) ?: return p
-        return p.copy(nodes = source.copy(name = name), there = true)
+        if (p !is Preview.Nodes) return p
+        val view = store.configView()
+        val followed = FollowedFile.follows(view.file.config)
+        val written = if (followed) view.config else ChangeBase(view).config
+        val writtenGroups = Profile.groups(written).mapNotNull(Profile::name).toSet()
+        val groups = store.summary.groups.filter { it in writtenGroups && it !in store.summary.subscriptions }
+        val source = p.nodes as? ImportPlan.Nodes.Source
+        // A group of its own cannot be made in a followed configuration.
+        if (followed && source == null) return p.copy(choices = groups)
+        val taken = inUse(view)
+        val same = source?.let { present(it.url, view) }
+        val nodes = source?.copy(name = same ?: ImportPlan.sourceName(source.url, taken, p.name)) ?: p.nodes
+        return p.copy(nodes = nodes, there = same != null, choices = ImportPlan.groupChoices(nodes, groups, taken))
     }
 
     private fun present(url: String, view: ConfigView): String? =
@@ -329,13 +342,6 @@ class ImportModel(
         if (into != null || taken.isNotEmpty()) {
             // The groups and the node types it knows, also of one that does not run.
             store.loadStopped()
-            groups = store.summary.groups.filter { it !in store.summary.subscriptions }
-            if (into != null) {
-                // One that is there for a while, or comes with a subscription, is not in the file.
-                val view = store.configView()
-                val written = if (FollowedFile.follows(view.file.config)) view.config else ChangeBase(view).config
-                groups = groups.filter { Profile.group(it, written) != null }
-            }
         }
         if (fresh || !store.status.isOpen) return loadStopped(text, url, taken)
         val c = store.connection
@@ -347,7 +353,7 @@ class ImportModel(
             } catch (e: Exception) {
                 throw unread(url, e)
             }
-            return sorted(p, url, null, inUse())
+            return sorted(p, url, null)
         }
         return try {
             sorted(c.call(Methods.configImport, ConfigImportInput(text = text)), null, text)
@@ -365,9 +371,9 @@ class ImportModel(
         throw Failure(
             Problem(
                 when (e) {
-                    is ShareException.Passphrase -> "口令不对"
-                    is ShareException.Newer -> "要更新 Rivulet 才能打开"
-                    is ShareException.Incomplete, is ShareException.Absent -> "内容不完整，请对方重发"
+                    is ShareException.Passphrase -> tr(S.incorrect_passphrase)
+                    is ShareException.Newer -> tr(S.update_rivulet_to_open_this)
+                    is ShareException.Incomplete, is ShareException.Absent -> tr(S.incomplete_data_ask_the_sender_to_resend)
                 },
             ),
         )
@@ -381,7 +387,7 @@ class ImportModel(
             throw unread(url, e)
         }
         val p = result.preview
-        if (into != null || taken.isNotEmpty() && result.nodesOnly) return onlyNodes(p, url, inUse())
+        if (into != null || taken.isNotEmpty() && result.nodesOnly) return onlyNodes(p, url)
         val counts = ImportPlan.counts(p, store.catalog)
         return Preview.Config(
             p, if (result.nodesOnly) counts.copy(nodes = p.fragment.nodes.size) else counts, url, text, result.name,
@@ -399,21 +405,19 @@ class ImportModel(
 
     /** The names nothing new can have in the configuration that takes the nodes, the one its
      * provider's nodes get among them once it is the user's own. */
-    private suspend fun inUse(): Set<String> =
-        store.configView().let { Profile.names(it.file.config) + Profile.names(it.config) } + listOfNotNull(store.managed?.let(ConfigText::provider))
+    private fun inUse(view: ConfigView): Set<String> =
+        Profile.names(view.file.config) + Profile.names(view.config) + listOfNotNull(store.managed?.let(ConfigText::provider))
 
     /** The nodes of what was read: from an address as their source, whatever else it has. */
-    private fun onlyNodes(p: ConfigImportPreview, url: String?, taken: Set<String>): Preview.Nodes {
+    private fun onlyNodes(p: ConfigImportPreview, url: String?): Preview.Nodes {
         val nodes = routed(p)
         if (nodes.isEmpty()) throw Failure(Problem(Phrase.reason("import.no_nodes")))
         val skipped = ImportPlan.skippedLines(p, nodesOnly = into != null)
-        return if (url != null) Preview.Nodes(source(url, taken, p.name), nodes.size, skipped, p.name, p.userinfo)
+        return if (url != null) Preview.Nodes(ImportPlan.Nodes.Source(p.name.orEmpty(), url), nodes.size, skipped, p.name, p.userinfo)
         else Preview.Nodes(ImportPlan.Nodes.List(nodes), nodes.size, skipped)
     }
 
     private suspend fun names(): Set<String> = store.call(Methods.profileList, Empty()).map { it.name }.toSet()
-
-    private fun source(url: String, taken: Set<String>, called: String?) = ImportPlan.Nodes.Source(ImportPlan.sourceName(url, taken, called), url)
 
     private fun routed(p: ConfigImportPreview): List<JsonElement> {
         if (store.catalog.isEmpty) return p.fragment.nodes
@@ -421,16 +425,16 @@ class ImportModel(
     }
 
     /** A configuration, or only nodes when nothing in it says where traffic goes. */
-    private fun sorted(p: ConfigImportPreview, url: String?, text: String?, existing: Set<String> = emptySet()): Preview {
-        if (into != null) return onlyNodes(p, url, existing)
+    private fun sorted(p: ConfigImportPreview, url: String?, text: String?): Preview {
+        if (into != null) return onlyNodes(p, url)
         val counts = ImportPlan.counts(p, store.catalog)
         val nodeList = p.format == ConfigImportFormat.Rivulet ||
             p.report.items.any { it.location == "/route/final" && it.status == dev.rivulet.control.ConfigImportStatus.Rewritten }
         if (url != null && nodeList && counts.groups == 0 && counts.rules == 0) {
             if (counts.nodes == 0 || counts.sources != 0) throw Failure(Problem(Phrase.reason("import.no_nodes")))
-            return Preview.Nodes(source(url, existing, p.name), counts.nodes, ImportPlan.skippedLines(p), p.name, p.userinfo)
+            return Preview.Nodes(ImportPlan.Nodes.Source(p.name.orEmpty(), url), counts.nodes, ImportPlan.skippedLines(p), p.name, p.userinfo)
         }
-        if (url == null && ImportPlan.nodesOnly(counts)) return onlyNodes(p, null, existing)
+        if (url == null && ImportPlan.nodesOnly(counts)) return onlyNodes(p, null)
         return Preview.Config(p, counts, url, text, p.name)
     }
 
@@ -441,17 +445,12 @@ class ImportModel(
      * the address. */
     val title: String
         get() = when (val p = preview) {
-            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) Phrase.kind("node") else "配置"
-            is Preview.Nodes -> p.name ?: called ?: (p.nodes as? ImportPlan.Nodes.Source)?.let { ImportPlan.host(it.url) } ?: Phrase.kind("node")
+            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) nodesTitle(p.counts.nodes) else tr(S.configuration)
+            is Preview.Nodes -> p.name ?: called ?: (p.nodes as? ImportPlan.Nodes.Source)?.let { ImportPlan.host(it.url) } ?: nodesTitle(p.count)
             null -> ""
         }
 
-    /** Groups the nodes can go into. */
-    val groupChoices: List<String>
-        get() = (preview as? Preview.Nodes)?.let {
-            // A group of its own cannot be made in a followed configuration.
-            if (store.followed && it.nodes is ImportPlan.Nodes.List) groups else ImportPlan.groupChoices(it.nodes, groups)
-        }.orEmpty()
+    private fun nodesTitle(count: Int) = if (count == 1) Phrase.kind("node") else tr(S.nodes)
 
     fun apply() {
         scope.launch { keep() }
@@ -505,14 +504,14 @@ class ImportModel(
     /** Whether the configuration [text] has the VPN take the phone's traffic. */
     private suspend fun checked(name: String, text: String): Boolean = when (val c = withContext(io) { importer.check(name, text) }) {
         is ConfigImport.Checked.Ok -> c.vpn
-        is ConfigImport.Checked.Failed -> throw Failure(Problem("这份配置用不了：${c.result.reason}"))
+        is ConfigImport.Checked.Failed -> throw Failure(Problem(tr(S.can_t_use_this_configuration, c.result.reason)))
     }
 
     /** Writes the nodes into the configuration in use (patch operations, so its comments stay);
      * null when it is a provider's and is to stay as it is. */
     private suspend fun add(p: Preview.Nodes): ConfigImport.Result? {
         val view = store.configView()
-        if (view.file.path == null || store.status.isOpen && !view.file.fromFile) throw Failure(Problem("正在用的配置没有文件，加不进去"))
+        if (view.file.path == null || store.status.isOpen && !view.file.fromFile) throw Failure(Problem(tr(S.can_t_add_to_the_active_configuration)))
         val base = ChangeBase(view)
         val file = base.config
         val url = (p.nodes as? ImportPlan.Nodes.Source)?.url

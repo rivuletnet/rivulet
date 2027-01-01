@@ -1,0 +1,31 @@
+[
+  {
+    "version": "314.03",
+    "server": {
+      "amd64": "231b2512a50da41e0e3c6f26368c56453a38921fe8f68f9568b92ade9218e4a0",
+      "arm64": "5d8a8c819e7cb91ed290dddc67f0c2467b49c99c3f8c47595374fd7d4e92a57d"
+    },
+    "yamabiko": {
+      "amd64": "2fbc73aad1d7bb85efabe25da6b4504ea4a0bff6a40b83d64b22e0862373dc87",
+      "arm64": "2f2631095cfe536e4b6a94c9a385b922a6e45377116946a150a374336010f045"
+    }
+  },
+  {
+    "version": "314.67",
+    "server": {
+      "amd64": "a439c6a53f8eefae12d12689581eded398e61914ad8ba9dae3129459c531b96b",
+      "arm64": "e234823b2472107fb69ce969772b3f3ed025d541894e75b3ca8e6bb338da4d82"
+    }
+  },
+  {
+    "version": "314.72",
+    "server": {
+      "amd64": "bcc472dbf219d10934611d89e6c391d8be172ca5b1e88cf2ae5b0167898cba02",
+      "arm64": "e8f24b5ca67adb77c8077b4b294d94bb2d01314bb66eb0179b3b001b8f555644"
+    },
+    "yamabiko": {
+      "amd64": "d726ba16d3a061c1724cf2051f36516e440137969aedad9ede237584da6d7cda",
+      "arm64": "13d13a96c6b879ccbab84dce8f98aded84dadc0ee79b3508d263e830f412185a"
+    }
+  }
+]

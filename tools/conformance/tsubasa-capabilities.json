@@ -1,0 +1,265 @@
+{
+  "baseline": {
+    "tag": "v314.72",
+    "wire": 2,
+    "sha256": "2df66208e44a84531ea73507c5ebf7d7991c3e0ab495afbbed142c707e06cf0b",
+    "definitions": {
+      "0": "d8d3400f3d8da391361ea57acf1c0645d1b6f1102ba0e6f2c842944fdc67de94",
+      "1,2,9,10,11,13,14": "ac0dbf342e7a00e903b5520089d9b1133db76e36b0c194efe6c12f96f9d6f6f7",
+      "3": "48b1b79445a34a8f662e13596f333606f0965a28acda933ff5648c3facb8317f",
+      "4": "c558d1fdfcae20ff6436ce8518009febbd819b5f5e796e22ce311992e100c575",
+      "5": "52bdefc0d8ada916a0ede048e0a71cee8e1643ea71c9f695ae43c47224471080",
+      "6": "22d3115bd209e5d5e5b1509be19da897dba88c9729bbb976435df69513b05d73",
+      "7": "e57312e9c14523f07da879477c5762cb3f13fd7dc46e08a26fa069e2e7ffa2d4",
+      "8": "d117913a10440d3c316e9397784872938650aacba79ea216ea8c66014c438e60",
+      "12": "6db691255af03ae069b2516ddf30a2551a1cdd35e04de26acad45c78b7d9f287",
+      "15": "e90742a7d4e3ac263cd88246c572f76dd2d80d2e9c79662b9e3eefe8faf8470f",
+      "16": "cd874344651ad75c09921e2e25e7f978348a08ae773f7b200a91b894a1f6333b",
+      "17": "f6d0562c7024394ed7100250131e2970a9d3647fa347b6a777a537d4b5f5addc",
+      "18": "be002c5df4ba5fc4e1dadcb2bb36d3898112127f56d1cad3592dd49e29be0d6e",
+      "19": "0180266ca94de1e36dd6e680e0c85c70dd431740289c97e16230e3351d5bde30",
+      "20": "9e501cf3d957c24758f59e13960ab7254e2525892c79b005f8f1d5ea113a3643",
+      "21": "7c914824ec59c12e4c15ac375cb5b63f025dcd35b18b012d687cf8e6cbadb12f",
+      "22": "91d68cf609a76ee4f86cf7e270d3c46a7a22c2a1f207b093bab896bcbebadaa4",
+      "23": "30c74941bf700e10587d5ff5d5ecfdec7c7d58f733bd2275be6a56b8e3604d66",
+      "24": "3282d2126d9cfdce3589e2d0589b967738430bc822e91be935e68d626b15ab5e",
+      "25": "cdf570f572e95b5a9838c6050bdb6c39bbecac8164fb1e287767585b3bc7c13a",
+      "26": "55aea26c82f076ddfc1237ae5ed4c534847b5531caeb4a455e069f0aaed479bb",
+      "27": "65eabc5a72ef9960195e4d1e8be9eaf29e470534ece73a74cfddcd2cab77aa97",
+      "28": "194d6d86fb62335d5edb1756750c0708b9a5bfe7b47b9888c5e10dc1f778d7ab",
+      "29": "dd171759c32f233d2793e590d20fe119ef43a676f36a35dc0931788cecf5efa0",
+      "31": "67bd10f8d101237c451a2f62133639196120c4097d5ae33e9bad9c0f4fb52b6b",
+      "32": "55e618d2d687ee6220c8036ef669d618874b1b63db5a15615b0eaaec1a62dda9"
+    }
+  },
+  "coverage": {
+    "0": {
+      "name": "后量子交换",
+      "status": "按条件声明",
+      "scope": "pq 默认开启，要求对端支持。外观握手使用混合密钥。",
+      "evidence": [
+        "crypto/kem/tests.rs",
+        "tunnel/wire.rs"
+      ]
+    },
+    "1,2,9,10,11,13,14": {
+      "name": "历史能力",
+      "status": "已废弃",
+      "scope": "规范禁止复用，客户端不声明。",
+      "evidence": [
+        "tunnel/wire.rs"
+      ]
+    },
+    "3": {
+      "name": "可靠流",
+      "status": "按条件声明",
+      "scope": "仅转发 TCP。自动模式下仅在认证成功且对端不支持时改用 IP 包，强制开启时要求对端支持。",
+      "evidence": [
+        "outbound/tests/negotiation.rs"
+      ]
+    },
+    "4": {
+      "name": "流内 UDP",
+      "status": "未实现",
+      "scope": "UDP 始终走隧道内 IP 包，开启可靠流也一样。",
+      "evidence": [
+        "outbound/tests.rs",
+        "streams.rs"
+      ]
+    },
+    "5": {
+      "name": "中继承载会话",
+      "status": "按条件声明",
+      "scope": "仅客户端到单个入口中继，外层要求对端支持。",
+      "evidence": [
+        "tunnel.rs",
+        "tunnel/wire.rs"
+      ]
+    },
+    "6": {
+      "name": "后续跳状态",
+      "status": "对端能力",
+      "scope": "中继声明，客户端未查询后续跳。",
+      "evidence": [
+        "control.rs"
+      ]
+    },
+    "7": {
+      "name": "长条带报告",
+      "status": "按条件声明",
+      "scope": "未禁用可靠流时提出。可接收超过 32 项的报告，上限 1024 项。",
+      "evidence": [
+        "streams/upload/tests.rs"
+      ]
+    },
+    "8": {
+      "name": "独立优先条带",
+      "status": "按条件声明",
+      "scope": "未禁用可靠流时提出。可读 0x10–0x12 帧，不提供流内 UDP。",
+      "evidence": [
+        "streams/envelope.rs",
+        "streams/tests/short.rs"
+      ]
+    },
+    "12": {
+      "name": "QUIC 外观下恢复连接",
+      "status": "未实现",
+      "scope": "普通 UDP 的会话恢复不适用于 QUIC 外观。",
+      "evidence": [
+        "tunnel/resume.rs"
+      ]
+    },
+    "15": {
+      "name": "短报头和短帧",
+      "status": "按条件声明",
+      "scope": "未禁用可靠流时提出。支持短帧、整包纠错接收和按长度探测。逐路径进度只校验，丢包判断仍用全局边界。",
+      "evidence": [
+        "crypto/tests.rs",
+        "frame/tests.rs",
+        "streams/tests/short.rs",
+        "streams/packet.rs",
+        "tunnel/probe.rs"
+      ]
+    },
+    "16": {
+      "name": "独立密钥份额",
+      "status": "对端能力",
+      "scope": "客户端初次握手复用同一 X25519 公钥，未按此位切换。",
+      "evidence": [
+        "look/hello.rs"
+      ]
+    },
+    "17": {
+      "name": "包间纠错",
+      "status": "未实现",
+      "scope": "现有 IP 包纠错按代分组，未启用第 5.12 节格式。",
+      "evidence": [
+        "frame.rs"
+      ]
+    },
+    "18": {
+      "name": "休眠保留",
+      "status": "按条件声明",
+      "scope": "仅直连普通 UDP 可靠流。对端支持时最多 24 小时，否则最多 2 分钟，恢复需重新验证。",
+      "evidence": [
+        "tunnel/resume.rs",
+        "outbound/tests/negotiation/resume.rs"
+      ]
+    },
+    "19": {
+      "name": "流内数据报封包",
+      "status": "未实现",
+      "scope": "依赖 bit 4，未使用第 5.13 节格式。",
+      "evidence": [
+        "streams.rs",
+        "tunnel/wire.rs"
+      ]
+    },
+    "20": {
+      "name": "分段握手应答",
+      "status": "按条件声明",
+      "scope": "仅 TLS 外观的系统 TCP 连接，按字节流读取，不使用原始套接字。",
+      "evidence": [
+        "tcp.rs",
+        "tcp/tests.rs"
+      ]
+    },
+    "21": {
+      "name": "探测包接收位图",
+      "status": "未实现",
+      "scope": "可响应包长探测，未报告逐包位图。",
+      "evidence": [
+        "control.rs",
+        "tunnel/probe.rs"
+      ]
+    },
+    "22": {
+      "name": "备用端口和站点切换",
+      "status": "未实现",
+      "scope": "外观握手只配置一个站点名，不读取备用端口。",
+      "evidence": [
+        "settings.rs",
+        "crypto.rs"
+      ]
+    },
+    "23": {
+      "name": "按域名开流",
+      "status": "对端能力",
+      "scope": "客户端先解析域名，使用 IP 地址开流。",
+      "evidence": [
+        "streams.rs"
+      ]
+    },
+    "24": {
+      "name": "握手长分片",
+      "status": "未实现",
+      "scope": "未处理第 3.7 节的长分片字段。",
+      "evidence": [
+        "crypto.rs"
+      ]
+    },
+    "25": {
+      "name": "短路径报告",
+      "status": "按条件声明",
+      "scope": "未禁用可靠流时提出，独立于 bit 15 协商，可附在可靠流确认中。",
+      "evidence": [
+        "control/short_tests.rs",
+        "tunnel/wire.rs"
+      ]
+    },
+    "26": {
+      "name": "批量接收中继数据报",
+      "status": "未实现",
+      "scope": "入口中继模式未声明批量承载能力。",
+      "evidence": [
+        "tunnel.rs",
+        "tunnel/wire.rs"
+      ]
+    },
+    "27": {
+      "name": "跨节点转交客户端数据",
+      "status": "未实现",
+      "scope": "客户端不承担节点转交职责。",
+      "evidence": [
+        "tunnel.rs"
+      ]
+    },
+    "28": {
+      "name": "单流包数配额",
+      "status": "未实现",
+      "scope": "多路径调度和本地换端口不使用该配额。",
+      "evidence": [
+        "control.rs",
+        "tunnel/rotation.rs"
+      ]
+    },
+    "29": {
+      "name": "链路容量提示",
+      "status": "未实现",
+      "scope": "路径反馈未使用第 5.14 节的容量交换。",
+      "evidence": [
+        "control.rs",
+        "tunnel/feedback.rs"
+      ]
+    },
+    "31": {
+      "name": "Knocks",
+      "status": "按条件声明",
+      "scope": "直连 QUIC 外观，每个会话请求一条新路径。拒绝后不再请求，未实现周期性复测。",
+      "evidence": [
+        "control/knock.rs",
+        "tunnel/knock.rs",
+        "look.rs"
+      ]
+    },
+    "32": {
+      "name": "低优先级开流",
+      "status": "未实现",
+      "scope": "未使用 last/ 前缀或对应的调度策略。",
+      "evidence": [
+        "streams.rs",
+        "tunnel/wire.rs"
+      ]
+    }
+  }
+}

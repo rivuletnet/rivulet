@@ -37,7 +37,7 @@ public static partial class WebAddress
         return Math.Max(x.Length, y.Length) <= 1 || x.Length == 2 && y.Length == 2 && x[0] == y[1] && x[1] == y[0];
     }
 
-    private const string NoHost = "https:// 后面缺域名";
+    private static readonly string NoHost = L.Get("MissingDomainAfterHttps");
 
     /// <summary>
     /// The address a text is, trimmed; one that starts with a domain name gets its `https://`,
@@ -57,14 +57,14 @@ public static partial class WebAddress
     {
         string t = text.Trim();
         if (Complete(t) is not null) return null;
-        if (t.Length == 0) return "还没填地址";
-        if (t.Any(char.IsWhiteSpace)) return "地址里有空格或换行";
-        if (IpFirst.IsMatch(t)) return "缺开头的 https:// 或 http://";
+        if (t.Length == 0) return L.Get("EnterAnAddress");
+        if (t.Any(char.IsWhiteSpace)) return L.Get("AddressContainsASpaceOrLineBreak");
+        if (IpFirst.IsMatch(t)) return L.Get("MissingHttpsOrHttpPrefix");
         // Only begun.
         if (new[] { "https://", "http://" }.Any(s => s.StartsWith(t, StringComparison.OrdinalIgnoreCase))) return NoHost;
         if (Start(t) is not var (scheme, rest) || !IsWeb(scheme) && !IsNearlyWeb(scheme) && !t.Contains("://", StringComparison.Ordinal)) return ReasonText.Phrase("import.invalid_url", null);
-        if (!IsWeb(scheme)) return "开头要是 https:// 或 http://";
-        return rest.Length == 0 || rest[0] is '/' or '?' ? NoHost : "地址写得不对";
+        if (!IsWeb(scheme)) return L.Get("AddressMustStartWithHttpsOrHttp");
+        return rest.Length == 0 || rest[0] is '/' or '?' ? NoHost : L.Get("InvalidAddress");
     }
 
     /// <summary><see cref="Problem"/> of what can only be meant as an address, where a node's link or a whole configuration may stand too.</summary>

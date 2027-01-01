@@ -32,7 +32,7 @@ struct RuleEditor: View {
             if let editor {
                 RuleSetPanel(model: model, editor: editor) { deletingSet = $0 }
                     .environment(\.secretsShown, Screenshot.value("showSecrets") == "YES")
-                    .navigationTitle(editor.name ?? "添加规则集")
+                    .navigationTitle(editor.name ?? phoneText("Add rule set"))
             } else if let note {
                 comment(note)
             } else if let edit {
@@ -55,7 +55,7 @@ struct RuleEditor: View {
         .toolbar {
             if guarded {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("返回", systemImage: "chevron.backward", action: model.close)
+                    Button(phoneText("Back"), systemImage: "chevron.backward", action: model.close)
                         .keyboardShortcut(.cancelAction)
                 }
             }
@@ -68,10 +68,10 @@ struct RuleEditor: View {
         .accessibilityAction(.escape, model.close)
         .modifier(RuleLeaving(model: model))
         .modifier(RuleRemoval(model: model, deleting: $deleting))
-        .confirmationDialog("从配置中删除规则集「\(deletingSet ?? "")」？",
+        .confirmationDialog(phoneText("Delete rule set “\(deletingSet ?? "")” from the configuration?"),
                             isPresented: Binding(get: { deletingSet != nil }, set: { if !$0 { deletingSet = nil } }), titleVisibility: .visible) {
-            Button("删除规则集", role: .destructive) { model.removeSet() }
-            Button("取消", role: .cancel) {}
+            Button(phoneText("Delete rule set"), role: .destructive) { model.removeSet() }
+            Button(phoneText("Cancel"), role: .cancel) {}
         }
     }
 
@@ -79,7 +79,7 @@ struct RuleEditor: View {
         let current = model.noting ?? initial
         return Inspector {
             Section {
-                TextField("注释", text: Binding(get: { model.noting?.text ?? initial.text }, set: { if !model.notingBusy { model.noting?.text = $0 } }),
+                TextField(phoneText("Comment"), text: Binding(get: { model.noting?.text ?? initial.text }, set: { if !model.notingBusy { model.noting?.text = $0 } }),
                           prompt: Text(RuleText.ui("add_note")), axis: .vertical)
                     .lineLimit(3...(height == .compact && writing ? 3 : Int.max))
                     .focused($writing).accessibilityIdentifier("block-comment")
@@ -129,17 +129,17 @@ struct RuleRemoval: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            "删除规则「\(deleting.map { RuleText.title($0.rule) } ?? "")」？",
+            phoneText("Delete rule “\(deleting.map { RuleText.title($0.rule) } ?? "")”?"),
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible, presenting: deleting
         ) { o in
             if model.writes, model.removable(o) {
-                Button("从配置文件删除", role: .destructive) { remove(o, mode: .write) }
+                Button(phoneText("Delete from configuration file"), role: .destructive) { remove(o, mode: .write) }
             }
             if model.store.runs {
-                Button("临时去掉 1 小时") { remove(o, mode: .temporary) }
+                Button(phoneText("Remove for 1 hour")) { remove(o, mode: .temporary) }
             }
-            Button("取消", role: .cancel) {}
+            Button(phoneText("Cancel"), role: .cancel) {}
         }
     }
 

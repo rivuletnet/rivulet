@@ -20,7 +20,7 @@ public abstract partial class EditorPanel : Grid
     private readonly Grid _bar = new() { Height = 0 };
     private readonly Button _shut, _back;
     private readonly ProgressRing _busy = new() { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0, IsActive = false };
-    private readonly Button _drop = new() { Content = "不保存", Height = 32, Padding = new(14, 0, 14, 0) }, _keep = new() { Height = 32, Padding = new(16, 0, 16, 0), Style = Build.Style("AccentButtonStyle") },
+    private readonly Button _drop = new() { Content = L.Get("DonTSave"), Height = 32, Padding = new(14, 0, 14, 0) }, _keep = new() { Height = 32, Padding = new(16, 0, 16, 0), Style = Build.Style("AccentButtonStyle") },
         _more = new() { Height = 32, Width = 30, Padding = new(0), Style = Build.Style("AccentButtonStyle"), Content = Symbol.Expand.View(9, Theme.OnAccent) };
 
     protected EditorPanel(Action close)
@@ -28,8 +28,8 @@ public abstract partial class EditorPanel : Grid
         RowDefinitions.Add(new() { Height = GridLength.Auto });
         RowDefinitions.Add(new());
         RowDefinitions.Add(new() { Height = GridLength.Auto });
-        _shut = Build.IconButton(Symbol.Close, "关闭", close, 12, 30);
-        _back = Build.IconButton(Symbol.Back, "返回", close, 14, 34);
+        _shut = Build.IconButton(Symbol.Close, L.Get("Close"), close, 12, 30);
+        _back = Build.IconButton(Symbol.Back, L.Get("Back"), close, 14, 34);
         _back.Margin = new(-6, 0, 6, 0);
         Whole = false;
         var head = Build.Columns("auto,*,auto", 0, _back.Align(HorizontalAlignment.Left, VerticalAlignment.Top), Build.Column(1, _title, _note), _shut.Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(8, 0, 0, 0));
@@ -59,7 +59,7 @@ public abstract partial class EditorPanel : Grid
             });
             menu.ShowAt(_more);
         };
-        _more.Named("其他保存方式");
+        _more.Named(L.Get("MoreSaveOptions"));
         var keep = Build.Row(1, _keep, _more);
         var row = Build.Columns("*,auto,auto,auto", 8, _said, _busy, _drop, keep);
         (row.Height, row.VerticalAlignment, row.BorderBrush, row.BorderThickness, row.Padding) = (BarHeight, VerticalAlignment.Top, Theme.Line.Brush, new(0, 1, 0, 0), new(18, 0, 14, 0));

@@ -5,17 +5,17 @@ import RivuletControl
 extension RulesModel {
     package func title(_ edit: RuleEditing) -> String {
         switch edit.kind {
-        case .new: lookup == nil ? "添加规则" : "更改走向"
-        case .edit: "编辑规则"
-        case .move: "移动规则"
+        case .new: lookup == nil ? L("添加规则") : L("更改走向")
+        case .edit: L("编辑规则")
+        case .move: L("移动规则")
         }
     }
 
     package func position(_ edit: RuleEditing) -> String {
         switch edit.kind {
-        case .new(let i): i == list.count ? "末尾" : "第 \(i + 1) 位"
-        case .edit(let i): "第 \(i + 1) 位"
-        case .move(let from, let to): "第 \(from + 1) 位 → 第 \(to + 1) 位"
+        case .new(let i): i == list.count ? L("末尾") : L("第 %@ 位", i + 1)
+        case .edit(let i): L("第 %@ 位", i + 1)
+        case .move(let from, let to): L("第 %@ 位 → 第 %@ 位", from + 1, to + 1)
         }
     }
 
@@ -35,7 +35,7 @@ extension RulesModel {
     }
 
     package func commitTitle(_ edit: RuleEditing) -> String {
-        committing ? "应用中…" : takesOver(edit) ? "保存…" : edit.mode == .write ? "保存" : "临时应用"
+        committing ? L("应用中…") : takesOver(edit) ? L("保存…") : edit.mode == .write ? L("保存") : L("临时应用")
     }
 
     /// Without conditions a rule takes everything that reaches it.
@@ -49,7 +49,7 @@ extension RulesModel {
         if lookup != nil {
             switch explanation?.verdict {
             case .route(let outbound, _): return store.outboundName(outbound)
-            case .reject(let drop): return drop ? "丢弃" : "拦截"
+            case .reject(let drop): return drop ? L("丢弃") : L("拦截")
             default: return nil
             }
         }

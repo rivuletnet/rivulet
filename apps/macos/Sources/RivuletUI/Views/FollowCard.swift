@@ -32,14 +32,14 @@ struct FollowCard: View {
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
                     if store.followBusy { ProgressView().controlSize(.small) }
-                    Button("检查") { store.updateFollow() }
-                    Button("停止跟随…", action: stop)
+                    Button(L("检查")) { store.updateFollow() }
+                    Button(L("停止跟随…"), action: stop)
                 }
                 .fixedSize().disabled(store.followBusy || !store.status.isOpen)
             }
             if let left = status.leftOut, !left.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("没生效 \(left.count) 项").font(.system(size: 12.5)).foregroundStyle(Theme.temporary).padding(.bottom, 8)
+                    Text(L("没生效 %@ 项", left.count)).font(.system(size: 12.5)).foregroundStyle(Theme.temporary).padding(.bottom, 8)
                     ForEach(left, id: \.self) { item in
                         Divider()
                         Button { open(item) } label: { row(item) }.buttonStyle(.plain)
@@ -66,9 +66,9 @@ struct FollowCard: View {
         }
         if let version = status.version {
             let ms = version.modifiedAtMs ?? version.receivedAtMs
-            Text("更新于 \(ConclusionWords.clock(ms)) · \(Format.ago(ms, now: now))").foregroundStyle(Theme.t3)
+            Text(L("更新于 %@ · %@", ConclusionWords.clock(ms), Format.ago(ms, now: now))).foregroundStyle(Theme.t3)
         }
-        if let checked = status.checkedAtMs { Text("检查于 \(Format.ago(checked, now: now))").foregroundStyle(Theme.t3) }
+        if let checked = status.checkedAtMs { Text(L("检查于 %@", Format.ago(checked, now: now))).foregroundStyle(Theme.t3) }
     }
 
     private func row(_ item: FollowLeftOut) -> some View {

@@ -73,6 +73,9 @@ jobs:
               github.job == 'android' && format('{0}-{1}',
                 env.ANDROID_TARGET, hashFiles('scripts/build-android.sh', '.github/workflows/ci.yml')) || 'host'
             }}
+      - name: Check upstream parsers offline
+        if: runner.os == 'Linux'
+        run: python3 -B -m unittest discover -s tools/conformance/scripts
       - name: Check the workspace
         # Keep the VM guard in check.sh. Without stripping, the integration
         # tests alone nearly fill the 14 GB disk. MSVC also emits a PDB per test.

@@ -23,10 +23,13 @@ public sealed record ConfigPatch(JsonArray Effective, JsonArray? File)
     public ConnectionPolicy? Policy => Effective.Any(op => (string?)op?["section"] == "rules") ? ConnectionPolicy.Disconnect : null;
 }
 
-/// <param name="Note">What a temporary change is called.</param>
+/// <param name="Note">Localized description for prompts and errors.</param>
 /// <param name="Make">The change to the configuration as it is then; null when what it changes is no longer as it was.</param>
 public sealed record Edit(string Note, Func<ConfigView, ConfigPatch?> Make)
 {
+    /// <summary>Only names, positions and routing values travel with a temporary change.</summary>
+    public string? OverlayNote { get; init; }
+
     /// <summary>The name something had and the one it gets.</summary>
     public (string Section, string From, string To)? Renamed { get; init; }
 }
@@ -64,12 +67,12 @@ public sealed class EditDesk(KernelStore store)
     /// <summary>Whether a change can go into the file.</summary>
     public bool CanKeep(Edit edit) => store.Config is { File: { FromFile: true, Path: not null } } view && edit.Make(Base(view))?.File is not null;
 
-    private static ConfigPatch Made(Edit edit, ConfigView view) => edit.Make(Base(view)) ?? throw new Refusal("配置刚更新过，重新打开再改");
+    private static ConfigPatch Made(Edit edit, ConfigView view) => edit.Make(Base(view)) ?? throw new Refusal(L.Get("ConfigurationChangedReopenBeforeEditing"));
 
     /// <summary>The question to the kernel what a change would do.</summary>
     private (PlanRequest.Patch Request, ulong Generation) Question(Edit edit, Life life)
     {
-        var view = store.Config ?? throw new Refusal("内核没有运行");
+        var view = store.Config ?? throw new Refusal(L.Get("CoreIsNotRunning"));
         var patch = Made(edit, view);
         var file = life == Life.Always ? patch.File : null;
         return (new PlanRequest.Patch { PatchValue = (file ?? patch.Effective).ToJsonString(), Target = file is null ? PlanTarget.Overlay : IsManaged ? PlanTarget.Takeover : PlanTarget.Write }, view.Generation);
@@ -119,15 +122,15 @@ public sealed class EditDesk(KernelStore store)
         try
         {
             var view = await store.Connection.Call(Methods.ConfigGet);
-            if (view.File.Path != path) throw new Refusal("配置已经切换，重新打开再改");
+            if (view.File.Path != path) throw new Refusal(L.Get("ConfigurationSwitchedReopenBeforeEditing"));
             if (life.Ms() is { } lasts)
             {
                 var change = Made(edit, view);
-                await store.Connection.Call(Methods.OverlayAdd, new NewOverlay { Actor = KernelStore.Actor, BaseGeneration = view.Generation, ReplacesOverlays = replaces is null ? null : [replaces.Id], ConnectionPolicy = change.Policy, ExpiresInMs = lasts, Note = edit.Note, Patch = change.Effective.ToJsonString() });
+                await store.Connection.Call(Methods.OverlayAdd, new NewOverlay { Actor = KernelStore.Actor, BaseGeneration = view.Generation, ReplacesOverlays = replaces is null ? null : [replaces.Id], ConnectionPolicy = change.Policy, ExpiresInMs = lasts, Note = edit.OverlayNote, Patch = change.Effective.ToJsonString() });
                 return null;
             }
             var made = Made(edit, view);
-            await Put(store, view, (made.File ?? throw new Refusal("配置文件里没有它")).ToJsonString(), made.Policy, replaces);
+            await Put(store, view, (made.File ?? throw new Refusal(L.Get("NotInTheConfigurationFile"))).ToJsonString(), made.Policy, replaces);
             // Asked for here: the store reads it too, at the kernel's word, and may not have it yet.
             Wrote(view, await store.Connection.Call(Methods.ConfigGet), edit.Renamed, made.Policy);
             return null;
@@ -163,7 +166,7 @@ public sealed class EditDesk(KernelStore store)
     /// <summary>Takes one change in particular back; what stood in the way in words, or null when it is done.</summary>
     internal async Task<string?> TakeBack(WrittenText of)
     {
-        if (!ReferenceEquals(store.Written, of)) return "之后又有别的改动";
+        if (!ReferenceEquals(store.Written, of)) return L.Get("ThereWereSubsequentChanges");
         try
         {
             await TakeBack();
@@ -171,7 +174,7 @@ public sealed class EditDesk(KernelStore store)
         }
         catch (Refusal)
         {
-            return "之后又有别的改动";
+            return L.Get("ThereWereSubsequentChanges");
         }
         catch (Exception e) when (Expected(e))
         {
@@ -186,7 +189,7 @@ public sealed class EditDesk(KernelStore store)
     public async Task TakeBack()
     {
         var view = await store.Connection.Call(Methods.ConfigGet);
-        if (store.Written is not { } w || !CanTakeBack(store, view)) throw new Refusal("配置刚更新过，不能撤销");
+        if (store.Written is not { } w || !CanTakeBack(store, view)) throw new Refusal(L.Get("CannotUndoAfterAConfigurationUpdate"));
         // The kernel writes no text of the user's own over a provider's configuration, but goes back to the version.
         if (w.Own is { } own) await store.Connection.Call(Methods.ConfigRollback, new Rollback { Actor = KernelStore.Actor, BaseGeneration = view.Generation, ConnectionPolicy = w.Policy, Generation = own });
         else if (w.Renamed is var (section, from, to))
@@ -208,7 +211,7 @@ public sealed class EditDesk(KernelStore store)
     {
         store.SetError(null);
         if (await Apply(edit, life, store.Config?.File.Path, replaces) is not { } wrong) return true;
-        store.SetError($"{edit.Note}失败：{wrong}");
+        store.SetError(L.F("ActionFailure", edit.Note, wrong));
         return false;
     }
 
@@ -254,7 +257,7 @@ public sealed class EditSession(EditDesk desk, Func<Edit?> edit, Func<string?> p
 
     /// <summary>What it would do, in words.</summary>
     public string? Effect => Plan is not { } p ? null : Words.Join(
-        p.AffectedFlows > 0 ? $"影响 {p.AffectedFlows} 条连接" : null, p.Invalidated.Count > 0 ? $"{p.Invalidated.Count} 项{Words.Word("state_store.overlays")}会失效" : null) is { Length: > 0 } text ? text : null;
+        p.AffectedFlows > 0 ? L.F("AffectedConnections", p.AffectedFlows) : null, p.Invalidated.Count > 0 ? L.F("ChangesThatWillExpire", p.Invalidated.Count, Words.Word("state_store.overlays")) : null) is { Length: > 0 } text ? text : null;
 
     /// <summary>The form changed: asks the kernel about it once typing pauses.</summary>
     public async void Touch() => await Ask();

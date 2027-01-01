@@ -33,7 +33,7 @@ final class ShareQuestion {
         window.isHidden = false
         shown = (offer, window)
         let alert = UIAlertController(title: offer.title, message: offer.body, preferredStyle: .alert)
-        for (title, accept) in [("不要", false), ("接收", true)] {
+        for (title, accept) in [(phoneText("Decline"), false), (phoneText("Accept"), true)] {
             let action = UIAlertAction(title: title, style: accept ? .default : .cancel) { [weak self] _ in
                 window.isHidden = true
                 guard let self, shown?.offer == offer else { return }

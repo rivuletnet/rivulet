@@ -25,8 +25,8 @@ struct TakeoverConfirmation: ViewModifier {
             isPresented: Binding(get: { asks }, set: { if !$0 && asks { store.takeoverRequest = nil } }),
             presenting: store.takeoverRequest
         ) { _ in
-            Button("改") { store.confirmTakeover() }
-            Button("取消", role: .cancel) { store.takeoverRequest = nil }
+            Button(L("改")) { store.confirmTakeover() }
+            Button(L("取消"), role: .cancel) { store.takeoverRequest = nil }
         } message: {
             Text($0.consequence)
         }
@@ -39,8 +39,8 @@ extension View {
     /// Asks before a configuration follows its provider again, which drops what was changed.
     public func handBackConfirmation(_ asking: Binding<Bool>, store: KernelStore?) -> some View {
         alert(TextTable.text(.message, "follow_again_title"), isPresented: asking) {
-            Button("改回", role: .destructive) { store?.handBack() }
-            Button("取消", role: .cancel) {}
+            Button(L("改回"), role: .destructive) { store?.handBack() }
+            Button(L("取消"), role: .cancel) {}
         } message: {
             Text(TextTable.text(.message, "follow_again_drops"))
         }

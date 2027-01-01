@@ -81,7 +81,7 @@ public class RuleTests
         int decides = RouteAnswer.Of(await store.Connection.Call(Methods.RouteExplain, new Explain.Destination { DestinationValue = "www.example.com:443", Network = Network.Tcp, Resolve = true })).Rule!.Value;
         var made = await reroute.Send("example.com", ["www.example.com", "video.example"], "direct");
         Assert.NotNull(made);
-        Assert.Equal("example.com 改走 直连", made.Note);
+        Assert.Equal("example.com → direct", made.Note);
         // A browser would go on over what it has open.
         Assert.Equal(ConnectionPolicy.Disconnect, Assert.Single(sample.Asked.OfType<NewOverlay>()).ConnectionPolicy);
         Assert.InRange(made.ExpiresAtMs!.Value - Clock.Now, 3_500_000UL, 3_600_000UL);
@@ -97,7 +97,7 @@ public class RuleTests
         Assert.Equal(made.Id, Assert.Single(sample.Asked.OfType<NewOverlay>().Last().ReplacesOverlays!));
         Assert.Empty(sample.Asked.OfType<RemoveOverlay>());
         Assert.Equal(decides, reroute.Standing("example.com")!.Index);
-        Assert.Equal(again!.Id, Assert.Single(store.Config.Overlays, o => o.Note!.StartsWith("example.com 改走", StringComparison.Ordinal)).Id);
+        Assert.Equal(again!.Id, Assert.Single(store.Config.Overlays, o => o.Note == "example.com → proxy").Id);
         Assert.Equal("proxy", DeviceShape.Text(reroute.Standing("example.com")!.Rule, "to"));
         Assert.True(await reroute.Undo(again));
         Assert.Null(reroute.Standing("example.com"));
@@ -217,7 +217,7 @@ public class RuleTests
         Assert.True(await desk.Run(model.Add(0, rule), Life.Hour));
         await Settle();
         Assert.Equal((11, null), (model.Rules.Count, model.Rules[0].FileIndex));
-        Assert.NotNull(model.Rules[0].Overlay);
+        Assert.Equal("+ #1 → direct", model.Rules[0].Overlay?.Note);
         await new Rerouting(sample.Store).Undo(model.Rules[0].Overlay!);
         await Settle();
         Assert.Equal((10, 0), (model.Rules.Count, model.Rules[0].FileIndex));

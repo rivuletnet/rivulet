@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -58,7 +59,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -218,7 +219,7 @@ internal fun GlassTabBar(tabs: List<GlassTab>, selected: Int, backdrop: Backdrop
                 tabs.forEachIndexed { i, t ->
                     TabFace(
                         t, colors.t1,
-                        Modifier.weight(1f).clip(CircleShape).selectable(i == selected, interactionSource = null, indication = null, role = Role.Tab) { select(i) },
+                        Modifier.weight(1f).selectable(i == selected, interactionSource = null, indication = null, role = Role.Tab) { select(i) },
                     )
                 }
             }
@@ -288,7 +289,16 @@ private fun TabFace(tab: GlassTab, color: Color, modifier: Modifier, scale: () -
     val icon = @Composable {
         BadgedBox(badge = { if (tab.badge) Badge() }) { Icon(tab.icon, contentDescription = null, Modifier.size(24.dp), tint = color) }
     }
-    val label = @Composable { Text(tab.title, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
+    val label = @Composable {
+        val style = MaterialTheme.typography.labelSmall
+        val minimum = 8.5.sp / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Text(
+            // Leave room for the curved edge of the selection below the icon.
+            tab.title, modifier = Modifier.padding(horizontal = if (low()) 0.dp else 6.dp),
+            color = color, style = style, maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = minimum, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        )
+    }
     val face = modifier.fillMaxHeight().graphicsLayer { scaleX = scale(); scaleY = scale() }
     if (low()) {
         Row(face, Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { icon(); label() }

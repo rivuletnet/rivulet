@@ -27,7 +27,7 @@ public sealed partial class WashColors : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         foreach (var (tint, name) in new[]
         {
-            (Theme.PresetBlue, "Rivulet 蓝"), (Theme.PresetTeal, "青"), (Theme.PresetAmber, "琥珀"), (Theme.PresetRose, "玫瑰"), (Theme.PresetViolet, "紫"), (Theme.PresetGraphite, "石墨"),
+            (Theme.PresetBlue, L.Get("RivuletBlue")), (Theme.PresetTeal, L.Get("Teal")), (Theme.PresetAmber, L.Get("Amber")), (Theme.PresetRose, L.Get("Rose")), (Theme.PresetViolet, L.Get("Purple")), (Theme.PresetGraphite, L.Get("Graphite")),
         })
         {
             uint rgb = tint.Color.Rgb();
@@ -36,7 +36,7 @@ public sealed partial class WashColors : StackPanel
             _offered.Add((rgb, dot));
             Children.Add(dot);
         }
-        _own = new("其他颜色");
+        _own = new(L.Get("OtherColor"));
         _own.Click += (_, _) => Choose();
         Children.Add(_own);
         Show(color);
@@ -120,7 +120,8 @@ public sealed partial class WashStrength : Grid
             TextBlock? text = null;
             if (WashScale.Name(stop) is { } name)
             {
-                text = Build.Text(name, 12, Theme.Caption);
+                string label = L.Language == "zh" || stop == 0 ? name : L.Get(stop == 1 ? "Maximum" : "Minimum");
+                text = Build.Text(label, 12, Theme.Caption);
                 text.Padding = new(4, 2, 4, 2);
                 text.Tapped += (_, _) =>
                 {
@@ -133,7 +134,7 @@ public sealed partial class WashStrength : Grid
             }
             _stops.Add((stop, tick, text));
         }
-        AutomationProperties.SetName(_slider, "明显程度");
+        AutomationProperties.SetName(_slider, L.Get("Intensity"));
         _slider.Value = _strength * 100;
         _slider.ValueChanged += (_, e) =>
         {
@@ -189,7 +190,8 @@ public sealed partial class WashStrength : Grid
             Canvas.SetLeft(tick, Math.Round(x) - 0.5);
             if (name is null) continue;
             name.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(name, x - name.DesiredSize.Width / 2);
+            double left = x - name.DesiredSize.Width / 2;
+            Canvas.SetLeft(name, Math.Min(left, _marks.ActualWidth - name.DesiredSize.Width + 4));
             Canvas.SetTop(name, 5);
         }
     }

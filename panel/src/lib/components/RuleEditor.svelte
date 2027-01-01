@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // A route rule built one condition at a time: `当 域名后缀 example.com`, `且不 模式 全局`,
   // then where matching flows go. Conditions the rows cannot show stay as JSON.
   import { KINDS } from '../networks';
@@ -42,9 +44,9 @@
   }
 
   function conj(i: number, row: ConditionRow): string {
-    if (draft.either && i > 0) return row.negate ? '或不' : '或';
-    if (row.negate) return i === 0 ? '当不' : '且不';
-    return draft.rows.slice(0, i).some((r) => !r.negate) ? '且' : '当';
+    if (draft.either && i > 0) return row.negate ? tr('或不', 'or not', 'или не') : tr('或', 'or', 'или');
+    if (row.negate) return i === 0 ? tr('当不', 'if not', 'если не') : tr('且不', 'and not', 'и не');
+    return draft.rows.slice(0, i).some((r) => !r.negate) ? tr('且', 'and', 'и') : tr('当', 'if', 'если');
   }
 
   let target = $derived(draft.action === 'reject' ? `reject:${draft.method}` : `route:${draft.outbound}`);
@@ -64,16 +66,30 @@
 
 <fieldset class="editor" {disabled}>
   <label class="name">
-    <span class="label">名字</span>
-    <input class="field" bind:value={draft.name} placeholder="可以不填" />
+    <span class="label">{tr('名字', 'Name', 'Имя')}</span>
+    <input class="field" bind:value={draft.name} placeholder={tr('可以不填', 'Optional', 'Необязательно')} />
   </label>
 
   <div>
-    <div class="label">条件（{draft.either ? '任一满足' : '全部满足'}）</div>
+    <div class="label">
+      {tr(
+        '条件（$1）',
+        'Conditions ($1)',
+        'Условия ($1)',
+        draft.either ? tr('任一满足', 'Match any', 'Любое') : tr('全部满足', 'Match all', 'Все'),
+      )}
+    </div>
     {#each draft.rows as row, i (i)}
       <div class="cond">
         <label class="conj">
-          <span class="sr-only">第 {i + 1} 个条件成立还是不成立</span>
+          <span class="sr-only">
+            {tr(
+              '第 $1 个条件成立还是不成立',
+              'Whether condition $1 must match',
+              'Должно ли выполняться условие $1',
+              i + 1,
+            )}
+          </span>
           <select
             value={row.negate ? 'no' : 'yes'}
             onchange={(e) => update(i, { negate: e.currentTarget.value === 'no' })}
@@ -83,7 +99,9 @@
           </select>
         </label>
         <label class="pick what">
-          <span class="sr-only">第 {i + 1} 个条件看什么</span>
+          <span class="sr-only">
+            {tr('第 $1 个条件看什么', 'Field for condition $1', 'Поле условия $1', i + 1)}
+          </span>
           <select class="field" value={row.field} onchange={(e) => changeField(i, e.currentTarget.value)}>
             {#each CONDITION_FIELDS as f (f.key)}<option value={f.key}>{f.label}</option>{/each}
             {#if !CONDITION_FIELDS.some((f) => f.key === row.field)}<option value={row.field}>
@@ -101,8 +119,8 @@
                 value={row.values[0] ?? 'true'}
                 onchange={(e) => update(i, { values: [e.currentTarget.value] })}
               >
-                <option value="true">是</option>
-                <option value="false">不是</option>
+                <option value="true">{tr('是', 'is', 'равно')}</option>
+                <option value="false">{tr('不是', 'is not', 'не равно')}</option>
               </select>
               <Icon name="chevron-down" size={14} class="chev" />
             </label>
@@ -127,8 +145,9 @@
             <ChipsInput
               onpending={(value) => (pending = value)}
               values={row.values}
-              label="{label(row.field)}的值"
-              placeholder={fieldOf(row.field).placeholder ?? '输入后按回车'}
+              label={tr('$1的值', 'Value of $1', 'Значение «$1»', label(row.field))}
+              placeholder={fieldOf(row.field).placeholder ??
+                tr('输入后按回车', 'Press Enter after typing', 'После ввода нажмите Enter')}
               suggestions={suggestions[row.field] ?? []}
               literal={['process_name', 'process_path', 'wifi_ssid'].includes(row.field)}
               mono={[
@@ -146,24 +165,42 @@
         <button
           type="button"
           class="remove"
-          aria-label="去掉第 {i + 1} 个条件"
-          title="去掉这个条件"
+          aria-label={tr('去掉第 $1 个条件', 'Remove condition $1', 'Удалить условие $1', i + 1)}
+          title={tr('去掉这个条件', 'Remove condition', 'Удалить условие')}
           onclick={() => (draft.rows = draft.rows.filter((_, j) => j !== i))}
         >
           <Icon name="close" size={14} />
         </button>
       </div>
       {#if row.field === 'mode' && row.values.length}
-        <p class="note">模式：{row.values.map(modeLabel).join('、')}</p>
+        <p class="note">
+          {tr('模式：$1', 'Mode: $1', 'Режим: $1', row.values.map(modeLabel).join(tr('、', ', ', ', ')))}
+        </p>
       {/if}
     {/each}
-    {#if !draft.rows.length && !extra}<p class="note">没有条件：所有连接都会命中这条规则</p>{/if}
+    {#if !draft.rows.length && !extra}<p class="note">
+        {tr(
+          '没有条件：所有连接都会命中这条规则',
+          'No conditions. Matches all connections.',
+          'Нет условий. Правило применяется ко всем подключениям.',
+        )}
+      </p>{/if}
     <div class="add">
-      <button type="button" class="link" onclick={() => add(false)}>+ 添加条件</button>
-      <button type="button" class="link" onclick={() => add(true)}>+ 添加排除</button>
+      <button type="button" class="link" onclick={() => add(false)}>
+        {tr('+ 添加条件', '+ Add condition', '+ Условие')}
+      </button>
+      <button type="button" class="link" onclick={() => add(true)}>
+        {tr('+ 添加排除', '+ Add exclusion', '+ Исключение')}
+      </button>
     </div>
     {#if extra}
-      <div class="label extra-label">其他条件（原样保留，在配置文本里修改）</div>
+      <div class="label extra-label">
+        {tr(
+          '其他条件（原样保留，在配置文本里修改）',
+          'Other conditions (preserved as is, edit in text view)',
+          'Другие условия (сохраняются без изменений, правятся в тексте)',
+        )}
+      </div>
       <pre class="extra mono">{extra}</pre>
     {/if}
   </div>
@@ -171,22 +208,32 @@
   {#if hasIp}
     <label class="check">
       <input type="checkbox" bind:checked={draft.resolve} />
-      目标是域名时，先解析成 IP 再比较 IP 条件
+      {tr(
+        '目标是域名时，先解析成 IP 再比较 IP 条件',
+        'Resolve domain names before checking IP conditions',
+        'Разрешать доменные имена перед проверкой условий по IP',
+      )}
     </label>
   {/if}
 
   <label>
-    <span class="label">走向</span>
+    <span class="label">{tr('走向', 'Action', 'Действие')}</span>
     <span class="pick">
       <select class="field" value={target} onchange={(e) => setTarget(e.currentTarget.value)}>
-        {#if draft.action === 'route' && !draft.outbound}<option value="route:">选一个出口…</option>{/if}
+        {#if draft.action === 'route' && !draft.outbound}<option value="route:">
+            {tr('选一个出口…', 'Choose an outbound…', 'Выберите выход…')}
+          </option>{/if}
         {#each app.outbounds as o (o.name)}
           <option value="route:{o.name}">
             {o.name}{o.role === 'direct' || o.role === 'block' ? '' : ` · ${o.label}`}
           </option>
         {/each}
-        <option value="reject:default">拦截（明确拒绝）</option>
-        <option value="reject:drop">丢弃（不给任何应答）</option>
+        <option value="reject:default">
+          {tr('拦截（明确拒绝）', 'Block (explicit rejection)', 'Блокировать (явный отказ)')}
+        </option>
+        <option value="reject:drop">
+          {tr('丢弃（不给任何应答）', 'Drop (no response)', 'Отбросить (без ответа)')}
+        </option>
       </select>
       <Icon name="chevron-down" size={14} class="chev" />
     </span>

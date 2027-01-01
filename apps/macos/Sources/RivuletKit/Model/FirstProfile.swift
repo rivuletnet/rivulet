@@ -64,8 +64,8 @@ extension FirstProfile {
 
         var words: String {
             switch self {
-            case .file: "文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。"
-            case .helper: "没能运行随 App 安装的程序"
+            case .file: L("文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。")
+            case .helper: L("没能运行随 App 安装的程序")
             case .invalid: TextTable.text(.reason, "import.invalid_content")
             case .said(let words): words
             }

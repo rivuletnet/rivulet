@@ -106,17 +106,29 @@ public sealed partial class Toasts : IDisposable
     // A tag has room for 64 characters, and names are of any length.
     private static string Tag(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)).AsSpan(0, 16));
 
+    // A refresh that was waiting for Windows must not resurrect a withdrawn toast.
+    private readonly Dictionary<string, PostedNotice> _refreshing = [];
+
     public async void Tell(PostedNotice notice)
     {
         if (_system is null) return;
         try
         {
             // The user cleared it: a newer reading does not bring it back.
-            if (!notice.News && !(await _system.GetAllAsync()).Any(n => n.Tag == Tag(notice.Id))) return;
+            _refreshing.Remove(notice.Id);
+            if (!notice.News)
+            {
+                _refreshing[notice.Id] = notice;
+                var active = await _system.GetAllAsync();
+                if (!ReferenceEquals(_refreshing.GetValueOrDefault(notice.Id), notice)) return;
+                _refreshing.Remove(notice.Id);
+                if (!active.Any(n => n.Tag == Tag(notice.Id))) return;
+            }
             _system.Show(Toast(notice));
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or InvalidOperationException)
         {
+            if (ReferenceEquals(_refreshing.GetValueOrDefault(notice.Id), notice)) _refreshing.Remove(notice.Id);
             // The notification service or its permissions may have changed since registration.
             System.Diagnostics.Debug.WriteLine(e);
         }
@@ -134,7 +146,7 @@ public sealed partial class Toasts : IDisposable
             if (!notice.Aim.Opens) button.AddArgument(Press, "1");
             toast.AddButton(button);
         }
-        if (notice.Aim.Unwanted is not null) toast.AddButton(new AppNotificationButton("不要了").AddArgument(Aim, aim).AddArgument(Press, "remove"));
+        if (notice.Aim.Unwanted is not null) toast.AddButton(new AppNotificationButton(L.Get("NoLongerNeeded")).AddArgument(Aim, aim).AddArgument(Press, "remove"));
         if (!notice.Sound || !notice.Banner) toast.MuteAudio();
         if (lasts) toast.SetDuration(AppNotificationDuration.Long);
         var built = toast.BuildNotification();
@@ -181,5 +193,9 @@ public sealed partial class Toasts : IDisposable
     }
 
     /// <summary>Takes a notification back when what it said no longer holds.</summary>
-    public void Withdraw(string id) => _ = _system?.RemoveByTagAsync(Tag(id));
+    public void Withdraw(string id)
+    {
+        _refreshing.Remove(id);
+        _ = _system?.RemoveByTagAsync(Tag(id));
+    }
 }

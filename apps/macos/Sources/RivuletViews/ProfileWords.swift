@@ -25,8 +25,8 @@ public enum ProfileWords {
     public static func contents(_ read: FirstProfile, nodesOnly: Bool = false) -> String? {
         let fragment = read.preview.fragment
         var parts = [Ownership.format(read.preview.format)].compactMap { nodesOnly || read.nodesOnly ? nil : $0 }
-        if !fragment.nodes.isEmpty { parts.append("\(fragment.nodes.count) 个节点") }
-        if !nodesOnly, !fragment.rules.isEmpty { parts.append("\(fragment.rules.count) 条规则") }
+        if !fragment.nodes.isEmpty { parts.append(RivuletLanguage.current.count(.nodes, fragment.nodes.count)) }
+        if !nodesOnly, !fragment.rules.isEmpty { parts.append(RivuletLanguage.current.count(.rules, fragment.rules.count)) }
         if let expired = Cleaning.expired(read.preview.userinfo) { parts.append(expired) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -40,7 +40,7 @@ public struct StartupLabel: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            Text("启动配置").foregroundStyle(OverviewCaption())
+            Text(L("启动配置")).foregroundStyle(OverviewCaption())
             Text(name).foregroundStyle(Theme.t1).lineLimit(1).truncationMode(.middle)
             Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
         }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.AttentionItem
 import dev.rivulet.control.AttentionResolution
 import dev.rivulet.control.BatchSocket
@@ -46,17 +48,19 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * A kernel log line as the page shows it: its kind, a sentence in Chinese with the objects it
- * names, and its fields in Chinese. Read from the event the line carries (`LogEntry.event`, the
+ * A kernel log line as the page shows it: its kind, a localized sentence with the objects it
+ * names, and its fields. Read from the event the line carries (`LogEntry.event`, the
  * same event `events.subscribe` sends); a line without one stays as the kernel wrote it, of kind
  * [Kind.Other]. The sentence is the text table's phrase for the event (`apps/text.toml`, family
  * `event`), the objects it names made links; the `when` has no `else`, and `LogEventsTest`
  * renders a sample of each kind.
  */
 data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Field> = emptyList(), val raw: Boolean = false) {
-    enum class Kind(val title: String) {
-        Config("配置"), Node("节点和选择组"), RuleSet(TextTable.objectKind.getValue("rule_set")), Tailscale("Tailscale"), Dns("DNS"),
-        System("系统和服务"), Other("其他"),
+    enum class Kind(private val localized: () -> String) {
+        Config({ tr(S.configuration) }), Node({ tr(S.nodes_and_selection_groups) }), RuleSet({ TextTable.objectKind.getValue("rule_set") }), Tailscale({ "Tailscale" }), Dns({ "DNS" }),
+        System({ tr(S.system_and_services) }), Other({ tr(S.other) });
+
+        val title: String get() = localized()
     }
 
     /** An object a line names, which the page can open. */
@@ -173,27 +177,27 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             if (actor.isNullOrEmpty() || actor == "managed provider") return null
             return when {
                 actor == "App" || actor.endsWith(" App") -> "App"
-                actor.startsWith("rivulet ") || actor == "SIGHUP" -> "命令行"
-                actor == "startup" -> "启动"
-                actor == "expiry" -> "到期"
-                actor.startsWith("rollback to ") -> "回滚"
+                actor.startsWith("rivulet ") || actor == "SIGHUP" -> tr(S.command_line)
+                actor == "startup" -> tr(S.start)
+                actor == "expiry" -> tr(S.expiry_label)
+                actor.startsWith("rollback to ") -> tr(S.rollback)
                 else -> actor
             }
         }
 
         /** Who did it, for a change that may have come from the HTTP panel: a change made by an
          * account logged in over HTTP is the panel's, the account a field of its own. */
-        fun who(actor: String?, account: String?): String? = if (account.isNullOrEmpty()) who(actor) else "面板"
+        fun who(actor: String?, account: String?): String? = if (account.isNullOrEmpty()) who(actor) else tr(S.panel)
 
         /** Where a configuration generation came from: its history source, else who applied it. */
         fun origin(c: dev.rivulet.control.ConfigChange): String? = when (c.source?.raw) {
-            "startup", "startup_changed" -> "启动"
+            "startup", "startup_changed" -> tr(S.start)
             "managed_update" -> TextTable.objectKind["subscription"]
-            "conversion" -> "导入"
-            "device" -> "本机设置"
-            "write" -> who(c.actor, c.account) ?: "写入文件"
-            "profile_switch" -> "切换配置"
-            "rollback" -> "回滚"
+            "conversion" -> tr(S.import_action)
+            "device" -> tr(S.device_settings)
+            "write" -> who(c.actor, c.account) ?: tr(S.write_to_file)
+            "profile_switch" -> tr(S.switch_configuration)
+            "rollback" -> tr(S.rollback)
             "takeover", "hand_back" -> ConfigText.source(c.source)
             "overlay_added", "overlay_removed", "overlay_expired" -> TextTable.word["state_store.overlays"]
             else -> who(c.actor, c.account)
@@ -247,7 +251,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         fun render(event: Event): LogEvent? = when (val p = event.payload) {
             is Event.Payload.FakeipChanged -> line(Kind.Dns, "fakeip_changed") { this["reason"] = reason(p.value.code, p.value.params, p.value.code.raw) }
             is Event.Payload.FlowOpened -> p.value.let { flow ->
-                line(Kind.Node, "flow_opened", f("来源" to flow.source, "入站" to flow.inbound, "连接" to "#${flow.id}")) {
+                line(Kind.Node, "flow_opened", f(tr(S.source) to flow.source, tr(S.inbound) to flow.inbound, tr(S.connections) to "#${flow.id}")) {
                     this["destination"] = flow.destination
                     part("outbound", out(flow.route.outbound))
                 }
@@ -255,7 +259,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             is Event.Payload.FlowClosed -> p.value.let { end ->
                 val fields = f(
                     ReasonText.word("side", "upload") to bytes(end.uploadedBytes), ReasonText.word("side", "download") to bytes(end.downloadedBytes),
-                    "错误" to end.error?.let { reason(end.code, end.params, it) },
+                    tr(S.log_error) to end.error?.let { reason(end.code, end.params, it) },
                 )
                 line(Kind.Node, "flow_closed", fields) {
                     this["id"] = "${end.id}"
@@ -263,14 +267,14 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                 }
             }
             is Event.Payload.FlowRejected -> p.value.let { r ->
-                line(Kind.Node, "flow_rejected", f("来源" to r.source, "入站" to r.inbound, "原因" to reason(r.code, r.params, r.reason))) {
+                line(Kind.Node, "flow_rejected", f(tr(S.source) to r.source, tr(S.inbound) to r.inbound, tr(S.reason) to reason(r.code, r.params, r.reason))) {
                     this["destination"] = r.destination
                 }
             }
             is Event.Payload.ConfigApplied -> p.value.let { c ->
                 LogEvent(
                     Kind.Config, ev("config_applied") + origin(c)?.let { listOf(t(" · $it")) }.orEmpty(),
-                    f("发起" to who(c.actor, c.account), "账户" to c.account),
+                    f(tr(S.initiator) to who(c.actor, c.account), tr(S.log_account) to c.account),
                 )
             }
             is Event.Payload.ProfileChanged -> line(Kind.Config, "profile_changed") { this["name"] = p.value.name }
@@ -290,13 +294,13 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             }
             is Event.Payload.ComponentError -> p.value.let { e ->
                 val word = errorWord(e.category)
-                line(Kind.Node, "component_error", f("目标" to e.target, "原因" to (e.code?.let { ReasonText.phrase(it, e.params.orEmpty()) } ?: word))) {
+                line(Kind.Node, "component_error", f(tr(S.destination) to e.target, tr(S.reason) to (e.code?.let { ReasonText.phrase(it, e.params.orEmpty()) } ?: word))) {
                     part("name", out(e.name))
                     this["error"] = word
                 }
             }
             is Event.Payload.ComponentRebuilt -> p.value.let { r ->
-                val why = f("原因" to reason(r.code, r.params, r.reason))
+                val why = f(tr(S.reason) to reason(r.code, r.params, r.reason))
                 val (kind, name) = when {
                     r.kind == "outbound" -> Kind.Node to out(r.name)
                     r.kind == "rule_set" -> Kind.RuleSet to ruleSet(r.name)
@@ -311,7 +315,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                     ev("selector_changed") {
                         part("group", out(s.group))
                         part("member", out(s.member))
-                    } + s.replaced?.let { listOf(t(" · $it 已不在")) }.orEmpty(),
+                    } + s.replaced?.let { listOf(t(tr(S.no_longer_present_suffix, it))) }.orEmpty(),
                 )
             }
             is Event.Payload.GroupSwitched -> p.value.let { s ->
@@ -329,11 +333,11 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             is Event.Payload.LatencyTested -> p.value.let { r ->
                 val e = r.error
                 if (e != null) {
-                    line(Kind.Node, "latency_tested/failed", f("原因" to reason(e.code, e.params, e.message), "网址" to r.url)) { part("outbound", out(r.outbound)) }
+                    line(Kind.Node, "latency_tested/failed", f(tr(S.reason) to reason(e.code, e.params, e.message), tr(S.url) to r.url)) { part("outbound", out(r.outbound)) }
                 } else {
-                    line(Kind.Node, "latency_tested", f("新连接" to r.coldMs?.let { "$it ms" }, "网址" to r.url)) {
+                    line(Kind.Node, "latency_tested", f(tr(S.new_connection) to r.coldMs?.let { "$it ${Format.millis}" }, tr(S.url) to r.url)) {
                         part("outbound", out(r.outbound))
-                        this["latency"] = (r.unifiedMs ?: r.coldMs)?.let { "$it ms" } ?: "—"
+                        this["latency"] = (r.unifiedMs ?: r.coldMs)?.let { "$it ${Format.millis}" } ?: "—"
                     }
                 }
             }
@@ -344,7 +348,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                     "previous" -> "rule_set_failed/previous"
                     else -> "rule_set_failed"
                 }
-                line(Kind.RuleSet, key, f("原因" to reason(r.code, r.params, r.error))) { part("tag", ruleSet(r.name)) }
+                line(Kind.RuleSet, key, f(tr(S.reason) to reason(r.code, r.params, r.error))) { part("tag", ruleSet(r.name)) }
             }
             is Event.Payload.SubscriptionUpdated -> p.value.let { c ->
                 line(Kind.Node, "subscription_updated") {
@@ -355,9 +359,9 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                 }
             }
             is Event.Payload.SubscriptionFailed ->
-                line(Kind.Node, "subscription_failed", f("原因" to reason(p.value.code, p.value.params, p.value.error))) { this["name"] = p.value.name }
-            is Event.Payload.ManagedFailed -> line(Kind.Config, "managed_failed", f("原因" to reason(p.value.code, p.value.params, p.value.error)))
-            is Event.Payload.ManagedPending -> line(Kind.Config, "managed_pending", f("原因" to reason(p.value.code, p.value.params, p.value.reason)))
+                line(Kind.Node, "subscription_failed", f(tr(S.reason) to reason(p.value.code, p.value.params, p.value.error))) { this["name"] = p.value.name }
+            is Event.Payload.ManagedFailed -> line(Kind.Config, "managed_failed", f(tr(S.reason) to reason(p.value.code, p.value.params, p.value.error)))
+            is Event.Payload.ManagedPending -> line(Kind.Config, "managed_pending", f(tr(S.reason) to reason(p.value.code, p.value.params, p.value.reason)))
             is Event.Payload.ModeChanged -> p.value.let { m ->
                 LogEvent(
                     Kind.Config,
@@ -365,27 +369,27 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                         this["previous"] = ReasonText.word("mode", m.previous)
                         this["mode"] = ReasonText.word("mode", m.mode)
                     } + by(m.actor, m.account),
-                    f("账户" to m.account),
+                    f(tr(S.log_account) to m.account),
                 )
             }
             is Event.Payload.CaptureChanged -> p.value.status.let { s ->
                 val have = CaptureText.label(s.actual)
                 // Standing by, nothing is wanted.
                 val want = have?.takeIf { s.standby } ?: CaptureText.label(s.desired)
-                line(Kind.System, if (have == null || have == want) "capture_changed" else "capture_changed/differs", f("原因" to s.reason?.let { reason(s.code, s.params, it) })) {
+                line(Kind.System, if (have == null || have == want) "capture_changed" else "capture_changed/differs", f(tr(S.reason) to s.reason?.let { reason(s.code, s.params, it) })) {
                     this["desired"] = want
                     this["actual"] = have
                 }
             }
             is Event.Payload.OverlayAdded -> p.value.let { o ->
-                LogEvent(Kind.Config, temporary("overlay_added", o) + by(o.actor, o.account), f("账户" to o.account))
+                LogEvent(Kind.Config, temporary("overlay_added", o) + by(o.actor, o.account), f(tr(S.log_account) to o.account))
             }
             is Event.Payload.OverlayRemoved -> p.value.let { o ->
-                LogEvent(Kind.Config, temporary("overlay_removed", o) + by(o.actor, o.account), f("账户" to o.account))
+                LogEvent(Kind.Config, temporary("overlay_removed", o) + by(o.actor, o.account), f(tr(S.log_account) to o.account))
             }
             is Event.Payload.OverlayExpired -> LogEvent(Kind.Config, temporary("overlay_expired", p.value), f())
             is Event.Payload.OverlayInvalidated -> p.value.let { i ->
-                LogEvent(Kind.Config, temporary("overlay_invalidated", i.overlay), f("原因" to reason(i.code, i.params, i.reason)))
+                LogEvent(Kind.Config, temporary("overlay_invalidated", i.overlay), f(tr(S.reason) to reason(i.code, i.params, i.reason)))
             }
             is Event.Payload.StateProblem -> state(p.value)
             is Event.Payload.ConfigProblem -> config(p.value)
@@ -396,7 +400,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             is Event.Payload.RoutesChanged -> routes(p.value)
             is Event.Payload.SocketFailed ->
                 LogEvent(Kind.System, p.value.code.let { listOf(t(ReasonText.phrase(it, p.value.params.orEmpty()) ?: TextTable.event.getValue("socket_failed"))) })
-            is Event.Payload.SystemResumed -> line(Kind.System, "system_resumed", f("此前短睡" to p.value.shortSleeps.takeIf { it > 0 }?.let { "$it 次" })) {
+            is Event.Payload.SystemResumed -> line(Kind.System, "system_resumed", f(tr(S.previous_sleep) to p.value.shortSleeps.takeIf { it > 0 }?.let { tr(S.attempts_count, it) })) {
                 this["slept"] = duration(p.value.sleptMs)
             }
             is Event.Payload.NetworkChanged -> p.value.network?.let { n ->
@@ -413,13 +417,13 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                 attention("attention_resolved", said(p.value), TextTable.conclusionEnd[p.value.ended.raw] ?: p.value.ended.raw)
             is Event.Payload.Lifecycle -> lifecycle(p.value)
             is Event.Payload.TailscaleStatus -> p.value.let { s ->
-                line(Kind.Tailscale, "tailscale_status", f("错误" to s.error?.let { reason(s.code, s.params, it) })) {
+                line(Kind.Tailscale, "tailscale_status", f(tr(S.log_error) to s.error?.let { reason(s.code, s.params, it) })) {
                     this["name"] = s.name
                     this["state"] = ReasonText.word("tailscale_state", s.state.raw)
                     this["peers"] = "${s.peers.size}"
                 }
             }
-            is Event.Payload.TaildropReceived -> line(Kind.Tailscale, "taildrop_received", f("大小" to bytes(p.value.size))) {
+            is Event.Payload.TaildropReceived -> line(Kind.Tailscale, "taildrop_received", f(tr(S.size) to bytes(p.value.size))) {
                 part("from", peer(p.value.from))
                 this["filename"] = p.value.filename
             }
@@ -428,7 +432,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                     "done", "failed", "canceled" -> "taildrop_sending/${s.state.raw}"
                     else -> "taildrop_sending"
                 }
-                line(Kind.Tailscale, key, f("大小" to bytes(s.size), "原因" to s.error?.let { reason(s.code, s.params, it) })) {
+                line(Kind.Tailscale, key, f(tr(S.size) to bytes(s.size), tr(S.reason) to s.error?.let { reason(s.code, s.params, it) })) {
                     part("target", peer(s.target))
                     this["filename"] = s.filename
                 }
@@ -505,7 +509,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             return LogEvent(category, ev(event) {
                 parts("headline", headline(said))
                 this["ended"] = ended
-            }, f("详情" to ConclusionText.detail(said)))
+            }, f(tr(S.log_details) to ConclusionText.detail(said)))
         }
 
         /** The conclusion kind of a fact on a path. */
@@ -540,13 +544,13 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                         kind = Kind.Node
                     }
                     "service" -> cause.service?.let { subject = listOf(service(it, cause.siteName)) }
-                    "local_network" -> subject = listOf(t("本地网络"))
+                    "local_network" -> subject = listOf(t(tr(S.local_network)))
                     "dns" -> subject = subject + t(" DNS")
                 }
             }
             val slower = finding.slowerStages.orEmpty().map { stage(it.raw) }
             val failing = finding.failureStages.orEmpty().map { stage(it.raw) }
-            val fields = f(Phrase.conclusion("slower") to slower.joinToString("、"), "失败" to failing.joinToString("、"), "依据" to "${finding.evidence.size} 组")
+            val fields = f(Phrase.conclusion("slower") to slower.joinToString(Format.listSeparator), tr(S.failed) to failing.joinToString(Format.listSeparator), tr(S.evidence) to tr(S.evidence_count, finding.evidence.size))
             if (ended) {
                 return LogEvent(kind, ev("insight_finding_ended") {
                     parts("subject", subject)
@@ -555,24 +559,24 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             }
             val parts = ev("insight_finding_started") {
                 parts("subject", subject)
-                this["states"] = finding.states.joinToString("、") { Phrase.state(it.raw) }
+                this["states"] = finding.states.joinToString(Format.listSeparator) { Phrase.state(it.raw) }
             }
-            val at = (slower.ifEmpty { failing }).joinToString("、")
+            val at = (slower.ifEmpty { failing }).joinToString(Format.listSeparator)
             return LogEvent(kind, if (at.isEmpty()) parts else parts + t(" · $at"), fields)
         }
 
         /** How an inference ended: `延迟已恢复`, `失败率样本不足，停止判断`. */
         private fun findingEnd(f: InsightFinding): String {
             val metrics = buildList {
-                if (InsightState.Slower in f.states) add("延迟")
-                if (InsightState.FailingMore in f.states) add("失败率")
+                if (InsightState.Slower in f.states) add(tr(S.latency))
+                if (InsightState.FailingMore in f.states) add(tr(S.failure_rate))
                 if (InsightState.Lossy in f.states) add(Phrase.state(InsightState.Lossy.raw))
             }
             if (f.ended == InsightEnd.Superseded) return TextTable.conclusionEnd.getValue("superseded")
-            return metrics.joinToString("和") + when (f.ended) {
+            return metrics.joinToString(tr(S.and)) + Format.wordSpace + when (f.ended) {
                 InsightEnd.Recovered -> TextTable.conclusionEnd["recovered"] ?: "recovered"
-                InsightEnd.NoSamples -> "样本不足，停止判断"
-                else -> "判断结束，原因未知"
+                InsightEnd.NoSamples -> tr(S.too_few_samples_to_continue_evaluation)
+                else -> tr(S.evaluation_ended_for_an_unknown_reason)
             }
         }
 
@@ -580,7 +584,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         fun store(s: StateStore, name: String?): String {
             if (name != null && (s == StateStore.SubscriptionRetry || s == StateStore.RuleSetRetry)) {
                 val what = TextTable.objectKind[if (s == StateStore.SubscriptionRetry) "subscription" else "rule_set"]
-                return "$what $name 的重试时间"
+                return tr(S.retry_time_for, what, name)
             }
             return TextTable.word["state_store.${s.raw}"] ?: s.raw
         }
@@ -591,31 +595,31 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         private fun state(p: StateProblem): LogEvent {
             val what = store(p.store, p.name)
             val words = when (p.problem) {
-                StateProblemKind.Unreadable -> p.entry?.let { "${TextTable.word["state_store.overlays"]} $it 读不了，已忽略" } ?: glue(what, "读不了，已忽略")
-                StateProblemKind.UnsupportedVersion -> p.version?.let { glue(what, "是第 $it 版格式，已忽略") } ?: glue(what, "读不了，已忽略")
-                StateProblemKind.SaveFailed -> glue(what, "没能保存")
-                is StateProblemKind.Unknown -> "$what：${p.problem.raw}"
+                StateProblemKind.Unreadable -> p.entry?.let { tr(S.couldn_t_read_skipped, TextTable.word["state_store.overlays"], it) } ?: glue(what, tr(S.unreadable_skipped))
+                StateProblemKind.UnsupportedVersion -> p.version?.let { glue(what, tr(S.format_version_skipped, it)) } ?: glue(what, tr(S.unreadable_skipped))
+                StateProblemKind.SaveFailed -> glue(what, tr(S.couldn_t_save))
+                is StateProblemKind.Unknown -> "$what${Format.colon}${p.problem.raw}"
             }
-            return problem(Kind.System, "state_problem", words, f("错误" to p.error))
+            return problem(Kind.System, "state_problem", words, f(tr(S.log_error) to p.error))
         }
 
         private fun config(p: ConfigProblem): LogEvent {
             fun line(text: String, fields: List<Field> = emptyList()) = problem(Kind.Config, "config_problem", text, fields)
             return when (p) {
-                is ConfigProblem.FilesNotReloaded -> line("本地文件没能重新读取，沿用上一版", f("错误" to p.error))
-                is ConfigProblem.ExpiryFailed -> line("到期的临时修改没能移除，稍后重试", f("错误" to p.error))
+                is ConfigProblem.FilesNotReloaded -> line(tr(S.couldn_t_reload_local_file_keeping_previous), f(tr(S.log_error) to p.error))
+                is ConfigProblem.ExpiryFailed -> line(tr(S.couldn_t_remove_expired_temporary_changes_will), f(tr(S.log_error) to p.error))
                 is ConfigProblem.ProfileFallback -> line(
                     when (val c = p.cause) {
-                        ProfileFallbackCause.Unreadable -> "保存的配置选择读不了，改用默认配置"
-                        ProfileFallbackCause.InvalidName -> "保存的配置名无效，改用默认配置"
-                        ProfileFallbackCause.Missing -> "配置${p.profile?.let { " $it " } ?: ""}已不在，改用默认配置"
-                        is ProfileFallbackCause.Unknown -> "${c.raw}，改用默认配置"
+                        ProfileFallbackCause.Unreadable -> tr(S.couldn_t_read_saved_selection_using_default)
+                        ProfileFallbackCause.InvalidName -> tr(S.invalid_saved_name_using_default_configuration)
+                        ProfileFallbackCause.Missing -> tr(S.configuration_is_gone_using_default_configuration, p.profile?.let { " $it " } ?: "")
+                        is ProfileFallbackCause.Unknown -> tr(S.using_default_configuration, c.raw)
                     },
-                    f("错误" to p.error, "删除失败" to p.removeError),
+                    f(tr(S.log_error) to p.error, tr(S.delete_failed) to p.removeError),
                 )
-                is ConfigProblem.ConversionSkipped -> line("配置 ${p.profile} 不是有效的 JSONC，转换时跳过")
-                is ConfigProblem.DeviceDiffers -> line("配置 ${p.profile} 的本机设置和 ${p.selected} 不同，没有保留")
-                is ConfigProblem.ServiceDeviceKept -> line("沿用服务的本机设置，配置 ${p.profile} 里的没有保留")
+                is ConfigProblem.ConversionSkipped -> line(tr(S.invalid_jsonc_in_configuration_skipped_during_conversion, p.profile))
+                is ConfigProblem.DeviceDiffers -> line(tr(S.device_settings_in_differ_from_and_weren, p.profile, p.selected))
+                is ConfigProblem.ServiceDeviceKept -> line(tr(S.kept_device_settings_from_the_service_settings, p.profile))
                 is ConfigProblem.Unknown -> line(p.kind)
             }
         }
@@ -626,27 +630,27 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                 LogEvent(kind, ev("resource_problem") { parts("what", what) }, fields)
             return when (p) {
                 is ResourceProblem.RulesSkipped -> line(
-                    Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name), t(" 跳过 ${p.skipped.values.sum()} 条")),
+                    Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name), t(tr(S.skipped_suffix, p.skipped.values.sum()))),
                     f(
-                        "识别" to "${p.recognized} 条",
-                        "跳过" to p.skipped.entries.sortedBy { it.key }.joinToString("、") { "${it.key} ${it.value}" },
-                        "忽略 no-resolve" to p.noResolve.takeIf { it > 0 }?.toString(),
+                        tr(S.detected) to tr(S.record_count, p.recognized),
+                        tr(S.skip) to p.skipped.entries.sortedBy { it.key }.joinToString(Format.listSeparator) { "${it.key} ${it.value}" },
+                        tr(S.ignore_no_resolve) to p.noResolve.takeIf { it > 0 }?.toString(),
                     ),
                 )
                 is ResourceProblem.NodesSkipped ->
-                    line(Kind.Node, listOf(t("${TextTable.objectKind["subscription"]} ${p.name} 跳过 ${p.count} 个节点，${Cleaning.skipReason(p.cause)}")), f("例子" to p.example))
+                    line(Kind.Node, listOf(t(tr(S.nodes_skipped, TextTable.objectKind["subscription"], p.name, p.count, Cleaning.skipReason(p.cause)))), f(tr(S.example) to p.example))
                 is ResourceProblem.CacheUnusable -> {
-                    val fields = f("原因" to reason(p.reason), "错误" to p.error)
+                    val fields = f(tr(S.reason) to reason(p.reason), tr(S.log_error) to p.error)
                     when (val r = p.resource) {
-                        CachedResource.RuleSet -> line(Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name.orEmpty()), t(" 缓存不能用，重新完整下载")), fields)
-                        CachedResource.ServiceCatalog -> line(Kind.System, listOf(t("服务目录缓存不能用，重新下载")), fields)
-                        is CachedResource.Unknown -> line(Kind.System, listOf(t(glue(r.raw, "缓存不能用，重新下载"))), fields)
+                        CachedResource.RuleSet -> line(Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name.orEmpty()), t(tr(S.cache_unusable_downloading_again_in_full))), fields)
+                        CachedResource.ServiceCatalog -> line(Kind.System, listOf(t(tr(S.service_directory_cache_unusable_downloading_again))), fields)
+                        is CachedResource.Unknown -> line(Kind.System, listOf(t(glue(r.raw, tr(S.cache_unusable_downloading_again)))), fields)
                     }
                 }
                 is ResourceProblem.CacheRestored ->
-                    line(Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name), t(" 已重新完整下载")), f("原因" to reason(p.reason)))
-                is ResourceProblem.ServiceCatalogFailed -> line(Kind.System, listOf(t("服务目录更新失败，稍后重试")), f("原因" to reason(p.reason, p.error)))
-                is ResourceProblem.ServiceCatalogUrl -> line(Kind.System, listOf(t("服务目录地址无效")), f("地址" to p.url, "错误" to p.error))
+                    line(Kind.RuleSet, listOf(t("$ruleSetWord "), ruleSet(p.name), t(tr(S.downloaded_again_in_full))), f(tr(S.reason) to reason(p.reason)))
+                is ResourceProblem.ServiceCatalogFailed -> line(Kind.System, listOf(t(tr(S.service_directory_update_failed_will_retry_later))), f(tr(S.reason) to reason(p.reason, p.error)))
+                is ResourceProblem.ServiceCatalogUrl -> line(Kind.System, listOf(t(tr(S.invalid_service_directory_url))), f(tr(S.address) to p.url, tr(S.log_error) to p.error))
                 is ResourceProblem.Unknown -> line(Kind.System, listOf(t(p.kind)))
             }
         }
@@ -655,14 +659,14 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             fun line(kind: Kind, what: List<Part>, fields: List<Field> = emptyList()) =
                 LogEvent(kind, ev("routing_problem") { parts("what", what) }, fields)
             return when (p) {
-                is RoutingProblem.FlowLimit -> line(Kind.System, listOf(t("连接数到了上限 ${p.limit}，拒绝新连接")))
-                is RoutingProblem.ResolveFailed -> line(Kind.Dns, listOf(t("分流时解析 ${p.name} 失败")), f("原因" to reason(p.reason, errorWord(p.category))))
-                is RoutingProblem.UdpUnsupported -> line(Kind.Node, listOf(out(p.outbound), t(" 不支持 UDP，丢弃发往 ${p.destination} 的数据包")))
-                is RoutingProblem.UdpFailed -> line(Kind.Node, listOf(t("UDP 发不出去，丢弃发往 ${p.destination} 的数据包")), f("原因" to errorWord(p.category)))
+                is RoutingProblem.FlowLimit -> line(Kind.System, listOf(t(tr(S.connection_limit_reached_refusing_new_connections, p.limit))))
+                is RoutingProblem.ResolveFailed -> line(Kind.Dns, listOf(t(tr(S.failed_to_resolve_while_routing, p.name))), f(tr(S.reason) to reason(p.reason, errorWord(p.category))))
+                is RoutingProblem.UdpUnsupported -> line(Kind.Node, listOf(out(p.outbound), t(tr(S.doesn_t_support_udp_dropping_packets_to, p.destination))))
+                is RoutingProblem.UdpFailed -> line(Kind.Node, listOf(t(tr(S.udp_unavailable_dropping_packets_to, p.destination))), f(tr(S.reason) to errorWord(p.category)))
                 is RoutingProblem.DirectRetry -> line(
-                    Kind.System, listOf(t("${p.request} 失败，直连再试一次")), f("原因" to ReasonText.text(ReasonCode.of(p.cause), emptyMap(), p.cause)),
+                    Kind.System, listOf(t(tr(S.failed_retrying_directly, p.request))), f(tr(S.reason) to ReasonText.text(ReasonCode.of(p.cause), emptyMap(), p.cause)),
                 )
-                is RoutingProblem.DnsSelfAnswer -> line(Kind.Dns, listOf(t("当前网络 DNS 答了隧道地址 ${p.address}，已拒绝")))
+                is RoutingProblem.DnsSelfAnswer -> line(Kind.Dns, listOf(t(tr(S.rejected_tunnel_address_returned_by_the_network, p.address))))
                 is RoutingProblem.Unknown -> line(Kind.System, listOf(t(p.kind)))
             }
         }
@@ -670,24 +674,24 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         private fun system(p: SystemProblem): LogEvent {
             fun line(text: String, fields: List<Field> = emptyList()) = problem(Kind.System, "system_problem", text, fields)
             return when (p) {
-                is SystemProblem.LeftoverReverted -> line("已撤销上次遗留的系统改动", f("改动" to p.change))
-                is SystemProblem.LeftoverFailed -> line("上次遗留的系统改动没能撤销", f("改动" to p.change, "错误" to p.error))
-                SystemProblem.PfReferenceKept -> line("pf 的启用引用可能留到重启")
-                is SystemProblem.SystemProxyFailed -> line("没能设置系统代理", f("错误" to p.error))
-                is SystemProblem.SystemProxyRestoreFailed -> line("没能恢复系统代理", f("错误" to p.error))
-                is SystemProblem.BypassRoutesFailed -> line("没能设置绕开 TUN 的路由", f("错误" to p.error))
-                is SystemProblem.BlockWhenDownFailed -> line("没能设置崩溃时断网", f("错误" to p.error))
-                is SystemProblem.RedemptionRoutesFailed -> line("FakeIP 退场路由没能更新", f("错误" to p.error))
+                is SystemProblem.LeftoverReverted -> line(tr(S.restored_system_settings_left_by_the_last), f(tr(S.changes) to p.change))
+                is SystemProblem.LeftoverFailed -> line(tr(S.couldn_t_restore_system_settings_after_the), f(tr(S.changes) to p.change, tr(S.log_error) to p.error))
+                SystemProblem.PfReferenceKept -> line(tr(S.a_pf_reference_may_remain_until_reboot))
+                is SystemProblem.SystemProxyFailed -> line(tr(S.couldn_t_set_system_proxy), f(tr(S.log_error) to p.error))
+                is SystemProblem.SystemProxyRestoreFailed -> line(tr(S.couldn_t_restore_system_proxy), f(tr(S.log_error) to p.error))
+                is SystemProblem.BypassRoutesFailed -> line(tr(S.couldn_t_set_routes_to_bypass_tun), f(tr(S.log_error) to p.error))
+                is SystemProblem.BlockWhenDownFailed -> line(tr(S.couldn_t_block_network_access_on_crash), f(tr(S.log_error) to p.error))
+                is SystemProblem.RedemptionRoutesFailed -> line(tr(S.couldn_t_update_fakeip_fallback_routes), f(tr(S.log_error) to p.error))
                 is SystemProblem.BatchIoDisabled -> {
                     val socket = when (val s = p.socket) {
                         BatchSocket.Tun -> p.`interface`?.takeIf { it.isNotEmpty() } ?: "TUN"
                         BatchSocket.Quic -> "QUIC"
                         is BatchSocket.Unknown -> s.raw
                     }
-                    line("$socket 改为逐包收发", f("调用" to p.operation, "错误" to p.error))
+                    line(tr(S.switched_to_individual_packets, socket), f(tr(S.call) to p.operation, tr(S.log_error) to p.error))
                 }
                 is SystemProblem.RoutingLoop ->
-                    line("自己的连接绕回 TUN 入站 ${p.inbound}，已丢弃", f("协议" to p.network.uppercase(), "来源" to p.source, "目标" to p.destination))
+                    line(tr(S.dropped_own_connection_looping_back_to_tun, p.inbound), f(tr(S.protocol) to p.network.uppercase(), tr(S.source) to p.source, tr(S.destination) to p.destination))
                 is SystemProblem.Unknown -> line(p.kind)
             }
         }
@@ -695,38 +699,38 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         private fun control(p: ControlProblem): LogEvent {
             fun line(text: String, fields: List<Field> = emptyList()) = problem(Kind.System, "control_problem", text, fields)
             return when (p) {
-                is ControlProblem.HttpFailed -> line(if (p.kept) "控制接口的 HTTP 端口没能更改，沿用原端口" else "控制接口的 HTTP 端口没能启动", f("错误" to p.error))
-                is ControlProblem.UnixUserUnknown -> line("本机用户 ${p.user} 不存在，不能用控制接口", f("错误" to p.error))
-                is ControlProblem.CertificateKept -> line("HTTP 端口 ${p.listen} 的证书读不了，沿用当前证书", f("错误" to p.error))
-                is ControlProblem.Plaintext -> line("HTTP 端口 ${p.listen} 对外开放，没有 TLS")
+                is ControlProblem.HttpFailed -> line(if (p.kept) tr(S.couldn_t_change_control_http_port_keeping) else tr(S.couldn_t_start_control_http_listener), f(tr(S.log_error) to p.error))
+                is ControlProblem.UnixUserUnknown -> line(tr(S.local_user_doesn_t_exist_and_can, p.user), f(tr(S.log_error) to p.error))
+                is ControlProblem.CertificateKept -> line(tr(S.couldn_t_read_certificate_for_http_port, p.listen), f(tr(S.log_error) to p.error))
+                is ControlProblem.Plaintext -> line(tr(S.http_port_is_exposed_without_tls, p.listen))
                 is ControlProblem.Unknown -> line(p.kind)
             }
         }
 
         /** Addresses for a field: `a、b、全局 IPv6`, or `无`. */
         private fun addresses(list: List<String>?, globalIpv6: Boolean): String =
-            (list.orEmpty() + if (globalIpv6) listOf("全局 IPv6") else emptyList()).joinToString("、").ifEmpty { "无" }
+            (list.orEmpty() + if (globalIpv6) listOf(tr(S.global_ipv)) else emptyList()).joinToString(Format.listSeparator).ifEmpty { tr(S.none_label) }
 
         private fun routes(r: RoutesChange): LogEvent {
-            val closed = "关闭连接" to r.closed.takeIf { it > 0 }?.let { "$it 条" }
+            val closed = tr(S.close_connection) to r.closed.takeIf { it > 0 }?.let { tr(S.record_count, it) }
             val previous: RouteInterface? = r.previous
             val current: RouteInterface? = r.current
             fun line(what: String, fields: List<Field> = emptyList()) = problem(Kind.System, "routes_changed", what, fields)
             return when (r.change) {
                 RoutesChangeKind.Interface -> {
                     val text = when {
-                        current == null -> previous?.let { "默认网卡 ${it.name} 断开" } ?: "默认网卡断开"
-                        previous == null -> "默认网卡换成 ${current.name}"
+                        current == null -> previous?.let { tr(S.default_interface_disconnected, it.name) } ?: tr(S.default_interface_lost)
+                        previous == null -> tr(S.default_interface_changed_to, current.name)
                         previous.name == current.name -> TextTable.fill(TextTable.event.getValue("routes_changed/gateway"), mapOf("interface" to current.name))
-                        else -> "默认网卡从 ${previous.name} 换成 ${current.name}"
+                        else -> tr(S.default_interface_changed_from_to, previous.name, current.name)
                     }
-                    line(text, f("网关" to current?.gateway, closed))
+                    line(text, f(tr(S.gateway) to current?.gateway, closed))
                 }
                 RoutesChangeKind.Address -> line(
-                    current?.let { "${it.name} 的地址变了" } ?: "默认网卡的地址变了",
-                    f("之前" to addresses(r.previousAddresses, r.previousGlobalIpv6), "现在" to addresses(r.addresses, r.globalIpv6), closed),
+                    current?.let { tr(S.address_of_changed, it.name) } ?: tr(S.default_interface_address_changed),
+                    f(tr(S.previous) to addresses(r.previousAddresses, r.previousGlobalIpv6), tr(S.now) to addresses(r.addresses, r.globalIpv6), closed),
                 )
-                RoutesChangeKind.Reported -> line("系统报告网络变化")
+                RoutesChangeKind.Reported -> line(tr(S.system_reported_a_network_change))
                 is RoutesChangeKind.Unknown -> line(r.change.raw)
             }
         }
@@ -735,47 +739,47 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             fun system(text: String, fields: List<Field> = emptyList()) = problem(Kind.System, "lifecycle", text, fields)
             fun config(text: String, fields: List<Field> = emptyList()) = problem(Kind.Config, "lifecycle", text, fields)
             return when (step) {
-                is Lifecycle.Started -> system("Rivulet ${step.build} 启动", f("配置文件" to step.config, "控制接口" to step.controlSocket))
-                is Lifecycle.Stopping -> system("收到 ${step.signal}，正在停止")
-                Lifecycle.Stopped -> system("已停止")
-                is Lifecycle.Draining -> system("等 ${step.open} 条连接结束", f("最多等" to "${step.timeoutS} 秒"))
+                is Lifecycle.Started -> system(tr(S.rivulet_started, step.build), f(tr(S.configuration_file) to step.config, tr(S.control_interface) to step.controlSocket))
+                is Lifecycle.Stopping -> system(tr(S.received_stopping, step.signal))
+                Lifecycle.Stopped -> system(tr(S.stopped))
+                is Lifecycle.Draining -> system(tr(S.waiting_for_connections_to_close, step.open), f(tr(S.maximum_wait) to tr(S.duration_seconds, step.timeoutS)))
                 is Lifecycle.ClosingFlows -> {
                     val why = when (step.cause.raw) {
-                        "timeout" -> "等待超时"
-                        "handover_timeout" -> "交接等待超时"
-                        else -> step.signal?.let { "收到 $it" } ?: "收到信号"
+                        "timeout" -> tr(S.wait_timed_out)
+                        "handover_timeout" -> tr(S.handover_timed_out)
+                        else -> step.signal?.let { tr(S.received_signal, it) } ?: tr(S.signal_received)
                     }
-                    system("$why，关掉剩下的 ${step.open} 条连接")
+                    system(tr(S.closing_remaining_connections, why, step.open))
                 }
-                Lifecycle.TookOver -> system("接手完成，开始接受连接")
-                Lifecycle.HandedOver -> system("交接完成，连接都已结束")
-                Lifecycle.ReloadIgnored -> system("已交接给新进程，忽略重新读取")
-                is Lifecycle.Reloading -> config("重新读取配置", f("配置文件" to step.config))
-                is Lifecycle.Reloaded -> config("重新读取配置")
+                Lifecycle.TookOver -> system(tr(S.handover_complete_accepting_connections))
+                Lifecycle.HandedOver -> system(tr(S.handover_complete_all_connections_closed))
+                Lifecycle.ReloadIgnored -> system(tr(S.handed_over_to_new_process_ignoring_reload))
+                is Lifecycle.Reloading -> config(tr(S.reload_configuration), f(tr(S.configuration_file) to step.config))
+                is Lifecycle.Reloaded -> config(tr(S.reload_configuration))
                 is Lifecycle.ReloadFailed -> {
                     val why = when (step.cause.raw) {
                         "read" -> TextTable.reason.getValue("resource.read")
-                        "invalid" -> "配置有错"
-                        else -> "应用失败"
+                        "invalid" -> tr(S.invalid_configuration)
+                        else -> tr(S.couldn_t_apply)
                     }
-                    val keep = if (step.keeping == null) "" else "，沿用原配置"
-                    config("重新读取配置失败：$why$keep", f("配置文件" to step.config, "错误" to step.error))
+                    val keep = if (step.keeping == null) "" else tr(S.keeping_previous_configuration)
+                    config(tr(S.configuration_reload_failed, why, keep), f(tr(S.configuration_file) to step.config, tr(S.log_error) to step.error))
                 }
-                is Lifecycle.UpgradeStarting -> system("开始升级", f("新程序" to step.binary))
-                is Lifecycle.UpgradeSpawned -> system("新进程已启动", f("进程" to "${step.pid}"))
+                is Lifecycle.UpgradeStarting -> system(tr(S.starting_upgrade), f(tr(S.new_executable) to step.binary))
+                is Lifecycle.UpgradeSpawned -> system(tr(S.new_process_started), f(tr(S.process) to "${step.pid}"))
                 is Lifecycle.UpgradeTookOver -> system(
-                    "升级完成，${step.build}",
-                    f("用时" to "${step.elapsedMs} ms", "待结束连接" to "${step.draining}", "其中 TUN" to "${step.tun}", "最多等" to "${step.drainTimeoutS} 秒"),
+                    tr(S.upgrade_complete, step.build),
+                    f(tr(S.elapsed) to "${step.elapsedMs} ${Format.millis}", tr(S.pending_connections) to "${step.draining}", tr(S.including_tun) to "${step.tun}", tr(S.maximum_wait) to tr(S.duration_seconds, step.drainTimeoutS)),
                 )
-                is Lifecycle.UpgradeFailed -> system("升级失败，本进程继续运行", f("错误" to step.error))
-                is Lifecycle.ControlStopped -> system(if (step.error == null) "控制接口已停止" else "控制接口出错，停止运行", f("错误" to step.error))
-                is Lifecycle.LogLevelChanged -> system("日志级别从${LogBuffer.label(step.from)}换成${LogBuffer.label(step.to)}")
-                is Lifecycle.NoSleepNotification -> system("收不到睡眠通知，改看时钟", f("原因" to step.reason))
-                is Lifecycle.NetworkWatchLimited -> system("没有 TUN 入站时察觉不到网络变化", f("原因" to step.error))
-                is Lifecycle.HandoverTunMissing -> system("交接来的 TUN 入站 ${step.inbound} 已不在配置里")
-                is Lifecycle.HandoverUnconfirmed -> system("没能通知旧进程接手完成", f("错误" to step.error))
-                Lifecycle.UpgradeResumed -> system("升级没有完成，本进程继续运行")
-                is Lifecycle.UpdateRestarting -> system("新内核不能原地交接，改为重启", f("原因" to step.error))
+                is Lifecycle.UpgradeFailed -> system(tr(S.upgrade_failed_this_process_will_keep_running), f(tr(S.log_error) to step.error))
+                is Lifecycle.ControlStopped -> system(if (step.error == null) tr(S.control_interface_stopped) else tr(S.stopping_due_to_control_interface_error), f(tr(S.log_error) to step.error))
+                is Lifecycle.LogLevelChanged -> system(tr(S.log_level_changed_from_to, LogBuffer.label(step.from), LogBuffer.label(step.to)))
+                is Lifecycle.NoSleepNotification -> system(tr(S.sleep_notifications_unavailable_using_the_clock), f(tr(S.reason) to step.reason))
+                is Lifecycle.NetworkWatchLimited -> system(tr(S.network_changes_can_t_be_detected_without), f(tr(S.reason) to step.error))
+                is Lifecycle.HandoverTunMissing -> system(tr(S.inherited_tun_inbound_is_no_longer_configured, step.inbound))
+                is Lifecycle.HandoverUnconfirmed -> system(tr(S.couldn_t_notify_old_process_of_completed), f(tr(S.log_error) to step.error))
+                Lifecycle.UpgradeResumed -> system(tr(S.upgrade_incomplete_this_process_will_keep_running))
+                is Lifecycle.UpdateRestarting -> system(tr(S.new_core_can_t_take_over_in), f(tr(S.reason) to step.error))
                 is Lifecycle.Unknown -> system(step.kind)
             }
         }
@@ -846,9 +850,15 @@ sealed interface LogRow {
         /** `12月10日 星期三`, `今天`. */
         fun title(day: LocalDate, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
             val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-            if (day == today) return "今天"
-            val week = listOf("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")[day.dayOfWeek.value - 1]
-            return (if (day.year == today.year) "" else "${day.year}年") + "${day.monthValue}月${day.dayOfMonth}日 $week"
+            if (day == today) return tr(S.today)
+            val locale = dev.rivulet.app.Language.locale
+            val sameYear = day.year == today.year
+            val pattern = when (locale.language) {
+                "zh" -> if (sameYear) "M月d日 EEEE" else "yyyy年M月d日 EEEE"
+                "ru" -> if (sameYear) "EEEE, d MMMM" else "EEEE, d MMMM yyyy"
+                else -> if (sameYear) "EEEE, MMM d" else "EEEE, MMM d, yyyy"
+            }
+            return day.format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
         }
     }
 }

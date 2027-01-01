@@ -28,6 +28,19 @@ impl Sizes {
         }
     }
 
+    pub(super) fn overhead(&self) -> usize {
+        self.overhead
+    }
+
+    pub(super) fn short(&mut self) {
+        self.overhead -= 4;
+    }
+
+    pub(super) fn needs_padding(&self, size: usize) -> bool {
+        self.high < self.largest
+            && (usize::from(self.low)..=usize::from(self.high)).contains(&(self.overhead + size))
+    }
+
     pub(super) fn accept(&mut self, value: &[u8]) -> bool {
         let &[a, b, c, d, e, f, g, h] = value else {
             return false;
@@ -66,6 +79,20 @@ impl Sizes {
         true
     }
 
+    // A new route may leave no room to pad above the peer's excluded range.
+    pub(super) fn shrink(&mut self, payload: u16) -> bool {
+        let mut largest = self.largest.min(payload);
+        if self.low != 0 && self.high >= largest {
+            largest = largest.min(self.low - 1);
+        }
+        if largest < MIN_PAYLOAD {
+            return false;
+        }
+        self.local = payload;
+        self.largest = largest;
+        true
+    }
+
     pub(super) fn frame_limit(&self) -> usize {
         usize::from(self.local.min(self.largest)) - self.overhead
     }
@@ -73,10 +100,7 @@ impl Sizes {
     // Pad only after coding the source symbols, and before any trailing
     // fields. Padding is outside the numbered bytes of a stream retry.
     pub(super) fn pad<'a>(&self, frame: &'a [u8]) -> Cow<'a, [u8]> {
-        let len = self.overhead + frame.len();
-        if self.high >= self.largest
-            || !(usize::from(self.low)..=usize::from(self.high)).contains(&len)
-        {
+        if !self.needs_padding(frame.len()) {
             return Cow::Borrowed(frame);
         }
         let fields = if frame[0] & 0x80 != 0 {
@@ -158,6 +182,12 @@ mod tests {
         assert_eq!(mtu.frame_limit(), 955);
         assert!(mtu.accept(&sizes(1, 0, 0, 0)));
         assert_eq!(mtu.frame_limit(), 1187);
+        assert!(mtu.accept(&sizes(2, 900, 1200, 0)));
+        assert!(mtu.shrink(1100));
+        assert_eq!(mtu.frame_limit(), 899 - 45);
+        assert!(mtu.accept(&sizes(3, 30, 1000, 0)));
+        assert!(!mtu.shrink(900));
+        assert_eq!(mtu.local, 1100);
     }
 
     #[test]

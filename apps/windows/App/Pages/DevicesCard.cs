@@ -27,7 +27,7 @@ public sealed partial class DevicesCard : Grid
     public DevicesCard(AppContext app)
     {
         _app = app;
-        _add = Build.Quiet(Build.Text(Words.Text(TextTable.Message, "link_add"), 13, Theme.AccentText), null, 6);
+        _add = Build.Quiet(Build.Text(L.Get("AddDevice"), 13, Theme.AccentText), null, 6);
         _add.Height = 28;
         _add.Margin = new(0);
         _add.Click += (_, _) => new MenuFlyout
@@ -48,7 +48,7 @@ public sealed partial class DevicesCard : Grid
         Children.Add(new Border { Style = Build.Style("Card"), Child = new StackPanel { Padding = new(0, 4, 0, 4), Children = { head, _problem, _rows } } });
     }
 
-    private const string Title = "设备";
+    private static readonly string Title = L.Get("Devices");
 
     private static Symbol Sign(LinkPlatform platform) => platform switch
     {
@@ -162,7 +162,7 @@ public sealed partial class DevicesCard : Grid
             };
             ends.Children.Add(copy);
         }
-        var more = Build.IconButton(Symbol.More, $"管理 {fact.Name}", null, 14, 30);
+        var more = Build.IconButton(Symbol.More, L.F("Manage", fact.Name), null, 14, 30);
         more.Click += (_, _) => Menu(peer, fact).ShowAt(more);
         ends.Children.Add(more);
         ends.VerticalAlignment = VerticalAlignment.Center;
@@ -176,7 +176,7 @@ public sealed partial class DevicesCard : Grid
     private MenuFlyout Menu(LinkPeer peer, Fact fact)
     {
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
-        if (fact.CanFollow) menu.Items.Add(Build.Item("跟随配置…", () => JoinDialog.Show(this, _app, peer.Host), Signs.Followed));
+        if (fact.CanFollow) menu.Items.Add(Build.Item(L.Get("FollowConfiguration"), () => JoinDialog.Show(this, _app, peer.Host), Signs.Followed));
         if (fact.Tone != DeviceLinks.Tone.Refused)
         {
             if (fact.CanFollow) menu.Items.Add(new MenuFlyoutSeparator());
@@ -184,16 +184,16 @@ public sealed partial class DevicesCard : Grid
             if (fact.MayFollow is { } follow) menu.Items.Add(Build.Toggle(Words.Text(TextTable.Message, "link_allow_follow"), follow, on => _ = Store.LetFollow(peer.Id, on)));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
-        menu.Items.Add(Build.Item("改名…", () => Rename(fact), Symbol.Rename));
-        menu.Items.Add(Build.Item("移除…", () => Remove(fact), Symbol.Delete));
+        menu.Items.Add(Build.Item(L.Get("Rename"), () => Rename(fact), Symbol.Rename));
+        menu.Items.Add(Build.Item(L.Get("Remove"), () => Remove(fact), Symbol.Delete));
         return menu;
     }
 
     private async void Rename(Fact fact)
     {
         if (!EditorDialog.CanOpen(this)) return;
-        var box = new TextBox { Text = fact.Name, SelectionStart = fact.Name.Length, Width = 320, IsSpellCheckEnabled = false }.Named("名称");
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = "改名", Content = box, PrimaryButtonText = "改名", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary };
+        var box = new TextBox { Text = fact.Name, SelectionStart = fact.Name.Length, Width = 320, IsSpellCheckEnabled = false }.Named(L.Get("Name"));
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = L.Get("RenameAction"), Content = box, PrimaryButtonText = L.Get("RenameAction"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && box.Text.Trim() != fact.Name) await Store.RenameLink(fact.Id, box.Text);
     }
 
@@ -203,7 +203,7 @@ public sealed partial class DevicesCard : Grid
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Words.Text(TextTable.Message, "link_remove", new Dictionary<string, string> { ["device"] = fact.Name }),
-            Content = Words.Text(TextTable.Message, "link_remove/body"), PrimaryButtonText = "移除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close,
+            Content = Words.Text(TextTable.Message, "link_remove/body"), PrimaryButtonText = L.Get("RemoveAction"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await Store.RemoveLink(fact.Id);
     }

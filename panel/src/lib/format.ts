@@ -1,6 +1,17 @@
 // Number, size, speed and time formatting. Sizes are decimal (1 MB = 1,000,000 bytes),
 // shown with three significant digits so that a changing value keeps its width.
 
+import { language, locale, tr } from './locale';
+
+const unitsRU = { B: 'Б', KB: 'КБ', MB: 'МБ', GB: 'ГБ', TB: 'ТБ' };
+export function byteUnit(unit: SizeUnit): string {
+  return language === 'ru' ? unitsRU[unit] : unit;
+}
+
+export function decimal(value: string): string {
+  return language === 'ru' ? value.replace('.', ',') : value;
+}
+
 export const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 export type SizeUnit = (typeof SIZE_UNITS)[number];
 
@@ -28,8 +39,8 @@ export function digits(value: number, unit: SizeUnit, step = 1000): string {
   if (v === 0) return '0';
   const a = Math.abs(v);
   if (a >= 99.95) return v.toFixed(0);
-  if (a >= 9.995) return v.toFixed(1);
-  return v.toFixed(2);
+  if (a >= 9.995) return decimal(v.toFixed(1));
+  return decimal(v.toFixed(2));
 }
 
 export interface Parts {
@@ -39,12 +50,12 @@ export interface Parts {
 
 /** A byte count split into number and unit, such as `{ value: '27.4', unit: 'GB' }`. */
 export function sizeParts(bytes: number, unit: SizeUnit = unitFor(bytes)): Parts {
-  return { value: digits(bytes, unit), unit };
+  return { value: digits(bytes, unit), unit: byteUnit(unit) };
 }
 
 /** A rate in bytes per second split into number and unit, such as `{ value: '18.6', unit: 'MB/s' }`. */
 export function speedParts(bytesPerSecond: number, unit: SizeUnit = unitFor(bytesPerSecond)): Parts {
-  return { value: digits(bytesPerSecond, unit), unit: `${unit}/s` };
+  return { value: digits(bytesPerSecond, unit), unit: `${byteUnit(unit)}/${tr('s', 's', 'с')}` };
 }
 
 export function size(bytes: number): string {
@@ -56,7 +67,7 @@ export function size(bytes: number): string {
  * and write GB all the same. */
 export function planSize(bytes: number): string {
   const unit = unitFor(bytes, 1024);
-  return `${digits(bytes, unit, 1024)} ${unit}`;
+  return `${digits(bytes, unit, 1024)} ${byteUnit(unit)}`;
 }
 
 export function speed(bytesPerSecond: number): string {
@@ -73,15 +84,20 @@ export function ms(value: number | null | undefined): string {
 /** The same with its unit apart; `—` for none. */
 export function msParts(value: number | null | undefined): Parts {
   if (value == null || !Number.isFinite(value) || value < 0) return { value: '—', unit: '' };
-  if (value < 0.05) return { value: '<0.1', unit: 'ms' };
-  return { value: value < 9.95 ? value.toFixed(1) : String(Math.round(value)), unit: 'ms' };
+  const unit = tr('ms', 'ms', 'мс');
+  if (value < 0.05) return { value: decimal('<0.1'), unit };
+  return { value: value < 9.95 ? decimal(value.toFixed(1)) : String(Math.round(value)), unit };
 }
 
 /** Integer with thin grouping, such as `12,480`. */
 export function count(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return Math.round(n).toLocaleString(locale);
 }
 
+const relative = new Intl.RelativeTimeFormat(locale);
+export function calendarDate(d: Date, year = false): string {
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: year ? 'numeric' : undefined });
+}
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** `2:14`, `48:10`, `1:02:03`. */
@@ -95,21 +111,24 @@ export function clock(ms: number): string {
 /** `52 秒`, `8 分钟`, `1 小时 5 分`, `2 天`. Rounds up so a countdown never shows 0 early. */
 export function span(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
-  if (s < 60) return `${s} 秒`;
+  if (s < 60) return `${s} ${tr('秒', 's', 'с')}`;
   const m = Math.ceil(s / 60);
-  if (m < 60) return `${m} 分钟`;
+  if (m < 60) return `${m} ${tr('分钟', 'min', 'мин')}`;
   const h = Math.floor(m / 60);
-  if (h < 48) return m % 60 ? `${h} 小时 ${m % 60} 分` : `${h} 小时`;
-  return `${Math.floor(h / 24)} 天`;
+  if (h < 48)
+    return m % 60
+      ? `${h} ${tr('小时', 'h', 'ч')} ${m % 60} ${tr('分', 'min', 'мин')}`
+      : `${h} ${tr('小时', 'h', 'ч')}`;
+  return `${Math.floor(h / 24)} ${tr('天', 'd', 'дн.')}`;
 }
 
 /** `2 分 14 秒`, `48 秒`, `1 小时 3 分`. */
 export function elapsed(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 60) return `${s} 秒`;
+  if (s < 60) return `${s} ${tr('秒', 's', 'с')}`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} 分 ${s % 60} 秒`;
-  return `${Math.floor(m / 60)} 小时 ${m % 60} 分`;
+  if (m < 60) return `${m} ${tr('分', 'min', 'мин')} ${s % 60} ${tr('秒', 's', 'с')}`;
+  return `${Math.floor(m / 60)} ${tr('小时', 'h', 'ч')} ${m % 60} ${tr('分', 'min', 'мин')}`;
 }
 
 /** `14:32:05`. */
@@ -126,15 +145,22 @@ function sameDay(a: Date, b: Date): boolean {
 /** `刚刚`, `2 分钟前`, `3 小时前`, `昨天 21:40`, `11 月 25 日`, `2025 年 11 月 25 日`. */
 export function ago(t: number, now: number = Date.now()): string {
   const s = Math.floor((now - t) / 1000);
-  if (s < 10) return '刚刚';
-  if (s < 60) return `${s} 秒前`;
-  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`;
+  if (s < 10) return tr('刚刚', 'just now', 'только что');
+  if (s < 60) return language === 'zh' ? `${s} 秒前` : relative.format(-s, 'second');
+  if (s < 3600)
+    return language === 'zh'
+      ? `${Math.floor(s / 60)} 分钟前`
+      : relative.format(-Math.floor(s / 60), 'minute');
   const d = new Date(t);
   const n = new Date(now);
-  if (sameDay(d, n)) return `${Math.floor(s / 3600)} 小时前`;
+  if (sameDay(d, n))
+    return language === 'zh'
+      ? `${Math.floor(s / 3600)} 小时前`
+      : relative.format(-Math.floor(s / 3600), 'hour');
   const y = new Date(now);
   y.setDate(y.getDate() - 1);
-  if (sameDay(d, y)) return `昨天 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (sameDay(d, y)) return `${tr('昨天', 'yesterday', 'вчера')} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (language !== 'zh') return calendarDate(d, d.getFullYear() !== n.getFullYear());
   if (d.getFullYear() === n.getFullYear()) return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
   return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 }

@@ -28,9 +28,8 @@ const CCS: &[u8] = &[20, 3, 3, 0, 1, 1];
 const MAX_RECORD: usize = (1 << 14) + 256;
 const REPLY_WINDOW: usize = 1400;
 const MIN_REPLY: usize = 56;
-const HEADER: usize = 12;
+
 const PHASE_AND_PATH: u8 = 0x80; // Hybrid keys from the first packet, path zero.
-const MIN_PACKET: usize = HEADER + 16 + 1; // Header, tag and a nonempty frame.
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
@@ -77,9 +76,7 @@ pub(crate) async fn handshake(
     name: &str,
     capabilities: u64,
 ) -> io::Result<(Session, Tcp)> {
-    // Bit 20 accepts arbitrary TCP segmentation. Bit 15 would require
-    // short headers and short frames, which this transport never requests.
-    let hybrid = psk.hybrid((capabilities | (1 << 20)) & !(1 << 15))?;
+    let hybrid = psk.hybrid(capabilities | (1 << 20))?;
     let mut sid = [0; 32];
     random(&mut sid);
     let hello = look::client_hello(&hybrid, name, &sid, false)?;
@@ -129,7 +126,13 @@ pub(crate) async fn handshake(
     // Leave the entire reply record for the framer, including any part
     // that has yet to arrive. Its contents are never session packets.
     stream.consume(reply.start - TLS_HEADER);
-    let tcp = Tcp::new(stream.into_duplex(), pool, psk, session.id())?;
+    let tcp = Tcp::new(
+        stream.into_duplex(),
+        pool,
+        psk,
+        session.id(),
+        session.header_len(),
+    )?;
     Ok((session, tcp))
 }
 
@@ -140,6 +143,7 @@ pub(crate) struct Tcp {
     writer: JoinHandle<io::Result<()>>,
     pool: BufPool,
     mask: AesBlock,
+    width: usize,
     id: [u8; 4],
 }
 
@@ -150,7 +154,13 @@ impl Drop for Tcp {
 }
 
 impl Tcp {
-    fn new(stream: Duplex, pool: BufPool, psk: &Psk, id: [u8; 4]) -> io::Result<Self> {
+    fn new(
+        stream: Duplex,
+        pool: BufPool,
+        psk: &Psk,
+        id: [u8; 4],
+        width: usize,
+    ) -> io::Result<Self> {
         // HKDF-Expand, first block (§2).
         let key = Zeroizing::new(hmac_sha256(&psk.0[..], b"tsubasa tls record hp v1\x01"));
         let mask = AesBlock::new(&key[..16]).map_err(io::Error::other)?;
@@ -164,7 +174,9 @@ impl Tcp {
                 // A system TCP socket need not preserve record boundaries. The
                 // long-header peer expects individual pushed segments (§9).
                 // Space stream bursts without busy-waiting on a worker.
-                tokio::time::sleep(std::time::Duration::from_micros(250)).await;
+                if width == 12 {
+                    tokio::time::sleep(std::time::Duration::from_micros(250)).await;
+                }
             }
             Ok(())
         });
@@ -175,20 +187,21 @@ impl Tcp {
             writer,
             pool,
             mask,
+            width,
             id,
         })
     }
 
     // Masking is its own inverse. Both directions sample only the sealed
     // bytes, leaving them unchanged for Session::open.
-    fn header(&self, packet: &[u8]) -> [u8; HEADER] {
-        let mut sample = *packet[HEADER..].first_chunk::<16>().unwrap();
+    fn header(&self, packet: &[u8]) -> [u8; 12] {
+        let mut sample = *packet[self.width..].first_chunk::<16>().unwrap();
         self.mask.encrypt_block(&mut sample);
         std::array::from_fn(|i| packet[i] ^ sample[i])
     }
 
     pub(crate) async fn send(&mut self, data: &[u8]) -> io::Result<()> {
-        if !(MIN_PACKET..=MAX_RECORD).contains(&data.len())
+        if !(self.width + 17..=MAX_RECORD).contains(&data.len())
             || data[..4] != self.id
             || data[4] != PHASE_AND_PATH
         {
@@ -204,8 +217,8 @@ impl Tcp {
         let mut record = self.pool.allocate(0, TLS_HEADER + data.len(), 0);
         record.append(&[DATA, 3, 3]);
         record.append(&(data.len() as u16).to_be_bytes());
-        record.append(&self.header(data));
-        record.append(&data[HEADER..]);
+        record.append(&self.header(data)[..self.width]);
+        record.append(&data[self.width..]);
         slot.send(record);
         Ok(())
     }
@@ -222,7 +235,7 @@ impl Tcp {
             };
             let (_, record) = frame.ok_or(io::ErrorKind::UnexpectedEof)?;
             let data = record.as_slice();
-            if std::mem::take(&mut self.skip_reply) || data.len() < MIN_PACKET {
+            if std::mem::take(&mut self.skip_reply) || data.len() < self.width + 17 {
                 continue;
             }
             let header = self.header(data);
@@ -234,8 +247,8 @@ impl Tcp {
             let packet = buf
                 .get_mut(..data.len())
                 .ok_or(io::ErrorKind::InvalidInput)?;
-            packet[..HEADER].copy_from_slice(&header);
-            packet[HEADER..].copy_from_slice(&data[HEADER..]);
+            packet[..self.width].copy_from_slice(&header[..self.width]);
+            packet[self.width..].copy_from_slice(&data[self.width..]);
             return Ok(packet.len());
         }
     }

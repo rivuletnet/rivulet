@@ -2,7 +2,7 @@
 // The Rust schema snapshot test checks this same input against the running kernel.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const schema = JSON.parse(readFileSync(join(root, 'crates/config/schema/config.json')))
@@ -184,6 +184,27 @@ function checkComplete(path, specs) {
   }
 }
 
+// Field names are part of the configuration language. A translation may
+// reorder the sections and translate a map key placeholder, but not lose a field.
+function fieldNames(source) {
+  return [...source.matchAll(/^#{3,5} `([^`\n]+)` *$/gm)]
+    .map(([, name]) => name.replace(/<[^>]+>/g, '<>')).sort()
+}
+
+function checkTranslations(path, source) {
+  const expected = fieldNames(source)
+  for (const lang of ['en', 'ru']) {
+    const page = join(root, 'docs', lang, relative(join(root, 'docs'), path))
+    const actual = fieldNames(readFileSync(page, 'utf8'))
+    const i = expected.findIndex((name, index) => actual[index] !== name)
+    if (i !== -1 || actual.length !== expected.length) {
+      const at = i === -1 ? expected.length : i
+      throw Error(page + ': translated field headings differ from ' + path +
+        ' (expected ' + (expected[at] ?? 'end') + ', got ' + (actual[at] ?? 'end') + ')')
+    }
+  }
+}
+
 function update(dir) {
   for (const item of readdirSync(dir, {withFileTypes:true})) {
     const path = join(dir,item.name)
@@ -200,6 +221,7 @@ function update(dir) {
     if (path.includes('/reference/config/') && !overview || ['device.md','listeners.md'].includes(item.name)) {
       if (!specs.length) throw Error('Missing schema fields: ' + path)
     }
+    if (specs.length && !process.argv.includes('--write')) checkTranslations(path, original)
     if (revised !== original) {
       if (process.argv.includes('--write')) writeFileSync(path,revised)
       else throw Error('Stale fields: ' + path + '. Run npm run docs:fields')

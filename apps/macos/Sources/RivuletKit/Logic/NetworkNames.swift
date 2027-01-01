@@ -25,7 +25,7 @@ public enum NetworkNames {
 
     /// A kind by its name: `Wi-Fi`, `有线`, `蜂窝`, `其他`.
     public static func type(_ key: String) -> String {
-        ["wifi": "Wi-Fi", "wired": "有线", "cellular": "蜂窝", "other": "其他"][key] ?? key
+        ["wifi": "Wi-Fi", "wired": L("有线"), "cellular": L("蜂窝"), "other": L("其他")][key] ?? key
     }
 
     /// The name the user gave, to edit.
@@ -44,7 +44,7 @@ public enum NetworkNames {
     /// The menu item that drops the user's name, saying what the network goes back to;
     /// nil without one.
     public static func restoreTitle(_ n: NetworkIdentity) -> String? {
-        userName(n) == nil ? nil : "恢复为「\(fallback(n))」"
+        userName(n) == nil ? nil : L("恢复为「%@」", fallback(n))
     }
 }
 

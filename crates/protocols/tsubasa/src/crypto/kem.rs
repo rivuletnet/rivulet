@@ -1,5 +1,5 @@
 //! The two-step ML-KEM exchange (§6) and the final key schedule shared with §8.1.
-use super::{OVERHEAD, Secret, Session, expand, handshake_size, invalid};
+use super::{AES_GCM_TAG_LEN, Secret, Session, expand, handshake_size, invalid};
 use rivulet_tls::crypto::{Aes256Gcm, MlKem768, hmac_sha256, random_u64, sha256};
 use std::io;
 use zeroize::Zeroizing;
@@ -49,7 +49,9 @@ impl Exchange {
         })
     }
 
-    fn flight(&mut self) -> io::Result<Vec<Vec<u8>>> {
+    fn flight(&mut self, overhead: usize) -> io::Result<Vec<Vec<u8>>> {
+        let frame =
+            |kind, n, index, seed, bytes: &[u8]| frame(overhead, kind, n, index, seed, bytes);
         let mut frames = Vec::new();
         if self.started {
             self.requests = self
@@ -82,8 +84,8 @@ impl Exchange {
     }
 }
 
-fn frame(kind: u8, n: u8, index: u8, seed: u32, data: &[u8]) -> Vec<u8> {
-    let mut bytes = vec![0; handshake_size() - OVERHEAD];
+fn frame(overhead: usize, kind: u8, n: u8, index: u8, seed: u32, data: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![0; handshake_size() - overhead];
     bytes[..4].copy_from_slice(&[KEM, kind, n, index]);
     bytes[4..8].copy_from_slice(&seed.to_be_bytes());
     bytes[8] = data.len() as u8;
@@ -93,12 +95,13 @@ fn frame(kind: u8, n: u8, index: u8, seed: u32, data: &[u8]) -> Vec<u8> {
 
 impl Session {
     pub(crate) fn kem_flight(&mut self) -> io::Result<Vec<Vec<u8>>> {
+        let overhead = self.header_len() + AES_GCM_TAG_LEN;
         let exchange = self
             .kem
             .as_mut()
             .ok_or_else(|| invalid("no pending Tsubasa ML-KEM exchange"))?;
         exchange
-            .flight()?
+            .flight(overhead)?
             .into_iter()
             .map(|frame| self.seal_packet(0, &frame))
             .collect()

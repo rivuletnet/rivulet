@@ -227,13 +227,13 @@ public struct EndpointDraft: Equatable, Sendable {
     /// What keeps the draft from being saved, or nil.
     public func problem(taken: Set<String>, isNew: Bool) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return "要有名字" }
-        if isNew && taken.contains(trimmed) { return "名字「\(trimmed)」已经有了" }
+        if trimmed.isEmpty { return L("要有名字") }
+        if isNew && taken.contains(trimmed) { return L("名字「%@」已经有了", trimmed) }
         if Self.hasPeers(type) {
-            if peers.isEmpty { return "至少要有一个对端" }
+            if peers.isEmpty { return L("至少要有一个对端") }
             for (i, p) in peers.enumerated() {
-                if p.publicKey == nil { return "对端 \(i + 1) 缺公钥" }
-                if (p.value["allowed_ips"]?.arrayValue ?? []).isEmpty { return "对端 \(i + 1) 缺允许的地址" }
+                if p.publicKey == nil { return L("对端 %@ 缺公钥", i + 1) }
+                if (p.value["allowed_ips"]?.arrayValue ?? []).isEmpty { return L("对端 %@ 缺允许的地址", i + 1) }
             }
         }
         return nil
@@ -456,10 +456,10 @@ public struct WireGuardView: Equatable, Sendable {
         if !works { return TextTable.text(.reason, "config.device_identity_missing") }
         switch state {
         case "running"?: return TextTable.text(.word, "tailscale_state.running")
-        case "stopped"?: return "已停止"
-        case "draining"?: return "正在停止"
-        case nil: return "未启动"
-        default: return "出错"
+        case "stopped"?: return L("已停止")
+        case "draining"?: return L("正在停止")
+        case nil: return L("未启动")
+        default: return L("出错")
         }
     }
 

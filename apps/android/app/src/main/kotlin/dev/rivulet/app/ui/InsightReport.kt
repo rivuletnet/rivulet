@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,14 +54,14 @@ private class ReportRequest(val period: Window, val keep: Set<ReportCategory>)
 private class Preview(val value: InsightReportPreview? = null, val issue: String? = null)
 
 private fun issue(e: Exception): String = when (e) {
-    is InsightReportPreview.TooLarge -> "报告超过 16 MiB，请缩短时间范围后重新生成。"
+    is InsightReportPreview.TooLarge -> tr(S.report_exceeds_mib_shorten_the_time_range)
     is RpcException -> when (e.code) {
-        ErrorCode.UNSUPPORTED, -32601 -> "当前平台或内核版本不支持这项查询。"
-        ErrorCode.MESSAGE_TOO_LARGE -> "数据量过大，请缩短时段或缩小查询范围。"
-        ErrorCode.FORBIDDEN -> "当前连接没有读取权限。"
-        else -> "未能读取，请检查内核连接后重试。"
+        ErrorCode.UNSUPPORTED, -32601 -> tr(S.this_platform_or_core_version_doesn_t)
+        ErrorCode.MESSAGE_TOO_LARGE -> tr(S.too_much_data_shorten_the_period_or)
+        ErrorCode.FORBIDDEN -> tr(S.this_connection_has_no_read_access)
+        else -> tr(S.couldn_t_read_data_check_the_core)
     }
-    else -> "数据不完整或格式不兼容，请刷新后重试。"
+    else -> tr(S.incomplete_or_incompatible_data_refresh_and_retry)
 }
 
 private fun LazyListScope.note(text: String) {
@@ -109,26 +111,26 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
                 withContext(Dispatchers.IO) {
                     requireNotNull(resolver.openOutputStream(uri, "wt")).buffered().use(document::writeTo)
                 }
-                "已保存本次预览的 ${document.count} 行。"
+                tr(S.preview_saved_lines, document.count)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                "保存失败，请检查所选位置后重试。"
+                tr(S.couldn_t_save_check_the_location_and)
             } finally {
                 pending = null
             }
         }
     }
     ReadingPage(padding) {
-        val retained = InsightReportPreview.labels.filterKeys { it in keep }.values.joinToString("、")
-        note(if (keep.isEmpty()) "六类标识都用代号替换，保存前请检查正文。"
-            else "${retained}将保留原文，可能包含私密信息。关闭的类别用代号替换。")
+        val retained = InsightReportPreview.labels.filterKeys { it in keep }.values.joinToString(Format.listSeparator)
+        note(if (keep.isEmpty()) tr(S.all_six_types_of_identifiers_are_masked)
+            else tr(S.will_remain_visible_and_may_contain_private, retained))
         item {
             Box(Modifier.inset().padding(vertical = 8.dp)) {
-                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) "1 小时" else "${it / 24} 天" }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
+                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) tr(S.hour) else tr(S.duration_days, it / 24) }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
             }
         }
-        item { PartTitle("保留原文", Modifier.inset().padding(top = 10.dp)) }
+        item { PartTitle(tr(S.keep_original_text), Modifier.inset().padding(top = 10.dp)) }
         InsightReportPreview.labels.entries.forEachIndexed { i, (category, title) ->
             item {
                 val enabled = category in keep
@@ -138,13 +140,13 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-                    result?.value?.categories?.get(category)?.let { Caption("$it 项", Modifier.padding(end = 10.dp)) }
+                    result?.value?.categories?.get(category)?.let { Caption(tr(S.items, it), Modifier.padding(end = 10.dp)) }
                     Switch(enabled, enabled = !busy, onCheckedChange = null)
                 }
             }
         }
-        note("连接和事件 1 小时 · 服务 48 小时 · 长期统计 35 天")
-        if (!store.status.isOpen) note("内核重新连接后才能生成新报告。")
+        note(tr(S.connections_and_events_h_services_h_long))
+        if (!store.status.isOpen) note(tr(S.reconnect_to_the_core_to_generate_a))
         item {
             CapsuleButton(
                 prominent = true, enabled = store.status.isOpen && !busy && (result == null || result.value != null || result.issue != null),
@@ -153,15 +155,15 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
                     val now = System.currentTimeMillis()
                     request = ReportRequest(Window(now - hours * 3_600_000L, now), keep)
                 }, modifier = Modifier.inset().padding(vertical = 6.dp).fillMaxWidth(),
-            ) { Text(if (result?.value == null) "生成预览" else "重新生成") }
+            ) { Text(if (result?.value == null) tr(S.generate_preview) else tr(S.regenerate)) }
         }
         result?.issue?.let { note(it) }
         if (result != null && result.value == null && result.issue == null) item {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
         }
         result?.value?.let { document ->
-            note("${time(document.window.start)} 至 ${time(document.window.end)} · ${document.count} 行 · ${Format.bytes(document.sizeBytes)}")
-            if (document.omitted > 0) note("受保留条数限制，另有 ${document.omitted} 条连接或日志未包含在正文中。")
+            note(tr(S.to_lines, time(document.window.start), time(document.window.end), document.count, Format.bytes(document.sizeBytes)))
+            if (document.omitted > 0) note(tr(S.connections_or_log_entries_omitted_due_to, document.omitted))
             item {
                 CapsuleButton(enabled = !busy, modifier = Modifier.inset().padding(vertical = 6.dp).fillMaxWidth(), onClick = {
                     pending = document
@@ -175,12 +177,12 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
                         save.launch(intent)
                     } catch (_: Exception) {
                         pending = null
-                        status = "无法打开系统文件选择器。"
+                        status = tr(S.can_t_open_the_system_file_picker)
                     }
-                }) { Text("保存到本地文件") }
+                }) { Text(tr(S.save_to_local_file)) }
             }
             status?.let { note(it) }
-            note("报告正文 · 点按展开每一行 · 离开页面会清除预览")
+            note(tr(S.report_tap_a_line_to_expand_leaving))
             items(document.count) { index ->
                 var expanded by remember(document, index) { mutableStateOf(false) }
                 val line = remember(document, index) { document.line(index) }

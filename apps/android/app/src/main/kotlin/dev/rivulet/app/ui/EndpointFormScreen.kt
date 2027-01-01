@@ -1,5 +1,8 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -74,7 +77,7 @@ fun EndpointFormScreen(model: EndpointModel, route: EndpointFormRoute, nav: NavH
             ?: (if (name == null) model.new(type, route.ownServer) else model.edit(name, route.leftOut)).also { it.screen = screen }
     }
     val catalog = model.store.catalog
-    val title = if (editor.isNew) "添加 ${catalog.label(type)}" else "${editor.draft.name} 设置"
+    val title = if (editor.isNew) tr(S.add, catalog.label(type)) else tr(S.named_settings, editor.draft.name)
     val back = rememberBack(nav)
     val leave = discardGuard(editor.edited && !editor.busy, back)
     SubScaffold(
@@ -105,7 +108,7 @@ fun EndpointFormScreen(model: EndpointModel, route: EndpointFormRoute, nav: NavH
                     if (editor.isNew) {
                         Field(
                             value = editor.draft.name, onValueChange = { editor.draft = editor.draft.copy(name = it) }, singleLine = true,
-                            label = { Text("名字") }, modifier = Modifier.fillMaxWidth(),
+                            label = { Text(tr(S.name)) }, modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     Fields(editor, catalog, primary, referable)
@@ -116,15 +119,15 @@ fun EndpointFormScreen(model: EndpointModel, route: EndpointFormRoute, nav: NavH
             // own addresses find Tailscale without that.
             if (editor.memberOf.isNotEmpty() && type != EndpointKind.TAILSCALE) {
                 item(key = "groups") {
-                    FormHeader("在这些组里", small = true)
+                    FormHeader(tr(S.in_these_groups), small = true)
                     FormSection { Groups(editor) }
                 }
             }
             if (more.isNotEmpty()) {
                 item(key = "more") {
-                    Expandable("更多") {
+                    Expandable(tr(S.more)) {
                         Fields(editor, catalog, more, referable)
-                        if (editor.memberOf.isNotEmpty() && type == EndpointKind.TAILSCALE) Expandable("在这些组里", nested = true) { Groups(editor) }
+                        if (editor.memberOf.isNotEmpty() && type == EndpointKind.TAILSCALE) Expandable(tr(S.in_these_groups), nested = true) { Groups(editor) }
                     }
                 }
             }
@@ -147,11 +150,11 @@ private fun ConfSource(editor: EndpointEditor) {
     val context = LocalContext.current
     var scanning by rememberSaveable { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) readText(context, uri)?.let { (file, text) -> editor.load(text, file) } ?: run { editor.error = "读不了这个文件" }
+        if (uri != null) readText(context, uri)?.let { (file, text) -> editor.load(text, file) } ?: run { editor.error = tr(S.can_t_read_this_file) }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         scanning = it
-        editor.error = if (it) null else "没有相机权限"
+        editor.error = if (it) null else tr(S.camera_access_denied)
     }
     RaisedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -162,19 +165,19 @@ private fun ConfSource(editor: EndpointEditor) {
                         editor.load(it, null)
                     }, failed = {
                         scanning = false
-                        editor.error = "相机打不开"
+                        editor.error = tr(S.can_t_open_camera)
                     })
                 }
             }
             Row {
-                SourceButton(Icons.Outlined.FileOpen, "选文件") { pick.launch(arrayOf("*/*")) }
-                SourceButton(Icons.Outlined.ContentPaste, "粘贴") {
+                SourceButton(Icons.Outlined.FileOpen, tr(S.choose_file)) { pick.launch(arrayOf("*/*")) }
+                SourceButton(Icons.Outlined.ContentPaste, tr(S.paste)) {
                     pasted(context)?.let {
                         scanning = false
                         editor.load(it, null)
                     } ?: run { editor.error = ImportPlan.NOTHING_PASTED }
                 }
-                SourceButton(Icons.Outlined.QrCodeScanner, if (scanning) "停止扫码" else "扫码") {
+                SourceButton(Icons.Outlined.QrCodeScanner, if (scanning) tr(S.stop_scanning) else tr(S.scan_code)) {
                     when {
                         scanning -> scanning = false
                         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> scanning = true
@@ -207,7 +210,7 @@ private fun RemoveRow(removal: EndpointRemoval, removed: () -> Unit) {
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     FormSection {
-        DestructiveRow("删除端点…") {
+        DestructiveRow(tr(S.delete_endpoint)) {
             scope.launch {
                 removal.prepare()
                 asking = true
@@ -227,12 +230,12 @@ internal fun RemovalDialog(removal: EndpointRemoval, close: () -> Unit, removed:
     if (problem != null) {
         AlertDialog(
             onDismissRequest = close, title = { Text(removal.title) }, text = { Text(problem) },
-            confirmButton = { TextButton(onClick = close) { Text("好") } },
+            confirmButton = { TextButton(onClick = close) { Text(tr(S.ok)) } },
         )
         return
     }
-    val flows = removal.affectedFlows?.takeIf { it > 0 }?.let { "$it 条相关连接保持不断。" }.orEmpty()
-    Confirm(removal.title, "删除", danger = true, message = (flows + removal.kept.orEmpty()).ifEmpty { null }, onDismiss = close) {
+    val flows = removal.affectedFlows?.takeIf { it > 0 }?.let { tr(S.connections_that_will_stay_open, it) }.orEmpty()
+    Confirm(removal.title, tr(S.delete_action), danger = true, message = (flows + removal.kept.orEmpty()).ifEmpty { null }, onDismiss = close) {
         scope.launch {
             if (removal.remove()) {
                 close()
@@ -260,13 +263,13 @@ private fun Fields(editor: EndpointEditor, catalog: Catalog, names: List<String>
 private fun PublicKey(editor: EndpointEditor) {
     val key = (editor.draft["private_key"] as? JsonPrimitive)?.content?.let(WireGuardKey::publicKey)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("本机公钥", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(88.dp))
+        Text(tr(S.local_public_key), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(88.dp))
         if (key != null) {
             Column(Modifier.weight(1f)) { CopyText(key) }
         } else {
             Text("—", color = Data.colors.t4, modifier = Modifier.weight(1f))
         }
-        TextButton(onClick = { editor.draft = editor.draft.with("private_key", JsonPrimitive(WireGuardKey.generate())) }) { Text("新密钥") }
+        TextButton(onClick = { editor.draft = editor.draft.with("private_key", JsonPrimitive(WireGuardKey.generate())) }) { Text(tr(S.new_key)) }
     }
 }
 
@@ -286,8 +289,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peers(editor: Endpoin
             RaisedCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (peers.size > 1) "对端 ${i + 1}" else "对端", style = MaterialTheme.typography.titleSmall, color = Data.colors.t2, modifier = Modifier.weight(1f))
-                        if (peers.size > 1 && !theirs) TextButton(onClick = { editor.draft = editor.draft.removePeer(peer.id) }) { Text("删除") }
+                        Text(if (peers.size > 1) tr(S.peer, i + 1) else tr(S.peer_label), style = MaterialTheme.typography.titleSmall, color = Data.colors.t2, modifier = Modifier.weight(1f))
+                        if (peers.size > 1 && !theirs) TextButton(onClick = { editor.draft = editor.draft.removePeer(peer.id) }) { Text(tr(S.delete_action)) }
                     }
                     // Which peer the key is for.
                     if (theirs) peer.value["public_key"]?.let { Caption((it as? JsonPrimitive)?.content.orEmpty()) }
@@ -309,16 +312,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peers(editor: Endpoin
         TextButton(onClick = { editor.draft = editor.draft.addPeer() }) {
             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("添加对端")
+            Text(tr(S.add_peer))
         }
     }
 }
 
 /** Why it cannot be saved and what a wg-quick file left out, over saving it. */
 private fun EndpointEditor.actions(close: () -> Unit, save: () -> Unit) = EditActions(
-    shows = changed || error != null, ready = changed && problem == null, save = save, title = if (isNew) "添加" else "保存",
+    shows = changed || error != null, ready = changed && problem == null, save = save, title = if (isNew) tr(S.add_action) else tr(S.save),
     discard = if (edited) ({ if (isNew) close() else discard() }) else null, stays = !isNew,
-    message = listOfNotNull(error ?: problem.takeIf { changed }, ignored.takeIf { it.isNotEmpty() }?.let { "未导入 " + it.joinToString("、") }).joinToString("\n").ifEmpty { null }, busy = busy,
+    message = listOfNotNull(error ?: problem.takeIf { changed }, ignored.takeIf { it.isNotEmpty() }?.let { tr(S.not_imported) + it.joinToString(Format.listSeparator) }).joinToString("\n").ifEmpty { null }, busy = busy,
 )
 
 /** A picked file's name and text, or null when it cannot be read. */

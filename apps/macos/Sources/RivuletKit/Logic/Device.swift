@@ -64,7 +64,7 @@ public enum DeviceShape {
 
     /// What an account may do (`level`), in the schema's order, with its title.
     public static let accountLevels: [(level: String, title: String)] = [
-        ("read_only", "只读"), ("test_traffic", "可测试"), ("modify_state", "可修改"), ("destructive", "完全控制"),
+        ("read_only", L("只读")), ("test_traffic", L("可测试")), ("modify_state", L("可修改")), ("destructive", L("完全控制")),
     ]
 
     public static func levelTitle(_ level: String) -> String {
@@ -136,8 +136,8 @@ public enum DeviceShape {
     /// `listen_port` 0 picks a free port, and without `hostname` the device's own name is used.
     public static func placeholder(_ field: String) -> String? {
         switch field {
-        case "listen_port": "自动"
-        case "hostname": "这台设备的名字"
+        case "listen_port": L("自动")
+        case "hostname": L("这台设备的名字")
         default: nil
         }
     }

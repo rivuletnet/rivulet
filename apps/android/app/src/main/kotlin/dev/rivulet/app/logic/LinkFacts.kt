@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.InsightLeg
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,54 +42,54 @@ class LinkFacts(primary: LinkTrace, comparison: LinkTrace?, network: (String) ->
         fun direct(r: FlowRow) = (if (r === primary.row) primary else comparison)?.direct == true
         fun moved(r: FlowRow, bytes: Long) = if (r.kind == FlowRow.Kind.Rejected) null else Format.bytes(bytes)
 
-        val route = listOf(point("来源") { it.source }.takeIf { both }, point("入口") { it.inlet }, point("命中规则") { it.rule }) +
+        val route = listOf(point(tr(S.source)) { it.source }.takeIf { both }, point(tr(S.entry)) { it.inlet }, point(tr(S.matched_rule)) { it.rule }) +
             (0 until maxOf(primary.row.selectors.size, comparison?.row?.selectors?.size ?: 0)).map { i ->
-                point(if (i == 0) "策略组" else if (i == 1) "下级组" else "下级组 $i") { it.groups.getOrNull(i) }
-            } + listOf(point("出口") { it.exit }, point("目标") { it.host }.takeIf { both }, line("协议") { it.protocols })
+                point(if (i == 0) tr(S.policy_group) else if (i == 1) tr(S.subgroup) else tr(S.subgroup_name, i)) { it.groups.getOrNull(i) }
+            } + listOf(point(tr(S.outbound)) { it.exit }, point(tr(S.destination)) { it.host }.takeIf { both }, line(tr(S.protocol)) { it.protocols })
         val metrics = listOf(
-            if (both) line("结果") { if (InsightConnections.failed(it)) FlowFacts.failureWords(it, direct(it)) else it.ending ?: it.result } else null,
-            line("开始") { clock(it.startedMs) },
-            line("耗时") { r -> r.endedMs?.takeIf { it >= r.startedMs && !r.fellBack && r.tries.isEmpty() }?.let { FlowFacts.duration(it - r.startedMs).text } },
+            if (both) line(tr(S.result)) { if (InsightConnections.failed(it)) FlowFacts.failureWords(it, direct(it)) else it.ending ?: it.result } else null,
+            line(tr(S.start_time)) { clock(it.startedMs) },
+            line(tr(S.elapsed_time)) { r -> r.endedMs?.takeIf { it >= r.startedMs && !r.fellBack && r.tries.isEmpty() }?.let { FlowFacts.duration(it - r.startedMs).text } },
             line(InsightConnections.fallback) { r -> if (r.fellBack) tried(r) else null },
-            line("失败") { r -> if (r.fellBack) null else tried(r) },
-            line("首字节", keep = primary.row.kind != FlowRow.Kind.Rejected) { ms(it.timing?.firstDownloadMs) },
+            line(tr(S.failed)) { r -> if (r.fellBack) null else tried(r) },
+            line(tr(S.first_byte_label), keep = primary.row.kind != FlowRow.Kind.Rejected) { ms(it.timing?.firstDownloadMs) },
             line(Phrase.download) { moved(it, it.downloaded) },
             line(Phrase.upload) { moved(it, it.uploaded) },
         )
         val stages = listOf(
             // They follow one another and add up to the first byte.
-            line("匹配规则") { ms(it.timing?.wait?.routingMs) },
+            line(tr(S.matching_rule)) { ms(it.timing?.wait?.routingMs) },
             line(InsightLeg.Dns.title) { ms(it.timing?.wait?.dnsMs) },
             line(InsightLeg.Node.title) { ms(it.timing?.wait?.nodeMs) },
             line(InsightLeg.Site.title) { r -> ms(r.timing?.wait?.siteMs)?.let { (if (r.timing?.siteEstimated == true && !direct(r)) "≈ " else "") + it } },
             line(InsightLeg.Processing.title) { ms(it.timing?.wait?.processingMs) },
             line(FlowFacts.AWAITS_APP) { ms(it.timing?.wait?.appMs) },
-            line("往返") { ms(it.transfer?.path?.rttMs) },
-            line("排队") { r ->
+            line(tr(S.round_trip_label)) { ms(it.transfer?.path?.rttMs) },
+            line(tr(S.queued)) { r ->
                 val path = r.transfer?.path
                 val rtt = path?.rttMs
                 val base = path?.baseRttMs
                 path?.queueMs?.let(::ms) ?: if (rtt != null && base != null) "≈ " + ms(maxOf(0.0, rtt - base)) else null
             },
-            line("重传段") { it.transfer?.path?.outRetransmitted?.toString() },
-            line("乱序段") { it.transfer?.path?.inOutOfOrder?.toString() },
+            line(tr(S.retransmitted_segments)) { it.transfer?.path?.outRetransmitted?.toString() },
+            line(tr(S.out_of_order_segments)) { it.transfer?.path?.inOutOfOrder?.toString() },
         )
         val addresses = listOf(
             line(Phrase.kind("network")) { it.networkId?.let(network) },
-            line("复用") { r -> r.timing?.reused?.let { if (!it) "新建" else r.detail?.session?.let { s -> "会话 #${s.id}" } ?: "已复用" } },
-            line("源地址", address = true) { it.source },
-            line("目的地址", address = true) { it.destination },
-            line("实际对端", address = true) { it.detail?.remote },
+            line(tr(S.reused)) { r -> r.timing?.reused?.let { if (!it) tr(S.action_new) else r.detail?.session?.let { s -> tr(S.session_number, s.id) } ?: tr(S.reused_status) } },
+            line(tr(S.source_address), address = true) { it.source },
+            line(tr(S.destination_address), address = true) { it.destination },
+            line(tr(S.actual_peer), address = true) { it.detail?.remote },
             line("DNS") { r ->
                 r.detail?.dns?.lookups?.joinToString("\n") { l ->
-                    listOfNotNull(l.queryType, l.server, l.addresses?.joinToString(", "), ms(l.elapsedMs), "缓存".takeIf { l.cached == true }).joinToString("  ")
+                    listOfNotNull(l.queryType, l.server, l.addresses?.joinToString(", "), ms(l.elapsedMs), tr(S.cache).takeIf { l.cached == true }).joinToString("  ")
                 }
             },
         )
         val timed = listOfNotNull(primary.row, comparison?.row).any { r ->
             r.transfer?.path != null || r.timing?.wait != null
         }
-        sections = listOf("实际路径" to route, "本次连接" to metrics, "分段与传输" to if (timed) stages else emptyList(), "网络与地址" to addresses)
+        sections = listOf(tr(S.actual_path) to route, tr(S.this_connection) to metrics, tr(S.stages_and_transfer) to if (timed) stages else emptyList(), tr(S.network_and_addresses) to addresses)
             .map { (title, fields) -> Section(title, fields.filterNotNull()) }.filter { it.fields.isNotEmpty() }
     }
 

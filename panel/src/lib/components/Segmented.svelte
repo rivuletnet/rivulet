@@ -2,6 +2,7 @@
   interface Option {
     value: T;
     label: string;
+    accessible?: string;
     count?: number | string;
     /** Whether the count is of something wrong. */
     alarm?: boolean;
@@ -57,6 +58,7 @@
       bind:this={buttons[i]}
       type="button"
       role="radio"
+      aria-label={o.accessible}
       aria-checked={o.value === value}
       tabindex={o.value === value ? 0 : -1}
       {disabled}
@@ -82,9 +84,13 @@
   }
   .full {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
     grid-auto-flow: column;
     width: 100%;
+  }
+  .full button {
+    min-width: 0;
+    padding-inline: 4px;
   }
   button {
     display: inline-flex;

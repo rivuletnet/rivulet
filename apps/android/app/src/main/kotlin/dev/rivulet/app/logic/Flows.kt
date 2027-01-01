@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.DomainSource
 import dev.rivulet.control.Flow
 import dev.rivulet.control.FlowEnd
@@ -33,18 +35,18 @@ fun transferEvidence(transfer: FlowTransfer?): List<String> = buildList {
         direction?.slowdown?.let { drop ->
             val before = Format.rate(drop.beforeBps / 8.0)
             val after = Format.rate(drop.afterBps / 8.0)
-            add("${name}曾降速 $before → $after · 持续 ${FlowFacts.duration(drop.durationMs).text}")
+            add(tr(S.slowed_duration, name, before, after, FlowFacts.duration(drop.durationMs).text))
         }
         if ((direction?.stalls ?: 0) > 0) {
-            val duration = direction?.stallMs?.let { " · 合计 ${FlowFacts.duration(it).text}" }.orEmpty()
-            val open = direction?.unrecovered?.takeIf { it > 0 }?.let { " · $it 次未见恢复" }.orEmpty()
-            add("${name}停顿 ${direction?.stalls} 次$duration$open")
+            val duration = direction?.stallMs?.let { tr(S.total, FlowFacts.duration(it).text) }.orEmpty()
+            val open = direction?.unrecovered?.takeIf { it > 0 }?.let { tr(S.no_recovery_observed, it) }.orEmpty()
+            add(tr(S.stalls, name, direction?.stalls, duration, open))
         }
     }
 }
 
 val ProtocolObservation.label: String
-    get() = "${protocol?.uppercase() ?: "未识别"} · ${elapsedMs} 毫秒"
+    get() = tr(S.ms, protocol?.uppercase() ?: tr(S.unrecognized_status), elapsedMs)
 
 /** Values that many connections have alike, held once: the kernel says them again with each. */
 class Alike {
@@ -170,10 +172,10 @@ data class FlowRow(
      * or 活动中, whatever it is moving (the rates say that). */
     val result: String
         get() = failure ?: when {
-            kind != Kind.Active -> "已结束"
-            state == FlowState.Connecting -> "建连中"
-            state == FlowState.Dropped -> "已丢弃"
-            else -> "活动中"
+            kind != Kind.Active -> tr(S.ended)
+            state == FlowState.Connecting -> tr(S.establishing)
+            state == FlowState.Dropped -> tr(S.dropped)
+            else -> tr(S.active_flow)
         }
 
     /** Prefer a package over a process name, including for flows from a secondary process. */
@@ -241,7 +243,7 @@ data class FlowRow(
             ending = f.end?.let { endLabel(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { rejectLabel(it.cause, it.method, it.code, it.params) },
             endingHelp = f.end?.let { e -> e.error?.let { ReasonText.help(e.code, e.params, it) } } ?: f.rejection?.let { ReasonText.help(it.code, it.params, it.reason) },
             rejectedRule = f.rejection?.let { rejectedRule(it.code, it.params, it.reason) },
-            failure = f.end?.let { failure(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { "拦截" },
+            failure = f.end?.let { failure(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { tr(S.block) },
             endCode = f.end?.code ?: f.rejection?.code, endReason = f.end?.reason, endError = f.end?.error ?: f.rejection?.reason,
             factKeys = f.route.factKeys.orEmpty(), destinationFamily = f.destinationFamily,
             origin = f.origin, target = f.target, detail = f.detail,
@@ -252,7 +254,7 @@ data class FlowRow(
             domainSource = r.domainSource, service = r.service,
             sniff = r.sniff, application = r.app, process = r.process, network = r.network, inbound = r.inbound, source = r.source, outbound = "", reason = r.reason, startedMs = atMs,
             endedMs = atMs, state = FlowState.Rejected, ending = rejectLabel(r.cause, r.method, r.code, r.params),
-            endingHelp = ReasonText.help(r.code, r.params, r.reason), rejectedRule = rejectedRule(r.code, r.params, r.reason), failure = "拦截",
+            endingHelp = ReasonText.help(r.code, r.params, r.reason), rejectedRule = rejectedRule(r.code, r.params, r.reason), failure = tr(S.block),
             endCode = r.code, endError = r.reason, origin = r.origin, target = r.target,
         )
 
@@ -262,7 +264,7 @@ data class FlowRow(
             code?.let { ReasonText.phrase(it, params.orEmpty()) }?.let { return it }
             val base = when (reason) {
                 FlowEndReason.Completed -> Phrase.reason("flow.completed")
-                FlowEndReason.Error -> "出错"
+                FlowEndReason.Error -> tr(S.error)
                 FlowEndReason.IdleTimeout -> Phrase.reason("flow.idle_timeout")
                 FlowEndReason.Closed -> Phrase.reason("flow.closed")
                 FlowEndReason.Reload -> Phrase.reason("flow.reload")
@@ -270,7 +272,7 @@ data class FlowRow(
                 FlowEndReason.Shutdown -> Phrase.reason("flow.shutdown")
                 is FlowEndReason.Unknown -> reason.raw
             }
-            return error?.let { "$base：$it" } ?: base
+            return error?.let { "$base${Format.colon}$it" } ?: base
         }
 
         /** A failed flow's failure in a word or two, for the list; null when it did not fail.
@@ -280,20 +282,20 @@ data class FlowRow(
             val p = params.orEmpty()
             return when (code) {
                 ReasonCode.OutboundTimeout -> Phrase.timeout
-                ReasonCode.TailscalePeerOffline -> "对方离线"
-                ReasonCode.OutboundConnectRefused -> "被拒"
+                ReasonCode.TailscalePeerOffline -> tr(S.peer_offline)
+                ReasonCode.OutboundConnectRefused -> tr(S.refused)
                 ReasonCode.OutboundDnsFailed -> Phrase.reason("outbound.dns_failed")
                 ReasonCode.OutboundCertificate -> Phrase.reason("outbound.certificate")
                 ReasonCode.OutboundAuth -> Phrase.reason("outbound.auth")
                 ReasonCode.OutboundProtocol -> Phrase.reason("outbound.protocol")
-                ReasonCode.OutboundRejected, ReasonCode.OutboundDropped -> "被拒"
+                ReasonCode.OutboundRejected, ReasonCode.OutboundDropped -> tr(S.refused)
                 ReasonCode.OutboundUnsupported -> Phrase.reason("outbound.unsupported")
-                ReasonCode.OutboundIo, ReasonCode.OutboundFailed, ReasonCode.FlowFailed -> ioFailure(p["io_kind"].string) ?: "失败"
-                ReasonCode.FlowRelayFailed -> if (p["peer"].string == "app") null else ioFailure(p["io_kind"].string) ?: "中断"
+                ReasonCode.OutboundIo, ReasonCode.OutboundFailed, ReasonCode.FlowFailed -> ioFailure(p["io_kind"].string) ?: tr(S.failed)
+                ReasonCode.FlowRelayFailed -> if (p["peer"].string == "app") null else ioFailure(p["io_kind"].string) ?: tr(S.interrupted)
                 null, is ReasonCode.Unknown -> {
                     if (reason != FlowEndReason.Error) return null
                     val e = error.orEmpty().lowercase()
-                    if (e.startsWith("app ")) null else ioFailure(e) ?: "失败"
+                    if (e.startsWith("app ")) null else ioFailure(e) ?: tr(S.failed)
                 }
                 else -> null
             }
@@ -304,10 +306,10 @@ data class FlowRow(
             val k = kind?.lowercase() ?: return null
             return when {
                 "timed out" in k || "timeout" in k -> Phrase.timeout
-                "reset" in k -> "被重置"
-                "refused" in k -> "被拒"
+                "reset" in k -> tr(S.reset)
+                "refused" in k -> tr(S.refused)
                 "unreachable" in k -> Phrase.word("io_kind.host unreachable")
-                "broken pipe" in k || "aborted" in k || "end of file" in k -> "中断"
+                "broken pipe" in k || "aborted" in k || "end of file" in k -> tr(S.interrupted)
                 else -> null
             }
         }
@@ -320,17 +322,17 @@ data class FlowRow(
                 RejectCause.Rule -> Phrase.bare(Phrase.reason("route.rule_rejected"))
                 RejectCause.FlowLimit -> Phrase.bare(Phrase.reason("route.flow_limit"))
                 RejectCause.Block -> Phrase.reason("outbound.rejected")
-                RejectCause.Unsupported -> "出站带不了"
-                RejectCause.Observation -> "路径不通"
+                RejectCause.Unsupported -> tr(S.outbound_unsupported)
+                RejectCause.Observation -> tr(S.unreachable)
                 is RejectCause.Unknown -> cause.raw
             }
-            return if (method == RejectMethod.Drop) "$why（丢弃）" else why
+            return if (method == RejectMethod.Drop) tr(S.dropped_reason, why) else why
         }
 
         /** The rule that refused a flow, named as other rules are: its name, its number, `默认`;
          * `—` for a refusal no rule made. Null without a code, to show the kernel's reason. */
         fun rejectedRule(code: ReasonCode?, params: Map<String, JsonElement>?, reason: String): String? = when (code) {
-            ReasonCode.RouteRuleRejected -> params?.get("rule_name").string ?: params?.get("rule").long?.let { "规则 ${it + 1}" } ?: "默认"
+            ReasonCode.RouteRuleRejected -> params?.get("rule_name").string ?: params?.get("rule").long?.let { tr(S.rule, it + 1) } ?: tr(S.default_label)
             ReasonCode.RouteFlowLimit, ReasonCode.RouteNoRoute -> "—"
             null, is ReasonCode.Unknown -> null
             // What no rule did tells its reason in the kernel's own English.
@@ -338,10 +340,10 @@ data class FlowRow(
         }
 
         fun domainSourceLabel(s: DomainSource): String = when (s) {
-            DomainSource.Request -> "入站给的"
+            DomainSource.Request -> tr(S.from_inbound_label)
             DomainSource.Fakeip -> "FakeIP"
-            DomainSource.Reverse -> "DNS 反查"
-            DomainSource.Sniff -> "嗅探"
+            DomainSource.Reverse -> tr(S.reverse_dns)
+            DomainSource.Sniff -> tr(S.detection)
             is DomainSource.Unknown -> s.raw
         }
     }
@@ -354,13 +356,13 @@ fun unnamedRule(reason: String): Int? = Regex("^rule (\\d+)(?![\\d ]*\\()").find
 /** `rule 4 (AI 服务), 节点选择 selects 东京 01` → `AI 服务`; `rule 4` → `规则 4` (the kernel numbers
  * rules from 1 here); `final` → `默认`. */
 fun ruleFromSummary(reason: String): String {
-    if (reason.startsWith("inferred route.lan_direct ")) return "局域网直连"
-    if (reason.startsWith("final")) return "默认"
+    if (reason.startsWith("inferred route.lan_direct ")) return tr(S.direct_lan)
+    if (reason.startsWith("final")) return tr(S.default_label)
     if (reason.startsWith("rule ")) {
         val m = Regex("^rule (\\d+)(?: \\(([^)]*)\\))?").find(reason)
         if (m != null) {
             m.groupValues[2].takeIf { it.isNotEmpty() }?.let { return it }
-            m.groupValues[1].toIntOrNull()?.let { return "规则 $it" }
+            m.groupValues[1].toIntOrNull()?.let { return tr(S.rule, it) }
         }
     }
     return reason

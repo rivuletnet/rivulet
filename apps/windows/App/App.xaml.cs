@@ -28,6 +28,8 @@ public sealed partial class App : Application
         Resources["SystemAccentColorDark2"] = Resources["SystemAccentColorDark3"] = Theme.AccentText.Light;
         Resources["SystemAccentColorLight3"] = Theme.AccentText.Dark;
         var preferences = _options.Sample ? new Preferences(Theme.PresetBlue.Color.Rgb()) : Preferences.Load(Path.Combine(Preferences.Folder, "app.json"), Theme.PresetBlue.Color.Rgb());
+        if (_options.Sample && _options.Language is "zh" or "ru" or "en") preferences.Language = _options.Language;
+        L.Start(L.Resolve(preferences.Language, Windows.System.UserProfile.GlobalizationPreferences.Languages));
         IKernelConnection connection;
         IServiceHost host;
         ICommandHost command;

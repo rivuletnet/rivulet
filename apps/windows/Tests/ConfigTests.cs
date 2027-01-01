@@ -289,6 +289,48 @@ public sealed class ConfigTests
         Assert.Equal(("set", "final", "新组"), (first[^1].GetProperty("op").GetString(), first[^1].GetProperty("section").GetString(), first[^1].GetProperty("value").GetString()));
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ru")]
+    [InlineData("zh")]
+    public async Task GroupAndProfileNamesAreIndependentOfLanguage(string language)
+    {
+        System.Globalization.CultureInfo.CurrentUICulture = L.Culture(language);
+        var sample = await Sample.Open();
+        sample.Refuses = p => p is ConfigImportInput ? "links" : null;
+        var model = new ImportModel(sample.Store);
+        const string link = "tsubasa://PASSWORD@server.example:15300?obfs=tls&ip=10.9.0.2/24";
+        await model.Read($"{link}#Node\n{link}#Узел\n{link}#导入的节点");
+        Assert.Equal("导入的节点 2", model.Offered);
+        Assert.Contains("proxy", model.Groups);
+        Assert.Equal("导入的配置 2", ImportPlan.Name("", new HashSet<string> { "导入的配置" }));
+        Assert.Equal("Узел", ImportPlan.Name("Узел", new HashSet<string>()));
+        var file = Json("""{"final":"direct"}""");
+        var patch = ImportPlan.AddNodes(file, model.Result!.Nodes, model.Offered!, ComponentChange.Names(file));
+        var ops = JsonDocument.Parse(patch).RootElement.EnumerateArray().ToList();
+        Assert.Equal(["Node", "Узел", "导入的节点"], ops[^2].GetProperty("value").GetProperty("members").EnumerateArray().Select(m => m.GetString()));
+        Assert.Equal(model.Offered, ops[^2].GetProperty("name").GetString());
+        Assert.Equal(model.Offered, ops[^1].GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public void NewGroupReservesNamesBeforeNumberingNodes()
+    {
+        var file = Json("""
+            {"nodes":[{"name":"导入的节点"}],"endpoints":[{"name":"导入的节点 2"}],
+             "subscriptions":[{"name":"导入的节点 3"}],"groups":[{"name":"导入的节点 4","members":["direct"]}],
+             "final":"导入的节点 4"}
+            """);
+        var nodes = new[] { Json("""{"name":"导入的节点 5"}"""), Json("""{"name":"导入的节点"}""") };
+        var taken = ComponentChange.Names(file);
+        var group = ImportPlan.GroupName(ImportPlan.NewGroup, nodes, taken);
+        Assert.Equal("导入的节点 6", group);
+        var patch = ImportPlan.AddNodes(file, nodes, group, taken);
+        var ops = JsonDocument.Parse(patch).RootElement.EnumerateArray().ToList();
+        Assert.Equal(["导入的节点 5", "导入的节点 7", group], ops.Select(o => o.GetProperty("name").GetString()));
+        Assert.Equal(["导入的节点 5", "导入的节点 7"], ops[^1].GetProperty("value").GetProperty("members").EnumerateArray().Select(m => m.GetString()));
+    }
+
     [Fact]
     public void KeepsANodeListsAddress()
     {

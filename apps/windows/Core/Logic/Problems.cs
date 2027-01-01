@@ -13,8 +13,6 @@ public sealed record ProblemFact(string Label, string Value, bool Bad = false);
 /// <param name="outbound">Names an outbound by its tag.</param>
 public sealed class ProblemWords(InsightProblem problem, Func<string, string?> network, Func<string, string> outbound)
 {
-    private const string Subject = "{subject} ";
-
     public InsightProblem Problem => problem;
 
     private static string LocalNetwork => Words.Word("scope.local_network");
@@ -33,21 +31,22 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
     };
 
     /// <summary>`tokyo-naive 变慢`, `GitHub 打不开`. Only the name for a kind newer than this app.</summary>
-    public string Title => Phrase is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = Object }) : Object;
+    public string Title => Phrase(TextTable.Problem) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = Object }) : Object;
 
     /// <summary>`变慢`, `打不开`: the title where the name already stands.</summary>
-    public string? State => Phrase is { } p ? Bare(p) : null;
+    public string? State => Phrase(TextTable.ProblemState);
 
     /// <summary>The one the kernel names in `text`; by its kind for one of an earlier version.</summary>
-    private string? Phrase => (problem.Text is { } t && t.StartsWith("problem.", StringComparison.Ordinal) ? TextTable.Problem.GetValueOrDefault(t["problem.".Length..]) : null)
-        ?? PhraseOf(problem.Kind.Name(), problem.Object.Kind);
+    private string? Phrase(IReadOnlyDictionary<string, string> words) =>
+        (problem.Text is { } t && t.StartsWith("problem.", StringComparison.Ordinal) ? words.GetValueOrDefault(t["problem.".Length..]) : null)
+        ?? PhraseOf(problem.Kind.Name(), problem.Object.Kind, words);
 
-    private static string? PhraseOf(string kind, ConclusionObjectKind of) => TextTable.Problem.GetValueOrDefault($"{kind}/{of.Name()}") ?? TextTable.Problem.GetValueOrDefault(kind);
-    private static string Bare(string phrase) => phrase.Replace(Subject, "", StringComparison.Ordinal);
+    private static string? PhraseOf(string kind, ConclusionObjectKind of, IReadOnlyDictionary<string, string> words) =>
+        words.GetValueOrDefault($"{kind}/{of.Name()}") ?? words.GetValueOrDefault(kind);
 
     /// <summary>A condition as the problem that makes it so is called.</summary>
     public static string Said(InsightCondition condition, FlowAxis of) =>
-        PhraseOf(condition.Name(), of == FlowAxis.Site ? ConclusionObjectKind.Site : ConclusionObjectKind.Node) is { } p ? Bare(p) : condition.Name();
+        PhraseOf(condition.Name(), of == FlowAxis.Site ? ConclusionObjectKind.Site : ConclusionObjectKind.Node, TextTable.ProblemState) ?? condition.Name();
 
     /// <summary>Where it lies, as far as the evidence tells: `慢在 tokyo-naive`. The title when it does not, or when this app has no words for it.</summary>
     public string Headline => problem.SlowIn is { } leg && TextTable.Leg.GetValueOrDefault(leg.Name() + "/slow") is { } p
@@ -65,23 +64,23 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
     public string Start(ulong now) => (Format.Local(problem.StartedMs).Date == Format.Local(now).Date ? "" : Day(problem.StartedMs, now) + " ") + Format.HourMinute(problem.StartedMs);
 
     /// <summary>`01:27 起`, `21:10 · 42 分钟`. The day it is under says the rest.</summary>
-    public string When(ulong now) => Lasted is { } lasted ? Format.HourMinute(problem.StartedMs) + lasted : Start(now) + " 起";
+    public string When(ulong now) => Lasted is { } lasted ? Format.HourMinute(problem.StartedMs) + lasted : Start(now) + L.Get("OngoingSuffix");
 
     /// <summary>The same with its day, for where no day stands above: `昨天 21:10 · 42 分钟`.</summary>
-    public string Full(ulong now) => Start(now) + (Lasted ?? " 起");
+    public string Full(ulong now) => Start(now) + (Lasted ?? L.Get("OngoingSuffix"));
 
     private string? Lasted => problem.EndedMs is null ? null : " · " + Length(problem.LastMs - Math.Min(problem.LastMs, problem.StartedMs));
 
     public static string Length(ulong ms)
     {
         ulong minutes = ms / Traffic.MinuteMs, hours = minutes / 60;
-        return minutes < 1 ? "不到 1 分钟" : minutes < 60 ? $"{minutes} 分钟"
-            : hours < 24 ? minutes % 60 == 0 || hours >= 10 ? $"{hours} 小时" : $"{hours} 小时 {minutes % 60} 分"
-            : hours % 24 == 0 ? $"{hours / 24} 天" : $"{hours / 24} 天 {hours % 24} 小时";
+        return minutes < 1 ? L.Get("LessThanMinute") : minutes < 60 ? L.F("Minutes", minutes)
+            : hours < 24 ? minutes % 60 == 0 || hours >= 10 ? L.F("Hours", hours) : L.F("HoursMinutes", hours, minutes % 60)
+            : hours % 24 == 0 ? L.F("Days", hours / 24) : L.F("DaysHours", hours / 24, hours % 24);
     }
 
     /// <summary>`今天`, `昨天`, `12月22日`.</summary>
-    public static string Day(ulong ms, ulong now) => (Format.Local(now).Date - Format.Local(ms).Date).Days switch { 0 => "今天", 1 => "昨天", _ => Format.Day(ms) };
+    public static string Day(ulong ms, ulong now) => (Format.Local(now).Date - Format.Local(ms).Date).Days switch { 0 => L.Get("Today"), 1 => L.Get("Yesterday"), _ => Format.Day(ms) };
 
     // Facts
 
@@ -96,22 +95,22 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
             {
                 if (!string.IsNullOrEmpty(value)) facts.Add(new(label, value, bad));
             }
-            foreach (var way in (problem.Outbounds ?? []).Where(o => o.Flows > 0)) Add(outbound(way.Outbound), $"{way.Failed} / {way.Flows} 条失败", way.Failed * 2 > way.Flows);
+            foreach (var way in (problem.Outbounds ?? []).Where(o => o.Flows > 0)) Add(outbound(way.Outbound), L.F("FailuresOutOf", way.Failed, way.Flows), way.Failed * 2 > way.Flows);
             if (problem.Switch is { } change)
             {
-                Add("原来", outbound(change.From));
-                Add("换到", outbound(change.To));
-                Add("原因", change.Reason is { } reason ? TextTable.Reason.GetValueOrDefault(reason) : null);
-                if (change.Failures is > 0 and var count) Add("连续失败", $"{count} 次");
+                Add(L.Get("Previously"), outbound(change.From));
+                Add(L.Get("SwitchedTo"), outbound(change.To));
+                Add(L.Get("Reason"), change.Reason is { } reason ? TextTable.Reason.GetValueOrDefault(reason) : null);
+                if (change.Failures is > 0 and var count) Add(L.Get("ConsecutiveFailures"), L.Count("Times", count));
             }
             if (!measured && problem.Object.Kind != ConclusionObjectKind.Network && problem.NetworkId is { } id) Add(Words.Kind(ConclusionObjectKind.Network), network(id));
-            if (problem.NetworkChangedMs is { } changed) Add("连上网络", Format.HourMinute(changed));
-            if (!measured && problem.SitesAffected > 0) Add("影响的网站", $"{problem.SitesAffected} 个");
+            if (problem.NetworkChangedMs is { } changed) Add(L.Get("ConnectToNetwork"), Format.HourMinute(changed));
+            if (!measured && problem.SitesAffected > 0) Add(L.Get("ImpactedSites"), L.F("ItemCount", problem.SitesAffected));
             if (problem.Action is { } action) Add(Words.Level(ConclusionLevel.Handled), TextTable.Action.GetValueOrDefault(action.Name()));
-            if (!measured) Add("结束", End);
+            if (!measured) Add(L.Get("End"), End);
             // What had the same cause and is not listed as a problem of its own, nor beside it as a site.
             var sites = (problem.Sites ?? []).Select(s => s.Site.Key).ToHashSet();
-            Add("同一个原因", string.Join("、", (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
+            Add(L.Get("SameCause"), string.Join(L.Get("ListSeparator"), (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
             return facts;
         }
     }
@@ -125,7 +124,7 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
             if (end != ConclusionEnd.Superseded) return TextTable.ConclusionEnd.GetValueOrDefault(end.Name());
             if (problem.SupersededBy is not { } by) return null;
             string name = Name(by.Object, by.SiteName);
-            string title = PhraseOf(by.Kind.Name(), by.Object.Kind) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = name }) : name;
+            string title = PhraseOf(by.Kind.Name(), by.Object.Kind, TextTable.Problem) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = name }) : name;
             return Words.Text(TextTable.ConclusionEnd, "superseded/by", new Dictionary<string, string> { ["problem"] = title });
         }
     }
@@ -170,7 +169,7 @@ public static class Problems
     {
         var running = problems.Where(p => p.IsRunning).ToList();
         var days = problems.Where(p => !p.IsRunning).OrderByDescending(p => p.StartedMs).GroupBy(p => ProblemWords.Day(p.StartedMs, now)).Select(g => (g.Key, (IReadOnlyList<InsightProblem>)[.. g]));
-        return running.Count == 0 ? [.. days] : [("现在", running), .. days];
+        return running.Count == 0 ? [.. days] : [(L.Get("Now"), running), .. days];
     }
 }
 

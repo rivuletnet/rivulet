@@ -26,9 +26,9 @@ public sealed partial class EndpointDialog : ContentDialog
         (_store, _editor, _endpoint) = (store, editor, endpoint);
         string type = store.Catalog.Label(editor.Draft.Type);
         if (editor.OwnServer) type = Words.Text(TextTable.Message, "endpoint_own_server").TrimEnd('…');
-        Title = endpoint is null ? "添加 " + type : $"{endpoint.Name} · {type}";
-        PrimaryButtonText = endpoint is null ? "添加" : "保存";
-        CloseButtonText = "取消";
+        Title = endpoint is null ? L.Get("AddPrefix") + type : $"{endpoint.Name} · {type}";
+        PrimaryButtonText = endpoint is null ? L.Get("Add") : L.Get("Save");
+        CloseButtonText = L.Get("Cancel");
         DefaultButton = ContentDialogButton.Primary;
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
         Resources["ContentDialogMaxWidth"] = 640.0;
@@ -44,7 +44,7 @@ public sealed partial class EndpointDialog : ContentDialog
             // The next press means it.
             e.Cancel = true;
             _leaving = true;
-            CloseButtonText = "放弃更改";
+            CloseButtonText = L.Get("DiscardChanges");
             Update();
         };
         Lay();
@@ -61,12 +61,12 @@ public sealed partial class EndpointDialog : ContentDialog
             {
                 var import = new DropDownButton
                 {
-                    Content = "导入", HorizontalAlignment = HorizontalAlignment.Left,
-                    Flyout = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft, Items = { Build.Item("文件…", Import, Signs.Config), Build.Item("剪贴板", Paste, Symbol.Copy) } },
+                    Content = L.Get("Import"), HorizontalAlignment = HorizontalAlignment.Left,
+                    Flyout = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft, Items = { Build.Item(L.Get("FileDialog"), Import, Signs.Config), Build.Item(L.Get("Clipboard"), Paste, Symbol.Copy) } },
                 };
                 form.Children.Add(import);
             }
-            form.Text("名称", draft.Name, EndpointKind.BaseName(draft.Type), t => draft.Name = t);
+            form.Text(L.Get("Name"), draft.Name, EndpointKind.BaseName(draft.Type), t => draft.Name = t);
         }
         var (primary, more) = EndpointDraft.Layout(draft.Type, _store.Catalog, _editor.OwnServer);
         var own = _store.Catalog.DeviceFieldsOf(draft.Type).Select(f => f.Name).ToHashSet();
@@ -78,28 +78,28 @@ public sealed partial class EndpointDialog : ContentDialog
         {
             form.Field(f, Of(f), Hint(f.Name));
             if (f.Name != "private_key") continue;
-            var renew = new Button { Content = "换新密钥" };
+            var renew = new Button { Content = L.Get("RegenerateKey") };
             renew.Click += (_, _) =>
             {
                 draft.Device["private_key"] = WireGuardKey.Generate();
                 Lay();
             };
             _public = Build.Text("", 12.5, Theme.T2);
-            form.Row("本机公钥", Build.Columns("*,auto", 8, Build.Copyable(_public), renew));
+            form.Row(L.Get("LocalPublicKey"), Build.Columns("*,auto", 8, Build.Copyable(_public), renew));
         }
         if (draft.HasPeers) Peers(form);
         // The other device's rules do not name it: this is how traffic gets to it. A tailnet's
         // own addresses find Tailscale without that.
         void Groups(SchemaForm into) => NodeDialog.Groups(into, _editor.MemberOf, _ => false, Update);
         if (draft.HasPeers) Groups(form);
-        form.More("更多", more.Count > 0, inner =>
+        form.More(L.Get("MoreOptions"), more.Count > 0, inner =>
         {
             foreach (var f in more) inner.Field(f, Of(f), Hint(f.Name));
             if (!draft.HasPeers) Groups(inner);
         });
         if (_endpoint is not null && !_editor.Theirs)
         {
-            var remove = Build.Quiet(Build.Text("删除端点…", 13, Theme.Danger), () =>
+            var remove = Build.Quiet(Build.Text(L.Get("DeleteEndpoint"), 13, Theme.Danger), () =>
             {
                 _removing = true;
                 Hide();
@@ -122,13 +122,13 @@ public sealed partial class EndpointDialog : ContentDialog
         for (int i = 0; i < draft.Peers.Count; i++)
         {
             var peer = draft.Peers[i];
-            form.Heading(draft.Peers.Count > 1 ? $"对端 {i + 1}" : "对端", draft.Peers.Count < 2 || _editor.Theirs ? null : Build.IconButton(Symbol.Delete, "删除对端", () =>
+            form.Heading(draft.Peers.Count > 1 ? L.F("Peer", i + 1) : L.Get("PeerLabel"), draft.Peers.Count < 2 || _editor.Theirs ? null : Build.IconButton(Symbol.Delete, L.Get("DeletePeer"), () =>
             {
                 draft.Peers.Remove(peer);
                 Lay();
             }, 13, 28));
             // Which one the key is for.
-            if (_editor.Theirs) form.Row("公钥", Build.Copyable(Build.Text(FieldText.Text(peer.Value["public_key"]), 12.5, Theme.T2)));
+            if (_editor.Theirs) form.Row(L.Get("PublicKey"), Build.Copyable(Build.Text(FieldText.Text(peer.Value["public_key"]), 12.5, Theme.T2)));
             else foreach (var f in fields) form.Field(f, peer.Value);
             var key = new JsonObject();
             if (peer.PreSharedKey is { } shared) key["pre_shared_key"] = shared;
@@ -137,11 +137,11 @@ public sealed partial class EndpointDialog : ContentDialog
                 peer.PreSharedKey = FieldText.Text(key["pre_shared_key"]) is { Length: > 0 } typed ? typed : null;
                 Update();
             });
-            secret.Field(new("pre_shared_key", "预共享密钥", "", false, true, false, Wire.Write(new { type = "string" })), key);
+            secret.Field(new("pre_shared_key", L.Get("PreSharedKey"), "", false, true, false, Wire.Write(new { type = "string" })), key);
             form.Children.Add(secret);
         }
         if (_editor.Theirs) return;
-        var add = Build.Link("添加对端", () =>
+        var add = Build.Link(L.Get("AddPeer"), () =>
         {
             draft.Peers.Add(new([]));
             Lay();
@@ -154,8 +154,8 @@ public sealed partial class EndpointDialog : ContentDialog
     {
         _public.Text = WireGuardKey.Public(FieldText.Text(_editor.Draft.Device["private_key"])) ?? "—";
         IsPrimaryButtonEnabled = _editor.Ready;
-        string? ignored = _editor.Ignored.Count > 0 ? "没有导入 " + string.Join("、", _editor.Ignored) : null;
-        _problem.Text = _editor.Error ?? (_editor.Touched ? _editor.Problem : null) ?? (_leaving ? "有未保存的更改" : ignored) ?? "";
+        string? ignored = _editor.Ignored.Count > 0 ? L.Get("IgnoredPrefix") + string.Join(L.Get("ListSeparator"), _editor.Ignored) : null;
+        _problem.Text = _editor.Error ?? (_editor.Touched ? _editor.Problem : null) ?? (_leaving ? L.Get("UnsavedChanges") : ignored) ?? "";
         _problem.Foreground = (_editor.Error is not null ? Theme.Danger : Theme.Caption).Brush;
         _problem.Visibility = _problem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -173,7 +173,7 @@ public sealed partial class EndpointDialog : ContentDialog
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
         {
-            _editor.Error = $"{file}：{e.Message}";
+            _editor.Error = L.F("WithDetail", file, e.Message);
         }
         Lay();
     }
@@ -240,14 +240,14 @@ public sealed partial class EndpointDialog : ContentDialog
         var dialog = new ContentDialog
         {
             XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Words.Text(TextTable.Message, "endpoint_remove", new Dictionary<string, string> { ["type"] = app.Store.Catalog.Label(endpoint.Type), ["endpoint"] = endpoint.Name }), Content = new Grid { Width = 380, Children = { said, busy } },
-            PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close, IsPrimaryButtonEnabled = false,
+            PrimaryButtonText = L.Get("Delete"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close, IsPrimaryButtonEnabled = false,
         };
         async void Check()
         {
             busy.IsActive = true;
             await removal.Check();
             busy.IsActive = false;
-            said.Text = removal.Error ?? (removal.AffectedFlows is > 0 and var n ? $"{n} 条连接正在用，会继续到结束" : "没有连接在用");
+            said.Text = removal.Error ?? (removal.AffectedFlows is > 0 and var n ? L.F("ActiveConnectionsWillFinishNormally", n) : L.Get("NoConnectionsAreUsingThis"));
             said.Foreground = (removal.Error is null ? Theme.T1 : Theme.Danger).Brush;
             dialog.IsPrimaryButtonEnabled = removal.Error is null;
         }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   import { ms, size, speed, timeOfDay } from '../../format';
   import { columnsFor, GAP, type Field } from '../../insight/columns';
   import { lasting } from '../../insight/facts';
@@ -59,20 +61,20 @@
   });
 
   const TITLES: Record<Field, string> = {
-    state: '状态',
+    state: tr('状态', 'Status', 'Состояние'),
     source: WORDS.app,
-    target: '目标',
-    protocol: '协议',
-    rule: '命中规则',
-    exit: '出口',
-    result: '原因',
-    down: WORDS.download,
-    up: WORDS.upload,
-    bytes: '累计',
-    latency: '首字节',
-    elapsed: '耗时',
-    number: '编号',
-    time: '开始',
+    target: tr('目标', 'Destination', 'Цель'),
+    protocol: tr('协议', 'Protocol', 'Протокол'),
+    rule: tr('命中规则', 'Matched rule', 'Правило'),
+    exit: tr('出口', 'Outbound', 'Выход'),
+    result: tr('原因', 'Reason', 'Причина'),
+    down: tr(WORDS.download, 'Down', 'Приём'),
+    up: tr(WORDS.upload, 'Up', 'Отдача'),
+    bytes: tr('累计', 'Total', 'Всего'),
+    latency: tr('首字节', 'First byte', 'Первый байт'),
+    elapsed: tr('耗时', 'Duration', 'Время'),
+    number: tr('编号', 'ID', 'Номер'),
+    time: tr('开始', 'Start', 'Начало'),
   };
   const SORTS: Partial<Record<Field, Order>> = {
     time: 'recent',
@@ -131,7 +133,9 @@
     {/if}
   {:else if f === 'latency'}
     {#if r.flow.timing?.first_download_ms != null}{ms(r.flow.timing.first_download_ms)}
-    {:else if r.status === 'failed'}<span class="c2" class:bad={troubles.of(r)}>{r.failure ?? '失败'}</span>
+    {:else if r.status === 'failed'}<span class="c2" class:bad={troubles.of(r)}>
+        {r.failure ?? tr('失败', 'Failed', 'Сбой')}
+      </span>
     {:else}<span class="c4">—</span>{/if}
   {:else if f === 'elapsed'}
     {#if r.fellBack || r.tries}<span class="c4">—</span>
@@ -156,7 +160,7 @@
       <span class="head" class:right={RIGHT.has(id)} class:center={id === 'state' || id === 'protocol'}>
         {#if id === 'state'}
           <Menu
-            label="排序"
+            label={tr('排序', 'Sort', 'Порядок')}
             align="start"
             items={ORDERS.map(([value, label]) => ({ value, label, selected: links.order === value }))}
             onselect={(v) => (links.order = v as Order)}
@@ -166,8 +170,8 @@
                 type="button"
                 class="sort"
                 onclick={toggle}
-                aria-label="排序"
-                title="排序"
+                aria-label={tr('排序', 'Sort', 'Порядок')}
+                title={tr('排序', 'Sort', 'Порядок')}
                 aria-expanded={open}
                 aria-controls={menu}
               >
@@ -178,7 +182,7 @@
         {:else if by}
           <button type="button" class:on={sorted(id)} aria-pressed={sorted(id)} onclick={() => sort(id, by)}>
             {#if id === 'down' || id === 'up'}<span class={id}>{id === 'up' ? '↑' : '↓'}</span>{/if}
-            {id === 'time' && links.order === 'ended' ? '结束' : TITLES[id]}
+            {id === 'time' && links.order === 'ended' ? tr('结束', 'End', 'Конец') : TITLES[id]}
             {#if sorted(id)}<Icon name="chevron-down" size={11} />{/if}
           </button>
         {:else}{TITLES[id]}{/if}
@@ -191,7 +195,7 @@
       bind:away
       rows={links.rows}
       height={HEIGHT}
-      label="连接"
+      label={tr('连接', 'Connections', 'Подключения')}
       {list}
       grows={links.order === 'recent' || links.order === 'ended'}
       held={links.held}

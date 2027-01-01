@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.Manifest
 import android.content.Intent
 import android.provider.Settings
@@ -74,7 +76,7 @@ fun NetworkName(
             Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, tint = Data.colors.t4, modifier = Modifier.size(20.dp))
         }
         Menu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("改名…") }, onClick = {
+            DropdownMenuItem(text = { Text(tr(S.rename)) }, onClick = {
                 open = false
                 renaming = true
             })
@@ -86,7 +88,7 @@ fun NetworkName(
             }
             val offer = if (network.kind == NetworkKind.Wifi) store.wifiNames?.offer else null
             if (offer != null) {
-                DropdownMenuItem(text = { Text("显示 Wi-Fi 名称") }, onClick = {
+                DropdownMenuItem(text = { Text(tr(S.show_wi_fi_name)) }, onClick = {
                     open = false
                     ask(offer)
                 })
@@ -123,7 +125,7 @@ private fun RenameNetwork(store: KernelStore, network: NetworkIdentity, close: (
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("给网络起名") },
+        title = { Text(tr(S.name_network)) },
         text = {
             TextField(
                 value = name, shape = ControlShape, colors = fieldColors(), onValueChange = { name = it }, singleLine = true, placeholder = { Text(NetworkText.fallback(network)) },
@@ -134,8 +136,8 @@ private fun RenameNetwork(store: KernelStore, network: NetworkIdentity, close: (
             TextButton(onClick = {
                 store.renameNetwork(network.id, name.text)
                 close()
-            }) { Text("好") }
+            }) { Text(tr(S.ok)) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+        dismissButton = { TextButton(onClick = close) { Text(tr(S.cancel)) } },
     )
 }

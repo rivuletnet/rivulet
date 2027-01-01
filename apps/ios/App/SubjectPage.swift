@@ -16,10 +16,10 @@ struct SubjectPage: View {
         .navigationTitle(LinkInvestigation.IndexAxis.allCases.first { $0.axis == point.id.axis }?.title ?? "").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("操作", systemImage: "ellipsis") {
+                Menu(phoneText("Actions"), systemImage: "ellipsis") {
                     LinkPinButton(state: window.links, points: [point])
                     if let board = window.keptBoard { RerouteSiteButton(flows: board.model.flows, point: point) }
-                    Button("拷贝名称", systemImage: "doc.on.doc") { copy([point.title]) }
+                    Button(phoneText("Copy name"), systemImage: "doc.on.doc") { copy([point.title]) }
                 }
             }
         }
@@ -109,14 +109,14 @@ private struct SubjectWays: View {
     var body: some View {
         let ways = detail.outbounds, scale = MeasureMeter.scale(ways.map(\.response))
         VStack(alignment: .leading, spacing: 0) {
-            PartTitle("各出口")
+            PartTitle(phoneText("By exit"))
             ForEach(ways, id: \.outbound) { way in
                 let current = way.current == true, name = window.store.outboundName(way.outbound)
                 Button { window.choose([LinkPoint(.exit(way.outbound), name)]) } label: {
                     VStack(spacing: 5) {
                         SideBySide(spacing: 8) {
                             Text(name).font(.body.weight(current ? .semibold : .regular)).foregroundStyle(Theme.t1).nameLines(typeSize)
-                            if current { Text("正在用").font(.footnote).foregroundStyle(Theme.t3).fixedSize() }
+                            if current { Text(phoneText("Current")).font(.footnote).foregroundStyle(Theme.t3).fixedSize() }
                             if way.condition != .fine, !current { ConditionMark(condition: way.condition, axis: .exit) }
                             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                             Milliseconds(value: way.response.nowMs, size: 16, style: .body)
@@ -140,7 +140,7 @@ private struct SubjectSitesPart: View {
         let rows = SubjectSite.of(answer, live: live)
         LazyVStack(alignment: .leading, spacing: 0) {
             PartTitle(SubjectSite.title(answer))
-            if rows.isEmpty { Text("没有记录").font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
+            if rows.isEmpty { Text(phoneText("No data")).font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
             ForEach(rows) { row in
                 let point = LinkPoint(site: row.site)
                 NameRow(window: window, point: point, last: row.id == rows.last?.id) {

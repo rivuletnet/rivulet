@@ -29,7 +29,7 @@ package struct RulePanel: View {
         } header: {
             #if os(macOS)
             InspectorTitle(close: model.close) {
-                Text(edit.isNew ? "添加规则" : o.map { RuleText.title($0.rule) } ?? RuleText.title(edit.draft.rule))
+                Text(edit.isNew ? L("添加规则") : o.map { RuleText.title($0.rule) } ?? RuleText.title(edit.draft.rule))
                     .font(.editorName).lineLimit(1).truncationMode(.tail)
                     .help(o.map { RuleText.conditions($0.rule) } ?? "")
             } note: {
@@ -41,7 +41,7 @@ package struct RulePanel: View {
         }
         #if os(macOS)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(edit.isNew ? "添加规则" : "规则详情")
+        .accessibilityLabel(edit.isNew ? L("添加规则") : L("规则详情"))
         #else
         // Disabling a focused TextField would dismiss and then reopen the keyboard on save.
         .allowsHitTesting(!model.saving && !model.committing && !model.store.managedBusy)
@@ -81,14 +81,14 @@ package struct RulePanel: View {
 
     @ViewBuilder private func removal(_ o: RuleOrigin) -> some View {
         if o.overlay != nil {
-            Button("撤销这条临时规则", role: .destructive) { model.leave { $0.end(o); $0.close() } }
+            Button(L("撤销这条临时规则"), role: .destructive) { model.leave { $0.end(o); $0.close() } }
         } else if model.writes {
-            Button("删除这条规则…", role: .destructive) { delete(o) }
+            Button(L("删除这条规则…"), role: .destructive) { delete(o) }
         } else if model.store.runs {
             #if os(macOS)
-            Button("临时去掉 1 小时", role: .destructive) { model.remove(o, mode: .temporary, duration: .hour) }
+            Button(L("临时去掉 1 小时"), role: .destructive) { model.remove(o, mode: .temporary, duration: .hour) }
             #else
-            Button("临时去掉 1 小时", role: .destructive) { delete(o) }
+            Button(L("临时去掉 1 小时"), role: .destructive) { delete(o) }
             #endif
         }
     }
@@ -102,7 +102,7 @@ private struct RuleState: View {
     var body: some View {
         let o = origin
         let words = [
-            "规则 \(o.index + 1)", o.disabled ? "已停用" : nil,
+            L("规则 %@", o.index + 1), o.disabled ? L("已停用") : nil,
             model.shadowed[o.index].flatMap { RuleText.neverMatches($0) && !o.disabled ? RuleText.finding($0) : nil },
         ].compactMap { $0 }
         HStack(spacing: 6) {
@@ -112,7 +112,7 @@ private struct RuleState: View {
             Text(words.joined(separator: " · ")).foregroundStyle(.secondary)
             #endif
             if let overlay = o.overlay {
-                Label(overlay.expiresAtMs.map { Format.until($0, now: model.now) + "到期" } ?? "临时", systemImage: "timer").foregroundStyle(Theme.temporary)
+                Label(overlay.expiresAtMs.map { L("%@到期", Format.until($0, now: model.now)) } ?? L("临时"), systemImage: "timer").foregroundStyle(Theme.temporary)
             }
         }
         .font(.editorNote)
@@ -135,16 +135,16 @@ struct RuleWords: View {
 
     var body: some View {
         #if os(iOS)
-        entry("名称", text: $draft.name, prompt: "无")
+        entry(L("名称"), text: $draft.name, prompt: L("无"))
         #else
-        TextField("名称", text: $draft.name, prompt: Text("无"))
+        TextField(L("名称"), text: $draft.name, prompt: Text(L("无")))
         #endif
         if commented {
             if writes {
                 #if os(iOS)
-                entry("注释", text: $draft.comment, prompt: RuleText.ui("add_note"))
+                entry(L("注释"), text: $draft.comment, prompt: RuleText.ui("add_note"))
                 #else
-                TextField("注释", text: $draft.comment, prompt: Text(RuleText.ui("add_note")), axis: .vertical).lineLimit(1...8)
+                TextField(L("注释"), text: $draft.comment, prompt: Text(RuleText.ui("add_note")), axis: .vertical).lineLimit(1...8)
                     // As long as one likes: Return is another line of it.
                     .onKeyPress(.return) {
                         guard let field = NSApp.keyWindow?.firstResponder as? NSTextView, !field.hasMarkedText() else { return .ignored }
@@ -153,7 +153,7 @@ struct RuleWords: View {
                     }
                 #endif
             } else {
-                LabeledContent("注释") { Text(draft.comment).multilineTextAlignment(.trailing).textSelection(.enabled) }
+                LabeledContent(L("注释")) { Text(draft.comment).multilineTextAlignment(.trailing).textSelection(.enabled) }
             }
         }
     }
@@ -170,7 +170,7 @@ struct RuleWords: View {
                 TextField(title, text: text, prompt: Text(prompt), axis: .vertical)
                     .lineLimit(compact ? 2 : nil).fixedSize(horizontal: false, vertical: true)
                     .focused($focused, equals: title)
-                    .accessibilityIdentifier(title == "注释" ? "rule-comment" : "rule-name")
+                    .accessibilityIdentifier(title == L("注释") ? "rule-comment" : "rule-name")
                     .multilineTextAlignment(.trailing).autocorrectionDisabled().textInputAutocapitalization(.never)
             }
         }
@@ -185,21 +185,21 @@ struct RuleConditions: View {
     @Binding var draft: RuleDraft
 
     var body: some View {
-        Section(header: EditorHeading("条件")) {
+        Section(header: EditorHeading(L("条件"))) {
             if draft.rows.count > 1, draft.extra.isEmpty {
-                Picker("条件", selection: $draft.either) {
-                    Text("全部满足").tag(false)
-                    Text("任一满足").tag(true)
+                Picker(L("条件"), selection: $draft.either) {
+                    Text(L("全部满足")).tag(false)
+                    Text(L("任一满足")).tag(true)
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
             }
-            if draft.rows.isEmpty && draft.extra.isEmpty { Text("所有连接") }
+            if draft.rows.isEmpty && draft.extra.isEmpty { Text(L("所有连接")) }
             ForEach(draft.rows) { row in
                 ConditionRow(model: model, row: $draft.rows.row(row)) { draft.rows.removeAll { $0.id == row.id } }
             }
             ForEach(draft.extra.keys.sorted(), id: \.self) { key in
                 // Kept as it is; changed in the configuration's text.
-                Text(RuleText.combo(key, draft.extra[key])).foregroundStyle(.secondary).textSelection(.enabled).help("要改请到配置页")
+                Text(RuleText.combo(key, draft.extra[key])).foregroundStyle(.secondary).textSelection(.enabled).help(L("要改请到配置页"))
             }
             Menu {
                 ForEach(RuleText.fields, id: \.key) { field in
@@ -211,7 +211,7 @@ struct RuleConditions: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text("添加条件")
+                    Text(L("添加条件"))
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.tertiary)
                 }
                 #if os(macOS)
@@ -243,13 +243,13 @@ struct RoutePicker: View {
         let rest = model.outbounds.filter { !groups.contains($0) }
         // One that refuses is 拦截 itself.
         let nodes = rest.filter { !store.isDirect($0) && store.role($0) != .block }
-        Picker("走向", selection: Binding(get: { way }, set: choose)) {
-            if way == .none { Text("选一个").tag(Way.none) }
+        Picker(L("走向"), selection: Binding(get: { way }, set: choose)) {
+            if way == .none { Text(L("选一个")).tag(Way.none) }
             ForEach(groups, id: \.self, content: outbound)
             Divider()
             ForEach(rest.filter(store.isDirect), id: \.self, content: outbound)
-            Text("拦截").tag(Way.reject)
-            Text("丢弃").tag(Way.drop)
+            Text(L("拦截")).tag(Way.reject)
+            Text(L("丢弃")).tag(Way.drop)
             Divider()
             ForEach(nodes, id: \.self, content: outbound)
             if case .to(let name) = way, !(groups + nodes).contains(name), !store.isDirect(name) { outbound(name) }
@@ -298,15 +298,15 @@ private struct RuleMore: View {
         Section {
             InspectorMore(open: Binding(get: { open ?? openAll }, set: { open = $0 })) {
                 if temporary {
-                    Picker("有效期", selection: $draft.lasts) {
-                        Text(until.map { Format.until($0, now: now) + "到期" } ?? "不到期").tag(RuleDraft.Lasts.asIs)
+                    Picker(L("有效期"), selection: $draft.lasts) {
+                        Text(until.map { L("%@到期", Format.until($0, now: now)) } ?? L("不到期")).tag(RuleDraft.Lasts.asIs)
                         Divider()
-                        ForEach(RerouteDraft.Duration.temporary, id: \.self) { Text("从现在起 \($0.label)").tag(RuleDraft.Lasts.more($0)) }
+                        ForEach(RerouteDraft.Duration.temporary, id: \.self) { Text(L("从现在起 %@", $0.label)).tag(RuleDraft.Lasts.more($0)) }
                         if keeps { Text(RuleText.ui("forever")).tag(RuleDraft.Lasts.always) }
                     }
                 }
-                Toggle("先解析域名", isOn: $draft.resolve).help("让 IP 条件也能判断域名")
-                if !temporary { Toggle("停用", isOn: $draft.disabled) }
+                Toggle(L("先解析域名"), isOn: $draft.resolve).help(L("让 IP 条件也能判断域名"))
+                if !temporary { Toggle(L("停用"), isOn: $draft.disabled) }
                 RuleReach(model: model)
             }
 
@@ -322,7 +322,7 @@ struct RuleReach: View {
     var body: some View {
         if model.dirty, !model.restored, let changed = model.preview?.changed, !changed.isEmpty {
             LabeledContent(RuleText.ui("affected")) {
-                Button { shows = true } label: { Text("\(changed.count.formatted()) 条").monospacedDigit().contentShape(Rectangle()) }
+                Button { shows = true } label: { Text(L("%@ 条", changed.count.formatted(.number.locale(RivuletLanguage.current.locale)))).monospacedDigit().contentShape(Rectangle()) }
                     .buttonStyle(.plain)
                     .popover(isPresented: $shows, arrowEdge: .leading) { list(changed) }
             }
@@ -352,9 +352,9 @@ private struct RuleHits: View {
 
     var body: some View {
         let hit = model.hit(origin)
-        Section(header: EditorHeading("命中")) {
-            LabeledContent("次数") { Text((hit?.hits ?? 0).formatted()).monospacedDigit() }
-            LabeledContent("上次") { Text(hit?.lastHitMs.map { Format.ago($0, now: model.now) } ?? "没命中过").monospacedDigit() }
+        Section(header: EditorHeading(L("命中"))) {
+            LabeledContent(L("次数")) { Text((hit?.hits ?? 0).formatted(.number.locale(RivuletLanguage.current.locale))).monospacedDigit() }
+            LabeledContent(L("上次")) { Text(hit?.lastHitMs.map { Format.ago($0, now: model.now) } ?? L("没命中过")).monospacedDigit() }
             ForEach(recent, id: \.id) { row in
                 Button { show(row) } label: {
                     LabeledContent {
@@ -364,7 +364,7 @@ private struct RuleHits: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).help("在洞察里看")
+                .buttonStyle(.plain).help(L("在洞察里看"))
             }
         }
     }
@@ -393,7 +393,7 @@ private struct RuleBar: View {
         let writes = !temporary || model.writes && (model.change(e)?.write != nil || e.isNew)
         let incomplete = e.isNew && (!model.addable || e.draft.action == .route && e.draft.outbound.isEmpty)
         RuleActions(shows: e.isNew || live && model.dirty, ready: model.savable(e),
-                    title: writes ? (e.isNew ? "添加" : "保存") : Self.hour,
+                    title: writes ? (e.isNew ? L("添加") : L("保存")) : Self.hour,
                     save: { model.save(writes ? .init(.write) : .init(.temporary)) },
                     discard: model.dirty ? { model.discard() } : nil,
                     apply: temporary && e.draft.comment == (model.original?.comment ?? "") ? { model.save(.init(.temporary, $0)) } : nil,
@@ -405,7 +405,7 @@ private struct RuleBar: View {
             InspectorBar { status(e, busy: busy) } buttons: {
                 if busy { ProgressView().controlSize(.small) }
                 if !model.restored {
-                    if !e.isNew { Button("不保存") { model.discard() }.disabled(busy) }
+                    if !e.isNew { Button(L("不保存")) { model.discard() }.disabled(busy) }
                     save(e).disabled(busy)
                 }
             }
@@ -418,13 +418,13 @@ private struct RuleBar: View {
         let ready = model.savable(e)
         if !model.store.runs || model.shown?.overlay != nil {
             // Neither has another way to be saved.
-            Button(e.isNew ? "添加" : "保存") { model.save(.init(.write)) }
+            Button(e.isNew ? L("添加") : L("保存")) { model.save(.init(.write)) }
                 .fixedSize().buttonStyle(.borderedProminent).disabled(!ready)
         } else if model.writes, model.change(e).map({ $0.write != nil }) ?? true {
-            SaveMenu(title: e.isNew ? "添加" : "保存", ready: ready) { model.save(.init(.write)) } apply: { model.save(.init(.temporary, $0)) }
+            SaveMenu(title: e.isNew ? L("添加") : L("保存"), ready: ready) { model.save(.init(.write)) } apply: { model.save(.init(.temporary, $0)) }
         } else {
             Menu(Self.hour) {
-                ForEach(RerouteDraft.Duration.temporary.filter { $0 != .hour }, id: \.self) { d in Button("临时 \(d.label)") { model.save(.init(.temporary, d)) } }
+                ForEach(RerouteDraft.Duration.temporary.filter { $0 != .hour }, id: \.self) { d in Button(L("临时 %@", d.label)) { model.save(.init(.temporary, d)) } }
             } primaryAction: { model.save(.init(.temporary, .hour)) }
                 .fixedSize().buttonStyle(.borderedProminent).disabled(!ready)
         }
@@ -432,13 +432,13 @@ private struct RuleBar: View {
 
     #endif
 
-    static let hour = "临时 \(RerouteDraft.Duration.hour.label)"
+    static let hour = L("临时 %@", RerouteDraft.Duration.hour.label)
 
     @ViewBuilder private func status(_ e: RuleEditing, busy: Bool) -> some View {
         // Nothing is wrong with a new rule that is not finished yet.
         let problem = e.isNew && (!model.addable || e.draft.action == .route && e.draft.outbound.isEmpty) ? nil : model.problem(e)
         if model.restored {
-            Text("已还原").foregroundStyle(.secondary)
+            Text(L("已还原")).foregroundStyle(.secondary)
         } else if busy {
             EmptyView()
         } else if let error = model.commitError ?? model.previewError {
@@ -474,17 +474,17 @@ package struct RuleLeaving: ViewModifier {
             .ruleQuestion(prompt,
                                 isPresented: Binding(get: { model.leaving != nil && !model.saving && !model.notingBusy && model.confirmingAll == nil }, set: { _ in })) {
                 if savable {
-                    Button(writes ? new ? "添加" : "保存" : RuleBar.hour) {
+                    Button(writes ? new ? L("添加") : L("保存") : RuleBar.hour) {
                         if note != nil { model.saveNote() } else if set != nil { model.saveSet() } else { model.save(writes ? .init(.write) : .init(.temporary, .hour)) }
                     }
                 }
-                Button(new ? "不添加" : "不保存", role: .destructive) { model.discardAndLeave() }
-                Button("继续编辑", role: .cancel) { model.stay() }
+                Button(new ? L("不添加") : L("不保存"), role: .destructive) { model.discardAndLeave() }
+                Button(L("继续编辑"), role: .cancel) { model.stay() }
             }
             .confirmationDialog(RuleText.ui("all_prompt"), isPresented: Binding(get: { model.confirmingAll != nil }, set: { _ in }),
                                 titleVisibility: .visible, presenting: model.confirmingAll) { how in
-                Button("继续") { model.confirmingAll = nil; model.save(how, sure: true) }
-                Button("取消", role: .cancel) { model.confirmingAll = nil; model.stay() }
+                Button(L("继续")) { model.confirmingAll = nil; model.save(how, sure: true) }
+                Button(L("取消"), role: .cancel) { model.confirmingAll = nil; model.stay() }
             }
     }
 }
@@ -549,7 +549,7 @@ package struct RuleActions: View {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.verticalSizeClass) private var height
 
-    package init(shows: Bool, ready: Bool, title: String = "保存", save: @escaping () -> Void,
+    package init(shows: Bool, ready: Bool, title: String = L("保存"), save: @escaping () -> Void,
                  discard: (() -> Void)? = nil, apply: ((RerouteDraft.Duration) -> Void)? = nil,
                  message: String? = nil, restored: Bool = false) {
         self.shows = shows
@@ -567,7 +567,7 @@ package struct RuleActions: View {
         if height == .compact {
             Color.clear.frame(height: 0).toolbar {
                 if restored {
-                    ToolbarItem(placement: .topBarTrailing) { Text("已还原").foregroundStyle(.secondary) }
+                    ToolbarItem(placement: .topBarTrailing) { Text(L("已还原")).foregroundStyle(.secondary) }
                 } else if shows {
                     if let message {
                         ToolbarItem(placement: .principal) {
@@ -575,7 +575,7 @@ package struct RuleActions: View {
                         }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        if let discard { Button("不保存", action: discard) }
+                        if let discard { Button(L("不保存"), action: discard) }
                         duration
                         Button(title, action: save).buttonStyle(.glassProminent).disabled(!ready)
                     }
@@ -590,12 +590,12 @@ package struct RuleActions: View {
         if let apply {
             Menu {
                 ForEach(RerouteDraft.Duration.temporary, id: \.self) { d in
-                    Button("临时应用 \(d.label)") { apply(d) }
+                    Button(L("临时应用 %@", d.label)) { apply(d) }
                 }
             } label: {
                 Image(systemName: "clock").frame(minWidth: 24, minHeight: 24)
             }
-            .accessibilityLabel("有效期").buttonStyle(.glass).disabled(!ready)
+            .accessibilityLabel(L("有效期")).buttonStyle(.glass).disabled(!ready)
         }
     }
 
@@ -603,11 +603,11 @@ package struct RuleActions: View {
         SlidingBar(shows: shows || restored) {
             VStack(spacing: 6) {
                 if restored {
-                    Text("已还原").foregroundStyle(.secondary).frame(minHeight: 44)
+                    Text(L("已还原")).foregroundStyle(.secondary).frame(minHeight: 44)
                 } else {
                     if let message { Text(message).font(.footnote).foregroundStyle(.secondary).lineLimit(3) }
                     HStack(spacing: 10) {
-                        if let discard { Button("不保存", action: discard).buttonStyle(.glass) }
+                        if let discard { Button(L("不保存"), action: discard).buttonStyle(.glass) }
                         Spacer(minLength: 0)
                         duration
                         Button(title, action: save).buttonStyle(.glassProminent).disabled(!ready)

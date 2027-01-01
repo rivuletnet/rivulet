@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +56,7 @@ internal fun RulesModel.ruleActions(e: RuleEditing): EditActions {
     // Nothing is wrong with a new rule that is not finished yet.
     val unfinished = e.isNew && (!addable || e.draft.outbound.isEmpty() && e.draft.action == dev.rivulet.app.logic.RuleDraft.Action.Route)
     return EditActions(
-        shows = e.isNew || live && dirty, ready = live && savable(e), title = if (!writes) HOUR else if (e.isNew) "添加" else "保存",
+        shows = e.isNew || live && dirty, ready = live && savable(e), title = if (!writes) HOUR else if (e.isNew) tr(S.add_action) else tr(S.save),
         save = { save(Saving(writes)) }, discard = if (live && dirty) ({ discard() }) else null,
         // Only the file has comments.
         apply = if (either && e.draft.comment == original?.comment.orEmpty()) ({ d -> save(Saving(false, d)) }) else null,
@@ -71,7 +73,7 @@ internal fun RulesModel.setActions(): EditActions {
     val editor = setEditor ?: return EditActions.None
     val new = editor.name == null
     return EditActions(
-        shows = editor.ready && (new || editor.changed), ready = editor.changed && editor.problem == null, save = ::saveSet, title = if (new) "添加" else "保存",
+        shows = editor.ready && (new || editor.changed), ready = editor.changed && editor.problem == null, save = ::saveSet, title = if (new) tr(S.add_action) else tr(S.save),
         discard = if (editor.changed) ({ if (new) dismiss() else editor.discard() }) else null,
         stays = !new, message = editor.error ?: editor.problem.takeIf { editor.changed }, busy = editor.busy,
     )
@@ -104,16 +106,16 @@ internal fun RuleLeaving(model: RulesModel, leave: () -> Unit) {
                 else -> RuleText.ui("changed", "name" to (set?.name ?: model.shown?.let { dev.rivulet.app.model.ruleTitle(it, appNames(context)) }.orEmpty()))
             },
             listOfNotNull(
-                SheetChoice(if (!writes) HOUR else if (new) "添加" else "保存", SheetChoice.Kind.Main, model::saveAndLeave).takeIf { able },
-                SheetChoice(if (new) "不添加" else "不保存", SheetChoice.Kind.Danger, model::discardAndLeave),
+                SheetChoice(if (!writes) HOUR else if (new) tr(S.add_action) else tr(S.save), SheetChoice.Kind.Main, model::saveAndLeave).takeIf { able },
+                SheetChoice(if (new) tr(S.don_t_add) else tr(S.don_t_save), SheetChoice.Kind.Danger, model::discardAndLeave),
             ),
-            cancel = "继续编辑", dismiss = model::stay,
+            cancel = tr(S.keep_editing), dismiss = model::stay,
         )
     }
     model.confirmingAll?.let { how ->
         ChoiceSheet(
             RuleText.ui("all_prompt"),
-            listOf(SheetChoice("继续", SheetChoice.Kind.Main) { model.save(how, sure = true) }), dismiss = model::stay,
+            listOf(SheetChoice(tr(S.continue_action), SheetChoice.Kind.Main) { model.save(how, sure = true) }), dismiss = model::stay,
         )
     }
 }
@@ -126,7 +128,7 @@ internal class SheetChoice(val title: String, val kind: Kind, val go: () -> Unit
  * unanswered. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChoiceSheet(title: String, choices: List<SheetChoice>, cancel: String = "取消", dismiss: () -> Unit) {
+internal fun ChoiceSheet(title: String, choices: List<SheetChoice>, cancel: String = tr(S.cancel), dismiss: () -> Unit) {
     val state = rememberSheet(whole = true)
     val scope = rememberCoroutineScope()
     var answered by remember { mutableStateOf(false) }

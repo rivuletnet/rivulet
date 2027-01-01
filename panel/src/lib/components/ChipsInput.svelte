@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // A list of short values typed one after another: Enter, a comma or a space adds what
   // was typed as a chip, Backspace in an empty field takes the last one back.
   interface Props {
@@ -65,7 +67,7 @@
       <span class="ellipsis">{v}</span>
       <button
         type="button"
-        aria-label="去掉 {v}"
+        aria-label={tr('去掉 $1', 'Remove $1', 'Убрать $1', v)}
         onclick={(e) => {
           e.stopPropagation();
           set(values.filter((_, j) => j !== i));

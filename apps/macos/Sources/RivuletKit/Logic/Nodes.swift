@@ -26,17 +26,32 @@ public enum LatencyTone: Equatable, Sendable {
 }
 
 public enum LatencyText {
+    public static var testAction: String { L("测速操作") }
+
     /// `8.4 ms`, `42 ms`, `<1 ms`, or the failure in a word or two: `连接超时`, `状态码 503`.
     public static func short(_ r: LatencyResult?) -> String {
         guard let r else { return "—" }
         if let e = r.error {
             // The stage that ran out of time, without the limit, to stay short.
-            if e.code == .latencyTimeout { return ReasonText.latencyStage(e.params?["stage"]?.stringValue) + TextTable.text(.word, "io_kind.timed out") }
+            if e.code == .latencyTimeout {
+                return timeout(e.params?["stage"]?.stringValue, language: .current)
+            }
             if let code = e.code, let phrase = ReasonText.phrase(code, e.params ?? [:]) { return phrase }
             if e.kind == .status, let s = r.status { return TextTable.text(.reason, "latency.status", ["status": "\(s)"]) }
             return label(e.kind)
         }
-        return figure(r).map { $0 + " ms" } ?? "—"
+        return figure(r).map { $0 + " " + Format.msUnit } ?? "—"
+    }
+
+    /// Stage names need different grammatical forms here and in the timing breakdown.
+    package static func timeout(_ stage: String?, language: RivuletLanguage) -> String {
+        switch stage {
+        case "connect": language.localized("建连超时")
+        case "resolve": language.localized("解析超时")
+        case "tls": language.localized("握手超时")
+        case "http": language.localized("请求超时")
+        default: language.localized("超时短标题")
+        }
     }
 
     /// The figure shown, in whole milliseconds for the colour: the unified latency (a second
@@ -66,8 +81,8 @@ public enum LatencyText {
     public static func figures(_ r: LatencyResult) -> String? {
         guard r.error == nil, let cold = r.coldMs else { return nil }
         let coldText = Format.ms(us: r.coldUs, ms: cold)
-        return r.unifiedMs.map { "统一延迟 \(Format.ms(us: r.unifiedUs, ms: $0)) · 新建连接 \(coldText)" }
-            ?? "新建连接 \(coldText)（第二个请求没有成功，没有统一延迟）"
+        return r.unifiedMs.map { L("统一延迟 %@ · 新建连接 %@", Format.ms(us: r.unifiedUs, ms: $0), coldText) }
+            ?? L("新建连接 %@（第二个请求没有成功，没有统一延迟）", coldText)
     }
 
     /// `解析 0.4 · 连接 202 · 握手 61 · 请求 61 ms`: the new connection's stages that
@@ -75,13 +90,13 @@ public enum LatencyText {
     public static func stages(_ r: LatencyResult) -> String? {
         guard let s = r.segments else { return nil }
         let parts = segments(s).map { "\($0.label) \($0.us == nil ? "\($0.ms)" : Format.msFigure(us: $0.us, ms: $0.ms))" }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ") + " ms"
+        return parts.isEmpty ? nil : parts.joined(separator: " · ") + " " + Format.msUnit
     }
 
     /// The stages that completed, in order, with both of the kernel's figures.
     public static func segments(_ s: LatencySegments) -> [(label: String, ms: UInt64, us: UInt64?)] {
         let all: [(String, UInt64?, UInt64?)] = [
-            (TextTable.text(.stage, "resolve"), s.resolveMs, s.resolveUs), ("连接", s.connectMs, s.connectUs), (TextTable.text(.stage, "tls"), s.handshakeMs, s.handshakeUs),
+            (TextTable.text(.stage, "resolve"), s.resolveMs, s.resolveUs), (L("连接"), s.connectMs, s.connectUs), (TextTable.text(.stage, "tls"), s.handshakeMs, s.handshakeUs),
             (TextTable.text(.word, "latency_stage.http"), s.requestMs, s.requestUs),
         ]
         return all.compactMap { label, ms, us in ms.map { (label, $0, us) } }
@@ -102,12 +117,12 @@ public enum LatencyText {
     /// The details, as the panel's tooltip: when, the unified and the new connection's
     /// latency, the new connection's stages, against what, and the error.
     public static func detail(_ r: LatencyResult?, now: Date) -> String {
-        guard let r else { return "还没有测过" }
-        var lines = ["测于 \(Format.clock(r.testedAtMs))（\(Format.ago(r.testedAtMs, now: now))）"]
+        guard let r else { return L("还没有测过") }
+        var lines = [L("测于 %@（%@）", Format.clock(r.testedAtMs), Format.ago(r.testedAtMs, now: now))]
         if let f = figures(r) { lines.append(f) }
-        if let s = stages(r) { lines.append("新建连接各段：\(s)") }
+        if let s = stages(r) { lines.append(L("新建连接各段：%@", s)) }
         var target = r.url
-        if let st = r.status, r.error == nil { target += "，状态码 \(st)" }
+        if let st = r.status, r.error == nil { target += L("，状态码 %@", st) }
         lines.append(target)
         if let e = r.error {
             lines.append(e.code == nil ? label(e.kind) : e.reasonText)
@@ -255,9 +270,9 @@ public enum NodeMarks {
 
         public var label: String {
             switch self {
-            case .config: "原顺序"
-            case .latency: "延迟"
-            case .name: "名称"
+            case .config: L("原顺序")
+            case .latency: L("延迟")
+            case .name: L("名称")
             }
         }
     }

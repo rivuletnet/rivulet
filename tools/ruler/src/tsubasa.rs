@@ -7,46 +7,124 @@ use crate::{
     server::{FixedServer, LoggedChild, Upstream},
     util,
 };
+use serde::Deserialize;
 use std::{
     fs,
     net::{IpAddr, Ipv4Addr, UdpSocket},
     path::{Path, PathBuf},
     process::Command,
+    sync::LazyLock,
     time::{Duration, Instant},
 };
 
-const VERSION: &str = "314.03";
 const MEOW: &str = "443cc8c51efb";
 pub const TARGET: Ipv4Addr = Ipv4Addr::new(10, 9, 0, 1);
 
-pub fn fetch(root: &Path) -> Result<(), String> {
-    let (arch, server, client, musl, meow) = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("linux", "x86_64") => (
-            "amd64",
-            "231b2512a50da41e0e3c6f26368c56453a38921fe8f68f9568b92ade9218e4a0",
-            "2fbc73aad1d7bb85efabe25da6b4504ea4a0bff6a40b83d64b22e0862373dc87",
-            "x86_64",
-            "1ca55f2a1acd9869d8b3ff907a302854f42d6e3adba66ed4432dd8b2db789456",
-        ),
-        ("linux", "aarch64") => (
-            "arm64",
-            "5d8a8c819e7cb91ed290dddc67f0c2467b49c99c3f8c47595374fd7d4e92a57d",
-            "2f2631095cfe536e4b6a94c9a385b922a6e45377116946a150a374336010f045",
-            "aarch64",
-            "28cb95ebf27d7b041fe49f853d9e475990efa0b307711ce195b764eabb2a0788",
-        ),
-        _ => return Err("Tsubasa fixtures require Linux x86_64 or arm64".into()),
-    };
-    for (repo, program, hash) in [
-        ("tsubasa", "tsubasa-tun", server),
-        ("yamabiko", "yamabiko", client),
-    ] {
-        let url = format!(
-            "https://github.com/AFK-in-RL/{repo}/releases/download/v{VERSION}/{repo}-{VERSION}-linux-{arch}.tar.gz"
-        );
-        fetch::install(&root.join(FIXTURES), program, &url, hash)?;
-        println!("verified {program} {VERSION} ({arch}), archive sha256 {hash}");
+// GitHub release archive SHA-256s. Some versions have only a verified server.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Digests {
+    amd64: String,
+    arm64: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Release {
+    version: String,
+    server: Digests,
+    yamabiko: Option<Digests>,
+}
+
+static RELEASES: LazyLock<Vec<Release>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../tsubasa-releases.json")).expect("Tsubasa releases")
+});
+
+impl Release {
+    fn dir(&self, root: &Path) -> PathBuf {
+        root.join(FIXTURES).join("tsubasa").join(&self.version)
     }
+
+    fn install_server(&self, dir: &Path) -> Result<PathBuf, String> {
+        self.server
+            .install(dir, &self.version, "tsubasa", "tsubasa-tun")
+    }
+}
+
+impl Digests {
+    fn install(
+        &self,
+        dir: &Path,
+        version: &str,
+        repo: &str,
+        program: &str,
+    ) -> Result<PathBuf, String> {
+        let (arch, hash) = match (std::env::consts::OS, std::env::consts::ARCH) {
+            ("linux", "x86_64") => ("amd64", &self.amd64),
+            ("linux", "aarch64") => ("arm64", &self.arm64),
+            _ => return Err("Tsubasa fixtures require Linux x86_64 or arm64".into()),
+        };
+        let url = format!(
+            "https://github.com/AFK-in-RL/{repo}/releases/download/v{version}/{repo}-{version}-linux-{arch}.tar.gz"
+        );
+        let path = fetch::install(dir, program, &url, hash)?;
+        println!("verified {program} {version} ({arch}), archive sha256 {hash}");
+        Ok(path)
+    }
+}
+
+fn select<'a>(
+    releases: &'a [Release],
+    requested: Option<&str>,
+) -> Result<(&'a Release, &'a Digests), String> {
+    let release = match requested {
+        Some(version) => releases
+            .iter()
+            .find(|r| r.version == version)
+            .ok_or_else(|| format!("unknown RIVULET_TSUBASA_VERSION {version:?}"))?,
+        None => releases
+            .iter()
+            .rfind(|r| r.yamabiko.is_some())
+            .ok_or("no verified Tsubasa and yamabiko pair")?,
+    };
+    let client = release.yamabiko.as_ref().ok_or_else(|| {
+        format!(
+            "Tsubasa {} has no verified yamabiko client",
+            release.version
+        )
+    })?;
+    Ok((release, client))
+}
+
+fn benchmark() -> Result<(&'static Release, &'static Digests), String> {
+    let requested = match std::env::var("RIVULET_TSUBASA_VERSION") {
+        Ok(v) => Some(v),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(_) => return Err("RIVULET_TSUBASA_VERSION must be valid UTF-8".into()),
+    };
+    select(&RELEASES, requested.as_deref())
+}
+
+pub fn benchmark_version() -> Result<&'static str, String> {
+    Ok(&benchmark()?.0.version)
+}
+
+pub fn server_path(root: &Path) -> Result<PathBuf, String> {
+    Ok(benchmark()?.0.dir(root).join("tsubasa-tun"))
+}
+
+pub fn fetch(root: &Path) -> Result<(), String> {
+    let (release, client) = benchmark()?;
+    let dir = release.dir(root);
+    release.install_server(&dir)?;
+    client.install(&dir, &release.version, "yamabiko", "yamabiko")?;
+
+    let musl = std::env::consts::ARCH;
+    let meow = match musl {
+        "x86_64" => "1ca55f2a1acd9869d8b3ff907a302854f42d6e3adba66ed4432dd8b2db789456",
+        "aarch64" => "28cb95ebf27d7b041fe49f853d9e475990efa0b307711ce195b764eabb2a0788",
+        _ => unreachable!("checked by install_server"),
+    };
     let url = format!(
         "https://github.com/Edward-lyz/meow-rs/releases/download/meow-0.33.3-tsubasa.{MEOW}/meow-{MEOW}-{musl}-unknown-linux-musl.tar.gz"
     );
@@ -136,10 +214,16 @@ pub struct Client {
 
 impl Client {
     pub fn new(root: &Path, kind: &'static str) -> Result<Self, String> {
-        let path = root.join(FIXTURES).join(kind);
+        let (dir, version) = if kind == "meow" {
+            (root.join(FIXTURES), MEOW)
+        } else {
+            let (release, _) = benchmark()?;
+            (release.dir(root), release.version.as_str())
+        };
+        let path = dir.join(kind);
         let program = Program {
             path: util::display_path(&path, root),
-            version: if kind == "meow" { MEOW } else { VERSION }.into(),
+            version: version.into(),
             sha256: fetch::verify_installed(&path)?,
             build: Default::default(),
         };
@@ -254,10 +338,100 @@ udp = false
     }
 }
 
+#[cfg(all(test, target_os = "linux"))]
+mod interop;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::profile::{Profile, Suite};
+
+    #[test]
+    fn releases_have_ordered_versions_and_linux_digests() {
+        let mut previous = None;
+        for release in RELEASES.iter() {
+            let (major, minor) = release.version.split_once('.').unwrap();
+            let version = (major.parse::<u32>().unwrap(), minor.parse::<u32>().unwrap());
+            assert!(
+                previous < Some(version),
+                "unordered release {}",
+                release.version
+            );
+            previous = Some(version);
+            for hashes in std::iter::once(&release.server).chain(&release.yamabiko) {
+                for hash in [&hashes.amd64, &hashes.arm64] {
+                    assert_eq!(hash.len(), 64);
+                    assert!(hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn benchmarks_follow_verified_pairs_only() {
+        let older = select(&RELEASES, Some("314.03")).unwrap().0;
+        let newer = select(&RELEASES, Some("314.72")).unwrap().0;
+        assert_ne!(older.dir(Path::new(".")), newer.dir(Path::new(".")));
+        let mut latest = None;
+        for (i, release) in RELEASES.iter().enumerate() {
+            if release.yamabiko.is_some() {
+                latest = Some(&release.version);
+            } else {
+                assert!(
+                    select(&RELEASES, Some(&release.version))
+                        .unwrap_err()
+                        .contains("yamabiko")
+                );
+            }
+            assert_eq!(
+                select(&RELEASES[..=i], None).ok().map(|(r, _)| &r.version),
+                latest
+            );
+        }
+        for unknown in ["", "latest", "../314.03"] {
+            assert!(
+                select(&RELEASES, Some(unknown))
+                    .unwrap_err()
+                    .contains("unknown")
+            );
+        }
+    }
+
+    #[test]
+    fn benchmarks_verify_the_selected_server_and_client() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let version = benchmark_version().unwrap();
+        let dir = root.join(FIXTURES).join("tsubasa").join(version);
+        fs::create_dir_all(&dir).unwrap();
+        let install = |dir: &Path, name: &str| {
+            fs::write(dir.join(name), name).unwrap();
+            fs::write(
+                dir.join(format!("{name}.sha256")),
+                util::sha256(name.as_bytes()),
+            )
+            .unwrap();
+        };
+        for name in ["tsubasa-tun", "yamabiko", "meow"] {
+            install(&root.join(FIXTURES), name);
+        }
+        assert_eq!(Client::new(root, "meow").unwrap().program.version, MEOW);
+        assert!(Client::new(root, "yamabiko").is_err());
+        assert!(crate::server::program(root, Protocol::Tsubasa).is_err());
+        install(&dir, "tsubasa-tun");
+        install(&dir, "yamabiko");
+        let client = Client::new(root, "yamabiko").unwrap();
+        assert_eq!(client.program.version, version);
+        assert_eq!(client.path, dir.join("yamabiko"));
+        for protocol in [Protocol::Tsubasa, Protocol::TsubasaStreams] {
+            let (path, _) = crate::server::program(root, protocol).unwrap();
+            assert_eq!(path, dir.join("tsubasa-tun"));
+        }
+        fs::write(dir.join("tsubasa-tun"), "changed").unwrap();
+        fs::write(dir.join("yamabiko"), "changed").unwrap();
+        assert!(crate::server::program(root, Protocol::TsubasaStreams).is_err());
+        assert!(Client::new(root, "yamabiko").is_err());
+    }
 
     #[test]
     fn modes_reject_fallback_and_direct_paths() {

@@ -17,7 +17,7 @@ public static class Words
 
     public static string Word(string key) => Text(TextTable.Word, key);
     /// <summary>What is somebody's: `airport 的规则`, but `小舟云的规则`.</summary>
-    public static string Whose(string name, string what) => name + " 的"[TextTable.After(name, " 的", 0)..] + what;
+    public static string Whose(string name, string what) => L.Language != "zh" ? L.F("Whose", name, what) : name + " 的"[TextTable.After(name, " 的", 0)..] + what;
     public static string Word(string prefix, string value) => TextTable.Word.GetValueOrDefault($"{prefix}.{value}", value);
     /// <summary>What an inference says is wrong, by the kernel's word for it.</summary>
     public static string State(string raw) => Word("insight_state", raw);
@@ -28,7 +28,7 @@ public static class Words
     public static string Button(ConclusionButton button) => Text(TextTable.Button, button.Name());
 
     public static string Direct => Word("mode.direct");
-    public const string Blocked = "拦截";
+    public static readonly string Blocked = L.Get("Block");
     public static string Global => Word("mode.global");
     public static string PickGroup => Word("group_name.pick");
     public static string AutoGroup => Word("group_name.auto");
@@ -42,7 +42,7 @@ public static class Words
     public static string Subscription => Kind(ConclusionObjectKind.Subscription);
     public static string Test => Word("group_switch_reason.probe");
 
-    public const string Updating = "正在更新";
+    public static readonly string Updating = L.Get("Updating");
 
     public static string Traffic => Text(TextTable.Event, "traffic");
 
@@ -70,7 +70,7 @@ public static class Words
     public static string HistoricalSite(string id)
     {
         string? prefix = new[] { "service:", "atlas:", "legacy:" }.FirstOrDefault(p => id.StartsWith(p, StringComparison.Ordinal));
-        return id[(prefix?.Length ?? 0)..] + "（旧分类）";
+        return id[(prefix?.Length ?? 0)..] + L.Get("LegacyCategory");
     }
 
     public static bool IsDomain(string name)
@@ -101,7 +101,7 @@ public static class ReasonText
         // What to put right, only the kernel's own words say.
         string more = ConfigIssue.Of(rpc) is { Count: > 0 } problems ? string.Join("\n", problems.Take(3).Select(p => p.Text)) : rpc.Message;
         return text != more && more.Length > 0 && reason is ReasonCode.RpcInvalidConfig or ReasonCode.RpcInvalidParams or ReasonCode.RpcInternal or ReasonCode.RpcInvalidRequest
-            or ReasonCode.ConfigInvalidValue or ReasonCode.OverlayInvalid ? $"{text}：{more}" : text;
+            or ReasonCode.ConfigInvalidValue or ReasonCode.OverlayInvalid ? L.F("WithDetail", text, more) : text;
     }
 
     /// <summary>The table's phrase; null for a code it does not have, or one that is all params and has none.</summary>
@@ -114,7 +114,7 @@ public static class ReasonText
     /// <summary>A phrase without the status in brackets and without what to do about it, which it says after a dot.</summary>
     public static string Briefly(string phrase)
     {
-        foreach (string end in new[] { "（", " · " }) if (phrase.IndexOf(end, StringComparison.Ordinal) is > 0 and var at) phrase = phrase[..at];
+        foreach (string end in new[] { L.Get("OpenParenthesis"), " · " }) if (phrase.IndexOf(end, StringComparison.Ordinal) is > 0 and var at) phrase = phrase[..at];
         return phrase;
     }
 
@@ -167,13 +167,13 @@ public static class ReasonText
         foreach (string way in new[] { "outbound", "member" }) if (p.String(way) is { } name) Put(way, Nodes.Label(name));
         if (p.String("group") is { } group) Put("group", Nodes.GroupLabel(group));
         if (p.Int("timeout_ms") is { } timeout)
-            Put("timeout", timeout < 1000 ? $"{timeout} ms" : (timeout / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " s");
-        if (p.Int("elapsed_ms") is { } elapsed) Put("elapsed", $"{elapsed} ms");
+            Put("timeout", timeout < 1000 ? $"{timeout} {L.Get("Millisecond")}" : (timeout / 1000.0).ToString("0.#", L.Current) + " " + L.Get("Second"));
+        if (p.Int("elapsed_ms") is { } elapsed) Put("elapsed", $"{elapsed} {L.Get("Millisecond")}");
         if (p.Int("last_seen_ms") is { } seen) Put("seen", $"{Format.Day((ulong)seen)} {Format.HourMinute((ulong)seen)}");
         if (p.Int("last_seen_ms") is { } last) Put("ago", Format.Ago((ulong)last, Clock.Now));
         if (p.Int("limit_bytes") is { } limit) Put("size_limit", Format.Bytes(limit));
         if (p.Int("rule") is { } rule) Put("rule_number", $"{rule + 1}");
-        Put("rule", p.Int("rule") is { } i ? $"#{i + 1}" + (p.String("rule_name") is { } n ? " " + n : "") : p.String("rule_name") ?? "默认");
+        Put("rule", p.Int("rule") is { } i ? $"#{i + 1}" + (p.String("rule_name") is { } n ? " " + n : "") : p.String("rule_name") ?? L.Get("Default"));
         if (p.Int("running_handover_version") is { } from && p.Int("new_handover_version") is { } to) Put("versions", $"{from} → {to}");
         if (p.Int("line") is { } line) Put("at", p.Int("column") is { } column ? $"{line}:{column}" : $"{line}");
         foreach (string word in new[] { "peer", "side", "io_kind", "link_path" })
@@ -183,8 +183,8 @@ public static class ReasonText
         if (p.String("stage") is { } stage) Put("stage", Words.Word(code.StartsWith("diagnose.", StringComparison.Ordinal) ? "probe_stage" : "latency_stage", stage));
         if (code == "route.unsupported") Put("network", p.String("network")?.ToUpperInvariant());
         if (p.Get("scopes") is { ValueKind: JsonValueKind.Object } scopes)
-            Put("scopes", string.Join("，", scopes.EnumerateObject().OrderBy(s => s.Name, StringComparer.Ordinal)
-                .Select(s => $"{(s.Name == "." ? "默认域" : s.Name)} → {Params.Join(s.Value)}")));
+            Put("scopes", string.Join(L.Get("Comma"), scopes.EnumerateObject().OrderBy(s => s.Name, StringComparer.Ordinal)
+                .Select(s => $"{(s.Name == "." ? L.Get("DefaultDomain") : s.Name)} → {Params.Join(s.Value)}")));
         return o;
     }
 
@@ -206,7 +206,7 @@ public static class ReasonText
         public bool Is(string key, bool value) => Get(key)?.ValueKind == (value ? JsonValueKind.True : JsonValueKind.False);
         public string? List(string key) => Get(key) is { ValueKind: JsonValueKind.Array } v ? Join(v) : null;
         public static string Join(JsonElement list) => list.ValueKind != JsonValueKind.Array ? "" :
-            string.Join("、", list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()));
+            string.Join(L.Get("ListSeparator"), list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()));
     }
 }
 
@@ -237,7 +237,7 @@ public static class ConclusionText
 
     /// <summary>A conclusion the kernel handles, in one line: `IPv6 不通，改走 IPv4`.</summary>
     public static string Handled(string headline, ConclusionAction? action) =>
-        action is { } a ? headline + "，" + Words.Text(TextTable.Action, a.Name()) : headline;
+        action is { } a ? headline + L.Get("Comma") + Words.Text(TextTable.Action, a.Name()) : headline;
 
     /// <summary>The phrase for the cause of an inference when its name alone says too much: `{outbound} 或本地网络`.</summary>
     internal static string? Cause(InsightFinding f) =>
@@ -277,8 +277,8 @@ public static class ConclusionText
         foreach ((string rate, string percent) in new[] { ("failure_rate", "failure_percent"), ("loss_rate", "loss_percent") })
             if (double.TryParse(Get(rate), CultureInfo.InvariantCulture, out double value)) o[percent] = $"{Math.Round(value * 100)}";
         if (Get("outbounds") is not null) o["outbound_count"] = $"{List("outbounds").Length}";
-        if (Get("states") is not null) o["states"] = string.Join("、", List("states").Select(Words.State));
-        if (Get("stores") is not null) o["stores"] = string.Join("、", List("stores").Select(s => Words.Word("state_store", s)));
+        if (Get("states") is not null) o["states"] = string.Join(L.Get("ListSeparator"), List("states").Select(Words.State));
+        if (Get("stores") is not null) o["stores"] = string.Join(L.Get("ListSeparator"), List("stores").Select(s => Words.Word("state_store", s)));
         if (Get("which") is { } which) o["which"] = Words.Word("capture_way", which);
         if (Number("expire_ms") is { } expire) o["expire_day"] = Format.Day(expire);
         if (Number("used_bytes") is { } used && Number("total_bytes") is { } total)
@@ -315,16 +315,16 @@ public static class NetworkNames
     private static string Derived(NetworkIdentity n) => n.Kind switch
     {
         NetworkKind.Wifi => Words.Join("Wi-Fi", n.Gateway),
-        NetworkKind.Wired => Words.Join("有线", n.Gateway),
-        NetworkKind.Cellular => "蜂窝",
-        _ => string.IsNullOrWhiteSpace(n.Name) ? "未知网络" : n.Name,
+        NetworkKind.Wired => Words.Join(L.Get("Wired"), n.Gateway),
+        NetworkKind.Cellular => L.Get("Cellular"),
+        _ => string.IsNullOrWhiteSpace(n.Name) ? L.Get("UnknownNetwork") : n.Name,
     };
 
     /// <summary>The kinds of network a rule can name, as the configuration writes them.</summary>
     public static readonly IReadOnlyList<string> Types = ["wifi", "wired", "cellular", "other"];
 
     /// <summary>A kind by its name: `Wi-Fi`, `有线`.</summary>
-    public static string Type(string key) => key switch { "wifi" => "Wi-Fi", "wired" => "有线", "cellular" => "蜂窝", "other" => "其他", _ => key };
+    public static string Type(string key) => key switch { "wifi" => "Wi-Fi", "wired" => L.Get("Wired"), "cellular" => L.Get("Cellular"), "other" => L.Get("Other"), _ => key };
 
     /// <summary>The name the user gave, to edit.</summary>
     public static string? Given(NetworkIdentity n) => n.NameSource == NetworkNameSource.User ? n.Name : null;

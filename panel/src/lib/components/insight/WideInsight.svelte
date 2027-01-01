@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // 洞察 in a wide window: on the left which of its two pages shows and what of it, on the
   // right the connections with the details of what is chosen below them, or the discoveries.
   import { WORDS } from '../../words';
@@ -77,13 +79,21 @@
 <div class="insight">
   <div class="left">
     <div class="pages">
-      {#each [{ at: 'links', label: '连接', icon: 'connections' }, { at: 'discoveries', label: '发现', icon: 'pulse' }] as const as p (p.at)}
+      {#each [{ at: 'links', label: tr('连接', 'Connections', 'Подключения'), icon: 'connections' }, { at: 'discoveries', label: tr('发现', 'Discovery', 'Обзор'), icon: 'pulse' }] as const as p (p.at)}
         {@const on = (p.at === 'discoveries') === found}
         <button type="button" class:on aria-current={on ? 'page' : undefined} onclick={() => visit(p.at)}>
           <Icon name={p.icon} />
           <span>{p.label}</span>
           {#if p.at === 'discoveries' && discovery.pressing > 0}
-            <span class="badge num" aria-label="{discovery.pressing} 个正在发生的问题">
+            <span
+              class="badge num"
+              aria-label={tr(
+                '$1 个正在发生的问题',
+                'Ongoing problems: $1',
+                'Текущие проблемы: $1',
+                discovery.pressing,
+              )}
+            >
               {discovery.pressing}
             </span>
           {/if}
@@ -103,23 +113,29 @@
 
   <div class="main">
     <header>
-      <h1>{found ? '发现' : '连接'}</h1>
+      <h1>{found ? tr('发现', 'Discovery', 'Обзор') : tr('连接', 'Connections', 'Подключения')}</h1>
       <div class="chips">
-        {#if problem}
+        {#each problem ? [problem] : [] as selected (selected.id)}
           <span class="chip">
-            <Mark shape={shapeOf(problem)} />
-            <span class="num">{whenFull(problem, insight.now()).replace(' 起', '')}</span>
-            <button type="button" aria-label="不再选中" onclick={() => go({ at: 'discoveries' })}>
+            <Mark shape={shapeOf(selected)} />
+            <span class="num">
+              {whenFull(selected, insight.now(), false)}
+            </span>
+            <button
+              type="button"
+              aria-label={tr('不再选中', 'Deselect', 'Снять выделение')}
+              onclick={() => go({ at: 'discoveries' })}
+            >
               <Icon name="close" size={12} />
             </button>
           </span>
-        {/if}
+        {/each}
         {#if !found && links.evidence}
           <span class="chip">
             <span class="ellipsis" title={links.evidence.title}>{links.evidence.title}</span>
             <button
               type="button"
-              aria-label="回到问题"
+              aria-label={tr('回到问题', 'Back to problems', 'К проблемам')}
               onclick={() => links.evidence && go({ at: 'problem', id: links.evidence.id })}
             >
               <Icon name="close" size={12} />
@@ -132,7 +148,11 @@
             <span class="chip">
               {#if f.axis === 'source' || f.axis === 'site'}<SubjectIcon point={f} size={16} />{/if}
               <span class="ellipsis" {title}>{title}</span>
-              <button type="button" aria-label="去掉 {title}" onclick={() => links.toggle(f)}>
+              <button
+                type="button"
+                aria-label={tr('去掉 $1', 'Remove $1', 'Убрать $1', title)}
+                onclick={() => links.toggle(f)}
+              >
                 <Icon name="close" size={12} />
               </button>
             </span>
@@ -148,10 +168,10 @@
             discovery.on(v || null);
           }}
         />
-        <Search bind:value={discovery.search} label="搜索发现" />
+        <Search bind:value={discovery.search} label={tr('搜索发现', 'Search discovery', 'Поиск по обзору')} />
       {:else}
         <Segmented
-          label="状态"
+          label={tr('状态', 'Status', 'Состояние')}
           size="sm"
           value={links.show}
           options={SHOWS.map(([value, label]) => ({
@@ -162,7 +182,7 @@
           }))}
           onchange={(v) => links.select(v)}
         />
-        <Search bind:value={links.search} label="搜索连接" />
+        <Search bind:value={links.search} label={tr('搜索连接', 'Search connections', 'Поиск подключений')} />
       {/if}
     </header>
 
@@ -181,7 +201,7 @@
                 size="sm"
                 variant="ghost"
                 icon="close"
-                label="关闭核对"
+                label={tr('关闭核对', 'Close rule check', 'Закрыть проверку')}
                 onclick={() => router.back('insight')}
               />
             </span>
@@ -197,31 +217,41 @@
       </div>
       <footer class="num">
         {#if links.evidence}
-          <span>{links.pool.totals.all} 条</span>
-          {#if links.evidence.frame.incomplete}<span class="c3">记录不完整</span>{/if}
+          <span>{tr('$1 条', '$1', '$1', links.pool.totals.all)}</span>
+          {#if links.evidence.frame.incomplete}<span class="c3">
+              {tr('记录不完整', 'Incomplete data', 'Неполные данные')}
+            </span>{/if}
         {:else}
           <button
             type="button"
             class="pause"
-            aria-label={links.paused ? '继续刷新' : '暂停刷新'}
-            title={links.paused ? '继续刷新' : '暂停刷新'}
+            aria-label={links.paused
+              ? tr('继续刷新', 'Resume updates', 'Возобновить обновления')
+              : tr('暂停刷新', 'Pause updates', 'Приостановить обновления')}
+            title={links.paused
+              ? tr('继续刷新', 'Resume updates', 'Возобновить обновления')
+              : tr('暂停刷新', 'Pause updates', 'Приостановить обновления')}
             onclick={() => links.pause(!links.paused)}
           >
             <Icon name={links.paused ? 'play' : 'pause'} size={14} />
           </button>
-          {#if links.paused}<span class="stopped">暂停于 {timeOfDay((links.frame?.end ?? 1) - 1)}</span>{/if}
-          <span><i class="dot"></i>{totals.active} 活动</span>
+          {#if links.paused}<span class="stopped">
+              {tr('暂停于 $1', 'Paused at $1', 'Пауза с $1', timeOfDay((links.frame?.end ?? 1) - 1))}
+            </span>{/if}
+          <span><i class="dot"></i>{tr('$1 活动', '$1 active', 'Активно: $1', totals.active)}</span>
           <Flow value={links.pool.down} rate />
           <Flow up value={links.pool.up} rate />
-          {#if app.flows.incomplete}<span class="c3">记录不完整</span>{/if}
+          {#if app.flows.incomplete}<span class="c3">
+              {tr('记录不完整', 'Incomplete data', 'Неполные данные')}
+            </span>{/if}
         {/if}
         <span class="right">
           {#if away}
             <button
               type="button"
               class="pause"
-              aria-label="回到顶部"
-              title="回到顶部"
+              aria-label={tr('回到顶部', 'Back to top', 'Наверх')}
+              title={tr('回到顶部', 'Back to top', 'Наверх')}
               onclick={() => table?.toTop()}
             >
               <Icon name="to-top" size={14} />
@@ -230,7 +260,7 @@
           {#if !links.evidence}
             <Pick label={WORDS.network} items={scopes} onselect={(v) => (links.everywhere = v === '')} />
             <Pick
-              label="时段"
+              label={tr('时段', 'Time range', 'Период')}
               items={PERIODS.map((p) => ({
                 value: String(p),
                 label: periodLabel(p),
@@ -255,6 +285,7 @@
   .left {
     display: flex;
     flex: 0 0 214px;
+    min-width: 0;
     flex-direction: column;
     min-height: 0;
     border-right: 1px solid var(--line);
@@ -321,8 +352,9 @@
     flex: none;
     align-items: center;
     gap: 12px;
-    height: 52px;
-    padding: 0 16px 0 20px;
+    min-height: 52px;
+    flex-wrap: wrap;
+    padding: 8px 16px 8px 20px;
   }
   h1 {
     flex: none;
@@ -395,7 +427,7 @@
   .check {
     position: absolute;
     inset: 0 0 0 auto;
-    width: 368px;
+    width: min(100%, 368px);
     padding: 18px 20px;
     overflow-y: auto;
     border-left: 1px solid var(--line);
@@ -411,8 +443,10 @@
     flex: none;
     align-items: center;
     gap: 16px;
-    height: 38px;
-    padding: 0 14px 0 16px;
+    min-height: 38px;
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 4px 14px 4px 16px;
     border-top: 1px solid var(--line);
     font-size: var(--fs-12);
   }
@@ -450,5 +484,24 @@
     align-items: center;
     gap: 8px;
     margin-left: auto;
+  }
+  @container insight (max-width: 440px) {
+    header {
+      gap: 6px;
+      padding-inline: 10px;
+    }
+    header :global(.seg) {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    header :global(.seg button) {
+      padding-inline: 5px;
+    }
+    footer {
+      gap: 0 10px;
+    }
+    .right {
+      flex-wrap: wrap;
+    }
   }
 </style>

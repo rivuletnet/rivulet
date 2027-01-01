@@ -35,7 +35,7 @@ internal sealed partial class LicensesDialog : ContentDialog
     public LicensesDialog()
     {
         Title = _title;
-        CloseButtonText = "关闭";
+        CloseButtonText = L.Get("Close");
         Content = _page;
         _page.Children.Add(_rows);
         _rows.Clicked += Open;

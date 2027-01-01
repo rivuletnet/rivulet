@@ -18,7 +18,7 @@ public struct RerouteFields: View {
     public var body: some View {
         // The whole domain only when the kernel named it, the app only when it saw one.
         if draft.scopes.count > 1 {
-            Picker("范围", selection: $draft.scope) {
+            Picker(L("范围"), selection: $draft.scope) {
                 ForEach(draft.scopes, id: \.self) { Text(draft.label($0)).tag($0) }
             }
             #if os(macOS)
@@ -27,12 +27,12 @@ public struct RerouteFields: View {
             .pickerStyle(.inline)
             #endif
         }
-        Picker("出口", selection: $draft.outbound) {
+        Picker(L("出口"), selection: $draft.outbound) {
             ForEach(model.store.rerouteTargets, id: \.self) { t in
                 Text(model.store.outboundName(t)).tag(t)
             }
         }
-        Picker("有效期", selection: $draft.duration) {
+        Picker(L("有效期"), selection: $draft.duration) {
             ForEach(RerouteDraft.Duration.temporary + (model.canWrite ? [.always] : []), id: \.self) { d in Text(d.label).tag(d) }
         }
     }

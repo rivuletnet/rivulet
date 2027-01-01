@@ -1,6 +1,6 @@
 """Linux VM only. Run under sudo unshare -n with paths to rivulet and tsubasa-tun.
 
-Uses an unmodified v2 server (tested with 314.03), without a gateway or any
+Uses an unmodified v2 server (314.03 or newer, --case knocks needs a server with bit 31), without a gateway or any
 external network. A direct connection to the echo service would have the
 wrong source. No upstream binary is downloaded or distributed here.
 """
@@ -27,8 +27,8 @@ PROXY = (LOCAL, 17488)
 
 
 @contextlib.contextmanager
-def process(args, env):
-    with subprocess.Popen(args, env=env) as proc:
+def process(args, env, **kwargs):
+    with subprocess.Popen(args, env=env, **kwargs) as proc:
         try:
             yield proc
         finally:
@@ -225,7 +225,7 @@ def measure(fec, loss, seed, concurrency=1, *, streams=False):
 
 
 def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
-          scenario=None, middle=None, no_streams=False, exercise=None, **options):
+          scenario=None, middle=None, no_streams=False, exercise=None, knocks=False, **options):
     password = secrets.token_hex(24)
     args = [upstream, "-mode", "server", "-listen", "127.0.0.1:15300",
             "-tun-addr", SERVER + "/24", "-multi", "-streams", "-firewall=false"]
@@ -267,9 +267,25 @@ def check(binary, upstream, fec, obfs, paths, loss=False, wrong_key=False, *,
                   "final": "block"}
         Path(root, "config/config.jsonc").write_text(json.dumps(config))
         Path(root, "state/device.jsonc").write_text(json.dumps({"proxy": {"name": "mixed", "port": PROXY[1]}}))
-        with process([binary, "run", "--log-level", "debug"], env) as app:
+        capture = {}
+        if knocks:
+            log = stack.enter_context(tempfile.TemporaryFile())
+            capture = dict(stdout=log, stderr=subprocess.STDOUT)
+        with process([binary, "run", "--log-level", "debug"], env, **capture) as app:
             wait_for(app, lambda: Path(root, "runtime/control.sock").exists())
-            if exercise:
+            if knocks:
+                tcp(streams=True)
+                # Ordinary QUIC also forwards data. Require both the control
+                # reply and an authenticated report on the extra socket.
+                def confirmed():
+                    text = os.pread(log.fileno(), 65536, 0)
+                    return (b"Tsubasa knock confirmed" in text and
+                            b"Tsubasa additional QUIC path verified" in text)
+                wait_for(app, confirmed)
+                tcp(512 * 1024, streams=True)
+                udp()
+                print("Knocks confirmed, additional QUIC path and TCP/UDP verified", flush=True)
+            elif exercise:
                 exercise(app.pid)
                 assert app.poll() is None and server.poll() is None
             elif no_streams and options.get("streams"):
@@ -315,7 +331,7 @@ if __name__ == "__main__":
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--load", action="store_true")
     parser.add_argument("--streams", action="store_true", help="measure TCP streams instead of IP mode")
-    parser.add_argument("--case", choices=["plain", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
+    parser.add_argument("--case", choices=["plain", "knocks", "pq", "loss", "wrong", "quic", "tcp", "relay", "streams", "impaired-streams", "no-streams",
                                          "auto-streams", "auto-ip", "quic-streams", "tls-streams", "multi-streams", "relay-streams"])
     args = parser.parse_args()
     endpoints = args.binary, args.upstream
@@ -347,6 +363,8 @@ if __name__ == "__main__":
         "quic": dict(streams=False, look="quic", sni="site.example"),
         "tcp": dict(streams=False, transport="faketcp", look="tls", sni="site.example"),
     }
+    if args.case == "knocks":
+        cases["knocks"] = dict(streams=True, look="quic", knocks=True)
     if args.middle:
         cases["relay"] = dict(streams=False, middle=args.middle)
         cases["relay-streams"] = dict(streams=True, middle=args.middle)

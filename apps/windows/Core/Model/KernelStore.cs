@@ -22,7 +22,7 @@ public sealed partial class KernelStore
         EventKind.OverlayInvalidated, EventKind.CaptureChanged, EventKind.SubscriptionUpdated, EventKind.SubscriptionFailed,
         EventKind.ProfileChanged, EventKind.ProfileListChanged, EventKind.NetworkChanged, EventKind.NetworkNamed,
         EventKind.AttentionRaised, EventKind.AttentionUpdated, EventKind.AttentionResolved,
-        EventKind.AgentChanges, EventKind.LinkChanged, EventKind.FollowChanged, EventKind.UpdateChanged,
+        EventKind.ManagedPending, EventKind.ManagedFailed, EventKind.AgentChanges, EventKind.LinkChanged, EventKind.FollowChanged, EventKind.UpdateChanged,
     ];
 
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
@@ -252,7 +252,7 @@ public sealed partial class KernelStore
         }
         catch (Exception e) when (EditDesk.Expected(e))
         {
-            SetError($"{failure}：{ReasonText.Of(e)}");
+            SetError(L.F("WithDetail", failure, ReasonText.Of(e)));
             await LoadState();
             return false;
         }
@@ -262,7 +262,7 @@ public sealed partial class KernelStore
     public async Task<bool> Use(string profile)
     {
         var seen = DisplayDelay(Seen);
-        bool done = await Perform("切换失败", () => Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = Actor, Name = profile }));
+        bool done = await Perform(L.Get("SwitchFailed"), () => Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = Actor, Name = profile }));
         await seen;
         if (done) await Reload();
         return done;
@@ -318,7 +318,7 @@ public sealed partial class KernelStore
         {
             // The kernel may not have read the later change yet; the answer holds all the same.
             AgentChanges = [.. AgentChanges.Select(c => c.Id == id ? c with { Undoable = false } : c)];
-            SetError("没有撤销：之后又有别的改动");
+            SetError(L.Get("UndoConflict"));
             return true;
         }
         catch (RpcException e) when (e.Code == ErrorCode.NotFound)
@@ -328,7 +328,7 @@ public sealed partial class KernelStore
         }
         catch (Exception e) when (e is RpcException or JsonException or IOException)
         {
-            SetError($"撤销失败：{ReasonText.Of(e)}");
+            SetError(L.F("UndoFailure", ReasonText.Of(e)));
         }
         finally
         {
@@ -361,7 +361,7 @@ public sealed partial class KernelStore
     {
         if (!Runs || !IsManual(group) || Selected(group) == member) return Task.CompletedTask;
         SetSelected(group, member);
-        return Perform("切换节点失败", () => Connection.Call(Methods.SelectorSelect, new Selection { Group = group, Member = member, ConnectionPolicy = policy }));
+        return Perform(L.Get("CouldNotSwitchNode"), () => Connection.Call(Methods.SelectorSelect, new Selection { Group = group, Member = member, ConnectionPolicy = policy }));
     }
 
     public Task SetMode(string mode)
@@ -369,7 +369,7 @@ public sealed partial class KernelStore
         if (Runtime is not { } r || r.Mode == mode) return Task.CompletedTask;
         Runtime = r with { Mode = mode };
         Raise();
-        return Perform("切换模式失败", async () =>
+        return Perform(L.Get("CouldNotSwitchMode"), async () =>
         {
             await Connection.Call(Methods.ModeSet, new Mode { ModeValue = mode });
             await LoadState();
@@ -385,7 +385,7 @@ public sealed partial class KernelStore
         RaiseLatency();
         // The reply also holds probes the kernel dropped after the path changed; only the
         // published results and the state describe what runs now.
-        await Perform("测速失败", () => Connection.Call(Methods.OutboundsTest, new LatencyTest { Outbounds = outbounds }, TimeSpan.FromSeconds(60)));
+        await Perform(L.Get("TestFailed"), () => Connection.Call(Methods.OutboundsTest, new LatencyTest { Outbounds = outbounds }, TimeSpan.FromSeconds(60)));
         _rounds = [.. _rounds.Where(r => r != round)];
         await LoadState();
         RaiseLatency();
@@ -424,12 +424,12 @@ public sealed partial class KernelStore
         : SetCapture(new CaptureUpdate { SystemProxy = d.SystemProxy, Tun = d.Tun, Inbound = d.SystemProxy ? d.Inbound : null });
 
     /// <summary>Lets everything go direct for a while, to sign in to the network.</summary>
-    public Task Bypass() => Perform("临时直连失败", () => Connection.Call(Methods.CaptiveBypass, new Empty()));
+    public Task Bypass() => Perform(L.Get("CouldNotTemporarilySwitchToDirect"), () => Connection.Call(Methods.CaptiveBypass, new Empty()));
 
     /// <summary>Asks the provider the configuration follows as a whole for what it has now.</summary>
     public async Task UpdateProvider()
     {
-        await Perform("更新失败", () => Connection.Call(Methods.ManagedUpdate, new ProfileQuery(), TimeSpan.FromSeconds(60)));
+        await Perform(L.Get("UpdateFailure"), () => Connection.Call(Methods.ManagedUpdate, new ProfileQuery(), TimeSpan.FromSeconds(60)));
         if (!Runs) await LoadConfig();
     }
 
@@ -438,7 +438,7 @@ public sealed partial class KernelStore
         if (CaptureBusy) return;
         CaptureBusy = true;
         Raise();
-        bool done = await Perform("切换接管失败", async () =>
+        bool done = await Perform(L.Get("CouldNotSwitchTrafficCapture"), async () =>
         {
             if (update is { SystemProxy: true, Inbound: null })
             {
@@ -507,7 +507,7 @@ public sealed partial class KernelStore
     {
         RunBusy = true;
         Raise();
-        bool done = await Perform(on ? Words.Reason("overlay.start_failed") : "停止失败", () => Connection.Call(Methods.StandbySet, new Standby { StandbyValue = !on }, TimeSpan.FromSeconds(30)));
+        bool done = await Perform(on ? Words.Reason("overlay.start_failed") : L.Get("CouldNotStop"), () => Connection.Call(Methods.StandbySet, new Standby { StandbyValue = !on }, TimeSpan.FromSeconds(30)));
         await LoadInfo();
         await LoadCapture();
         RunBusy = false;
@@ -527,7 +527,7 @@ public sealed partial class KernelStore
         try
         {
             if (Device is not { } device || edit(device.Settings) is not { } changes) return false;
-            bool done = await Perform("修改设置失败", () =>
+            bool done = await Perform(L.Get("CouldNotChangeSettings"), () =>
                 Connection.Call(Methods.DeviceSet, new DeviceUpdate { BaseGeneration = device.Generation, Changes = Wire.Write(changes) }));
             await LoadConfig();
             await LoadCapture();
@@ -537,7 +537,7 @@ public sealed partial class KernelStore
     }
 
     /// <summary>Names a network, or drops its name.</summary>
-    public Task RenameNetwork(string id, string? name) => Perform("改名失败", async () =>
+    public Task RenameNetwork(string id, string? name) => Perform(L.Get("RenameFailed"), async () =>
         Named(await Connection.Call(Methods.NetworkSetName, new NetworkNaming { Network = id, Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim() })));
 
     // Signals

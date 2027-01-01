@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // The ways through 洞察. A name leads to the same place wherever it is clicked: in a wide
 // window 连接 narrowed to it, on a phone a page of its own.
 import type { InsightProblem } from '../api/schema.gen';
@@ -46,7 +47,10 @@ export function openLink(links: LinksState, row: Row): void {
 export async function readEvidence(app: AppState, p: InsightProblem): Promise<void> {
   const { insight } = app;
   if (insight.aside?.evidence?.id === p.id) return;
-  const frame = await app.run(() => insight.discovery.connections(p), '读取连接失败');
+  const frame = await app.run(
+    () => insight.discovery.connections(p),
+    tr('读取连接失败', 'Could not load connections', 'Не удалось загрузить подключения'),
+  );
   if (!frame) return;
   const words = `${title(p, insight.names)} ${whenFull(p, insight.now())}`;
   const state = new LinksState(app, { id: p.id, title: words, frame });

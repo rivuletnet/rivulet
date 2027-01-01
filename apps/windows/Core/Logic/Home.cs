@@ -30,11 +30,11 @@ public sealed record HomeInput
     /// <summary>Active flows by how they leave: `按出口 代理 22 · 直连 9`. What the configuration no longer has was a node.</summary>
     public string ActiveCaption(IEnumerable<OutboundStats> outbounds)
     {
-        (Role? Role, string Label)[] order = [(Role.Node, "代理"), (Role.Direct, Words.Direct), (Role.Endpoint, "组网"), (Role.Block, Words.Blocked)];
+        (Role? Role, string Label)[] order = [(Role.Node, L.Get("Proxy")), (Role.Direct, Words.Direct), (Role.Endpoint, L.Get("Mesh")), (Role.Block, Words.Blocked)];
         var counts = outbounds.Where(o => o.ActiveFlows > 0)
             .GroupBy(o => RoleOf(o.Name) is { } r and not Role.Group ? r : Role.Node)
             .Select(g => (Role: g.Key, Count: g.Aggregate(0UL, (n, o) => n + o.ActiveFlows))).ToList();
-        return counts.Count == 0 ? "" : "按出口 " + Words.Join(from o in order from c in counts where c.Role == o.Role select $"{o.Label} {c.Count}");
+        return counts.Count == 0 ? "" : (L.Language == "zh" ? L.Get("ByOutbound") : "") + Words.Join(from o in order from c in counts where c.Role == o.Role select $"{o.Label} {c.Count}");
     }
 }
 
@@ -359,10 +359,10 @@ public sealed record HomeEntry
     public IReadOnlyList<HomeLine> Notes { get; init; } = [];
 
     public bool Tested => Source == RttSource.Probe;
-    public string Metric => Service is not null ? "首字节时间" : Tested ? Words.Test : "往返延迟";
+    public string Metric => Service is not null ? L.Get("TimeToFirstByte") : Tested ? Words.Test : L.Get("RoundTripTime");
     /// <summary>What the bar beside the figure shows: a test is not on the scale of round trips.</summary>
     public Measure? Bar => Tested ? null : Measure;
-    public string? Comparison => Measure?.Reference is { } r ? "平时 " + Format.Ms(r) : null;
+    public string? Comparison => Measure?.Reference is { } r ? L.Get("TypicalPrefix") + Format.Ms(r) : null;
 
     // A higher failure rate or a slower connection stage says nothing about the round trip
     // displayed next to it. Mark the object in that case.
@@ -418,7 +418,7 @@ public sealed record HomeReadings
             if (groups is [var only] && string.Equals(transport, only, StringComparison.OrdinalIgnoreCase)) transport = null;
             return new()
             {
-                Id = "›" + name, Name = name, Title = name, Subtitle = Words.Join(groups.Count > 0 ? string.Join("、", groups.Select(Rivulet.Nodes.GroupLabel)) : null, transport),
+                Id = "›" + name, Name = name, Title = name, Subtitle = Words.Join(groups.Count > 0 ? string.Join(L.Get("ListSeparator"), groups.Select(Rivulet.Nodes.GroupLabel)) : null, transport),
                 Measure = datagram ? first.UdpRtt : first.Rtt, Source = source, Routes = routes,
                 Notes = [.. nodeNotes.Where(n => n.Conclusion.Object is var o && (o.Kind == ConclusionObjectKind.Group ? groups.Contains(o.Name) : o.Name == name)).DistinctBy(n => n.Conclusion.Key)],
             };

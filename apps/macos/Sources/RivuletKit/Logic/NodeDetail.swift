@@ -41,7 +41,7 @@ public enum NodeDetail {
         if !sub.isEmpty, let v, case .object = v {
             let children = sub.map { detail($0, in: v, catalog: catalog) }.filter { $0.value != nil || !$0.children.isEmpty }
             return DetailField(
-                name: f.name, title: f.title, description: f.description, value: children.isEmpty ? "已设置" : nil,
+                name: f.name, title: f.title, description: f.description, value: children.isEmpty ? L("已设置") : nil,
                 secret: f.secret, reference: f.reference, children: children)
         }
         return DetailField(
@@ -52,8 +52,8 @@ public enum NodeDetail {
     /// A value in words: text as is, `是`/`否`, lists joined, objects as compact JSON.
     public static func text(_ v: JSONValue) -> String {
         switch v {
-        case .bool(let b): return b ? "是" : "否"
-        case .array(let a): return a.isEmpty ? "无" : a.map(text).joined(separator: "、")
+        case .bool(let b): return b ? L("是") : L("否")
+        case .array(let a): return a.isEmpty ? L("无") : a.map(text).joined(separator: L("、"))
         case .object: return RuleText.canonical(v)
         case .null: return "—"
         default: return RuleText.text(v)
@@ -76,8 +76,8 @@ extension KernelStore {
         guard runs, let g = runtime?.groups[group], !g.manual else { return nil }
         var parts: [String] = []
         if let u = g.udp, u != g.tcp { parts.append("UDP \(u)") }
-        parts.append(g.lastProbeMs.map { "\(Format.ago($0, now: now))探测" } ?? "还没探测")
-        parts.append(g.inUse ? "在用" : "没在用")
+        parts.append(g.lastProbeMs.map { L("%@探测", Format.ago($0, now: now)) } ?? L("还没探测"))
+        parts.append(g.inUse ? L("在用") : L("没在用"))
         return parts.joined(separator: " · ")
     }
 

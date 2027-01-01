@@ -10,6 +10,10 @@ public sealed record ActivityItem
     public required string Text { get; init; }
     public string? Detail { get; init; }
     public ulong? SinceMs { get; init; }
+    public NoticeTone Tone { get; init; }
+    public bool Quiet { get; init; }
+    /// <summary>Only an agent change offers Undo or View.</summary>
+    public bool? Undoable { get; init; }
     /// <summary>What it is about, when the kernel says so.</summary>
     public ConclusionObject? About { get; init; }
     /// <summary>The node its words name, when it is about the group that node is chosen in.</summary>
@@ -57,31 +61,37 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
         var pending = new List<ActivityItem>();
         var current = new List<ActivityItem>();
         var seen = new HashSet<string>();
+        var holding = new HashSet<string>();
+        bool captureHeld = held.Any(h => h is AttentionItem.CaptureExternal);
         foreach (var line in HomeConclusions.Lines(conclusions, network, names))
         {
             var c = line.Conclusion;
             bool card = line.Place == HomePlace.Card;
-            if (!seen.Add(card ? c.Kind.Name() + ":" + c.Object.Name : c.Key)) continue;
+            if (c.Level == ConclusionLevel.Handled) continue;
+            // The timeline uses the conclusion key. The live stream omits the object kind.
+            holding.Add(c.Key);
+            string key = c.Kind == ConclusionKind.CaptivePortal ? "captive_portal:direct" : c.Kind.Name() + ":" + c.Object.Name;
+            if (!seen.Add(key)) continue;
+            captureHeld |= c.Kind == ConclusionKind.CaptureExternal;
             (card ? pending : current).Add(new()
             {
-                Key = c.Key, Text = line.Text, Detail = line.Detail, SinceMs = c.SinceMs, About = c.Object, Managed = IsManaged(c.Args), Buttons = c.Buttons ?? [], Url = c.Args?.GetValueOrDefault("login_url") ?? c.Args?.GetValueOrDefault("portal"), Change = ChangeOf(c.Args),
+                Key = key, Tone = HomeNotices.Tone(c.Kind), Quiet = c.Quiet == true, Text = line.Text, Detail = line.Detail, SinceMs = c.SinceMs, About = c.Object, Managed = IsManaged(c.Args), Buttons = c.Buttons ?? [], Url = c.Args?.GetValueOrDefault("login_url") ?? c.Args?.GetValueOrDefault("portal"), Change = ChangeOf(c.Args),
             });
         }
         // The items come as events, ahead of the next reading of the conclusions.
         foreach (var item in held)
         {
             if (!seen.Add(item.Key)) continue;
-            // What only explains is said by its conclusion.
-            if (item.ConclusionLevel != ConclusionLevel.NeedsYou && item.Buttons is not { Count: > 0 }) continue;
+            if (item.ConclusionLevel is not (ConclusionLevel.NeedsYou or ConclusionLevel.TellsWhy) && item is not AttentionItem.DeviceViewing) continue;
             // Somebody looking waits for nothing.
-            (item.ConclusionLevel == ConclusionLevel.Passing ? current : pending).Add(Listed(item, names));
+            (item.ConclusionLevel == ConclusionLevel.NeedsYou ? pending : current).Add(Listed(item, names));
         }
-        if (capture is { Matches: false } && !held.Any(h => h is AttentionItem.CaptureExternal))
+        if (capture is { Matches: false } && !captureHeld)
         {
             string which = CaptureLook.Label(!capture.SystemProxy.Matches, !capture.Tun.Matches);
-            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? "不一致"}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
+            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? L.Get("Mismatch")}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
         }
-        return new(pending, current, Happened(timeline, [.. current.Select(c => c.Key)], network, names, now, history ?? [], role ?? (_ => null)));
+        return new(pending, current, Happened(timeline, holding, network, names, now, history ?? [], role ?? (_ => null)));
     }
 
     /// <summary>An item where it has two lines: of a device that looks, what it does and which one it is.</summary>
@@ -102,6 +112,8 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
         var (kind, text, args) = ConclusionText.Flatten(JsonSerializer.SerializeToElement(item, Wire.Options));
         return new()
         {
+            Quiet = item.Quiet == true,
+            Tone = item.Level switch { AttentionLevel.Connectivity => NoticeTone.Problem, AttentionLevel.NeedsAction => NoticeTone.Action, _ => NoticeTone.Watch },
             Key = item.Key, Text = ConclusionText.Headline(kind, text, args, names), Detail = item is AttentionItem.DeviceViewing ? null : ConclusionText.Detail(kind, text, args, names), SinceMs = item.SinceMs,
             About = About(args), Node = args.GetValueOrDefault("outbound"), Topic = NoticeTopics.Of(item), Managed = IsManaged(args), Buttons = item.Buttons ?? [], Url = args.GetValueOrDefault("login_url") ?? args.GetValueOrDefault("portal"),
             Viewer = (item as AttentionItem.DeviceViewing)?.Data.Device, Change = ChangeOf(args),
@@ -157,7 +169,7 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
             if (e.EndedMs is null && (e.Level == ConclusionLevel.NeedsYou || holding.Contains(c0.Key)) || !seen.Add((c0.Key, c0.Since))) continue;
             string text = ConclusionText.Headline(c0.Kind.Name(), c0.Text, c0.Args, names);
             if (e.Level == ConclusionLevel.Handled) text = ConclusionText.Handled(text, c0.Action);
-            o.Add(new(c0.Since, e.EndedMs, text, e.EndedMs is null ? null : e.Ended is { } end ? Words.Text(TextTable.ConclusionEnd, end.Name()) : "已结束") { Place = ActivityPlace.Of(e, role) });
+            o.Add(new(c0.Since, e.EndedMs, text, e.EndedMs is null ? null : e.Ended is { } end ? Words.Text(TextTable.ConclusionEnd, end.Name()) : L.Get("Ended")) { Place = ActivityPlace.Of(e, role) });
         }
         return o;
     }

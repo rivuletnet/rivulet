@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // Whether a destination works now, and what took the time (`diagnose.run`).
   import { ms } from '../../format';
   import { steps, verdict } from '../../insight/diagnosis';
@@ -21,7 +23,7 @@
     {#if test.error}
       <p class="error">{test.error}</p>
     {:else if !found}
-      <p class="c3" role="status">测试中</p>
+      <p class="c3" role="status">{tr('测试中', 'Testing', 'Проверка')}</p>
     {:else}
       <p class="found {found.state}" role="status">
         <span class="mark {found.state}">
@@ -29,11 +31,13 @@
         </span>{found.text}
       </p>
       {#if found.way}
-        <p class="exit"><span class="c3">出口</span>{app.outbound(found.way.outbound)}</p>
+        <p class="exit">
+          <span class="c3">{tr('出口', 'Outbounds', 'Выходы')}</span>{app.outbound(found.way.outbound)}
+        </p>
         {#if (found.way.segments?.length ?? 0) > 1}<WayTimes way={found.way} />{/if}
       {/if}
       <details open={found.state === 'failed'}>
-        <summary>明细</summary>
+        <summary>{tr('明细', 'Details', 'Подробности')}</summary>
         <ul class="num">
           {#each rows as r (r.name)}
             <li>
@@ -57,7 +61,7 @@
         disabled={!test?.result && !test?.error}
         onclick={() => test && void insight.examine(test.target)}
       >
-        再测一次
+        {tr('再测一次', 'Test again', 'Повторить')}
       </Button>
     {/snippet}
   </Dialog>

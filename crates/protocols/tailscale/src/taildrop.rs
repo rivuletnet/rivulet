@@ -708,6 +708,11 @@ fn finish(
     Err(io::Error::other("too many files with that name"))
 }
 
+#[cfg(unix)]
+const ACCESS_CHECK: &str = "fcntl";
+#[cfg(windows)]
+const ACCESS_CHECK: &str = "file access";
+
 /// Checks that a client's file can take a received file: a regular file
 /// open for writing.
 pub(crate) fn check_writable(file: &File) -> Result<(), ShareError> {
@@ -715,7 +720,7 @@ pub(crate) fn check_writable(file: &File) -> Result<(), ShareError> {
     if !file.metadata().map_err(|e| share_io("stat", e))?.is_file() {
         return Err(invalid("the destination is not a regular file"));
     }
-    if !folder::writable(file).map_err(|e| share_io("fcntl", e))? {
+    if !folder::writable(file).map_err(|e| share_io(ACCESS_CHECK, e))? {
         return Err(invalid("the destination is not open for writing"));
     }
     Ok(())
@@ -729,7 +734,7 @@ pub(crate) fn check_readable(file: &File) -> Result<u64, ShareError> {
     if !meta.is_file() {
         return Err(invalid("only regular files can be sent"));
     }
-    if !folder::readable(file).map_err(|e| share_io("fcntl", e))? {
+    if !folder::readable(file).map_err(|e| share_io(ACCESS_CHECK, e))? {
         return Err(invalid("the file is not open for reading"));
     }
     Ok(meta.len())
@@ -1023,7 +1028,6 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), b"data");
         assert_eq!(*taildrop.waiting_count().borrow(), 1);
         // Read-only destinations and missing files.
-        #[cfg(unix)]
         {
             let ro = std::fs::File::open(&path).unwrap();
             assert_eq!(
@@ -1074,7 +1078,26 @@ mod tests {
         assert!(!taildrop.is_direct());
     }
 
-    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_read_only_destination_keeps_even_an_empty_file_waiting() {
+        let (dir, taildrop) = inbox();
+        taildrop
+            .put("n1", "empty", "p", body(&[]), 0, Some(0))
+            .await
+            .unwrap();
+        let path = dir.path().join("out");
+        std::fs::write(&path, b"").unwrap();
+        let ro = File::open(&path).unwrap();
+        assert_eq!(
+            taildrop.take("empty", ro).await.unwrap_err().kind,
+            ShareErrorKind::Invalid
+        );
+        assert_eq!(
+            taildrop.take("empty", File::create(path).unwrap()).await,
+            Ok(0)
+        );
+    }
+
     #[test]
     fn client_files_are_checked() {
         let dir = tempfile::tempdir().unwrap();
@@ -1087,7 +1110,17 @@ mod tests {
             ShareErrorKind::Invalid
         );
         assert!(check_writable(&wo).is_ok());
+        #[cfg(unix)]
         let d = File::open(dir.path()).unwrap();
+        #[cfg(windows)]
+        let d = {
+            use std::os::windows::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(0x0200_0000)
+                .open(dir.path())
+                .unwrap()
+        };
         assert_eq!(
             check_readable(&d).unwrap_err().kind,
             ShareErrorKind::Invalid

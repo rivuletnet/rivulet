@@ -29,7 +29,7 @@ public sealed partial class HomeFooter : Grid
             View.Visibility = state == FamilyState.Unused ? Visibility.Collapsed : Visibility.Visible;
             _dot.Visibility = state == FamilyState.Handled ? Visibility.Collapsed : Visibility.Visible;
             _dot.Fill = (state == FamilyState.Unreachable ? Theme.Reject : Theme.Ok).Brush;
-            _label.Text = state == FamilyState.Handled ? _name + " 已绕过" : _name;
+            _label.Text = state == FamilyState.Handled ? _name + L.Get("BypassedSuffix") : _name;
             _label.Foreground = (state == FamilyState.Handled ? Theme.Caption : Theme.T1).Brush;
         }
     }
@@ -85,18 +85,18 @@ public sealed partial class HomeFooter : Grid
             _drawn = (n.Identity?.Kind, problem);
             _symbol.Content = Signs.Of(n.Identity?.Kind).View(15, problem ? Theme.Reject : Theme.Caption);
         }
-        _name.Text = n.Name ?? "未知网络";
+        _name.Text = n.Name ?? L.Get("UnknownNetwork");
         _v4.Show(n.Ipv4);
         _v6.Show(n.Ipv6);
         Build.Figure(_direct, n.Direct is { } d ? Format.Ms(d.Median) : "—", 11);
         double top = Math.Max(n.Direct?.Median ?? 0, n.Direct?.Reference ?? 0);
         _meter.Show(n.Direct, Math.Max(100, Math.Ceiling(top / 50) * 50), Theme.LegLocal);
-        _usual.Text = n.Direct?.Reference is { } usual ? "平时 " + Format.Ms(usual) : "";
+        _usual.Text = n.Direct?.Reference is { } usual ? L.Get("TypicalPrefix") + Format.Ms(usual) : "";
         _usual.Visibility = _narrow || _usual.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        _memory.Text = "内存 " + Memory;
-        _uptime.Text = Uptime is { } up ? "已运行 " + up : "";
-        AutomationProperties.SetName(_network, Words.Join(_name.Text, "直连延迟 " + (n.Direct is { } m ? Format.Ms(m.Median) : "—")));
-        AutomationProperties.SetName(_runtime, $"{_memory.Text}，{_uptime.Text}");
+        _memory.Text = L.Get("Memory") + Memory;
+        _uptime.Text = Uptime is { } up ? L.Get("UptimePrefix") + up : "";
+        AutomationProperties.SetName(_network, Words.Join(_name.Text, L.Get("DirectLatencyPrefix") + (n.Direct is { } m ? Format.Ms(m.Median) : "—")));
+        AutomationProperties.SetName(_runtime, L.F("CommaPair", _memory.Text, _uptime.Text));
     }
 
     private string Memory => _model.Stats is { ResidentBytes: > 0 and var bytes } ? Format.Bytes(bytes) : "—";
@@ -113,7 +113,7 @@ public sealed partial class HomeFooter : Grid
         void Fact(string name, string value) => details.Children.Add(Build.Fact(name, value));
         if (n.Identity is { } id)
         {
-            var name = new TextBox { Text = NetworkNames.Given(id) ?? "", PlaceholderText = _app.Store.NetworkFallback(id), Header = "网络名称", IsSpellCheckEnabled = false }.Watched();
+            var name = new TextBox { Text = NetworkNames.Given(id) ?? "", PlaceholderText = _app.Store.NetworkFallback(id), Header = L.Get("NetworkName"), IsSpellCheckEnabled = false }.Watched();
             void Save()
             {
                 if (name.Text.Trim() != (NetworkNames.Given(id) ?? "")) _ = _app.Store.RenameNetwork(id.Id, name.Text);
@@ -126,12 +126,12 @@ public sealed partial class HomeFooter : Grid
             flyout.Closed += (_, _) => Save();
             details.Children.Add(name);
         }
-        else details.Children.Add(Build.Text("未知网络", 14, null, Build.Semibold));
+        else details.Children.Add(Build.Text(L.Get("UnknownNetwork"), 14, null, Build.Semibold));
         details.Children.Add(Build.Rule());
-        Fact("直连延迟", n.Direct is { } d ? Format.Ms(d.Median) : "—");
-        if (n.Direct?.Reference is { } usual) Fact("平时", Format.Ms(usual));
-        if (n.Share is { } share) Fact("近 15 分钟直连流量占比", Format.Percent(share));
-        Fact("近 15 分钟直连记录", $"TCP {n.TcpFlows}   UDP {n.UdpFlows}");
+        Fact(L.Get("DirectLatency"), n.Direct is { } d ? Format.Ms(d.Median) : "—");
+        if (n.Direct?.Reference is { } usual) Fact(L.Get("Typical"), Format.Ms(usual));
+        if (n.Share is { } share) Fact(L.Get("DirectTrafficShareInTheLastMinutes"), Format.Percent(share));
+        Fact(L.Get("DirectConnectionsInTheLastMinutes"), $"TCP {n.TcpFlows}   UDP {n.UdpFlows}");
         foreach (var note in r.NetworkNotes)
             details.Children.Add(Build.Wrapping(note.Line, 12.5, note.Tone == HomeTone.Orange ? Theme.Warning : Theme.Caption));
         flyout.ShowAt(_network);
@@ -140,10 +140,10 @@ public sealed partial class HomeFooter : Grid
     private void RuntimeDetails()
     {
         var details = Build.Column(9);
-        if (Uptime is { } up) details.Children.Add(Build.Fact("已运行", up));
-        details.Children.Add(Build.Fact("内核常驻内存", Memory));
-        details.Children.Add(Build.Fact("客户端内存占用", Format.Bytes(Environment.WorkingSet)));
-        if (_app.Store.Info is { } info) details.Children.Add(Build.Fact("内核版本", info.Version));
+        if (Uptime is { } up) details.Children.Add(Build.Fact(L.Get("Uptime"), up));
+        details.Children.Add(Build.Fact(L.Get("CoreResidentMemory"), Memory));
+        details.Children.Add(Build.Fact(L.Get("AppMemoryUsage"), Format.Bytes(Environment.WorkingSet)));
+        if (_app.Store.Info is { } info) details.Children.Add(Build.Fact(L.Get("CoreVersion"), info.Version));
         Build.Flyout(260, details, Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight).ShowAt(_runtime);
     }
 }

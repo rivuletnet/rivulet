@@ -38,7 +38,7 @@ public sealed record ServiceResult(string? Error = null)
             }
         }
         string said = output.Trim();
-        return exit == 0 ? Done : new(said.Length > 0 ? said : $"内核退出 {exit}");
+        return exit == 0 ? Done : new(said.Length > 0 ? said : L.F("CoreExitedWithCode", exit));
     }
 
     private static string Text(JsonElement error)
@@ -101,14 +101,14 @@ public sealed class ServiceModel
     /// <summary>What the last thing asked for failed with; null when it did not.</summary>
     public ServiceTrouble? Failed => Error is not { } why ? null : new(_last switch
     {
-        ServiceVerb.Install => "没有装好，请重试。多次失败时请重新下载安装包。",
-        ServiceVerb.Start => "没有启动，请重试。多次失败时请重新安装。",
-        ServiceVerb.Stop => "没有停下，请重试。多次失败时请重启电脑。",
-        _ => "没有卸载干净，请重试。多次失败时请重启电脑。",
+        ServiceVerb.Install => L.Get("InstallationFailedRecovery"),
+        ServiceVerb.Start => L.Get("StartFailedRecovery"),
+        ServiceVerb.Stop => L.Get("StopFailedRecovery"),
+        _ => L.Get("UninstallFailedRecovery"),
     }, why);
     /// <summary>Windows says the service runs, and its kernel does not answer; null while it does.</summary>
     public ServiceTrouble? Silent => Phase == ServicePhase.Running && _store.Status is ConnectionStatus.Retrying { Reason: var why }
-        ? new("服务在运行，但没有响应。请重启电脑，仍不行时重新安装。", why == ConnectionStatus.Absent ? null : why) : null;
+        ? new(L.Get("TheServiceIsRunningButNotResponding"), why == ConnectionStatus.Absent ? null : why) : null;
     /// <summary>The user did not let an administrator's program do the last thing asked for.</summary>
     public bool Refused { get; private set; }
     public bool HasLeftover => _host.HasLeftover;

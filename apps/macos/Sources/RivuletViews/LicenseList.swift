@@ -70,7 +70,7 @@ public struct LicenseList: View {
             Divider()
             HStack {
                 Spacer()
-                Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("完成")) { dismiss() }.keyboardShortcut(.defaultAction)
             }.padding(16)
         }.frame(width: 540, height: 540)
         #else

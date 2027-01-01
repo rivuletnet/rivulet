@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Language from '../components/Language.svelte';
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   import { login, type Session } from '../api/auth';
   import Button from '../components/Button.svelte';
@@ -36,16 +39,24 @@
       password = '';
       onlogin(r.session);
     } else if (r.reason === 'credentials') {
-      error = '用户名或密码不对';
+      error = tr(
+        '用户名或密码不对',
+        'Incorrect username or password',
+        'Неверное имя пользователя или пароль',
+      );
       password = '';
     } else if (r.reason === 'rate_limited') {
       waitUntil = Date.now() + r.retryAfterSeconds * 1000;
       now = Date.now();
-      error = '尝试次数太多';
+      error = tr('尝试次数太多', 'Too many attempts', 'Слишком много попыток');
     } else if (r.reason === 'origin') {
-      error = '内核拒绝了来自这个地址的登录：请直接打开内核的面板地址';
+      error = tr(
+        '内核拒绝了来自这个地址的登录：请直接打开内核的面板地址',
+        'The core refused sign-in from this address. Open the panel directly at the core’s address.',
+        'Ядро отклонило вход с этого адреса. Откройте панель по адресу ядра.',
+      );
     } else {
-      error = `连不上内核：${r.message}`;
+      error = tr('连不上内核：$1', 'Cannot reach the core: $1', 'Нет связи с ядром: $1', r.message);
     }
   }
 </script>
@@ -56,9 +67,16 @@
       <Icon name="logo" size={24} />
       <h1 id="login-title">Rivulet</h1>
     </div>
-    <p class="sub">{notice || '登录后管理这台设备上的内核'}</p>
+    <p class="sub">
+      {notice ||
+        tr(
+          '登录后管理这台设备上的内核',
+          'Sign in to manage the core on this device',
+          'Войдите для управления ядром на этом устройстве',
+        )}
+    </p>
     <label>
-      <span>用户名</span>
+      <span>{tr('用户名', 'Username', 'Имя пользователя')}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input
         bind:value={username}
@@ -71,11 +89,16 @@
       />
     </label>
     <label>
-      <span>密码</span>
+      <span>{tr('密码', 'Password', 'Пароль')}</span>
       <input bind:value={password} name="password" type="password" autocomplete="current-password" required />
     </label>
     <p class="error num" role="alert">
-      {#if error}{error}{#if wait > 0}，请 {wait} 秒后再试{/if}{/if}
+      {#if error}{error}{#if wait > 0}{tr(
+            '，请 $1 秒后再试',
+            '. Try again in $1 s',
+            '. Повторите через $1 с',
+            wait,
+          )}{/if}{/if}
     </p>
     <Button
       variant="primary"
@@ -84,8 +107,9 @@
       full
       disabled={busy || wait > 0 || !username || !password}
     >
-      {busy ? '正在登录…' : WORDS.login}
+      {busy ? tr('正在登录…', 'Signing in…', 'Вход…') : WORDS.login}
     </Button>
+    <Language />
   </form>
 </main>
 

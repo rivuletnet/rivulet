@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Duration
 import dev.rivulet.app.logic.JsonText
 import dev.rivulet.app.logic.RuleDraft
@@ -64,7 +66,7 @@ fun RulesModel.pack(): String? {
 fun RulesModel.unpack(text: String) {
     if (editing != null || noting != null || setEditor != null) return
     kept = runCatching { RivuletJson.decodeFromString(KeptRule.serializer(), text) }.getOrNull() ?: return
-    launch("读取规则失败") { load() }
+    launch(tr(S.couldn_t_read_rules)) { load() }
 }
 
 internal fun RulesModel.restore(kept: KeptRule) {

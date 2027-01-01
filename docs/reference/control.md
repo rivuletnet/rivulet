@@ -162,7 +162,11 @@ HTTP 端口默认关闭，在本机设置的 [`control`](device.md#控制接口)
 
 ## 传递文件
 
-`tailscale.file.send`、`tailscale.file.take` 和 `update.take` 不接受路径。调用方自行打开文件，通过 Unix socket 的 `SCM_RIGHTS` 将描述符与请求的第一批字节一同发送，内核因此不会以自己的权限访问调用方无权访问的文件。HTTP 连接不能使用这些方法。
+`tailscale.file.send`、`tailscale.file.take` 和 `update.take` 由调用方打开文件，不接受路径，也不能通过 HTTP 或远程设备调用。
+
+在 Unix socket 上，随请求的第一批字节用 `SCM_RIGHTS` 传递文件描述符。
+
+Windows 上，前两种方法通过本机命名管道传递文件句柄。把句柄值作为整数放在请求顶层的 `file_handle` 字段中，与 `method` 同级。发送时打开可读文件，取出时新建可写文件，都要用同步方式打开普通磁盘文件，并保持打开直到收到回复。内核核对调用方身份和权限后复制句柄。`update.take` 不支持这种方式。
 
 ## 版本兼容
 

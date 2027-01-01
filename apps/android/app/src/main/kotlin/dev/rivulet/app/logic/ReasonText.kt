@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConfigDiagnostic
 import dev.rivulet.control.ReasonCode
 import dev.rivulet.control.RivuletJson
@@ -31,7 +33,7 @@ object ReasonText {
     /** What a failed call says; a wrong configuration names the first thing wrong with it. */
     fun of(error: RpcError): String {
         val said = text(error.reasonCode, error.params, error.message)
-        return wrong(error)?.let { "$said：${text(it.code, it.params, it.message)}" } ?: said
+        return wrong(error)?.let { "$said${Format.colon}${text(it.code, it.params, it.message)}" } ?: said
     }
 
     /** The kernel's English for a failed call, when it says more than what is shown. */
@@ -58,7 +60,7 @@ object ReasonText {
         /** A list of strings joined with `、`; null when empty. */
         fun list(key: String): String? =
             ((values[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList())
-                .takeIf { it.isNotEmpty() }?.joinToString("、")
+                .takeIf { it.isNotEmpty() }?.joinToString(Format.listSeparator)
 
         fun int(key: String): Long? = (values[key] as? JsonPrimitive)?.let { it.longOrNull ?: it.content.toDoubleOrNull()?.toLong() }
 
@@ -115,7 +117,7 @@ object ReasonText {
         val out = HashMap<String, String>()
         for (name in p.names) (p.string(name) ?: p.list(name))?.let { out[name] = it }
         p.int("timeout_ms")?.let { out["timeout"] = timeout(it) }
-        p.int("elapsed_ms")?.let { out["elapsed"] = "$it ms" }
+        p.int("elapsed_ms")?.let { out["elapsed"] = "$it ${Format.millis}" }
         p.int("last_seen_ms")?.let { out["seen"] = "${ConclusionText.day(it)} ${Format.clock(it).take(5)}" }
         p.int("last_seen_ms")?.let { out["ago"] = Format.ago(it, System.currentTimeMillis()) }
         p.string("here")?.let { out["here_word"] = shellWord(it) }
@@ -137,23 +139,23 @@ object ReasonText {
         }
         (params["scopes"] as? JsonObject)?.let { scopes ->
             out["scopes"] = scopes.toSortedMap().map { (domain, values) ->
-                val servers = (values as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.joinToString("、").orEmpty()
-                "${if (domain == ".") "默认域" else domain} → $servers"
-            }.joinToString("，")
+                val servers = (values as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.joinToString(Format.listSeparator).orEmpty()
+                "${if (domain == ".") tr(S.default_domain) else domain} → $servers"
+            }.joinToString(Format.comma)
         }
         return out
     }
 
     /** `5 s`, `1.5 s`, `800 ms`. */
     fun timeout(ms: Long): String = when {
-        ms < 1000 -> "$ms ms"
-        ms % 1000 == 0L -> "${ms / 1000} s"
-        else -> String.format(Locale.ROOT, "%.1f s", ms / 1000.0)
+        ms < 1000 -> "$ms ${Format.millis}"
+        ms % 1000 == 0L -> "${ms / 1000} ${Format.second}"
+        else -> String.format(dev.rivulet.app.Language.locale, "%.1f ${Format.second}", ms / 1000.0)
     }
 
     /** `#4 ads`, `#4`, or the rule's name; `默认` for the fallback. */
     private fun rule(p: Params): String {
-        val i = p.int("rule") ?: return p.string("rule_name") ?: "默认"
+        val i = p.int("rule") ?: return p.string("rule_name") ?: tr(S.default_label)
         return "#${i + 1}" + (p.string("rule_name")?.let { " $it" } ?: "")
     }
 

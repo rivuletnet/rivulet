@@ -62,14 +62,14 @@ package struct OverviewReadings {
             }
         }
 
-        package var metric: String { service != nil ? "首字节时间" : probe == nil ? "往返延迟" : TextTable.text(.word, "group_switch_reason.probe") }
+        package var metric: String { service != nil ? L("首字节时间") : probe == nil ? L("往返延迟") : TextTable.text(.word, "group_switch_reason.probe") }
         /// What the bar beside the figure shows: a test is not on the scale of round trips.
         package var bar: HomeLayers.Measure? { probe == nil ? measure : nil }
         package var reading: String { measure.map { Format.ms($0.median) } ?? "—" }
 
         package var comparison: String? {
             guard let value = measure?.reference else { return nil }
-            return "平时 " + Format.ms(value)
+            return L("平时 ") + Format.ms(value)
         }
 
         @MainActor package var hint: String {
@@ -142,7 +142,7 @@ package struct OverviewReadings {
             } else {
                 suffix = tcp && udp ? nil : udp ? "UDP" : "TCP"
             }
-            var route = names.joined(separator: "、")
+            var route = names.joined(separator: L("、"))
             if let suffix, suffix.lowercased() != route.lowercased() {
                 route += route.isEmpty ? suffix : " · " + suffix
             }

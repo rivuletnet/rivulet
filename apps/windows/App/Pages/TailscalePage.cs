@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Rivulet.Control;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Rivulet.App;
 
@@ -13,7 +14,7 @@ public sealed partial class TailscalePage : Page
     private readonly PeerList<TailscalePeer> _list;
     private readonly PeerInspector _inspector;
     private readonly Button _login, _copyLink, _exit, _restore, _more, _filter;
-    private readonly TextBlock _exitName = Build.Text("", 12.5), _exitLabel = Build.Text("出口节点", 12.5, Theme.Caption);
+    private readonly TextBlock _exitName = Build.Text("", 12.5), _exitLabel = Build.Text(L.Get("ExitNode"), 12.5, Theme.Caption);
     private readonly FrameworkElement _exitWarning = Symbol.WarningFilled.View(13, Theme.Reject);
     private readonly ProgressRing _starting = new() { Width = 18, Height = 18, MinWidth = 0, MinHeight = 0 };
     private readonly StackPanel _exits, _logins;
@@ -21,18 +22,22 @@ public sealed partial class TailscalePage : Page
     private readonly Border _factsPanel;
     private readonly Ticker _clock;
     private string _name = "";
-    private bool _exitOnly;
+    private bool _exitOnly, _fileOnly;
+    private readonly TaildropPanel _inbox;
+    private readonly Button _files;
+    private readonly TextBlock _count = Build.Text("", 12, Theme.AccentText, Build.Semibold);
 
     public TailscalePage(AppContext app) : base(app)
     {
         _model = app.Endpoints;
-        _more = Build.IconButton(Symbol.Info, "本机网络详情", () =>
+        _more = Build.IconButton(Symbol.Info, L.Get("LocalNetworkDetails"), () =>
         {
+            _inbox!.Visibility = Visibility.Collapsed;
             _factsPanel!.Visibility = _factsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         }, 13, 22);
         _login = new Button { Content = Words.Text(TextTable.Button, "login"), Style = Build.Style("AccentButtonStyle") };
         _login.Click += (_, _) => _ = _model.LogIn(_name);
-        _copyLink = new Button { Content = "复制链接" };
+        _copyLink = new Button { Content = L.Get("CopyLink") };
         _copyLink.Click += (_, _) =>
         {
             if (Status?.LoginUrl is { } url) Build.Copy(url);
@@ -50,33 +55,63 @@ public sealed partial class TailscalePage : Page
         _restore.HorizontalAlignment = HorizontalAlignment.Right;
         _exits = Build.Column(2, Build.Row(8, _exitWarning, _exitLabel, _exit), _restore);
         _exits.VerticalAlignment = VerticalAlignment.Center;
-        _heading = new(Signs.Tailscale, _more, new Grid { Children = { _exits, _logins.Align(HorizontalAlignment.Right) } }, () => EndpointDialog.Edit(this, app, _name));
+        _inbox = new(app, CloseFiles);
+        _files = Build.Quiet(Build.Row(4, Symbol.Folder.View(15, Theme.T2), _count), () =>
+        {
+            if (_inbox.Visibility == Visibility.Visible) CloseFiles();
+            else OpenFiles(null);
+        });
+        ToolTipService.SetToolTip(_files, L.Get("FilesReceived"));
+        _heading = new(Signs.Tailscale, _more, Build.Row(8, new Grid { Children = { _exits, _logins.Align(HorizontalAlignment.Right) } }, _files), () => EndpointDialog.Edit(this, app, _name));
 
-        _filter = Build.IconButton(Symbol.Filter, "筛选设备", null, 13);
+        _filter = Build.IconButton(Symbol.Filter, L.Get("FilterDevices"), null, 13);
         _filter.Click += (_, _) => new MenuFlyout
         {
             Items =
             {
-                Build.Toggle("能当出口节点", _exitOnly, on =>
+                Build.Toggle(L.Get("TaildropTargets"), _fileOnly, on =>
+                {
+                    _fileOnly = on;
+                    Fill();
+                }),
+                Build.Toggle(L.Get("EligibleExitNodes"), _exitOnly, on =>
                 {
                     _exitOnly = on;
                     Fill();
                 }),
             },
         }.ShowAt(_filter);
-        _inspector = new(_model, () => _list!.CloseInspector());
-        _list = new("设备", [PeerScope.All, PeerScope.Online, PeerScope.Direct, PeerScope.Relay, PeerScope.Offline],
-            room => new PeerRow(_model, () => Status, room), p => p.Id, _inspector, _filter, Menu);
+        _inspector = new(app, () => _list!.CloseInspector());
+        _list = new(L.Get("Devices"), [PeerScope.All, PeerScope.Online, PeerScope.Direct, PeerScope.Relay, PeerScope.Offline],
+            room => new PeerRow(app, () => Status, room), p => p.Id, _inspector, _filter, Menu);
         _list.Changed += Fill;
-        _list.Cleared += () => _exitOnly = false;
+        _list.Cleared += () => _exitOnly = _fileOnly = false;
         _factsPanel = new()
         {
             Child = new ScrollViewer { Content = _facts, Padding = new(16, 12, 16, 12), MaxHeight = 168 }, Visibility = Visibility.Collapsed,
             Style = Build.Style("Card"), Margin = new(0, 12, 0, 0),
         };
         Padding = new(18, 14, 18, 18);
-        Children.Add(Build.Rows("auto,auto,*", 0, _heading, _factsPanel, _list.Margin(0, 16, 0, 0)));
-        _clock = new(TimeSpan.FromSeconds(3), () => _ = _model.Refresh());
+        Children.Add(Build.Rows("auto,auto,auto,*", 0, _heading, _factsPanel, _inbox, _list.Margin(0, 16, 0, 0)));
+        _clock = new(TimeSpan.FromSeconds(3), () =>
+        {
+            _ = _model.Refresh();
+            if (_inbox.Visibility == Visibility.Visible) _ = App.Files.Refresh();
+        });
+    }
+
+    private void CloseFiles()
+    {
+        _inbox.Visibility = Visibility.Collapsed;
+        _files.Focus(FocusState.Programmatic);
+    }
+
+    private void OpenFiles(string? id)
+    {
+        _factsPanel.Visibility = Visibility.Collapsed;
+        _inbox.Open(id);
+        _ = App.Files.Refresh();
+        Fill();
     }
 
     private TailscaleStatus? Status => _model.Tailnet(_name);
@@ -84,16 +119,19 @@ public sealed partial class TailscalePage : Page
     /// <param name="target">The endpoint's name.</param>
     protected override void Open(object? target)
     {
-        string name = target as string ?? _name;
+        string name = target is TaildropTarget files ? files.Endpoint : target as string ?? _name;
         if (name != _name)
         {
             _name = name;
-            _exitOnly = false;
+            _inbox.Visibility = Visibility.Collapsed;
+            _exitOnly = _fileOnly = false;
             _list.Selected = null;
             _list.Scope = PeerScope.All;
             _list.Search = "";
         }
         _model.Changed += Fill;
+        App.Files.Changed += Fill;
+        if (target is TaildropTarget inbox) OpenFiles(inbox.Id);
         _clock.Start();
         _ = _model.Refresh();
         Fill();
@@ -102,6 +140,7 @@ public sealed partial class TailscalePage : Page
     protected override void Close()
     {
         _model.Changed -= Fill;
+        App.Files.Changed -= Fill;
         _clock.Stop();
     }
 
@@ -112,7 +151,7 @@ public sealed partial class TailscalePage : Page
         var s = Status;
         bool running = s?.State == TailscaleState.Running;
         var tone = s is null ? Theme.T4 : s.Error is not null ? Theme.Danger : running ? Theme.Ok : s.State == TailscaleState.Unknown ? Theme.T4 : Theme.Temporary;
-        _heading.Show(running && s!.Node is { } node ? TailnetText.Short(node.Name, s.MagicDnsSuffix) : s is null ? "未启动" : TailnetText.State(s.State),
+        _heading.Show(running && s!.Node is { } node ? TailnetText.Short(node.Name, s.MagicDnsSuffix) : s is null ? L.Get("NotStarted") : TailnetText.State(s.State),
             tone, running ? s!.Node?.Addresses.FirstOrDefault() : null, running ? s!.MagicDnsSuffix : null, s is null ? null : TailnetText.Error(s), s?.Error);
         _more.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         if (!running) _factsPanel.Visibility = Visibility.Collapsed;
@@ -124,12 +163,18 @@ public sealed partial class TailscalePage : Page
         _copyLink.Visibility = waiting && s!.LoginUrl is not null ? Visibility.Visible : Visibility.Collapsed;
         _starting.IsActive = s?.State == TailscaleState.Starting;
         ShowExit(running ? s : null);
+        int count = App.Files.Files.Count(a => a.File.Name == _name && a.Waiting);
+        _files.Visibility = s?.Taildrop is not null || App.Files.Files.Any(a => a.File.Name == _name) ? Visibility.Visible : Visibility.Collapsed;
+        _count.Text = count > 0 ? count.ToString(L.Current) : "";
+        _count.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(_files, count > 0 ? L.F("TaildropWaiting", count) : L.Get("FilesReceived"));
+        _inbox.Show(_name, s?.Taildrop);
 
-        var peers = (s?.Peers ?? []).Where(p => (!_exitOnly || p.ExitNode) && TailnetText.Matches(p, _list.Search))
+        var peers = (s?.Peers ?? []).Where(p => (!_exitOnly || p.ExitNode) && (!_fileOnly || p.TaildropTarget == true) && TailnetText.Matches(p, _list.Search))
             .OrderBy(p => p.Online == true ? 0 : 1).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase);
         _list.Visibility = running || s?.Peers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _list.Filtered = _exitOnly;
-        Symbols.Paint((FrameworkElement)_filter.Content, _exitOnly ? Theme.AccentText : Theme.T2);
+        _list.Filtered = _exitOnly || _fileOnly;
+        Symbols.Paint((FrameworkElement)_filter.Content, _exitOnly || _fileOnly ? Theme.AccentText : Theme.T2);
         _list.Show(new(peers, _list.Scope, p => p.Online, p => p.Path), s?.Peers.Count ?? 0);
         if (s?.Peers.FirstOrDefault(p => p.Id == _list.Selected) is { } chosen) _inspector.Show(s, chosen);
     }
@@ -138,12 +183,12 @@ public sealed partial class TailscalePage : Page
     {
         string? current = s is null ? null : ExitNodes.Current(s), before = s is null ? null : ExitNodes.Restorable(s);
         _exits.Visibility = s is not null && (current is not null || before is not null || ExitNodes.Options(s).Count > 0) ? Visibility.Visible : Visibility.Collapsed;
-        _exitName.Text = current ?? "不用";
-        AutomationProperties.SetName(_exit, $"出口节点，{_exitName.Text}");
+        _exitName.Text = current ?? L.Get("DoNotUse");
+        AutomationProperties.SetName(_exit, L.F("CurrentExitNode", _exitName.Text));
         _exitWarning.Visibility = current is not null && s!.ExitNode is { Usable: false } ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(_exitWarning, s?.ExitNode?.Problem);
         _restore.Visibility = before is null ? Visibility.Collapsed : Visibility.Visible;
-        ((TextBlock)_restore.Content).Text = $"恢复 {before}";
+        ((TextBlock)_restore.Content).Text = L.F("RestoreNamed", before);
         ((TextBlock)_restore.Content).FontSize = 12;
     }
 
@@ -158,7 +203,7 @@ public sealed partial class TailscalePage : Page
             item.Click += (_, _) => _ = _model.ChooseExit(peer, s);
             menu.Items.Add(item);
         }
-        Add("不用", null, ExitNodes.Current(s) is null);
+        Add(L.Get("DoNotUse"), null, ExitNodes.Current(s) is null);
         menu.Items.Add(new MenuFlyoutSeparator());
         foreach (var p in ExitNodes.Options(s)) Add(TailnetText.Short(p.Name, s.MagicDnsSuffix), p, p.Id == used?.Id);
         return menu;
@@ -169,15 +214,21 @@ public sealed partial class TailscalePage : Page
         var menu = new MenuFlyout();
         if (Status is not { } s) return menu;
         bool probing = _model.Ping(_name, p) is { Running: true };
-        menu.Items.Add(probing ? Build.Item("停止探测", () => _model.StopProbe(_name, p), Symbol.Stop) : Build.Item("探测路径", () =>
+        menu.Items.Add(probing ? Build.Item(L.Get("StopProbing"), () => _model.StopProbe(_name, p), Symbol.Stop) : Build.Item(L.Get("ProbePath"), () =>
         {
             _list.Selected = p.Id;
             _ = _model.Probe(_name, p);
         }, Symbol.Speed, s.State == TailscaleState.Running));
-        if (p is { ExitNode: true, ExitNodeInUse: not true }) menu.Items.Add(Build.Item("设为出口节点", () => _ = _model.ChooseExit(p, s), Signs.Site, p.Online != false));
+        if (p.TaildropTarget == true)
+            menu.Items.Add(Build.Item(L.Get("TaildropSend"), () =>
+            {
+                _list.Selected = p.Id;
+                TaildropShell.Pick(this, App, s.Name, p);
+            }, Symbol.Send));
+        if (p is { ExitNode: true, ExitNodeInUse: not true }) menu.Items.Add(Build.Item(L.Get("UseAsExitNode"), () => _ = _model.ChooseExit(p, s), Signs.Site, p.Online != false));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("复制地址", () => Build.Copy(p.Addresses.FirstOrDefault() ?? ""), Symbol.Copy, p.Addresses.Count > 0));
-        menu.Items.Add(Build.Item("复制名称", () => Build.Copy(p.Name)));
+        menu.Items.Add(Build.Item(L.Get("CopyAddress"), () => Build.Copy(p.Addresses.FirstOrDefault() ?? ""), Symbol.Copy, p.Addresses.Count > 0));
+        menu.Items.Add(Build.Item(L.Get("CopyName"), () => Build.Copy(p.Name)));
         return menu;
     }
 
@@ -207,11 +258,42 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
     private readonly Grid _place = new() { VerticalAlignment = VerticalAlignment.Center };
     private Symbol? _symbol;
 
-    public PeerRow(EndpointsModel model, Func<TailscaleStatus?> status, PeerList<TailscalePeer>.Room room)
+    private readonly AppContext _app;
+    private TailscalePeer? _peer;
+    private readonly FrameworkElement _accepts = Symbol.Send.View(11, Theme.T3);
+
+    public PeerRow(AppContext app, Func<TailscaleStatus?> status, PeerList<TailscalePeer>.Room room)
     {
-        (_model, _status, _room) = (model, status, room);
+        (_app, _model, _status, _room) = (app, app.Endpoints, status, room);
+        ToolTipService.SetToolTip(_accepts, L.Get("TaildropTargets"));
+        Background = Theme.T1.Fade(0).Brush;
+        DragOver += (_, e) =>
+        {
+            if (_peer?.TaildropTarget != true || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = L.F("TaildropTo", _name.Text);
+            Background = Theme.AccentText.Fade(0.12).Brush;
+            e.Handled = true;
+        };
+        DragLeave += (_, _) => Background = Theme.T1.Fade(0).Brush;
+        Drop += async (_, e) =>
+        {
+            Background = Theme.T1.Fade(0).Brush;
+            if (_peer is not { TaildropTarget: true } peer || _status() is not { } current || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+            e.Handled = true;
+            var deferred = e.GetDeferral();
+            try
+            {
+                var items = await e.DataView.GetStorageItemsAsync();
+                if (_status()?.Name != current.Name || _peer?.Id != peer.Id || _peer.TaildropTarget != true) return;
+                if (items.Any(i => i is not Windows.Storage.StorageFile)) app.Store.SetError(L.Get("TaildropSendFailed"));
+                _ = app.Files.Send(current.Name, peer, items.OfType<Windows.Storage.StorageFile>().Select(f => f.Path).ToList());
+            }
+            catch (Exception error) when (TaildropShell.Unavailable(error)) { app.Store.SetError(L.Get("TaildropSendFailed")); }
+            finally { deferred.Complete(); }
+        };
         Height = 46;
-        var names = Build.Column(1, Build.Row(6, _name, _exit, _subnet), _line);
+        var names = Build.Column(1, Build.Row(6, _name, _exit, _subnet, _accepts), _line);
         names.VerticalAlignment = VerticalAlignment.Center;
         _latency.TextAlignment = TextAlignment.Right;
         _reach = Build.Row(8, _way, _latency);
@@ -225,6 +307,9 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
     public void Show(TailscalePeer p)
     {
         if (_status() is not { } s) return;
+        _peer = p;
+        AllowDrop = p.TaildropTarget == true;
+        _accepts.Visibility = AllowDrop ? Visibility.Visible : Visibility.Collapsed;
         var symbol = TailscalePage.Device(p.Os);
         if (symbol != _symbol)
         {
@@ -236,9 +321,15 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
         _name.Text = TailnetText.Short(p.Name, s.MagicDnsSuffix);
         _name.Foreground = (p.Online == true ? Theme.T1 : Theme.T2).Brush;
         _line.Text = room < 420 ? p.Addresses.FirstOrDefault() ?? "" : Words.Join(TailnetText.System(p), p.Addresses.FirstOrDefault());
+        if (_app.Files.Transfers.FirstOrDefault(t => t.Name == s.Name && t.Target == p.Name) is { } transfer)
+        {
+            _line.Text = Words.Join(Taildrop.Progress(transfer), Taildrop.Leaf(transfer.Filename));
+            _line.Foreground = (transfer.State == TaildropSendState.Failed ? Theme.Danger : Theme.AccentText).Brush;
+        }
+        else _line.Foreground = Theme.Caption.Brush;
         _exit.Visibility = p.ExitNode ? Visibility.Visible : Visibility.Collapsed;
         Symbols.Paint(_exit, p.ExitNodeInUse == true ? Theme.AccentText : Theme.T3);
-        ToolTipService.SetToolTip(_exit, p.ExitNodeInUse == true ? "出口节点，正在用" : "可当出口节点");
+        ToolTipService.SetToolTip(_exit, p.ExitNodeInUse == true ? L.Get("ExitNodeInUse") : L.Get("CanBeAnExitNode"));
         string? subnets = TailnetText.Subnets(p);
         _subnet.Visibility = subnets is null ? Visibility.Collapsed : Visibility.Visible;
         ToolTipService.SetToolTip(_subnet, subnets);
@@ -251,7 +342,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
         _way.HorizontalAlignment = _latency.HorizontalAlignment = HorizontalAlignment.Right;
         if (_model.Ping(s.Name, p) is { Running: true } ping)
         {
-            _way.Text = $"探测中 {ping.Samples.Count + 1}/{PeerPing.Limit}";
+            _way.Text = L.F("Probing", ping.Samples.Count + 1, PeerPing.Limit);
             _way.Foreground = Theme.AccentText.Brush;
             _latency.Text = ping.Answer is { } r ? Format.Ms(r.LatencyMs) : "";
         }
@@ -262,7 +353,7 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
             _latency.Text = p is { Online: true, Path: TailscalePath.Direct or TailscalePath.Relay, LatencyMs: { } ms } ? Format.Ms(ms) : "";
         }
         _latency.Visibility = p.Online == true ? Visibility.Visible : Visibility.Collapsed;
-        AutomationProperties.SetName(this, $"{_name.Text}，{_line.Text}，{_way.Text} {_latency.Text}".TrimEnd());
+        AutomationProperties.SetName(this, Words.Join(L.F("PeerSummary", _name.Text, _line.Text, _way.Text, _latency.Text).TrimEnd(), AllowDrop ? L.Get("TaildropTargets") : null));
     }
 }
 
@@ -270,19 +361,30 @@ public sealed partial class PeerRow : Grid, IRow<TailscalePeer>
 public sealed partial class PeerInspector : StackPanel
 {
     private readonly EndpointsModel _model;
-    private readonly TextBlock _name = Build.Text("", 17, null, Build.Semibold), _line = Build.Text("", 12, Theme.Caption), _probeText = Build.Text("", 12), _using = Build.Text("正在用", 12.5, Theme.AccentText);
+    private readonly TextBlock _name = Build.Text("", 17, null, Build.Semibold), _line = Build.Text("", 12, Theme.Caption), _probeText = Build.Text("", 12), _using = Build.Text(L.Get("CurrentlyUsing"), 12.5, Theme.AccentText);
     private readonly Details _details = new();
     private readonly Button _probe = new(), _exit = new();
     private readonly StackPanel _path, _exitRow, _samples = Build.Column(3);
     private TailscaleStatus? _status;
     private TailscalePeer? _peer;
 
-    public PeerInspector(EndpointsModel model, Action close)
+    private readonly AppContext _app;
+    private readonly TaildropRows _files;
+    private readonly Button _send = new() { Content = L.Get("TaildropSend") };
+    private readonly StackPanel _fileSection;
+
+    public PeerInspector(AppContext app, Action close)
     {
-        _model = model;
+        (_model, _app) = (app.Endpoints, app);
+        _files = new(app);
+        _fileSection = Build.Column(8, _files, _send);
+        _send.Click += (_, _) =>
+        {
+            if (_status is { } status && _peer is { } peer) TaildropShell.Pick(this, app, status.Name, peer);
+        };
         Spacing = 18;
         _name.IsTextSelectionEnabled = true;
-        Children.Add(Build.Columns("*,auto", 8, Build.Column(3, _name, _line), Build.IconButton(Symbol.Close, "关闭", close, 11, 28).Align(HorizontalAlignment.Right, VerticalAlignment.Top)));
+        Children.Add(Build.Columns("*,auto", 8, Build.Column(3, _name, _line), Build.IconButton(Symbol.Close, L.Get("Close"), close, 11, 28).Align(HorizontalAlignment.Right, VerticalAlignment.Top)));
         Children.Add(_details);
         _probe.Click += (_, _) =>
         {
@@ -306,30 +408,39 @@ public sealed partial class PeerInspector : StackPanel
         _name.Text = name;
         _line.Text = Words.Join(TailnetText.System(p), p.Hostname.Length > 0 && p.Hostname != name ? p.Hostname : null);
         List<Detail> addresses = [.. p.Addresses.Select(a => new Detail(a.Contains(':') ? "IPv6" : "IPv4", a, Copy: true)), new("MagicDNS", p.Name, Copy: true)];
-        List<Detail> path = [new("方式", TailnetText.Path(p), TailscalePage.Tone(p))], device = [];
+        List<Detail> path = [new(L.Get("Method"), TailnetText.Path(p), TailscalePage.Tone(p))], device = [];
         if (p.DirectAddress is { } direct) path.Add(new(Words.Kind(ConclusionObjectKind.Endpoint), direct, Copy: true));
-        if (p is { Online: true, LatencyMs: { } ms }) path.Add(new("延迟", Format.Ms(ms)));
-        if (p.LastHandshakeMs is { } shaken) path.Add(new("最近握手", Format.Ago(shaken, now)));
-        if (p.RxBytes is { } received) path.Add(new("接收", Format.Bytes(received)));
-        if (p.TxBytes is { } sent) path.Add(new("发送", Format.Bytes(sent)));
+        if (p is { Online: true, LatencyMs: { } ms }) path.Add(new(L.Get("Latency"), Format.Ms(ms)));
+        if (p.LastHandshakeMs is { } shaken) path.Add(new(L.Get("LastHandshake"), Format.Ago(shaken, now)));
+        if (p.RxBytes is { } received) path.Add(new(L.Get("Accept"), Format.Bytes(received)));
+        if (p.TxBytes is { } sent) path.Add(new(L.Get("SendAction"), Format.Bytes(sent)));
         if (p.Version is { } version) device.Add(new("Tailscale", TailnetText.Version(version)));
-        if (p.Tags.Count > 0) device.Add(new("标签", string.Join("  ", p.Tags)));
-        if (TailnetText.Subnets(p) is { } subnets) device.Add(new("子网", subnets));
-        if (p.Online != true && p.LastSeenMs is { } seen) device.Add(new("上次在线", Format.Ago(seen, now)));
-        if (p.KeyExpiryMs is { } expiry) device.Add(new("密钥到期", Format.Date(expiry)));
-        List<DetailSection> sections = [new("地址", addresses), new("路径", path, _path)];
-        if (device.Count > 0) sections.Add(new("设备", device));
-        if (p.ExitNode) sections.Add(new("出口节点", [], _exitRow));
+        if (p.Tags.Count > 0) device.Add(new(L.Get("Tags"), string.Join("  ", p.Tags)));
+        if (TailnetText.Subnets(p) is { } subnets) device.Add(new(L.Get("Subnets"), subnets));
+        if (p.Online != true && p.LastSeenMs is { } seen) device.Add(new(L.Get("LastOnline"), Format.Ago(seen, now)));
+        if (p.KeyExpiryMs is { } expiry) device.Add(new(L.Get("KeyExpires"), Format.Date(expiry)));
+        List<DetailSection> sections = [new(L.Get("Address"), addresses), new(L.Get("Path"), path, _path)];
+        var arrivals = _app.Files.Files.Where(a => a.File.Name == s.Name && a.From.Length > 0 &&
+            (a.From == p.Name || a.From == name || a.From == p.Hostname)).ToList();
+        var transfers = _app.Files.Transfers.Where(t => t.Name == s.Name && t.Target == p.Name).ToList();
+        if (p.TaildropTarget == true || arrivals.Count + transfers.Count > 0)
+        {
+            _files.Show(arrivals, transfers);
+            _send.Visibility = p.TaildropTarget == true ? Visibility.Visible : Visibility.Collapsed;
+            sections.Insert(1, new("Taildrop", [], _fileSection));
+        }
+        if (device.Count > 0) sections.Add(new(L.Get("Devices"), device));
+        if (p.ExitNode) sections.Add(new(L.Get("ExitNode"), [], _exitRow));
         _details.Show(sections);
 
         var ping = _model.Ping(s.Name, p);
-        _probe.Content = ping is { Running: true } ? "停止" : ping is null ? "探测路径" : "重新探测";
+        _probe.Content = ping is { Running: true } ? L.Get("Stop") : ping is null ? L.Get("ProbePath") : L.Get("ProbeAgain");
         _probe.IsEnabled = s.State == TailscaleState.Running;
         _probeText.Text = ping?.Text ?? "";
         _probeText.Foreground = (ping is { Running: false, Answer: null } ? Theme.Danger : Theme.T2).Brush;
         ShowSamples(ping?.Samples ?? []);
         _using.Visibility = p.ExitNodeInUse == true ? Visibility.Visible : Visibility.Collapsed;
-        _exit.Content = p.ExitNodeInUse == true ? "不用" : "设为出口节点";
+        _exit.Content = p.ExitNodeInUse == true ? L.Get("DoNotUse") : L.Get("UseAsExitNode");
         _exit.IsEnabled = p.Online != false || p.ExitNodeInUse == true;
     }
 

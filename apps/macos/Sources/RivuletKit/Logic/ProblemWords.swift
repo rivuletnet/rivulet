@@ -34,22 +34,21 @@ package struct ProblemWords {
     }
 
     /// `tokyo-naive 变慢`, `GitHub 打不开`. Only the name for a kind newer than this app.
-    package var title: String { phrase.map { TextTable.fill($0, ["subject": object]) } ?? object }
+    package var title: String { phrase(in: .problem).map { TextTable.fill($0, ["subject": object]) } ?? object }
 
     /// `变慢`, `打不开`: the title where the name already stands.
-    package var state: String? { phrase.map(Self.state) }
+    package var state: String? { phrase(in: .problemState) }
 
     /// The one the kernel names in `text`; by its kind for one of an earlier version.
-    private var phrase: String? {
-        problem.text.flatMap { $0.hasPrefix("problem.") ? TextTable.problem[String($0.dropFirst("problem.".count))] : nil }
-            ?? Self.phrase(problem.kind.rawValue, of: problem.object.kind)
+    private func phrase(in family: TextTable.Family) -> String? {
+        let words = family.phrases
+        return problem.text.flatMap { $0.hasPrefix("problem.") ? words[String($0.dropFirst("problem.".count))] : nil }
+            ?? Self.phrase(problem.kind.rawValue, of: problem.object.kind, in: words)
     }
 
-    fileprivate static func phrase(_ kind: String, of object: ConclusionObjectKind) -> String? {
-        TextTable.problem[kind + "/" + object.rawValue] ?? TextTable.problem[kind]
+    fileprivate static func phrase(_ kind: String, of object: ConclusionObjectKind, in words: [String: String]) -> String? {
+        words[kind + "/" + object.rawValue] ?? words[kind]
     }
-
-    fileprivate static func state(_ phrase: String) -> String { phrase.replacingOccurrences(of: "{subject} ", with: "") }
 
     /// Where it lies, as far as the evidence tells: `慢在 tokyo-naive`. The title when it
     /// does not, or when this app has no words for it.
@@ -83,12 +82,12 @@ package struct ProblemWords {
 
     /// `01:27 起`, `21:10 · 42 分钟`. The day it is under says the rest.
     package func when(_ now: Date) -> String {
-        lasted.map { time(problem.startedMs) + $0 } ?? start(now) + " 起"
+        lasted.map { time(problem.startedMs) + $0 } ?? start(now) + L(" 起")
     }
 
     /// The same with its day, for where no day stands above: `昨天 21:10 · 42 分钟`.
     package func full(_ now: Date) -> String {
-        start(now) + (lasted ?? " 起")
+        start(now) + (lasted ?? L(" 起"))
     }
 
     private var lasted: String? {
@@ -104,19 +103,19 @@ package struct ProblemWords {
 
     package static func length(_ ms: UInt64) -> String {
         let minutes = ms / 60_000
-        if minutes < 1 { return "不到 1 分钟" }
-        if minutes < 60 { return "\(minutes) 分钟" }
+        if minutes < 1 { return L("不到 1 分钟") }
+        if minutes < 60 { return L("%@ 分钟", minutes) }
         let hours = minutes / 60
-        if hours < 24 { return minutes % 60 == 0 || hours >= 10 ? "\(hours) 小时" : "\(hours) 小时 \(minutes % 60) 分" }
-        return hours % 24 == 0 ? "\(hours / 24) 天" : "\(hours / 24) 天 \(hours % 24) 小时"
+        if hours < 24 { return minutes % 60 == 0 || hours >= 10 ? L("%@ 小时", hours) : L("%@ 小时 %@ 分", hours, minutes % 60) }
+        return hours % 24 == 0 ? L("%@ 天", hours / 24) : L("%@ 天 %@ 小时", hours / 24, hours % 24)
     }
 
     /// `今天`, `昨天`, `12月22日`.
     package static func day(_ date: Date, now: Date, _ calendar: Calendar = .current) -> String {
-        if calendar.isDate(date, inSameDayAs: now) { return "今天" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "昨天" }
+        if calendar.isDate(date, inSameDayAs: now) { return L("今天") }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return L("昨天") }
         let parts = calendar.dateComponents([.month, .day], from: date)
-        return "\(parts.month ?? 0)月\(parts.day ?? 0)日"
+        return L("%@月%@日", parts.month ?? 0, parts.day ?? 0)
     }
 
     // MARK: Facts
@@ -135,19 +134,19 @@ package struct ProblemWords {
             if let value, !value.isEmpty { out.append(Fact(label: label, value: value, bad: bad)) }
         }
         for item in problem.outbounds ?? [] where item.flows > 0 {
-            add(outbound(item.outbound), "\(item.failed) / \(item.flows) 条失败", bad: item.failed * 2 > item.flows)
+            add(outbound(item.outbound), L("%@ / %@ 条失败", item.failed, item.flows), bad: item.failed * 2 > item.flows)
         }
         if let change = problem.switch {
-            add("原来", outbound(change.from))
-            add("换到", outbound(change.to))
-            add("原因", change.reason.flatMap { TextTable.reason[$0] })
-            if let count = change.failures, count > 0 { add("连续失败", "\(count) 次") }
+            add(L("原来"), outbound(change.from))
+            add(L("换到"), outbound(change.to))
+            add(L("原因"), change.reason.flatMap { TextTable.reason[$0] })
+            if let count = change.failures, count > 0 { add(L("连续失败"), L("%@ 次", count)) }
         }
         if !measured, problem.object.kind != .network, let id = problem.networkId { add(TextTable.text(.objectKind, "network"), network(id)) }
-        if let changed = problem.networkChangedMs { add("连上网络", time(changed)) }
-        if !measured, problem.sitesAffected > 0 { add("影响的网站", "\(problem.sitesAffected) 个") }
+        if let changed = problem.networkChangedMs { add(L("连上网络"), time(changed)) }
+        if !measured, problem.sitesAffected > 0 { add(L("影响的网站"), L("%@ 个", problem.sitesAffected)) }
         add(TextTable.text(.level, "handled"), problem.action.flatMap { TextTable.action[$0.rawValue] })
-        if !measured { add("结束", end) }
+        if !measured { add(L("结束"), end) }
         return out + also
     }
 
@@ -157,7 +156,7 @@ package struct ProblemWords {
         guard end == .superseded else { return TextTable.conclusionEnd[end.rawValue] }
         return problem.supersededBy.flatMap { part in
             let subject = name(of: part)
-            let title = Self.phrase(part.kind.rawValue, of: part.object.kind).map { TextTable.fill($0, ["subject": subject]) }
+            let title = Self.phrase(part.kind.rawValue, of: part.object.kind, in: TextTable.problem).map { TextTable.fill($0, ["subject": subject]) }
             return TextTable.phrase(.conclusionEnd, "superseded/by", ["problem": title ?? subject])
         }
     }
@@ -175,7 +174,7 @@ package struct ProblemWords {
         var seen: Set<String> = [object]
         let sites = Set((problem.sites ?? []).map(\.site.key))
         let names = (problem.parts ?? []).filter { $0.object.kind != .site || !sites.contains($0.object.name) }.map(name(of:)).filter { seen.insert($0).inserted }
-        return names.isEmpty ? [] : [Fact(label: "同一个原因", value: names.joined(separator: "、"))]
+        return names.isEmpty ? [] : [Fact(label: L("同一个原因"), value: names.joined(separator: L("、")))]
     }
 }
 
@@ -186,7 +185,7 @@ extension InsightLeg {
 extension InsightCondition {
     /// As the problem that makes it so is called.
     package func said(of axis: LinkKey.Axis) -> String {
-        ProblemWords.phrase(rawValue, of: axis == .site ? .site : .node).map(ProblemWords.state) ?? rawValue
+        ProblemWords.phrase(rawValue, of: axis == .site ? .site : .node, in: TextTable.problemState) ?? rawValue
     }
 }
 
@@ -218,7 +217,7 @@ package struct ProblemDay: Identifiable {
 
     package static func group(_ problems: [InsightProblem], now: Date, calendar: Calendar = .current) -> [ProblemDay] {
         let running = problems.filter { $0.endedMs == nil }
-        var out = running.isEmpty ? [] : [ProblemDay(title: "现在", problems: running)]
+        var out = running.isEmpty ? [] : [ProblemDay(title: L("现在"), problems: running)]
         for problem in problems.sorted(by: { $0.startedMs > $1.startedMs }) where problem.endedMs != nil {
             let title = ProblemWords.day(Date(timeIntervalSince1970: Double(problem.startedMs) / 1000), now: now, calendar)
             if let last = out.last, last.title == title {

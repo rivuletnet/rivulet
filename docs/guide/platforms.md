@@ -17,8 +17,8 @@
 | 图形界面 | App | App | [网页面板](panel.md) | App | App |
 | [命令行](../reference/cli.md) | 支持 | 支持 | 支持 | 不提供 | 不提供 |
 | [网页面板](panel.md) | 支持 | 支持 | 支持 | 不提供 | 不提供 |
-| 发送 Tailscale 文件 | 支持 | 不支持 | 支持 | 支持 | 支持 |
-| [接收 Tailscale 文件](../reference/config/endpoints/tailscale.md#收发文件) | 支持 | 需要指定目录 | 支持 | 支持 | 支持 |
+| 发送 Tailscale 文件 | 支持 | 支持 | 支持 | 支持 | 支持 |
+| [接收 Tailscale 文件](../reference/config/endpoints/tailscale.md#收发文件) | 支持 | 支持 | 支持 | 支持 | 支持 |
 | [被其他设备查看](devices.md#三种权限) | 支持 | 支持 | 支持 | 支持 | 支持 |
 | [被其他设备管理或跟随](devices.md#三种权限) | 支持 | 支持 | 支持 | 不支持 | 不支持 |
 | [跟随其他设备的配置](devices.md#跟随配置) | 支持 | 支持 | 支持 | 支持 | 支持 |
@@ -37,7 +37,7 @@ Windows 客户端可以显示当前连接的 Wi-Fi 名称或有线网络的配�
 
 macOS 的系统代理和虚拟网卡都需要 root，由 App 安装的系统服务提供。Windows 的系统代理只影响当前用户，不需要管理员，虚拟网卡需要。Linux 没有 App，用命令行安装和管理，也可以开启网页面板。
 
-Windows 上，更新时保留连接只适用于系统服务，在终端中运行的内核更新时需要重启。Windows 目前不能从收件箱取出 Tailscale 文件，需要接收时在本机设置中写明 [`taildrop_directory`](../reference/device.md#端点的本机身份)，文件直接存入该目录。
+Windows 上，更新时保留连接只适用于系统服务，在终端中运行的内核更新时需要重启。
 
 ## Android
 

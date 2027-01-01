@@ -2,6 +2,7 @@ use super::*;
 use std::{future::poll_fn, io};
 
 mod receive;
+mod short;
 
 fn pair() -> (Duplex, Streams) {
     let (_, mut s) = channel(BufPool::new(1 << 20));

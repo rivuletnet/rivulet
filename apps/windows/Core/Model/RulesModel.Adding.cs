@@ -31,13 +31,13 @@ public sealed record RuleChoice(string Title, string Value, string? Picture, boo
 /// <summary>A kind of connection people ask for by name. What the kernel cannot tell a connection to be goes by its port, and says so.</summary>
 public sealed record KnownProtocol(string Title, string Field, string Text)
 {
-    public string? Detail => Field == "port" ? "端口 " + Text.Replace(", ", "、", StringComparison.Ordinal) : null;
+    public string? Detail => Field == "port" ? L.Get("PortPrefix") + Text.Replace(", ", L.Get("ListSeparator"), StringComparison.Ordinal) : null;
 
     public static readonly IReadOnlyList<IReadOnlyList<KnownProtocol>> All =
     [
         [.. RuleText.Protocols.Select(p => new KnownProtocol(RuleText.Shown("protocol", p), "protocol", p))],
         [.. RuleText.Networks.Select(n => new KnownProtocol(n == "icmp" ? "ping" : RuleText.Shown("network", n), "network", n))],
-        [new("SSH", "port", "22"), new("远程桌面", "port", "3389"), new("邮件", "port", "25, 110, 143, 465, 587, 993, 995")],
+        [new("SSH", "port", "22"), new(L.Get("RemoteDesktop"), "port", "3389"), new(L.Get("Mail"), "port", "25, 110, 143, 465, 587, 993, 995")],
     ];
 }
 
@@ -230,7 +230,7 @@ public sealed partial class RulesModel
     }
 
     /// <summary>`第 4 条「cn sites」前面`, `最后`.</summary>
-    public string PlaceText(int at) => at < Rules.Count ? $"第 {at + 1} 条「{RuleText.Title(Rules[at].Rule)}」前面" : "最后";
+    public string PlaceText(int at) => at < Rules.Count ? L.F("BeforeRule", at + 1, RuleText.Title(Rules[at].Rule)) : L.Get("Last");
 
     /// <summary>The applications a condition can name: those connected lately, those that run, those installed; each once.</summary>
     public async Task<IReadOnlyList<(string Title, IReadOnlyList<RuleChoice> Choices)>> FindApps()
@@ -238,7 +238,7 @@ public sealed partial class RulesModel
         var seen = Seen(Runs && store.Status.IsOpen ? await ReadFlows() : []).Apps;
         await Survey();
         var (running, installed) = Apart(seen);
-        return [("最近连接", Pictured(seen)), ("正在运行", running), ("已安装", installed)];
+        return [(L.Get("RecentConnections"), Pictured(seen)), (L.Get("Running"), running), (L.Get("Installed"), installed)];
     }
 
     private async Task Survey()

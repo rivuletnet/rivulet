@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConfigFacts
 import dev.rivulet.control.FactStatus
 import dev.rivulet.control.ReasonCode
@@ -52,7 +54,7 @@ object DeviceShape {
 
     /** The empty field's text where the schema's default reads as a kernel value: `listen_port`
      * 0 picks a free port. */
-    fun placeholder(field: String): String? = if (field == "listen_port") "自动" else null
+    fun placeholder(field: String): String? = if (field == "listen_port") tr(S.automatic) else null
 
     /** The identity the kernel says endpoint [name] lacks on this device: its type fact is
      * unavailable here (`config.device_identity_missing`) with the missing fields; null when it

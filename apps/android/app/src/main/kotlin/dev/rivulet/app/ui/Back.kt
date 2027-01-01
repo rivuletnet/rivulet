@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -88,17 +90,17 @@ fun discardGuard(unsaved: Boolean, discard: () -> Unit, leave: () -> Unit): () -
     asking?.let { next ->
         AlertDialog(
             onDismissRequest = { asking = null },
-            title = { Text("放弃修改？") },
-            text = { Text("改动还没有应用，离开后就没有了。") },
+            title = { Text(tr(S.discard_changes)) },
+            text = { Text(tr(S.leaving_will_discard_unapplied_changes)) },
             confirmButton = {
                 TextButton(onClick = {
                     asking = null
                     discard()
                     leave()
                     next()
-                }) { Text("放弃") }
+                }) { Text(tr(S.discard)) }
             },
-            dismissButton = { TextButton(onClick = { asking = null }) { Text("继续编辑") } },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text(tr(S.keep_editing)) } },
         )
     }
     return { if (unsaved) asking = {} else leave() }

@@ -77,7 +77,7 @@ public sealed partial class RulesModel
     {
         try
         {
-            await new EditDesk(store).Plan(Change(note, "注释"), Life.Always);
+            await new EditDesk(store).Plan(Change(note, L.Get("Comment")), Life.Always);
         }
         catch (Exception e) when (EditDesk.Expected(e))
         {
@@ -91,7 +91,7 @@ public sealed partial class RulesModel
     private Edit Change(RuleNoting note, string text)
     {
         var rules = note.Rules.Select(Layout.Find).OfType<int>().Select(i => Rules[i]).ToList();
-        return new("改规则的注释", view =>
+        return new(L.Get("EditRuleComment"), view =>
         {
             var now = RuleOrigin.List(view);
             var places = rules.Select(r => Again(now, r)?.FileIndex).ToList();
@@ -142,7 +142,7 @@ public sealed partial class RulesModel
             }
             if ((note.Error = await desk.Apply(edit, Life.Always, store.Config?.File.Path)) is not null) return false;
             Noting = null;
-            SayWritten(note.Was.Length == 0 ? "已加注释" : note.Written.Length == 0 ? "已去掉注释" : "已保存");
+            SayWritten(note.Was.Length == 0 ? L.Get("CommentAdded") : note.Written.Length == 0 ? L.Get("CommentRemoved") : L.Get("Saved"));
             return true;
         }
         finally

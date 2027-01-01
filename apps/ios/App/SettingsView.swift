@@ -9,7 +9,7 @@ import UserNotifications
 /// local proxy is in 更多.
 struct SettingsView: View {
     @Bindable var model: AppModel
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(PhoneLanguage.key, store: SharedDefaults.store) private var language = PhoneLanguage.system
     @State private var onDemand = SharedDefaults.onDemand
     @State private var applePush = SharedDefaults.applePush
     @State private var notifications = NotificationSwitches()
@@ -27,8 +27,18 @@ struct SettingsView: View {
                     } label: {
                         LabeledContent {
                             if notifications.permission == .denied { NotificationPermissionLabel(status: .denied).labelStyle(.titleOnly) }
-                            else { Text("已开 \(notifications.count) 项").monospacedDigit() }
-                        } label: { Text("通知") }
+                            else { Text(phoneText("Enabled: \(notifications.count)")).monospacedDigit() }
+                        } label: { Text(phoneText("Notifications")) }
+                    }
+                }
+                Section {
+                    Picker(phoneText("Language"), selection: $language) {
+                        ForEach(PhoneLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("app-language")
+                } footer: {
+                    if language.resolved(Locale.preferredLanguages) != PhoneLanguage.current {
+                        Text(phoneText("Restart Rivulet to apply the new language. Restart the VPN to update its notifications."))
                     }
                 }
                 appearanceSection
@@ -42,7 +52,7 @@ struct SettingsView: View {
             }
         }
         .workspacePage()
-        .navigationTitle("设置")
+        .navigationTitle(phoneText("Settings"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $licenses) { licensePage }
         .navigationDestination(isPresented: $opened) { NotificationSettings(model: model, switches: notifications) }
@@ -51,12 +61,12 @@ struct SettingsView: View {
 
     private var vpnSection: some View {
         Section {
-            Toggle("保持连接", isOn: $onDemand)
+            Toggle(phoneText("Stay connected"), isOn: $onDemand)
                 .onChange(of: onDemand) { _, on in
                     SharedDefaults.onDemand = on
                     model.tunnel.onDemandChanged()
                 }
-            Picker("Apple 推送", selection: $applePush) {
+            Picker(phoneText("Apple Push"), selection: $applePush) {
                 ForEach(ApplePush.allCases) { Text($0.title).tag($0) }
             }
             .onChange(of: applePush) { _, choice in
@@ -66,27 +76,33 @@ struct SettingsView: View {
         } header: {
             HeaderWithTip(
                 "VPN",
-                tip: "保持连接：断开或换网络时由系统自动重连，在 Rivulet 或控制中心里停止为止。\nApple 推送：系统默认在 Wi-Fi 下进 VPN，移动数据下由系统直连。选「移动数据也接管」后，VPN 重连、启动失败或更新 Rivulet 时，整部手机可能短暂断网。VPN 运行时改它会重新启动。")
+                tip: phoneText("VPN settings help"))
         }
     }
 
     /// How the pages' gradient looks, on this device.
     private var appearanceSection: some View {
-        Section("外观") {
+        Section(phoneText("Appearance")) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { gradientColors }
                 VStack(alignment: .leading, spacing: 6) { gradientColors }
             }
-            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 20))
-            row {
-                Text("明显程度").accessibilityHidden(true)
-                WashStrength()
+            let title = Text(phoneText("Intensity")).accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) {
+                    title.fixedSize()
+                    WashStrength().frame(minWidth: 222)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    WashStrength()
+                }
             }
         }
     }
 
     @ViewBuilder private var gradientColors: some View {
-        Text("渐变").accessibilityHidden(true).fixedSize()
+        Text(phoneText("Gradient")).accessibilityHidden(true).fixedSize()
         Spacer(minLength: 0)
         WashColors(dot: 22, cell: 34).padding(.trailing, -6)
     }
@@ -102,20 +118,20 @@ struct SettingsView: View {
         let localBuild = Bundle.main.object(forInfoDictionaryKey: "RivuletLocalBuild") as? String
         let release = localBuild.flatMap { $0.isEmpty ? nil : "\(version) (\($0))" } ?? version
         let running = model.store.info?.build
-        return Section("关于") {
+        return Section(phoneText("About")) {
             LabeledContent("Rivulet", value: release)
-            LabeledContent("内核", value: model.kernelVersion)
+            LabeledContent(phoneText("Kernel"), value: model.kernelVersion)
             if let running, !running.isEmpty, running != model.kernelVersion {
-                LabeledContent("运行中的内核", value: running)
+                LabeledContent(phoneText("Running kernel"), value: running)
             }
-            LabeledContent("许可证", value: "GPL-3.0-or-later")
+            LabeledContent(phoneText("License"), value: "GPL-3.0-or-later")
             NavigationLink(TextTable.text(.message, "open_source_licenses")) { licensePage }
             Button {
-                copy(["Rivulet \(release)", "内核 \(running ?? model.kernelVersion)"])
+                copy(["Rivulet \(release)", phoneText("Kernel \(running ?? model.kernelVersion)")])
                 copied = true
             } label: {
                 HStack {
-                    Text("拷贝版本信息")
+                    Text(phoneText("Copy version info"))
                     Spacer()
                     Image(systemName: copied ? "checkmark" : "doc.on.doc").foregroundStyle(copied ? Theme.ok : Theme.accentText)
                 }
@@ -126,8 +142,8 @@ struct SettingsView: View {
                     if !Task.isCancelled { copied = false }
                 }
             }
-            .id(Self.about)
-            if !model.sample { Button("开始使用 Rivulet") { model.openGuide() } }
+            Link(phoneText("User guide"), destination: PhoneLanguage.current.manual).id(Self.about)
+            if !model.sample { Button(phoneText("Get started with Rivulet")) { model.openGuide() } }
         }
     }
 
@@ -203,21 +219,21 @@ private struct NotificationSettings: View {
                         .contentShape(Rectangle())
                     }
                     .tint(.primary)
-                    .accessibilityHint("打开系统设置")
+                    .accessibilityHint(phoneText("Open system settings"))
                 }
             }
             Section(TextTable.text(.level, "needs_you")) {
                 ForEach(NotificationSwitches.needsYou, id: \.self, content: row)
             }
             Section { row(.tellsWhy) }
-            Section("应用消息") {
+            Section(phoneText("App messages")) {
                 row(.devices)
                 row(.taildrop)
                 toggle(NotificationSwitches.superseded, TextTable.text(.message, "vpn_revoked"), glyph: NotificationTopic.disconnect.glyph)
             }
         }
         .workspacePage()
-        .navigationTitle("通知")
+        .navigationTitle(phoneText("Notifications"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: phase) { if phase == .active { await switches.refresh() } }
     }
@@ -249,28 +265,28 @@ private struct ImportAlerts: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(
-                "导入配置文件",
+                phoneText("Import configuration file"),
                 isPresented: Binding(
                     get: { active && model.pendingImport != nil },
                     set: { if !$0 { model.pendingImport = nil } }),
                 presenting: model.pendingImport
             ) { url in
-                Button("导入") {
+                Button(phoneText("Import")) {
                     model.pendingImport = nil
                     model.importConfig(url)
                 }
-                Button("取消", role: .cancel) { model.discardOpened(url) }
+                Button(phoneText("Cancel"), role: .cancel) { model.discardOpened(url) }
             } message: { url in
-                Text("把 \(url.lastPathComponent) 存成一份新的配置并使用它？")
+                Text(phoneText("Save \(url.lastPathComponent) as a new configuration and use it?"))
             }
             .alert(
-                "没有导入",
+                phoneText("Import failed"),
                 isPresented: Binding(
                     get: { active && model.importResult != nil },
                     set: { if !$0 { model.importResult = nil } }),
                 presenting: model.importResult
             ) { _ in
-                Button("好") {}
+                Button(phoneText("OK")) {}
             } message: { result in
                 Text(Self.message(result))
             }
@@ -278,6 +294,6 @@ private struct ImportAlerts: ViewModifier {
 
     static func message(_ result: ConfigFile.Result) -> String {
         guard case .invalid(let name, let reason) = result else { return "" }
-        return "\(name) 用不了，现在的配置没有变：\n\n\(reason)"
+        return phoneText("Can’t use \(name). Your current configuration is unchanged.\n\n\(reason)")
     }
 }

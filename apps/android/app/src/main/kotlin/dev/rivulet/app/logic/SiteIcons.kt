@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.InsightIcon
 import dev.rivulet.control.InsightRow
 import dev.rivulet.control.InsightSite
@@ -21,7 +23,7 @@ object SiteNames {
     /** What a site calls itself, of its rows. */
     fun called(rows: List<InsightRow>): String? = rows.firstNotNullOfOrNull { row -> row.siteName.takeIf { row.key.kind == InsightSubjectKind.Domain } }
 
-    fun historical(id: String): String = "${id.removePrefix("service:")}（旧分类）"
+    fun historical(id: String): String = tr(S.legacy_category, id.removePrefix("service:"))
 }
 
 /** The kernel decides registrability and eligibility. Never infer a source from observed hosts. */

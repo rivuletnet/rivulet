@@ -36,21 +36,21 @@ public sealed record CaptureLook
         string changed = Words.Reason("capture.external_change");
         if (s.Actual.Tun != s.Desired.Tun)
         {
-            if (s.Actual.Tun is null) return "无法读取";
-            if (!s.Desired.Tun) return "TUN 未撤下";
-            if (s.Tun is not { } tun) return "TUN 未开";
-            if (tun.InterfacePresent == false) return "网卡缺失";
-            return tun.RoutesMissing is { Count: > 0 } ? "路由缺失" : external ? changed : "不一致";
+            if (s.Actual.Tun is null) return L.Get("CouldNotRead");
+            if (!s.Desired.Tun) return L.Get("TUNStillActive");
+            if (s.Tun is not { } tun) return L.Get("TUNIsOff");
+            if (tun.InterfacePresent == false) return L.Get("AdapterMissing");
+            return tun.RoutesMissing is { Count: > 0 } ? L.Get("RoutesMissing") : external ? changed : L.Get("Mismatch");
         }
-        if (s.Actual.SystemProxy is null) return "无法读取";
-        if (!s.Desired.SystemProxy) return "代理未撤下";
-        return external || s.SystemProxy is { Owned: false } ? changed : "未生效";
+        if (s.Actual.SystemProxy is null) return L.Get("CouldNotRead");
+        if (!s.Desired.SystemProxy) return L.Get("ProxyStillActive");
+        return external || s.SystemProxy is { Owned: false } ? changed : L.Get("Inactive");
     }
 
     /// <summary>The ways that are on: `系统代理和 TUN`, or `关`.</summary>
     public static string Label(bool systemProxy, bool tun) => (systemProxy, tun) switch
     {
-        (true, true) => $"{Words.SystemProxy}和 {Words.Tun}",
+        (true, true) => L.F("Both", Words.SystemProxy, Words.Tun),
         (true, false) => Words.SystemProxy,
         (false, true) => Words.Tun,
         _ => Words.Word("switch.off"),
@@ -61,10 +61,10 @@ public sealed record CaptureLook
     /// <summary>The home page's subtitle.</summary>
     public string Status(bool busy)
     {
-        if (busy) return "正在切换接管方式…";
-        if (!Matches) return "接管状态不一致";
-        if (!SystemProxy.On && !Tun.On) return "未接管系统流量";
-        return Label(SystemProxy.On, Tun.On) + (Tun.On ? " 接管中" : "接管中");
+        if (busy) return L.Get("SwitchingCaptureMethod");
+        if (!Matches) return L.Get("CaptureStateMismatch");
+        if (!SystemProxy.On && !Tun.On) return L.Get("SystemTrafficIsNotCaptured");
+        return Label(SystemProxy.On, Tun.On) + (Tun.On ? L.Get("ActiveSuffix") : L.Get("Capturing"));
     }
 }
 
@@ -125,7 +125,7 @@ public static class DeviceShape
     public const string Loopback = "127.0.0.1", AnyAddress = "0.0.0.0";
     /// <summary>What an account may do, in the schema's order.</summary>
     public static readonly IReadOnlyList<(string Level, string Title)> AccountLevels =
-        [("read_only", "只读"), ("test_traffic", "可测试"), ("modify_state", "可修改"), ("destructive", "完全控制")];
+        [("read_only", L.Get("ReadOnly")), ("test_traffic", L.Get("Test")), ("modify_state", L.Get("Edit")), ("destructive", L.Get("FullControl"))];
 
     public sealed record PanelAddress(string Listen, int Port)
     {

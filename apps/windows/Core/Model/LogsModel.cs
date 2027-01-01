@@ -145,8 +145,8 @@ public sealed class LogsModel(KernelStore store)
 
     /// <summary>What the filter keeps: `只看错误 · 2 类`; null when it keeps all.</summary>
     public string? Filter => Filtered ? Words.Join(
-        Least switch { LogLevel.Error => "只看错误", LogLevel.Warn => "错误和警告", _ => null },
-        Kinds.Count == 1 ? LogEvent.Title(Kinds.First()) : Kinds.Count != AllKinds.Count ? $"{Kinds.Count} 类" : null) : null;
+        Least switch { LogLevel.Error => L.Get("ErrorsOnly"), LogLevel.Warn => L.Get("ErrorsAndWarnings"), _ => null },
+        Kinds.Count == 1 ? LogEvent.Title(Kinds.First()) : Kinds.Count != AllKinds.Count ? L.Count("Category", Kinds.Count) : null) : null;
 
     private bool Matches((LogEntry Entry, LogEvent Event) l) => LogLines.Reaches(l.Entry.Level, Least) && Kinds.Contains(l.Event.Kind)
         && (Search.Length == 0 || l.Event.Text.Contains(Search, StringComparison.CurrentCultureIgnoreCase) || l.Entry.Message.Contains(Search, StringComparison.OrdinalIgnoreCase));
@@ -171,7 +171,7 @@ public sealed class LogsModel(KernelStore store)
     }
 
     /// <summary>Sets how detailed the kernel's own record is from now on.</summary>
-    public Task Keep(LogLevel level) => store.Perform("更改日志级别失败", async () =>
+    public Task Keep(LogLevel level) => store.Perform(L.Get("CouldNotChangeLogLevel"), async () =>
     {
         Kept = (await store.Connection.Call(Methods.LogsSetLevel, new SetLogLevel { Level = level })).Level;
         Changed?.Invoke();

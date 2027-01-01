@@ -46,8 +46,8 @@ struct ProfileOverview: View {
                     if model.kept != nil || inUse && model.generation == nil && !reading {
                         let closed = model.kept.flatMap { kept in (name ?? model.currentProfile).map(kept.closed.contains) } == true
                         VStack(spacing: 6) {
-                            if closed { Text("只有管理员能读这份配置的文件").foregroundStyle(Theme.t2) }
-                            Text("启动后可查看内容").foregroundStyle(Theme.t3)
+                            if closed { Text(L("只有管理员能读这份配置的文件")).foregroundStyle(Theme.t2) }
+                            Text(L("启动后可查看内容")).foregroundStyle(Theme.t3)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 50)
                     } else if inUse, model.generation == nil {
@@ -76,12 +76,12 @@ struct ProfileOverview: View {
                             columns(proxy.size.width, config: config, difference: read.value)
                         } else if let reason = model.other?.unread {
                             ContentUnavailableView {
-                                Label("无法读取配置内容", systemImage: "doc.badge.ellipsis")
+                                Label(L("无法读取配置内容"), systemImage: "doc.badge.ellipsis")
                             } description: {
                                 Text(reason).textSelection(.enabled)
                             } actions: {
                                 Button(TextTable.text(.button, "retry_managed")) { model.readAgain() }
-                                Button("查看原文", action: showText)
+                                Button(L("查看原文"), action: showText)
                             }
                         } else {
                             ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 50)
@@ -113,9 +113,9 @@ struct ProfileOverview: View {
             VStack(alignment: .leading, spacing: 14) {
                 HomeCard {
                     HStack(spacing: 8) {
-                        Text("配置内容").font(.headline)
+                        Text(L("配置内容")).font(.headline)
                         Spacer(minLength: 4)
-                        if !inUse { Button("查看原文", action: showText).buttonStyle(.borderless) }
+                        if !inUse { Button(L("查看原文"), action: showText).buttonStyle(.borderless) }
                     }.frame(height: 20)
                     if !inUse, let source = model.profiles.first(where: { $0.name == name })?.follows {
                         Label(DeviceLinks.source(source, as: name ?? ""), object: .followedConfig)
@@ -155,17 +155,17 @@ struct ProfileOverview: View {
     @ViewBuilder private var history: some View {
         let entries = versions, newest = model.versions.current
         HStack {
-            Text("版本记录").font(.headline)
+            Text(L("版本记录")).font(.headline)
             Spacer()
             if entries.count > 4 {
-                Button(showAllHistory ? "收起" : "全部 \(min(entries.count, 30)) 条") {
+                Button(showAllHistory ? L("收起") : L("全部 %@ 条", min(entries.count, 30))) {
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { showAllHistory.toggle() }
                 }
                 .buttonStyle(.borderless).font(.system(size: 12))
             }
         }.frame(height: 20).id("history")
         if entries.isEmpty {
-            Text(model.generation == nil ? "" : "暂无版本记录").font(.callout).foregroundStyle(Theme.t3)
+            Text(model.generation == nil ? "" : L("暂无版本记录")).font(.callout).foregroundStyle(Theme.t3)
         } else {
             let visible = entries.prefix(model.historyLimit(expanded: showAllHistory))
             VStack(alignment: .leading, spacing: 0) {
@@ -203,16 +203,16 @@ struct ProfileOverview: View {
     }
 
     @ViewBuilder private func comparison(_ delta: ProfileDifference?) -> some View {
-        Text("配置差异").font(.headline).frame(height: 20)
+        Text(L("配置差异")).font(.headline).frame(height: 20)
         HStack(spacing: 10) {
-            Text(model.currentProfile ?? "当前配置").foregroundStyle(Theme.t3)
+            Text(model.currentProfile ?? L("当前配置")).foregroundStyle(Theme.t3)
             Image(systemName: "arrow.right").foregroundStyle(Theme.t4)
             Text(name ?? "—").foregroundStyle(Theme.t1)
         }
         .lineLimit(1).truncationMode(.middle)
         DifferenceRows(delta: delta)
         if !model.overlays.isEmpty {
-            Label("切换后清除 \(model.overlays.count) 项临时修改", systemImage: "clock.arrow.circlepath")
+            Label(L("切换后清除 %@ 项临时修改", model.overlays.count), systemImage: "clock.arrow.circlepath")
                 .font(.callout).foregroundStyle(Theme.temporary)
         }
     }
@@ -221,16 +221,16 @@ struct ProfileOverview: View {
 extension ProfileDifference.Section {
     var title: String {
         switch self {
-        case .nodes: TextTable.text(.objectKind, "node")
-        case .groups: "组"
+        case .nodes: L("节点列表标题")
+        case .groups: L("组列表")
         case .rules: TextTable.text(.word, "mode.rule")
-        case .ruleSets: TextTable.text(.objectKind, "rule_set")
-        case .subscriptions: "节点来源"
-        case .endpoints: TextTable.text(.objectKind, "endpoint")
+        case .ruleSets: L("规则集列表")
+        case .subscriptions: L("节点来源")
+        case .endpoints: L("端点列表")
         case .dns: "DNS"
-        case .final: "默认去向"
-        case .managed: "订阅地址"
-        case .other: "其他设置"
+        case .final: L("默认去向")
+        case .managed: L("订阅地址")
+        case .other: L("其他设置")
         }
     }
 }
@@ -263,7 +263,7 @@ public struct RevisionReview: Identifiable {
         date = entry.appliedAtMs
         current = model.viewing == nil ? model.effective : model.other?.configuration ?? .null
         let version = ConfigText.version(entry)
-        layers = version.title == source ? [version.title, version.detail].compactMap { $0 }.joined(separator: "，") : version.title
+        layers = version.title == source ? [version.title, version.detail].compactMap { $0 }.joined(separator: L("，")) : version.title
     }
 }
 
@@ -287,20 +287,20 @@ public struct RevisionSheet: View {
                 Image(systemName: "clock.arrow.circlepath").font(.title).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(review.source).font(.title3.weight(.semibold))
-                    Text("\(Format.ago(review.date, now: Date())) · \(Date(timeIntervalSince1970: Double(review.date) / 1000).formatted(date: .abbreviated, time: .shortened))")
+                    Text("\(Format.ago(review.date, now: Date())) · \(Date(timeIntervalSince1970: Double(review.date) / 1000).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: RivuletLanguage.current.locale)))")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }.padding(22)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(review.profile == nil ? "与当前运行配置的差异" : "与现在内容的差异").font(.headline)
+                    Text(review.profile == nil ? L("与当前运行配置的差异") : L("与现在内容的差异")).font(.headline)
                     if let compared {
                         DifferenceRows(delta: compared.delta)
                     } else {
                         ProgressView().controlSize(.small).frame(maxWidth: .infinity)
                     }
                     Divider()
-                    Text("当时的更改").font(.headline)
+                    Text(L("当时的更改")).font(.headline)
                     Text(review.layers).foregroundStyle(.secondary).textSelection(.enabled)
                     if let error = model.actionError { Text(error).foregroundStyle(Theme.danger) }
                 }
@@ -309,8 +309,8 @@ public struct RevisionSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("回退…") { rollback = review.id }
+                Button(L("关闭")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("回退…")) { rollback = review.id }
                     .disabled(model.busy || model.keepDraft || model.refreshFailed || model.versions.current != review.base || review.base == nil
                         || model.viewing != review.profile || !model.versions.returns || compared?.delta?.changes.isEmpty == true)
             }.padding(18)
@@ -330,7 +330,7 @@ private struct DifferenceRows: View {
     var body: some View {
         if let delta {
             if delta.changes.isEmpty {
-                Label("配置内容相同", systemImage: "equal.circle").foregroundStyle(Theme.t2)
+                Label(L("配置内容相同"), systemImage: "equal.circle").foregroundStyle(Theme.t2)
             } else {
                 VStack(spacing: 0) {
                     ForEach(delta.changes) { change in
@@ -347,7 +347,7 @@ private struct DifferenceRows: View {
                 }
             }
         } else {
-            Label("暂时无法对比", systemImage: "doc.badge.ellipsis").foregroundStyle(Theme.t3)
+            Label(L("暂时无法对比"), systemImage: "doc.badge.ellipsis").foregroundStyle(Theme.t3)
         }
     }
 }

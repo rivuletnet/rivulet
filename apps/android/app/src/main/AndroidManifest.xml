@@ -28,6 +28,7 @@
     <application
         android:name=".RivuletApplication"
         android:allowBackup="false"
+        android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -43,9 +44,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press opens the app without toggling the VPN. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- A configuration file from another app's share sheet (sent from the Mac). Files
                  named .jsonc have no registered type, so other apps send them under several. -->
-            <intent-filter android:label="导入到 Rivulet">
+            <intent-filter android:label="@string/import_to">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/json" />
@@ -53,7 +59,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
             <!-- "Open with" from a file manager. -->
-            <intent-filter android:label="导入到 Rivulet">
+            <intent-filter android:label="@string/import_to">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
@@ -68,7 +74,7 @@
             android:name=".ShareActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:label="用 Rivulet 发给…"
+            android:label="@string/share_with_rivulet"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

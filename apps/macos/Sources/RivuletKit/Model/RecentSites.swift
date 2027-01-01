@@ -83,7 +83,7 @@ public final class RecentSites {
         let generation = store.info?.generation
         guard let config = try? await store.connection.call(Methods.configGet),
               let explanation = await store.explanation(of: site.row) else {
-            store.actionError = "暂时读不到规则，没有修改"
+            store.actionError = L("暂时读不到规则，没有修改")
             return
         }
         var draft = RerouteDraft(

@@ -13,7 +13,7 @@ public static class WashScale
     public static readonly double[] Stops = [0, Weakest, WashChoice.Usual, 1];
 
     /// <summary>What a stop is called; null for the usual strength, and for any between the stops.</summary>
-    public static string? Name(double strength) => strength switch { 0 => Words.Word("switch.off"), Weakest => Words.Word("strength.weakest"), 1 => Words.Word("strength.strongest"), _ => null };
+    public static string? Name(double strength) => strength switch { 0 => L.Get("GradientOff"), Weakest => Words.Word("strength.weakest"), 1 => Words.Word("strength.strongest"), _ => null };
 
     /// <summary>A strength in words: `最弱`, `50%`.</summary>
     public static string Said(double strength) => Name(strength) ?? Format.Percent(strength);

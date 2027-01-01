@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -143,7 +145,7 @@ class TailscaleModel(val store: KernelStore, private val scope: CoroutineScope) 
             try {
                 store.putTailscale(store.connection.call(Methods.tailscaleSetExitNode, request))
             } catch (e: Exception) {
-                store.actionError = "改出口节点失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.couldn_t_change_exit_node, KernelStore.message(e))
             }
         }
     }

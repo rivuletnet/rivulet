@@ -66,7 +66,7 @@ package struct LogNavigator: View {
                     }
                 }
                 .accessibilityElement()
-                .accessibilityLabel("按日志顺序定位")
+                .accessibilityLabel(L("按日志顺序定位"))
                 .accessibilityAdjustableAction { direction in
                     guard !marks.isEmpty else { return }
                     let offset = marks.firstIndex { $0.id == selected } ?? marks.count - 1
@@ -74,7 +74,7 @@ package struct LogNavigator: View {
                 }
             }
             .frame(minWidth: 74).frame(height: 28)
-            Text("\(total) 条").foregroundStyle(Theme.t3).monospacedDigit().fixedSize()
+            Text(L("%@ 条", total)).foregroundStyle(Theme.t3).monospacedDigit().fixedSize()
         }
         .font(.overview(12, .footnote))
         #if os(macOS)
@@ -103,6 +103,6 @@ package struct LogNavigator: View {
             .fixedSize().frame(height: HomeMetrics.compact ? 36 : 24).contentShape(Rectangle())
         }
         .buttonStyle(OverviewButtonStyle()).disabled(count == 0)
-        .help("定位上一处\(title)").accessibilityHint("暂停并定位上一处\(title)")
+        .help(L("定位上一处%@", title)).accessibilityHint(L("暂停并定位上一处%@", title))
     }
 }

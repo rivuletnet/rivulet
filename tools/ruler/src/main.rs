@@ -158,6 +158,8 @@ enum Command {
         /// `direct`, rivulet and sing-box for protocol suites, plus xray for
         /// `vless` or hysteria for `hysteria2`. The Tsubasa suites use
         /// rivulet and yamabiko, plus meow for `tsubasa-streams`.
+        /// The server and yamabiko default to the latest verified pair.
+        /// To retest an older version, set RIVULET_TSUBASA_VERSION for both fetch and run.
         #[arg(long, value_delimiter = ',')]
         clients: Vec<String>,
         /// Override the number of rounds.
@@ -220,6 +222,9 @@ enum Command {
     /// Download and verify the pinned external programs into target/ruler/fixtures/.
     Fetch {
         /// Fetch only the Linux Tsubasa server, yamabiko and meow clients.
+        /// Defaults to the latest verified server and yamabiko pair.
+        /// To retest an older version, set RIVULET_TSUBASA_VERSION (e.g. 314.03)
+        /// for both fetch and run.
         #[arg(long)]
         tsubasa: bool,
     },

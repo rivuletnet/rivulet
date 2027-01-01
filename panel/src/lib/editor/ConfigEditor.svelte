@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // The CodeMirror view for the configuration text. Imported on demand, so the editor's
   // code loads only when someone opens it.
   import { onMount } from 'svelte';
@@ -27,7 +29,7 @@
       text,
       { schema: () => schema, tags: () => tags },
       (t) => onchange(t),
-      '配置文件内容',
+      tr('配置文件内容', 'Configuration file contents', 'Содержимое файла конфигурации'),
     );
     return () => editor?.destroy();
   });
@@ -44,7 +46,7 @@
         from: p.from,
         to: p.to,
         severity: 'error' as const,
-        message: p.source === 'kernel' ? `内核：${p.message}` : p.message,
+        message: p.source === 'kernel' ? tr('内核：$1', 'Core: $1', 'Ядро: $1', p.message) : p.message,
       })),
     );
   });

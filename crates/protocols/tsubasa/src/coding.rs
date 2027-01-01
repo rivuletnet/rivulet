@@ -1,5 +1,13 @@
 //! Section 5.5 generation coding is shared by application packets and
 //! public KEM messages. No secret key material enters these tables.
+// §5.11. Stream repairs use generation zero and a 16-bit ordinal.
+pub(super) fn repair_seed(generation: u32, ordinal: u16) -> u32 {
+    let mut z = (u64::from(generation) << 32) | u64::from(ordinal);
+    z = (z ^ (z >> 33)).wrapping_mul(0xff51_afd7_ed55_8ccd);
+    z = (z ^ (z >> 33)).wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    (z ^ (z >> 33)) as u32
+}
+
 pub(super) fn coefficients(seed: u32) -> impl Iterator<Item = u8> {
     let mut state = (u64::from(seed) << 1) | 1;
     std::iter::repeat_with(move || {

@@ -14,10 +14,10 @@ namespace Rivulet.App;
 public sealed partial class LogsPage : Page
 {
     private readonly LogsModel _model;
-    private readonly Segments<bool> _views = new("显示", [(false, "事件"), (true, "原文")], false);
-    private readonly SearchBox _search = new("搜索日志", 200);
+    private readonly Segments<bool> _views = new(L.Get("Show"), [(false, L.Get("Events")), (true, L.Get("Raw"))], false);
+    private readonly SearchBox _search = new(L.Get("SearchLogs"), 200);
     private readonly Button _filter, _pause;
-    private readonly TextBlock _filterLabel = Build.Text("筛选", 12.5), _pauseLabel = Build.Text("暂停", 12.5);
+    private readonly TextBlock _filterLabel = Build.Text(L.Get("Filter"), 12.5), _pauseLabel = Build.Text(L.Get("Pause"), 12.5);
     private readonly FontIcon _pauseIcon = (FontIcon)Symbol.Pause.View(11, Theme.T2);
     private readonly Rows<LogRow> _rows;
     private readonly TextBlock _empty = Build.Text("", 13, Theme.Caption);
@@ -81,7 +81,7 @@ public sealed partial class LogsPage : Page
         var head = Build.Columns("auto,*", 16, _views, bar.Align(HorizontalAlignment.Right));
         head.Padding = new(16, 0, 16, 0);
 
-        var newest = Build.Quiet(Build.Row(6, Symbol.Down.View(11, Theme.T1), Build.Text("最新", 12.5)), Follow, 12);
+        var newest = Build.Quiet(Build.Row(6, Symbol.Down.View(11, Theme.T1), Build.Text(L.Get("Latest"), 12.5)), Follow, 12);
         newest.Margin = new(0);
         newest.Height = 32;
         _newest = new() { Style = Build.Style("Floating"), Child = newest, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 0, 12), Visibility = Visibility.Collapsed };
@@ -117,11 +117,11 @@ public sealed partial class LogsPage : Page
         _navigator.Show(new(rows), _rows.Current?.Key);
         // Until the log is read there is nothing to count.
         _navigator.Opacity = _model.Loaded ? 1 : 0;
-        _empty.Text = rows.Count > 0 || !_model.Loaded ? "" : _model.Narrowed ? "没有匹配的日志" : "没有日志";
-        _filterLabel.Text = _model.Filter ?? "筛选";
+        _empty.Text = rows.Count > 0 || !_model.Loaded ? "" : _model.Narrowed ? L.Get("NoMatchingEntries") : L.Get("NoLogEntries");
+        _filterLabel.Text = _model.Filter ?? L.Get("Filter");
         _filterLabel.Foreground = (_model.Filtered ? Theme.AccentText : Theme.T1).Brush;
         _pauseIcon.Glyph = (_model.Paused ? Symbol.Play : Symbol.Pause).Font;
-        _pauseLabel.Text = !_model.Paused ? "暂停" : _model.Arrived == 0 ? "继续" : $"继续 +{(_model.Arrived > 999 ? "999" : _model.Arrived)}";
+        _pauseLabel.Text = !_model.Paused ? L.Get("Pause") : _model.Arrived == 0 ? L.Get("Continue") : L.F("Resume", (_model.Arrived > 999 ? "999" : _model.Arrived));
         // The count grows without pushing the search aside.
         _pauseLabel.MinWidth = _model.Paused ? 58 * Build.TextScale : 0;
         _pauseLabel.Foreground = (_model.Paused ? Theme.AccentText : Theme.T1).Brush;
@@ -183,12 +183,12 @@ public sealed partial class LogsPage : Page
     private MenuFlyout Menu(LogRow row)
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(Build.Item("复制", () => Build.Copy(_model.Raw || row.Event!.Raw ? LogLines.Raw(row.Entries) : $"{Format.Clock(row.Last!.TimeMs)} {row.Event.Text}"), Symbol.Copy));
-        if (!_model.Raw) menu.Items.Add(Build.Item("复制原文", () => Build.Copy(LogLines.Raw(row.Entries))));
-        menu.Items.Add(Build.Item("复制全部", () => Build.Copy(LogLines.Raw(_model.Rows.SelectMany(r => r.Entries)))));
+        menu.Items.Add(Build.Item(L.Get("Copy"), () => Build.Copy(_model.Raw || row.Event!.Raw ? LogLines.Raw(row.Entries) : $"{Format.Clock(row.Last!.TimeMs)} {row.Event.Text}"), Symbol.Copy));
+        if (!_model.Raw) menu.Items.Add(Build.Item(L.Get("CopyRawText"), () => Build.Copy(LogLines.Raw(row.Entries))));
+        menu.Items.Add(Build.Item(L.Get("CopyAll"), () => Build.Copy(LogLines.Raw(_model.Rows.SelectMany(r => r.Entries)))));
         if (!_model.Narrowed) return menu;
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("在全部日志中查看", () =>
+        menu.Items.Add(Build.Item(L.Get("ViewInFullLog"), () =>
         {
             _model.Paused = true;
             _model.Least = LogLevel.Trace;
@@ -204,7 +204,7 @@ public sealed partial class LogsPage : Page
     private MenuFlyout FilterMenu()
     {
         var menu = new MenuFlyout();
-        foreach (var (text, least) in new[] { ("全部级别", LogLevel.Trace), ("错误和警告", LogLevel.Warn), ("只看错误", LogLevel.Error) })
+        foreach (var (text, least) in new[] { (L.Get("AllLevels"), LogLevel.Trace), (L.Get("ErrorsAndWarnings"), LogLevel.Warn), (L.Get("ErrorsOnly"), LogLevel.Error) })
         {
             var item = new RadioMenuFlyoutItem { Text = text, GroupName = "least", IsChecked = _model.Least == least };
             item.Click += (_, _) => Narrow(() => _model.Least = least);
@@ -214,9 +214,9 @@ public sealed partial class LogsPage : Page
         foreach (var kind in LogsModel.AllKinds)
             menu.Items.Add(Build.Toggle(LogEvent.Title(kind), _model.Kinds.Contains(kind), on => Narrow(() => { if (on) _model.Kinds.Add(kind); else _model.Kinds.Remove(kind); })));
         if (_model.Kinds.Count != LogsModel.AllKinds.Count)
-            menu.Items.Add(Build.Item("全部类别", () => Narrow(() => _model.Kinds.UnionWith(LogsModel.AllKinds))));
+            menu.Items.Add(Build.Item(L.Get("AllCategories"), () => Narrow(() => _model.Kinds.UnionWith(LogsModel.AllKinds))));
         menu.Items.Add(new MenuFlyoutSeparator());
-        var kept = new MenuFlyoutSubItem { Text = "内核保留" };
+        var kept = new MenuFlyoutSubItem { Text = L.Get("RetainedByCore") };
         foreach (var level in LogLines.Levels)
         {
             var item = new RadioMenuFlyoutItem { Text = LogLines.Label(level), GroupName = "kept", IsChecked = _model.Kept == level };
@@ -335,8 +335,8 @@ public sealed partial class LogCells : Grid, IRow<LogRow>
             _details.Children.Add(Build.Columns("84,*", 10, name, figure));
         }
         foreach (var (label, value) in said.Fields) Add(label, value);
-        if (row.Entries.Count > 1) Add("首次", Format.Clock(row.Entries[0].TimeMs));
-        if (!said.Raw) Add("原文", row.Last!.Message, true);
+        if (row.Entries.Count > 1) Add(L.Get("FirstSeen"), Format.Clock(row.Entries[0].TimeMs));
+        if (!said.Raw) Add(L.Get("Raw"), row.Last!.Message, true);
     }
 }
 
@@ -366,7 +366,7 @@ public sealed partial class LogNavigator : Grid
             var button = Build.Quiet(Build.Row(6, icon, label), () => { if (_index.Previous(l.Item1, _selected) is { } row) _jump(row); });
             button.Margin = new(0);
             button.Height = 26;
-            button.Tip($"上一处{LogLines.Label(l.Item1)}");
+            button.Tip(L.F("PreviousOccurrence", LogLines.Label(l.Item1)));
             return (l.Item1, button, icon, label, l.Item3);
         })];
         var row = Build.Columns("auto,auto,*,auto", 12, _levels[0].Button, _levels[1].Button, _strip, _total);
@@ -384,7 +384,7 @@ public sealed partial class LogNavigator : Grid
             if (e.Pointer.IsInContact) Jump(e);
         };
         _strip.PointerReleased += (_, e) => _strip.ReleasePointerCapture(e.Pointer);
-        _strip.Named("按日志顺序定位");
+        _strip.Named(L.Get("NavigateInLogOrder"));
     }
 
     private LogRow? At(PointerRoutedEventArgs e) => _marks.Count == 0 || _strip.ActualWidth <= 0 ? null
@@ -406,7 +406,7 @@ public sealed partial class LogNavigator : Grid
             Symbols.Paint(icon, count > 0 ? tint : Theme.T4);
             button.IsEnabled = count > 0;
         }
-        _total.Text = $"{Format.Count((ulong)index.Total)} 条";
+        _total.Text = L.Count("Entry", (ulong)index.Total, grouped: true);
         Draw();
     }
 

@@ -2,7 +2,7 @@
 // server and port fields, secrets, which fields come first in a form. The panel has no
 // code of its own per protocol; a type the kernel adds shows up here.
 
-import { SchemaIndex, describe, type Schema } from './schema';
+import { SchemaIndex, addEnumTitles, describe, schemaText, type Schema } from './schema.ts';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -93,7 +93,7 @@ export class Catalog {
     return {
       kind,
       type,
-      title: typeof b.title === 'string' && b.title ? b.title : type,
+      title: typeof b.title === 'string' && b.title ? schemaText(b.title) : type,
       description: describe(b),
       role: (ROLES as readonly string[]).includes(role) ? (role as Role) : kind,
       tlsTitle: typeof b['x-rivulet-tls-title'] === 'string' ? b['x-rivulet-tls-title'] : null,
@@ -135,7 +135,12 @@ export class Catalog {
         const rp = isObj(resolved) ? resolved : {};
         return {
           name,
-          title: typeof own.title === 'string' ? own.title : typeof rp.title === 'string' ? rp.title : name,
+          title:
+            typeof own.title === 'string'
+              ? schemaText(own.title)
+              : typeof rp.title === 'string'
+                ? schemaText(rp.title)
+                : name,
           description: describe(own) || describe(rp),
           required: required.includes(name),
           secret: own['x-rivulet-secret'] === true || rp['x-rivulet-secret'] === true,
@@ -231,11 +236,7 @@ export function inputKind(
     if ('const' in r) choices.push(r.const);
     if (Array.isArray(r.enum)) {
       choices.push(...r.enum);
-      const names = r['x-rivulet-enum-titles'];
-      if (Array.isArray(names))
-        r.enum.forEach((v, i) => {
-          if (typeof names[i] === 'string') titles[JSON.stringify(v)] = names[i];
-        });
+      addEnumTitles(r, titles);
     }
     if (r.type === 'array' && isObj(index.resolve(r.items as Schema))) {
       const it = index.resolve(r.items as Schema) as Obj;

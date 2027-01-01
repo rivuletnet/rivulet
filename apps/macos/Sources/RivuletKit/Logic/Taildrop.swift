@@ -96,8 +96,8 @@ public enum Taildrop {
         switch t.state {
         case .sending:
             let percent = t.size == 0 ? 100 : Int(t.sent * 100 / t.size)
-            return "发送中 \(percent)%"
-        case .done: return "已发送"
+            return L("发送中 %@%", percent)
+        case .done: return L("已发送")
         case .failed: return TextTable.text(.reason, "taildrop.failed")
         case .canceled: return TextTable.text(.reason, "outbound.cancelled")
         default: return ""
@@ -109,9 +109,9 @@ public enum Taildrop {
 public enum TailscaleText {
     /// The endpoint's Taildrop state in one line.
     public static func taildrop(_ t: TaildropStatus) -> String {
-        if !t.enabled { return "未开启" }
+        if !t.enabled { return L("未开启") }
         if t.toDirectory { return "taildrop_directory" }
-        if t.waiting > 0 { return "待保存 \(t.waiting)" }
-        return "可收发"
+        if t.waiting > 0 { return L("待保存 %@", t.waiting) }
+        return L("可收发")
     }
 }

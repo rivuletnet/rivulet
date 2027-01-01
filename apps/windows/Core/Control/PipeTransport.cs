@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -30,13 +31,18 @@ public sealed class PipeTransport(string? pipe = null) : IKernelTransport
         return [$"rivulet-{identity.User}", Service];
     }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WaitNamedPipe(string name, uint milliseconds);
+
     public async Task<IMessageChannel> Open(CancellationToken cancel)
     {
         Exception? last = null;
         foreach (string name in pipe is null ? Candidates() : [pipe])
         {
-            // Waiting for a pipe that does not exist takes the whole timeout.
-            if (!File.Exists($@"\\.\pipe\{name}")) continue;
+            // File.Exists can open and consume a pipe instance. Skip only a missing
+            // pipe (ERROR_FILE_NOT_FOUND), allowing a busy one the usual timeout.
+            if (!WaitNamedPipe($@"\\.\pipe\{name}", 1) && Marshal.GetLastWin32Error() == 2) continue;
             var stream = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             try
             {
@@ -63,6 +69,6 @@ public sealed class PipeTransport(string? pipe = null) : IKernelTransport
         using var identity = WindowsIdentity.GetCurrent();
         var owner = stream.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
         if (owner is null || !(owner.Equals(System) || owner.Equals(Administrators) || name != Service && owner.Equals(identity.User)))
-            throw new UnauthorizedAccessException("控制管道属于别的用户");
+            throw new UnauthorizedAccessException(L.Get("TheControlPipeBelongsToAnotherUser"));
     }
 }

@@ -18,7 +18,7 @@ public sealed partial class Unavailable : Grid
     private bool _says, _inSight;
     private readonly ComboBox _start = new() { MinWidth = 180 };
     private readonly Grid _choice;
-    private readonly Button _act, _again, _go = new() { Content = "继续设置", Style = Build.Style("AccentButtonStyle"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 8, 0, 0), MinWidth = 132 };
+    private readonly Button _act, _again, _go = new() { Content = L.Get("ContinueSetup"), Style = Build.Style("AccentButtonStyle"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 8, 0, 0), MinWidth = 132 };
     private readonly TextBlock _label = Build.Text("", 13.5, Theme.OnAccent), _config = Build.Text("", 13.5);
     private readonly Button _with;
     private readonly Ticker _looking;
@@ -31,14 +31,14 @@ public sealed partial class Unavailable : Grid
     {
         (_store, _service, _first) = (app.Store, app.Service, app.First);
         _title.HorizontalAlignment = HorizontalAlignment.Center;
-        _choice = Build.Columns("auto,auto", 12, Build.Text("配置", 13.5), _start.Named("配置")).Align(HorizontalAlignment.Center);
+        _choice = Build.Columns("auto,auto", 12, Build.Text(L.Get("Configuration"), 13.5), _start.Named(L.Get("Configuration"))).Align(HorizontalAlignment.Center);
         _choice.Margin = new(0, 8, 0, 0);
         _act = new() { Style = Build.Style("AccentButtonStyle"), Content = Build.Row(8, Symbol.Administrator.View(14, Theme.OnAccent), _label), HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 8, 0, 0), MinWidth = 132 };
         _act.Click += (_, _) => Act();
-        _again = Build.Link("重新安装", () => _ = _service.Replace());
+        _again = Build.Link(L.Get("Reinstall"), () => _ = _service.Replace());
         _again.HorizontalAlignment = HorizontalAlignment.Center;
         _config.MaxWidth = 300;
-        _with = new() { Content = Build.Row(8, Build.Text("启动配置", 13.5, Theme.Caption), _config, Symbol.Right.View(9, Theme.Caption)), HorizontalAlignment = HorizontalAlignment.Center, Height = 36, Margin = new(0, 10, 0, 0) };
+        _with = new() { Content = Build.Row(8, Build.Text(L.Get("StartupConfiguration"), 13.5, Theme.Caption), _config, Symbol.Right.View(9, Theme.Caption)), HorizontalAlignment = HorizontalAlignment.Center, Height = 36, Margin = new(0, 10, 0, 0) };
         _with.Click += (_, _) => open();
         var body = Build.Column(10, _busy, _title, _problem, _with, _choice, _act, _go, _again).Align(HorizontalAlignment.Center);
         body.Margin = new(0, 0, 0, 60);
@@ -91,6 +91,8 @@ public sealed partial class Unavailable : Grid
             _looking.Stop();
             return;
         }
+        // Keep the last message while it fades out over the returning figures.
+        if (_store.State == RunState.Running) return;
         // In standby the kernel itself tells us when it starts again.
         if (_store.Status.IsOpen && _store.Loaded) _looking.Stop();
         else if (!_looking.Runs)
@@ -107,10 +109,10 @@ public sealed partial class Unavailable : Grid
         {
             // The kernel answers but was told to rest; the toolbar starts it.
             foreach (var part in new FrameworkElement[] { _busy, _choice, _act, _go, _again, _problem }) part.Visibility = Visibility.Collapsed;
-            _title.Text = "已停止";
+            _title.Text = L.Get("Stopped");
             _config.Text = _store.Config?.File.Profile ?? "";
             _with.Visibility = On(_config.Text.Length > 0);
-            _with.Tip(_config.Text).Named($"启动配置 {_config.Text}");
+            _with.Tip(_config.Text).Named(L.F("NamedStartupConfiguration", _config.Text));
             return;
         }
         // Without a kernel there is no configuration to open either.
@@ -118,8 +120,8 @@ public sealed partial class Unavailable : Grid
         _busy.Visibility = On(coming);
         _title.Text = _service.Busy switch
         {
-            ServiceVerb.Install => "正在安装", ServiceVerb.Start => "正在启动", ServiceVerb.Stop => "正在停止", ServiceVerb.Uninstall => "正在卸载",
-            _ => coming ? "正在连接内核" : phase == ServicePhase.Running ? "连不上内核" : ConnectionStatus.Absent,
+            ServiceVerb.Install => L.Get("Installing"), ServiceVerb.Start => L.Get("Starting"), ServiceVerb.Stop => L.Get("Stopping"), ServiceVerb.Uninstall => L.Get("Uninstalling"),
+            _ => coming ? L.Get("ConnectingToCore") : phase == ServicePhase.Running ? L.Get("CannotReachTheCore") : ConnectionStatus.Absent,
         };
         _problem.Show(busy ? null : _service.Failed ?? (coming ? null : _service.Silent));
 
@@ -127,7 +129,7 @@ public sealed partial class Unavailable : Grid
         if (first && !_starts.SequenceEqual(_service.Starts))
         {
             _starts = _service.Starts;
-            _start.ItemsSource = _starts.Select(s => s switch { ServiceStart.Leftover => "上次的配置", ServiceStart.Own => "当前用户的配置", _ => "空配置" }).ToList();
+            _start.ItemsSource = _starts.Select(s => s switch { ServiceStart.Leftover => L.Get("LastConfiguration"), ServiceStart.Own => L.Get("CurrentUserSConfiguration"), _ => L.Get("EmptyConfiguration") }).ToList();
             _start.SelectedIndex = 0;
         }
         // Nothing was set up yet: the guide does that, and more.
@@ -135,7 +137,7 @@ public sealed partial class Unavailable : Grid
         _go.Visibility = On(guided);
         _choice.Visibility = On(first && !guided && _starts.Count > 1);
         _act.Visibility = On(first && !guided || !coming && phase == ServicePhase.Stopped);
-        _label.Text = first ? "安装并启动" : "启动";
+        _label.Text = first ? L.Get("InstallAndStartAction") : L.Get("Start");
         _act.Named(_label.Text);
         _again.Visibility = On(!coming && _service.CanInstall && phase != ServicePhase.Missing);
     }

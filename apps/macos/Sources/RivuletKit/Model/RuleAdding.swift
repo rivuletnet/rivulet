@@ -13,10 +13,10 @@ public struct RuleAdding: Equatable, Sendable {
 
         public var label: String {
             switch self {
-            case .site: TextTable.text(.objectKind, "site")
-            case .app: TextTable.text(.objectKind, "app")
-            case .ruleSet: TextTable.text(.objectKind, "rule_set")
-            case .proto: "协议"
+            case .site: L("网站标题")
+            case .app: L("应用标题")
+            case .ruleSet: L("规则集标题")
+            case .proto: L("协议")
             case .other: ""
             }
         }
@@ -45,7 +45,7 @@ public struct RuleAdding: Equatable, Sendable {
         public let title: String
         let row: RuleDraft.Row
         /// `端口 22`.
-        public var detail: String? { row.field == "port" ? "端口 \(row.values.joined(separator: "、"))" : nil }
+        public var detail: String? { row.field == "port" ? L("端口 %@", row.values.joined(separator: L("、"))) : nil }
 
         private static func read(_ field: String, _ name: String) -> Known {
             Known(id: name, title: name == "icmp" ? "ping" : RuleText.shown(field, name), row: .init(field: field, text: name))
@@ -56,7 +56,7 @@ public struct RuleAdding: Equatable, Sendable {
         public static let all: [[Known]] = [
             RuleText.protocols.map { read("protocol", $0) },
             RuleText.networks.map { read("network", $0) },
-            [port("SSH", "22"), port("远程桌面", "3389"), port("邮件", "25, 110, 143, 465, 587, 993, 995")],
+            [port("SSH", "22"), port(L("远程桌面"), "3389"), port(L("邮件"), "25, 110, 143, 465, 587, 993, 995")],
         ]
     }
 
@@ -229,8 +229,8 @@ extension RulesModel {
 
     /// `第 4 条「cn sites」前面`, `最后`.
     public func placeText(_ at: Int) -> String {
-        guard let o = list[safe: at] else { return "最后" }
-        return "第 \(at + 1) 条「\(RuleText.title(o.rule))」前面"
+        guard let o = list[safe: at] else { return L("最后") }
+        return L("第 %@ 条「%@」前面", at + 1, RuleText.title(o.rule))
     }
 
     /// The sites and apps connected lately, the latest first.

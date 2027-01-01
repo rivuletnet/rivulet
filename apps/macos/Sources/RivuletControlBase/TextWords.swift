@@ -2,7 +2,7 @@
 /// and key, filled. Every word of a concept the kernel names comes from here.
 extension TextTable {
     public enum Family: Sendable {
-        case reason, next, event, conclusion, attention, level, action, button, stage, problem, leg, objectKind, conclusionEnd, word, message
+        case reason, next, event, conclusion, attention, level, action, button, stage, problem, problemState, leg, objectKind, conclusionEnd, word, message
 
         public var phrases: [String: String] {
             switch self {
@@ -16,6 +16,7 @@ extension TextTable {
             case .button: TextTable.button
             case .stage: TextTable.stage
             case .problem: TextTable.problem
+            case .problemState: TextTable.problemState
             case .leg: TextTable.leg
             case .objectKind: TextTable.objectKind
             case .conclusionEnd: TextTable.conclusionEnd

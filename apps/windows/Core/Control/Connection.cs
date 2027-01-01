@@ -46,7 +46,7 @@ public abstract record ConnectionStatus
     /// <summary>Waiting before the next attempt; `Reason` says why the last one ended.</summary>
     public sealed record Retrying(string Reason) : ConnectionStatus;
     /// <summary>The reason when there is simply no kernel.</summary>
-    public const string Absent = "内核没有运行";
+    public static readonly string Absent = L.Get("CoreIsNotRunning");
 
     public bool IsOpen => this is Open;
 }
@@ -77,6 +77,10 @@ public interface IKernelConnection
     /// timeout (15 seconds unless given).
     /// </summary>
     Task<R> Call<P, R>(RpcMethod<P, R> method, P parameters, TimeSpan? timeout = null, CancellationToken cancel = default);
+
+    /// <summary>Passes an open, synchronous disk file to the local kernel for a Taildrop request.</summary>
+    Task<R> CallFile<P, R>(RpcMethod<P, R> method, P parameters, FileStream file) =>
+        throw new RpcException(ErrorCode.Unsupported, L.Get("TaildropUpdate"));
 
     /// <summary>The event kinds to receive, replacing the previous set; sent again after every reconnect.</summary>
     void Subscribe(IReadOnlySet<EventKind> kinds);

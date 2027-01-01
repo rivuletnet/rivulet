@@ -32,9 +32,10 @@ fn markdown_name(path: &Path) -> bool {
 /// limit or adding a file, try a type, a lint, a test or a script.
 const AGENT_TEXT: [(&str, usize); 2] = [("AGENTS.md", 1200), ("CLAUDE.md", 11)];
 /// What the hosting site shows beside the code, under the names it looks for.
-const FRONT_PAGES: [&str; 4] = [
+const FRONT_PAGES: [&str; 5] = [
     "README.md",
     "README.en.md",
+    "README.ru.md",
     "SECURITY.md",
     "CONTRIBUTING.md",
 ];

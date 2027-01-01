@@ -21,7 +21,7 @@ public sealed record OpenedShare
 /// <summary>What is said of a shared configuration, or a program, that does not do what it should.</summary>
 public sealed class ShareFailure(string words) : Exception(words)
 {
-    private const string Program = "Rivulet 的文件不完整，请重新安装。";
+    private static readonly string Program = L.Get("SomeRivuletFilesAreMissingReinstallRivulet");
 
     /// <summary>The program that does it is not there or does not run.</summary>
     public static ShareFailure NoProgram => new(Program);
@@ -35,9 +35,9 @@ public sealed class ShareFailure(string words) : Exception(words)
             if (said.RootElement.TryGetProperty("error", out var error) &&
                 error.TryGetProperty("data", out var data) && data.TryGetProperty("unopened", out var why)) return new(why.GetString() switch
             {
-                "passphrase" => "口令不对",
-                "newer" => "要更新 Rivulet 才能打开",
-                _ => "内容不完整，请对方重发",
+                "passphrase" => L.Get("IncorrectPassphrase"),
+                "newer" => L.Get("UpdateRivuletToOpenThis"),
+                _ => L.Get("IncompleteContentAskTheSenderToResend"),
             });
         }
         catch (JsonException)
@@ -62,7 +62,7 @@ public static class ShareText
     /// <summary>The message for another app; null when it is too long for one.</summary>
     public static string? Message(string sealedText)
     {
-        string message = $"用 Rivulet 打开：复制整段，粘贴到「导入」\n{sealedText}";
+        string message = L.F("OpenWithRivuletCopyTheEntireText", sealedText);
         return message.Length <= Longest ? message : null;
     }
 }
@@ -107,7 +107,7 @@ public abstract record NearbyEvent
                 "waiting" => new Waiting(Text("digits")),
                 "declined" => new Declined(),
                 "sent" => new Sent(),
-                "failed" => new Failed(Text("why") switch { "unreachable" => Words.Reason("latency.connect"), "busy" => "对方正在看别人的分享", "version" => "对方的版本不同，更新后再试", _ => Lost }),
+                "failed" => new Failed(Text("why") switch { "unreachable" => Words.Reason("latency.connect"), "busy" => L.Get("RecipientIsViewingAnotherShare"), "version" => L.Get("VersionsDifferUpdateAndTryAgain"), _ => Lost }),
                 "offered" => new Offered(Text("offer"), Text("device"), Runs(e), Text("name"), Text("digits")),
                 "withdrawn" => new Withdrawn(Text("offer")),
                 "received" => new Received(Text("offer"), Text("name"), Text("text")),
@@ -120,7 +120,7 @@ public abstract record NearbyEvent
         }
     }
 
-    public const string Lost = "断开了";
+    public static readonly string Lost = L.Get("Disconnected");
 
     private static LinkPlatform Runs(JsonElement of) => WireEnum<LinkPlatform>.Parse(DeviceShape.Text(of, "platform") ?? "");
 }

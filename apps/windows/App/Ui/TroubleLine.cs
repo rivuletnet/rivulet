@@ -15,7 +15,7 @@ public sealed partial class TroubleLine : StackPanel
         Spacing = 4;
         var align = side == HorizontalAlignment.Center ? TextAlignment.Center : TextAlignment.Left;
         foreach (var text in new[] { _text, _said }) (text.TextAlignment, text.IsTextSelectionEnabled) = (align, true);
-        _why = Build.Link("原因", () => Unfold(true));
+        _why = Build.Link(L.Get("Reason"), () => Unfold(true));
         _why.HorizontalAlignment = side;
         foreach (var part in new UIElement[] { _text, _why, _said }) Children.Add(part);
         Visibility = Visibility.Collapsed;

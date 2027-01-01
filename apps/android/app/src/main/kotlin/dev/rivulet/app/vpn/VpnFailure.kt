@@ -1,5 +1,7 @@
 package dev.rivulet.app.vpn
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.model.KernelStore
 import dev.rivulet.app.model.said
 import dev.rivulet.embed.EmbedException
@@ -11,23 +13,23 @@ class VpnFailure(message: String, val detail: String? = null) : Exception(messag
 
     companion object {
         /** The user did not let the app add its VPN when the system asked. */
-        const val NOT_ALLOWED = "没有允许添加 VPN，请重试并同意"
-        const val NO_CONFIGURATION = "还没有配置，请先导入一份"
-        const val BAD_CONFIGURATION = "这份配置用不了，请换一份，或在「配置」里修改"
-        const val APP_REMOVED = "有应用刚被卸载，请重新启动 VPN"
-        const val IN_BACKGROUND = "系统不允许在后台启动，请打开 Rivulet 再启动"
+        val NOT_ALLOWED: String get() = tr(S.try_again_and_allow_the_vpn_connection)
+        val NO_CONFIGURATION: String get() = tr(S.import_a_configuration_first)
+        val BAD_CONFIGURATION: String get() = tr(S.choose_another_configuration_or_edit_this_one)
+        val APP_REMOVED: String get() = tr(S.an_app_was_just_uninstalled_restart_the)
+        val IN_BACKGROUND: String get() = tr(S.background_start_is_blocked_open_rivulet_and)
 
         /** The VPN's process did not answer the pages. */
-        const val SILENT = "VPN 没有响应，请重试。多次失败时请重启手机。"
+        val SILENT: String get() = tr(S.vpn_isn_t_responding_retry_then_restart)
 
         /** It was switched on, and the kernel did not answer. */
-        const val UNANSWERED = "启动后没有响应，请停止后重新启动。多次失败时请重启手机。"
+        val UNANSWERED: String get() = tr(S.no_response_after_startup_stop_and_start)
 
         fun of(e: Exception): VpnFailure = when (e) {
             is VpnFailure -> e
             is EmbedException.Config -> VpnFailure(BAD_CONFIGURATION, e.message)
             is EmbedException.Refused -> VpnFailure(BAD_CONFIGURATION, e.said()?.let(KernelStore::message) ?: e.message)
-            else -> VpnFailure("VPN 启动失败，请重试。多次失败时请重启手机。", e.message ?: e.toString())
+            else -> VpnFailure(tr(S.vpn_failed_to_start_retry_then_restart), e.message ?: e.toString())
         }
     }
 }

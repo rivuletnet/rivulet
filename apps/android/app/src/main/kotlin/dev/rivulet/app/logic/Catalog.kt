@@ -28,8 +28,8 @@ class Catalog private constructor(private val root: JsonElement) {
     data class Field(
         val name: String,
         /** The label (`title`), else the field's name. */
-        val title: String,
-        val description: String,
+        private val schemaTitle: String?,
+        private val schemaDescription: String,
         val required: Boolean,
         /** A password or key, masked (`x-rivulet-secret`). */
         val secret: Boolean,
@@ -37,7 +37,10 @@ class Catalog private constructor(private val root: JsonElement) {
         val reference: Boolean,
         /** The field's schema, `$ref`s resolved, for nested settings. */
         val schema: JsonElement,
-    )
+    ) {
+        val title: String get() = schemaTitle?.let(SchemaText::annotation) ?: name
+        val description: String get() = SchemaText.annotation(schemaDescription)
+    }
 
     /** The schema definition a type comes from; each is a section of the profile. */
     enum class Kind(val raw: String) {
@@ -50,8 +53,8 @@ class Catalog private constructor(private val root: JsonElement) {
     data class TypeSpec(
         val kind: Kind,
         val type: String,
-        val title: String,
-        val description: String,
+        private val schemaTitle: String?,
+        private val schemaDescription: String,
         val role: Role,
         /** The display name over TLS (`x-rivulet-tls-title`), like `HTTPS`. */
         val tlsTitle: String?,
@@ -63,7 +66,10 @@ class Catalog private constructor(private val root: JsonElement) {
         val more: List<Field>,
         /** Position in the schema, for listing types in its order. */
         val order: Int,
-    )
+    ) {
+        val title: String get() = schemaTitle?.let(SchemaText::annotation) ?: type
+        val description: String get() = SchemaText.annotation(schemaDescription)
+    }
 
     val types: Map<String, TypeSpec>
 
@@ -123,7 +129,7 @@ class Catalog private constructor(private val root: JsonElement) {
         val role = Role.of(b["x-rivulet-role"].string) ?: fallback
         val title = b["title"].string.orEmpty()
         return TypeSpec(
-            kind = kind, type = type, title = title.ifEmpty { type }, description = b["description"].string.orEmpty(),
+            kind = kind, type = type, schemaTitle = title.ifEmpty { null }, schemaDescription = b["description"].string.orEmpty(),
             role = role, tlsTitle = b["x-rivulet-tls-title"].string, server = field("x-rivulet-server"), primary = primary, more = more,
             order = order,
         )
@@ -145,7 +151,7 @@ class Catalog private constructor(private val root: JsonElement) {
             val rp = resolve(own)
             fun text(key: String) = own[key].string ?: rp[key].string
             Field(
-                name = name, title = text("title") ?: name, description = text("description").orEmpty(),
+                name = name, schemaTitle = text("title"), schemaDescription = text("description").orEmpty(),
                 required = name in required,
                 secret = own["x-rivulet-secret"].boolean == true || rp["x-rivulet-secret"].boolean == true,
                 reference = own["x-rivulet-reference"].string == "outbound" || rp["x-rivulet-reference"].string == "outbound",

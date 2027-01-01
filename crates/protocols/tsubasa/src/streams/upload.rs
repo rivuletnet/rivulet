@@ -13,6 +13,7 @@ use tokio::time::Instant;
 const INITIAL: usize = 64;
 const MAX_PENDING: usize = 384;
 const MAX_SPAN: u64 = 768;
+const RETRIES: u8 = 8;
 const MAX_TIMEOUT: Duration = Duration::from_millis(2800);
 
 pub(super) struct Sent {
@@ -21,6 +22,7 @@ pub(super) struct Sent {
     pub(super) due: Instant,
     attempts: u8,
     fast: bool,
+    probed: bool,
     // Only a report covering packets sent after this transmission can
     // establish a new gap. Reordered reports must not burn retry attempts.
     after: u64,
@@ -155,6 +157,7 @@ impl Streams {
                 due,
                 attempts: 0,
                 fast: false,
+                probed: false,
                 after: self.number,
             },
         );
@@ -165,21 +168,59 @@ impl Streams {
     }
 
     pub(super) fn retry(&mut self, now: Instant) -> Option<Vec<u8>> {
-        let (_, n) = self.upload.deadlines.pop_first()?;
+        let &(_, n) = self.upload.deadlines.first()?;
         let p = self.outgoing.get_mut(&n)?;
-        if p.attempts >= 8 {
+        if p.attempts >= RETRIES {
             return None;
         }
+        self.upload.deadlines.pop_first();
         if let Some(stats) = &mut self.diag {
             stats.retry(n, p);
         }
         p.fast = false;
         let wait = self.upload.timeout() * (1 << p.attempts);
+        p.sent = now;
         p.attempts += 1;
         p.after = self.number;
         p.due = now + wait.min(MAX_TIMEOUT);
         self.upload.deadlines.insert((p.due, n));
         Some(self.frame(&self.outgoing[&n].bytes))
+    }
+
+    // The retry budget normally terminates the driver. A silent path may
+    // instead be probed while the original numbered packet stays pending.
+    pub(crate) fn stalled(&self, heard: Instant) -> bool {
+        !self.ended
+            && self.upload.deadlines.first().is_some_and(|&(due, n)| {
+                let packet = &self.outgoing[&n];
+                due <= Instant::now()
+                    && packet.attempts >= RETRIES
+                    && !packet.probed
+                    && heard <= packet.sent
+            })
+    }
+
+    pub(crate) fn resume(&mut self, limit: usize) -> bool {
+        // A numbered packet cannot be split or renumbered. Do not cycle
+        // through successful probes and failed sends on a smaller route.
+        if self.outgoing.values().any(|p| p.bytes.len() + 7 > limit) {
+            return false;
+        }
+        // Only unacknowledged packets can be issued again. Keep their bytes,
+        // numbers, stripe membership, flow offsets and credit unchanged.
+        let now = Instant::now();
+        self.upload.deadlines.clear();
+        for (&n, packet) in &mut self.outgoing {
+            // A peer answering only keepalives cannot reset the retry
+            // budget indefinitely for this same gap.
+            packet.probed |= packet.attempts >= RETRIES;
+            packet.attempts = 0;
+            packet.sent = now;
+            packet.due = now;
+            self.upload.deadlines.insert((now, n));
+        }
+        self.report |= self.received.last != 0;
+        true
     }
 
     pub(super) fn acknowledge(&mut self, ack: &Ack, now: Instant) {

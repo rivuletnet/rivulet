@@ -44,12 +44,12 @@ public enum UpdateLook: Equatable, Sendable {
     public var text: String? {
         switch self {
         case .unknown: nil
-        case .checking: "正在检查"
+        case .checking: L("正在检查")
         case .current: TextTable.text(.message, "update.current")
         case .found(let version): Self.new(version)
         case .downloading(let percent): TextTable.text(.message, "update.downloading", ["percent": "\(percent)%"])
         case .ready: TextTable.text(.message, "update.ready")
-        case .unchecked: "检查失败"
+        case .unchecked: L("检查失败")
         case .incomplete: TextTable.text(.message, "update.incomplete")
         }
     }

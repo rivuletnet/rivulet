@@ -66,7 +66,7 @@ public sealed class WireGuardConf
     public List<string> Ignored { get; } = [];
 
     /// <summary>A line that is neither a section nor a setting, counted from 1.</summary>
-    public sealed class LineException(int line) : FormatException($"第 {line} 行读不懂");
+    public sealed class LineException(int line) : FormatException(L.F("CannotParseLine", line));
 
     public static WireGuardConf Parse(string text)
     {
@@ -90,7 +90,7 @@ public sealed class WireGuardConf
             if (at < 0 || section is null) throw new LineException(number);
             conf.Take(section, line[..at].Trim(), line[(at + 1)..].Trim());
         }
-        return found ? conf : throw new FormatException("不是 WireGuard 的配置文件");
+        return found ? conf : throw new FormatException(L.Get("NotAWireGuardConfigurationFile"));
     }
 
     private void Take(string section, string name, string value)

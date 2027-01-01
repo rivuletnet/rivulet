@@ -49,16 +49,16 @@ public sealed class CleaningStep
 
     public bool Complete => What switch { Kind.Include or Kind.Exclude => Pattern.Length > 0, Kind.Rename => Renames.Count > 0 && Renames.TrueForAll(r => r.Pattern.Length > 0), _ => true };
 
-    public static string Title(Kind kind) => kind switch { Kind.Include => "保留", Kind.Exclude => "去掉", Kind.Rename => "改名", Kind.Dedupe => "去重", _ => "排序" };
+    public static string Title(Kind kind) => kind switch { Kind.Include => L.Get("Keep"), Kind.Exclude => L.Get("Exclude"), Kind.Rename => L.Get("RenameAction"), Kind.Dedupe => L.Get("RemoveDuplicates"), _ => L.Get("Sort") };
 
     /// <summary>What a step did to the last content: `去掉 4`, `改了 12`.</summary>
     public static string? Said(ProcessEffect? effect) => effect switch
     {
-        ProcessEffect.Include e => $"去掉 {e.IncludeValue}",
-        ProcessEffect.Exclude e => $"去掉 {e.ExcludeValue}",
-        ProcessEffect.Dedupe e => $"去掉 {e.DedupeValue}",
-        ProcessEffect.Rename e => $"改了 {e.RenameValue.Changed.Count}" + (e.RenameValue.Errors > 0 ? $" · 跳过 {e.RenameValue.Errors}" : ""),
-        ProcessEffect.Sort e => $"移动 {e.SortValue.Moved}",
+        ProcessEffect.Include e => L.F("Removed", e.IncludeValue),
+        ProcessEffect.Exclude e => L.F("Removed", e.ExcludeValue),
+        ProcessEffect.Dedupe e => L.F("Removed", e.DedupeValue),
+        ProcessEffect.Rename e => L.F("ChangedCount", e.RenameValue.Changed.Count) + (e.RenameValue.Errors > 0 ? L.F("SkippedCount", e.RenameValue.Errors) : ""),
+        ProcessEffect.Sort e => L.F("Moved", e.SortValue.Moved),
         _ => null,
     };
 }
@@ -141,10 +141,10 @@ public sealed class SourceDraft
         get
         {
             if (IsRemote && WebAddress.Problem(FieldText.Text(Value["url"])) is { } wrong) return wrong;
-            if (!IsRemote && FieldText.Empty(Value["path"])) return "没有文件";
-            if (Name.Length == 0 || Name.Contains('/') || Name.Any(char.IsControl)) return "这个名称不能用";
-            if (_store.Taken.Contains(Name) && (Name != Original || _idle && ComponentChange.Names(_store.Summary.Config).Contains(Name))) return $"已经有「{Name}」";
-            return Steps.TrueForAll(s => s.Complete) ? null : "有步骤没有填正则";
+            if (!IsRemote && FieldText.Empty(Value["path"])) return L.Get("NoFile");
+            if (Name.Length == 0 || Name.Contains('/') || Name.Any(char.IsControl)) return L.Get("ThisNameIsNotAllowed");
+            if (_store.Taken.Contains(Name) && (Name != Original || _idle && ComponentChange.Names(_store.Summary.Config).Contains(Name))) return L.F("AlreadyExists", Name);
+            return Steps.TrueForAll(s => s.Complete) ? null : L.Get("AStepIsMissingARegularExpression");
         }
     }
 
@@ -172,7 +172,11 @@ public sealed class SourceDraft
                 var present = taken.Where(t => ComponentChange.Find(config, "groups", t.Key) is not null).ToDictionary();
                 return [.. ComponentChange.Put(value, "subscriptions", original, config), .. FollowedFile.Into(config, "subscriptions", [name], present, m => m == original ? name : m)];
             }
-            return new($"修改「{Original}」", view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null) { Renamed = Renamed is var (from, to) ? ("subscriptions", from, to) : null };
+            return new(L.F("EditNamed", Original), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null)
+            {
+                OverlayNote = "~ " + Original,
+                Renamed = Renamed is var (from, to) ? ("subscriptions", from, to) : null,
+            };
         }
     }
 
@@ -210,11 +214,11 @@ public sealed partial class RuleSetDraft
 
     public static readonly IReadOnlyList<(string Key, string Title)> Formats =
     [
-        ("binary", "sing-box · SRS"), ("source", "sing-box · JSON"), ("mihomo-yaml", "Mihomo · YAML"), ("mihomo-text", "Mihomo · 文本"), ("mihomo-mrs", "Mihomo · MRS"), ("surge-domain", "Surge · 域名列表"),
+        ("binary", "sing-box · SRS"), ("source", "sing-box · JSON"), ("mihomo-yaml", "Mihomo · YAML"), ("mihomo-text", L.Get("MihomoText")), ("mihomo-mrs", "Mihomo · MRS"), ("surge-domain", L.Get("SurgeDomainList")),
     ];
-    public static readonly IReadOnlyList<(string Key, string Title)> Behaviors = [("domain", "域名"), ("ipcidr", "IP 段"), ("classical", "混合")];
-    public static readonly IReadOnlyList<(string Key, string Title)> Intervals = [("1h", "1 小时"), ("6h", "6 小时"), ("12h", "12 小时"), ("1d", "1 天"), ("3d", "3 天"), ("7d", "7 天")];
-    public const string Daily = "默认 1 天", ByRules = "按规则";
+    public static readonly IReadOnlyList<(string Key, string Title)> Behaviors = [("domain", L.Get("DomainName")), ("ipcidr", L.Get("IPRange")), ("classical", L.Get("Mixed"))];
+    public static readonly IReadOnlyList<(string Key, string Title)> Intervals = [("1h", L.Get("OneHour")), ("6h", L.Get("SixHours")), ("12h", L.Get("TwelveHours")), ("1d", L.Get("Day")), ("3d", L.Get("ThreeDays")), ("7d", L.Get("SevenDays"))];
+    public static readonly string Daily = L.Get("DefaultDay"), ByRules = L.Get("ByRules");
 
     private readonly KernelStore _store;
     private readonly JsonElement? _was;
@@ -245,7 +249,7 @@ public sealed partial class RuleSetDraft
         };
         var config = store.Summary.Config;
         IEnumerable<string> In(JsonElement? holder, string title) => DeviceShape.List(holder, "rules").Select((r, i) => (r, i)).Where(x => Names(x.r, name))
-            .Select(x => $"第 {x.i + 1} 条{title}" + (RuleText.Name(x.r) is { } named ? $"「{named}」" : ""));
+            .Select(x => L.F("NumberedRuleTitle", x.i + 1, title) + (RuleText.Name(x.r) is { } named ? L.F("QuotedName", named) : ""));
         return [.. In(config, Words.Rule), .. In(DeviceShape.Get(config, "dns"), "DNS " + Words.Rule)];
     }
 
@@ -286,19 +290,19 @@ public sealed partial class RuleSetDraft
         get
         {
             static string Of(IReadOnlyList<(string Key, string Title)> titles, string key) => titles.FirstOrDefault(t => t.Key == key).Title ?? key;
-            yield return IsRemote ? ("地址", this["url"]) : ("文件", this["path"]);
-            yield return ("格式", Of(Formats, this["format"]));
-            if (HasBehavior && this["behavior"] is { Length: > 0 } behavior) yield return ("条目类型", Of(Behaviors, behavior));
+            yield return IsRemote ? (L.Get("Address"), this["url"]) : (L.Get("FileLabel"), this["path"]);
+            yield return (L.Get("Format"), Of(Formats, this["format"]));
+            if (HasBehavior && this["behavior"] is { Length: > 0 } behavior) yield return (L.Get("EntryType"), Of(Behaviors, behavior));
             if (!IsRemote) yield break;
-            yield return ("更新间隔", this["update_interval"] is { Length: > 0 } interval ? Of(Intervals, interval) : Daily);
-            yield return ("下载出口", this["download_detour"] is { Length: > 0 } through ? _store.Summary.Label(through) : ByRules);
+            yield return (L.Get("UpdateInterval"), this["update_interval"] is { Length: > 0 } interval ? Of(Intervals, interval) : Daily);
+            yield return (L.Get("DownloadVia"), this["download_detour"] is { Length: > 0 } through ? _store.Summary.Label(through) : ByRules);
         }
     }
 
-    public string? Problem => this["name"].Length == 0 ? "没有名称"
-        : Original is null && ComponentChange.Find(_store.Summary.Config, "rule_sets", this["name"]) is not null ? $"已经有「{this["name"]}」"
-        : NeedsBehavior && this["behavior"].Length == 0 ? "没有选条目类型"
-        : IsRemote ? WebAddress.Problem(this["url"]) ?? (UserInfo.IsMatch(WebAddress.Complete(this["url"])!) ? "地址里不能带用户名和密码" : null) : this["path"].Length == 0 ? "没有文件" : null;
+    public string? Problem => this["name"].Length == 0 ? L.Get("NameIsMissing")
+        : Original is null && ComponentChange.Find(_store.Summary.Config, "rule_sets", this["name"]) is not null ? L.F("AlreadyExists", this["name"])
+        : NeedsBehavior && this["behavior"].Length == 0 ? L.Get("SelectAnEntryType")
+        : IsRemote ? WebAddress.Problem(this["url"]) ?? (UserInfo.IsMatch(WebAddress.Complete(this["url"])!) ? L.Get("AddressContainsCredentials") : null) : this["path"].Length == 0 ? L.Get("NoFile") : null;
 
     public Edit? Edit
     {
@@ -313,7 +317,8 @@ public sealed partial class RuleSetDraft
                 return Original is null ? there is null ? [ComponentChange.Op("upsert", "rule_sets", name, value)] : null
                     : there is { } now && JsonElement.DeepEquals(now, _was!.Value) ? [ComponentChange.Op("upsert", "rule_sets", name, value)] : null;
             }
-            return new($"{(Original is null ? Words.Reason("component.added") : "修改")}「{name}」", view => On(view.Config) is { } effective ? new(effective, On(view.File.Config)) : null);
+            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), name), view => On(view.Config) is { } effective ? new(effective, On(view.File.Config)) : null)
+            { OverlayNote = (Original is null ? "+ " : "~ ") + name };
         }
     }
 }

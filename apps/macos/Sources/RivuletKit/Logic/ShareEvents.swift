@@ -35,9 +35,9 @@ public enum ShareUnopened: String, Decodable, Error {
 
     public var words: String {
         switch self {
-        case .passphrase: "口令不对"
-        case .absent, .incomplete: "内容不完整，请对方重发"
-        case .newer: "要更新 Rivulet 才能打开"
+        case .passphrase: L("口令不对")
+        case .absent, .incomplete: L("内容不完整，请对方重发")
+        case .newer: L("要更新 Rivulet 才能打开")
         }
     }
 }
@@ -75,9 +75,9 @@ public struct NearbyOffer: Decodable, Identifiable, Equatable, Sendable {
 
     public var title: String {
         let who = device.last?.isASCII == true ? device + " " : device
-        return name.isEmpty ? "\(who)想分享一份配置给你" : "\(who)想分享「\(name)」给你"
+        return name.isEmpty ? L("%@想分享一份配置给你", who) : L("%@想分享「%@」给你", who, name)
     }
-    public var body: String { "\(digits)\n和对方屏幕上的数字一样再接收" }
+    public var body: String { L("%@\n和对方屏幕上的数字一样再接收", digits) }
 }
 
 /// What the kernel's side of sharing nearby is told, as `rivulet share nearby` reads it.

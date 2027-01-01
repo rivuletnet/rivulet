@@ -1,5 +1,8 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.Language
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,10 +81,16 @@ class LogsModel(val store: KernelStore, private val scope: CoroutineScope) {
         follow = true
     }
 
-    /** Each entry's sentence, rendered once. */
+    /** Each entry's sentence, rendered once per language. */
     private val rendered = HashMap<Long, LogEvent>()
 
+    private var renderedLocale = Language.locale
+
     fun event(e: LogEntry): LogEvent {
+        if (renderedLocale != Language.locale) {
+            rendered.clear()
+            renderedLocale = Language.locale
+        }
         if (rendered.size > 2 * MOST) rendered.keys.retainAll(entries.map { it.seq }.toSet())
         return rendered.getOrPut(e.seq) { LogEvent.of(e) }.named(store::networkName)
     }
@@ -170,7 +179,7 @@ class LogsModel(val store: KernelStore, private val scope: CoroutineScope) {
                 // A level no longer kept would show nothing new.
                 if (!LogBuffer.shown(level, kept)) level = kept
             } catch (e: Exception) {
-                store.actionError = "改日志级别失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.couldn_t_change_log_level, KernelStore.message(e))
             }
         }
     }

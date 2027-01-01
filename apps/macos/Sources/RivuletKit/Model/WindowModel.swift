@@ -16,19 +16,19 @@ public enum Page: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .overview: "首页"
-        case .nodes: TextTable.text(.objectKind, "node")
-        case .connections: "连接"
+        case .overview: L("首页")
+        case .nodes: L("节点列表标题")
+        case .connections: L("连接列表标题")
         case .rules: TextTable.text(.word, "mode.rule")
-        case .diagnose: "诊断"
-        case .config: "配置"
-        case .logs: "日志"
+        case .diagnose: L("诊断")
+        case .config: L("配置")
+        case .logs: L("日志")
         case .tailscale: "Tailscale"
         case .wireguard: "WireGuard"
-        case .settings: "设置"
-        case .insight: "洞察"
+        case .settings: L("设置")
+        case .insight: L("洞察")
         #if os(iOS)
-        case .devices: "已配对设备"
+        case .devices: L("已配对设备")
         #endif
         }
     }
@@ -59,8 +59,8 @@ public enum InsightMode: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .links: "连接"
-        case .discoveries: "发现"
+        case .links: L("连接列表标题")
+        case .discoveries: L("发现")
         }
     }
 }
@@ -203,7 +203,7 @@ public final class WindowModel {
             do {
                 _ = try await store.calls.call(Methods.profileSwitch, ProfileSelection(actor: KernelStore.actor, name: name))
             } catch {
-                failure = "切换失败：\(KernelStore.message(error))"
+                failure = L("切换失败：%@", KernelStore.message(error))
             }
             await use.seen()
             use.end(failure == nil)
@@ -506,7 +506,7 @@ public final class WindowModel {
     private var failedReports: [String] = []
     public var insightUnavailable: String? {
         guard insightContext == HomeLayers.Context(store.info), !failedReports.isEmpty else { return nil }
-        return failedReports.joined(separator: "、") + "暂时读不到，正在重试"
+        return L("%@暂时读不到，正在重试", failedReports.joined(separator: L("、")))
     }
     @ObservationIgnored private var insightRequest = 0
     @ObservationIgnored private var initialRead: Task<Void, Never>?
@@ -1168,8 +1168,8 @@ public final class WindowModel {
         outbounds = ov?.network == network ? ov : nil
         services = sv?.network == network ? sv : nil
         failedReports = [
-            outbounds == nil ? "节点报告" : nil, services == nil ? "服务报告" : nil,
-            fv == nil ? "异常判断" : nil, tv == nil ? "最近事件" : nil, pv == nil ? TextTable.text(.event, "conclusion_started") : nil,
+            outbounds == nil ? L("节点报告") : nil, services == nil ? L("服务报告") : nil,
+            fv == nil ? L("异常判断") : nil, tv == nil ? L("最近事件") : nil, pv == nil ? TextTable.text(.event, "conclusion_started") : nil,
         ].compactMap { $0 }
         if let services {
             Task {

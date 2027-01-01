@@ -26,10 +26,16 @@ public sealed partial class SchemaForm : StackPanel
 
     public void Row(string label, FrameworkElement control, string? about = null)
     {
-        var name = Build.Text(label, 13);
-        if (about is { Length: > 0 }) ToolTipService.SetToolTip(name, new ToolTip { Content = Build.Wrapping(about.Replace("`", ""), 12), MaxWidth = 360 });
+        var name = Build.Wrapping(label, 13);
         // The field itself, not what it is laid out with.
-        AutomationProperties.SetName(control is Panel { Children: [TextBox or PasswordBox, ..] } together ? together.Children[0] : control, label);
+        var field = control is Panel { Children: [TextBox or PasswordBox, ..] } together ? together.Children[0] : control;
+        AutomationProperties.SetName(field, label);
+        if (about is { Length: > 0 })
+        {
+            string description = about.Replace("`", "");
+            ToolTipService.SetToolTip(name, new ToolTip { Content = Build.Wrapping(description, 12), MaxWidth = 360 });
+            AutomationProperties.SetHelpText(field, description);
+        }
         control.VerticalAlignment = VerticalAlignment.Center;
         Children.Add(Build.Columns(FormattableString.Invariant($"{_labels},*"), 14, name, control));
     }
@@ -123,23 +129,23 @@ public sealed partial class SchemaForm : StackPanel
                 string now = value?.ToJsonString() ?? "";
                 var options = choices.Select(c => (Key: JsonNode.Parse(c.Value.GetRawText())!.ToJsonString(), c.Title)).ToList();
                 if (value is not null && options.All(o => o.Key != now)) options.Add((now, FieldText.Text(value)));
-                if (value is null || !field.Required) options.Insert(0, ("", empty ?? (field.Required ? "选择…" : "不设置")));
+                if (value is null || !field.Required) options.Insert(0, ("", empty ?? (field.Required ? L.Get("Choose") : L.Get("LeaveUnset"))));
                 Row(label, Pick(options, now, key => Set(key.Length == 0 ? null : JsonNode.Parse(key))), field.Description);
                 break;
             case Kind.Reference:
                 string to = FieldText.Text(value);
                 var names = _outbounds.Any(o => o.Key == to) || to.Length == 0 ? _outbounds : [.. _outbounds, (to, to)];
-                Row(label, Pick([("", "无"), .. names.OrderBy(o => o.Title, StringComparer.CurrentCultureIgnoreCase)], to, key => Set(key.Length == 0 ? null : key)), field.Description);
+                Row(label, Pick([("", L.Get("None")), .. names.OrderBy(o => o.Title, StringComparer.CurrentCultureIgnoreCase)], to, key => Set(key.Length == 0 ? null : key)), field.Description);
                 break;
             case Kind.Secret:
-                Row(label, Secret(FieldText.Text(value), empty ?? (field.Required ? "必填" : ""), t => Set(FieldText.Parse(Kind.Text, t))), field.Description);
+                Row(label, Secret(FieldText.Text(value), empty ?? (field.Required ? L.Get("Required") : ""), t => Set(FieldText.Parse(Kind.Text, t))), field.Description);
                 break;
             case Kind.Json:
                 var json = Box(value?.ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) ?? "", "JSON");
                 json.AcceptsReturn = true;
                 json.MaxHeight = 160;
                 json.FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["CodeFont"];
-                var wrong = Build.Text("不是 JSON", 12, Theme.Danger);
+                var wrong = Build.Text(L.Get("InvalidJSON"), 12, Theme.Danger);
                 wrong.Visibility = Visibility.Collapsed;
                 json.TextChanged += (_, _) =>
                 {
@@ -156,7 +162,7 @@ public sealed partial class SchemaForm : StackPanel
                 Row(label, Build.Column(3, json, wrong), field.Description);
                 break;
             default:
-                string hinted = kind is Kind.List or Kind.Numbers ? empty ?? "用逗号分开" : empty ?? "";
+                string hinted = kind is Kind.List or Kind.Numbers ? empty ?? L.Get("SeparateWithCommas") : empty ?? "";
                 var box = Box(kind is Kind.List or Kind.Numbers ? FieldText.List(value) : FieldText.Text(value), hinted);
                 box.TextChanged += (_, _) => Set(FieldText.Parse(kind, box.Text));
                 Row(label, box, field.Description);
@@ -168,7 +174,7 @@ public sealed partial class SchemaForm : StackPanel
     {
         // Two groups may have the same friendly name.
         var twice = options.GroupBy(o => o.Title).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemTemplate = (DataTemplate)Application.Current.Resources["Choice"], ItemsSource = options.Select(o => twice.Contains(o.Title) ? $"{o.Title}（{o.Key}）" : o.Title).ToList(), SelectedIndex = Math.Max(0, options.ToList().FindIndex(o => o.Key == now)) };
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemTemplate = (DataTemplate)Application.Current.Resources["Choice"], ItemsSource = options.Select(o => twice.Contains(o.Title) ? L.F("Parentheses", o.Title, o.Key) : o.Title).ToList(), SelectedIndex = Math.Max(0, options.ToList().FindIndex(o => o.Key == now)) };
         box.SelectionChanged += (_, _) =>
         {
             if (box.SelectedIndex >= 0) set(options[box.SelectedIndex].Key);
@@ -180,12 +186,12 @@ public sealed partial class SchemaForm : StackPanel
     {
         var box = new PasswordBox { Password = value, PlaceholderText = hint, PasswordRevealMode = PasswordRevealMode.Hidden };
         box.PasswordChanged += (_, _) => set(box.Password);
-        var eye = Build.IconButton(Signs.Viewer, "显示", null, 14, 30);
+        var eye = Build.IconButton(Signs.Viewer, L.Get("Show"), null, 14, 30);
         eye.Click += (_, _) =>
         {
             bool shown = box.PasswordRevealMode == PasswordRevealMode.Visible;
             box.PasswordRevealMode = shown ? PasswordRevealMode.Hidden : PasswordRevealMode.Visible;
-            eye.Tip(shown ? "显示" : "遮住");
+            eye.Tip(shown ? L.Get("Show") : L.Get("Hide"));
         };
         return Build.Columns("*,auto", 4, box, eye);
     }

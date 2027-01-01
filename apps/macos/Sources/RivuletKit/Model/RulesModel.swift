@@ -11,7 +11,7 @@ public final class RulesModel {
         public var label: String {
             switch self {
             case .rules: TextTable.text(.word, "mode.rule")
-            case .ruleSets: TextTable.text(.objectKind, "rule_set")
+            case .ruleSets: L("规则集列表")
             }
         }
     }
@@ -322,7 +322,7 @@ public final class RulesModel {
         defer { verifying = false }
         let flow = await FirstConnection.read(store.calls, since: since, target: target)
         guard verifySince == since, destination == target else { return }
-        observedRoute = flow.map { "已收到响应 · " + $0.route.outbound } ?? "近期未找到新响应"
+        observedRoute = flow.map { L("已收到响应 · ") + $0.route.outbound } ?? L("近期未找到新响应")
     }
 
     private func endVerification() {
@@ -380,7 +380,7 @@ public final class RulesModel {
             do {
                 _ = try await connection.call(Methods.overlayRemove, RemoveOverlay(actor: KernelStore.actor, id: overlay.id))
             } catch {
-                store.actionError = "撤销失败：\(KernelStore.message(error))"
+                store.actionError = L("撤销失败：%@", KernelStore.message(error))
             }
         }
     }
@@ -394,7 +394,7 @@ public final class RulesModel {
             do {
                 ruleSets = try await connection.call(Methods.ruleSetUpdate, RuleSetUpdate(names: tags))
             } catch {
-                store.actionError = "更新规则集失败：\(KernelStore.message(error))"
+                store.actionError = L("更新规则集失败：%@", KernelStore.message(error))
             }
             updating.subtract(names)
             now = Date()
@@ -417,7 +417,7 @@ public struct RuleEditing: Identifiable, Sendable {
 
         public var label: String {
             switch self {
-            case .write: "写进配置文件"
+            case .write: L("写进配置文件")
             case .temporary: TextTable.text(.word, "state_store.overlays")
             }
         }
@@ -525,12 +525,12 @@ extension RulesModel {
     /// What is wrong with the draft, in words.
     public func problem(_ e: RuleEditing) -> String? {
         if let ended = store.ended { return ended }
-        if stale { return e.inPlace ? "这条规则已在别处改过" : "配置已更新，请取消后重新打开这条规则。" }
+        if stale { return e.inPlace ? L("这条规则已在别处改过") : L("配置已更新，请取消后重新打开这条规则。") }
         if case .move = e.kind { return nil }
         for row in e.draft.rows {
-            if row.values.isEmpty { return "请补全条件或移除空行" }
+            if row.values.isEmpty { return L("请补全条件或移除空行") }
             if let index = RuleText.fieldIndex[row.field], case .port = RuleText.fields[index].kind,
-               row.values.contains(where: { UInt16($0) == nil }) { return "请检查端口号" }
+               row.values.contains(where: { UInt16($0) == nil }) { return L("请检查端口号") }
         }
         var others = list.compactMap(\.name)
         if case .edit(let i) = e.kind, let name = list[safe: i]?.name, let at = others.firstIndex(of: name) { others.remove(at: at) }
@@ -585,7 +585,7 @@ extension RulesModel {
             guard !Task.isCancelled, self.editing?.id == id else { return }
             self.checking = false
             if let base, base != self.editGeneration {
-                self.previewError = "配置已更新，请重新预演。"
+                self.previewError = L("配置已更新，请重新预演。")
                 return
             }
             self.preview = result
@@ -604,16 +604,17 @@ extension RulesModel {
         commitError = nil
         if e.mode == .write && store.isManaged {
             saving = false
-            return takeOver(c, doing: Self.note(e, list: list), failed: { ($0.commitError, $0.leaving) = ($1, nil) }, then: { await $0.saved(e, verifying: verifyingTarget) })
+            return takeOver(c, doing: Self.summary(e), failed: { ($0.commitError, $0.leaving) = ($1, nil) }, then: { await $0.saved(e, verifying: verifyingTarget) })
         }
-        let note = Self.note(e, list: list)
+        let note = Self.summary(e)
+        let overlayNote = Self.overlayNote(e)
         let base = generation
         committing = true
         Task {
             do {
-                let made = try await apply(c, mode: e.mode, duration: e.duration, note: note, base: base)
+                let made = try await apply(c, mode: e.mode, duration: e.duration, note: note, overlayNote: overlayNote, base: base)
                 await saved(e, verifying: verifyingTarget)
-                if e.inPlace, let made { await tell(e.isNew ? "已添加" : "已保存", undoing: base, made: made) }
+                if e.inPlace, let made { await tell(e.isNew ? L("已添加") : L("已保存"), undoing: base, made: made) }
             } catch {
                 commitError = Self.refusal(error)
                 leaving = nil
@@ -651,26 +652,36 @@ extension RulesModel {
 
     /// The version of the configuration a write made; a temporary change says itself how to take it back.
     @discardableResult
-    func apply(_ c: RuleChange, mode: RuleEditing.Mode, duration: RerouteDraft.Duration, note: String, base: UInt64?) async throws -> UInt64? {
+    func apply(_ c: RuleChange, mode: RuleEditing.Mode, duration: RerouteDraft.Duration, note: String, overlayNote: String? = nil, base: UInt64?) async throws -> UInt64? {
         let connection = store.calls
         guard let base, base == generation, mode != .write || c.write != nil else { throw RuleConflict() }
         if mode == .write, let ops = c.write {
             return try await connection.call(
                 Methods.configWrite, WritePatch(actor: KernelStore.actor, baseGeneration: base, basePath: path, connectionPolicy: .disconnect, patch: RuleChange.json(ops))).generation
         } else {
-            try await store.modify(note, RuleChange.json(c.overlay), for: duration, base: base, policy: .disconnect)
+            try await store.modify(overlayNote, RuleChange.json(c.overlay), for: duration, base: base, policy: .disconnect, saying: "\(note) · \(duration.label)")
             return nil
         }
     }
 
-    /// The history's note for a change: `新增规则「x」`.
-    static func note(_ e: RuleEditing, list: [RuleOrigin]) -> String {
+    /// Only names, positions and routing values travel with the temporary change.
+    private static func overlayNote(_ e: RuleEditing) -> String {
+        let name = e.draft.name.trimmingCharacters(in: .whitespaces)
+        let to = e.draft.action == .reject ? "reject" : e.draft.outbound
+        switch e.kind {
+        case .new(let at): return "+ \(name.isEmpty ? "#\(at + 1)" : name) → \(to)"
+        case .edit(let i): return "~ \(name.isEmpty ? "#\(i + 1)" : name) → \(to)"
+        case .move(let from, let to): return "#\(from + 1) → #\(to + 1)"
+        }
+    }
+
+    private static func summary(_ e: RuleEditing) -> String {
         let name = e.draft.name.trimmingCharacters(in: .whitespaces)
         let label = name.isEmpty ? RuleText.conditions(e.draft.rule) : name
         switch e.kind {
-        case .new: return "新增规则「\(label)」"
-        case .edit: return "修改规则「\(label)」"
-        case .move(_, let to): return "规则「\(label)」移到第 \(to + 1) 条"
+        case .new: return L("新增规则「%@」", label)
+        case .edit: return L("修改规则「%@」", label)
+        case .move(_, let to): return L("规则「%@」移到第 %@ 条", label, to + 1)
         }
     }
 
@@ -682,15 +693,15 @@ extension RulesModel {
         var d = RuleDraft(rule: o.rule)
         d.disabled = !on
         let c = RuleChange.replace(list, file: fileRules, at: o.index, with: d.rule)
-        let failure = "\(on ? "启用" : "停用")失败："
+        let failure = L("%@失败：", on ? L("启用") : L("停用"))
         if store.isManaged {
-            return takeOver(c, doing: "\(on ? "启用" : "停用")规则「\(o.name ?? RuleText.conditions(o.rule))」", failed: { $0.store.actionError = failure + $1 })
+            return takeOver(c, doing: L("%@规则「%@」", on ? L("启用") : L("停用"), o.name ?? RuleText.conditions(o.rule)), failed: { $0.store.actionError = failure + $1 })
         }
         Task {
             do {
                 let made = try await apply(c, mode: .write, duration: .hour, note: "", base: base)
                 await written()
-                if told, let made { await tell(on ? "已启用" : "已停用", undoing: base, made: made) }
+                if told, let made { await tell(on ? L("已启用") : L("已停用"), undoing: base, made: made) }
             } catch {
                 store.actionError = failure + KernelStore.message(error)
             }
@@ -708,20 +719,20 @@ extension RulesModel {
     /// Removes a rule: from the file, or for a while as a temporary modification.
     public func remove(_ o: RuleOrigin, mode: RuleEditing.Mode, duration: RerouteDraft.Duration = .hour, told: Bool = false) {
         guard !undoing else { return }
-        guard list[safe: o.index] == o else { store.actionError = "规则已更新，请重新选择。"; return }
+        guard list[safe: o.index] == o else { store.actionError = L("规则已更新，请重新选择。"); return }
         let base = generation
         let c = RuleChange.remove(list, file: fileRules, at: o.index)
         let label = o.name ?? RuleText.conditions(o.rule)
         if mode == .write && store.isManaged {
-            return takeOver(c, doing: "删除规则「\(label)」", failed: { $0.store.actionError = "删除失败：\($1)" })
+            return takeOver(c, doing: L("删除规则「%@」", label), failed: { $0.store.actionError = L("删除失败：%@", $1) })
         }
         Task {
             do {
-                let made = try await apply(c, mode: mode, duration: duration, note: "去掉规则「\(label)」", base: base)
+                let made = try await apply(c, mode: mode, duration: duration, note: L("去掉规则「%@」", label), overlayNote: "− \(o.name ?? "#\(o.index + 1)")", base: base)
                 await written()
-                if told, let made { await tell("已删除", undoing: base, made: made) }
+                if told, let made { await tell(L("已删除"), undoing: base, made: made) }
             } catch {
-                store.actionError = "删除失败：\(KernelStore.message(error))"
+                store.actionError = L("删除失败：%@", KernelStore.message(error))
             }
         }
     }
@@ -736,7 +747,7 @@ extension RulesModel {
 }
 
 struct RuleConflict: LocalizedError {
-    var errorDescription: String? { "规则已更新，请重新检查。" }
+    var errorDescription: String? { L("规则已更新，请重新检查。") }
 }
 
 extension Array {

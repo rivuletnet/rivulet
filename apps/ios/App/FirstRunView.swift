@@ -45,14 +45,14 @@ private struct ChooseStep: View {
     var body: some View {
         let source = guide.source
         WorkspaceForm {
-            StepTitle("从哪里开始？")
+            StepTitle(phoneText("Where to start?"))
             ImportSource(model: source, sharing: app.window.sharing) { app.openPairing($0, follows: true) }
         }
         .receivesNearby(app.window.sharing)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MainButton(
-                title: "继续", working: source.busy ? "正在读取…" : nil, enabled: source.canPreview, cancel: source.cancel, action: source.previewInput)
+                title: phoneText("Continue"), working: source.busy ? phoneText("Reading…") : nil, enabled: source.canPreview, cancel: source.cancel, action: source.previewInput)
         }
         .guidePage(1) { app.leaveGuide(done: false) }
     }
@@ -66,7 +66,7 @@ private struct ConnectStep: View {
 
     var body: some View {
         WorkspaceForm {
-            StepTitle("连接网络")
+            StepTitle(phoneText("Connect to the network"))
             Section {
                 if let read = guide.source.profile ?? read {
                     ReadCard(guide.source, read)
@@ -80,7 +80,7 @@ private struct ConnectStep: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MainButton(
-                title: guide.failure == nil ? "启动" : TextTable.text(.button, "retry_managed"), working: guide.connecting ? "正在启动…" : nil,
+                title: guide.failure == nil ? phoneText("Start") : TextTable.text(.button, "retry_managed"), working: guide.connecting ? phoneText("Starting…") : nil,
                 cancel: guide.cancel, action: guide.connect)
         }
         .guidePage(2) { app.leaveGuide(done: false) }
@@ -105,7 +105,7 @@ private struct ReadyStep: View {
         let store = app.store
         let groups = Array(store.groups.prefix(3))
         WorkspaceForm {
-            StepTitle("已连接")
+            StepTitle(phoneText("Connected"))
             if !groups.isEmpty {
                 Section {
                     ForEach(groups, id: \.self) { group in
@@ -117,14 +117,14 @@ private struct ReadyStep: View {
                 Button(action: notify) {
                     row(TextTable.text(.message, "notify_problems"), glyph: AppObject.notifications.glyph) {
                         switch permission {
-                        case .denied: Text("去设置").foregroundStyle(Theme.accentText)
+                        case .denied: Text(phoneText("Open Settings")).foregroundStyle(Theme.accentText)
                         case .notDetermined, nil: EmptyView()
                         default: DoneMark()
                         }
                     }
                 }
                 .tint(.primary).disabled(permission == nil || allowed)
-                Toggle(isOn: $onDemand) { Label("保持连接", systemImage: "arrow.triangle.2.circlepath") }
+                Toggle(isOn: $onDemand) { Label(phoneText("Stay connected"), systemImage: "arrow.triangle.2.circlepath") }
                     .frame(minHeight: 32)
                     .onChange(of: onDemand) { _, on in
                         SharedDefaults.onDemand = on
@@ -144,7 +144,7 @@ private struct ReadyStep: View {
                 .disabled(status?.loggedIn == true || store.catalog.isEmpty)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { MainButton(title: "进入首页", action: finish) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { MainButton(title: phoneText("Go to Home"), action: finish) }
         .guidePage(3, later: nil)
         // It is done; the way back is the home page's.
         .navigationBarBackButtonHidden()
@@ -189,7 +189,7 @@ private struct GroupChoice: Identifiable {
 }
 
 private struct DoneMark: View {
-    var label = "已打开"
+    var label = phoneText("Enabled")
 
     var body: some View {
         Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).accessibilityLabel(label)
@@ -250,7 +250,7 @@ private struct MemberSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test(members) }
+                    Button(LatencyText.testAction, systemImage: "speedometer") { store.test(members) }
                 }
                 SheetDone()
             }
@@ -285,7 +285,7 @@ private struct StepMarks: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("第 \(step) 步，共 3 步")
+        .accessibilityLabel(phoneText("Step \(step) of 3"))
     }
 }
 
@@ -296,7 +296,7 @@ private extension View {
             .toolbar {
                 ToolbarItem(placement: .principal) { StepMarks(step: step) }
                 if let later {
-                    ToolbarItem(placement: .topBarTrailing) { Button("稍后再说", action: later) }
+                    ToolbarItem(placement: .topBarTrailing) { Button(phoneText("Not now"), action: later) }
                 }
             }
     }

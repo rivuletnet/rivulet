@@ -128,10 +128,10 @@ public enum HomeLayers {
 
         /// In words: the median, its count and its reference.
         package func words(_ label: String) -> String {
-            var s = "\(label) 中位数 \(Format.ms(median))"
-            if let samples { s += " · \(samples) 次" }
-            guard let reference else { return s + "；参考样本不足" }
-            s += "；平时 " + Format.ms(reference)
+            var s = L("%@ 中位数 %@", label, Format.ms(median))
+            if let samples { s += L(" · %@ 次", samples) }
+            guard let reference else { return s + L("；参考样本不足") }
+            s += L("；平时 ") + Format.ms(reference)
             if let referenceP90 { s += " · P90 " + Format.ms(referenceP90) }
             return s
         }
@@ -161,7 +161,7 @@ public enum HomeLayers {
         /// `38%`, as the figure shows it.
         public var figure: String { Self.percent(rate) }
         /// `失败 3/8，参考 6%`.
-        public var help: String { "失败 \(failed)/\(flows)" + (usual.map { "，参考 \(Self.percent($0))" } ?? "") }
+        public var help: String { L("失败 %@/%@", failed, flows) + (usual.map { L("，参考 %@", Self.percent($0)) } ?? "") }
 
         static func percent(_ f: Double) -> String {
             f >= 0.995 ? "100%" : f > 0 && f < 0.01 ? "<1%" : "\(Int((f * 100).rounded()))%"
@@ -607,16 +607,29 @@ public enum HomeLayers {
 
     /// How an inference ended, in a few words: `延迟已恢复`.
     public static func endLabel(_ f: InsightFinding) -> String {
+        if f.ended == .superseded { return TextTable.text(.conclusionEnd, "superseded") }
+        return endLabel(f, language: .current)
+    }
+
+    package static func endLabel(_ f: InsightFinding, language: RivuletLanguage) -> String {
         var metrics = [String]()
-        if f.states.contains(.slower) { metrics.append("延迟") }
-        if f.states.contains(.failingMore) { metrics.append("失败率") }
-        if f.states.contains(.lossy) { metrics.append(stateName(.lossy)) }
-        let metric = metrics.joined(separator: "和")
+        if f.states.contains(.slower) { metrics.append(language.localized("延迟")) }
+        if f.states.contains(.failingMore) { metrics.append(language.localized("失败率")) }
+        if f.states.contains(.lossy) { metrics.append(language.localized("丢包指标")) }
+        let metric: String
+        if language == .zh {
+            metric = metrics.joined(separator: language.localized("和"))
+        } else {
+            let names = metrics.map { $0.lowercased(with: language.locale) }
+            metric = names.formatted(.list(type: .and).locale(language.locale))
+        }
         switch f.ended {
-        case .recovered?: return metric + TextTable.text(.conclusionEnd, "recovered")
-        case .noSamples?: return metric + "样本不足，停止判断"
-        case .superseded?: return TextTable.text(.conclusionEnd, "superseded")
-        default: return metric + "判断结束，原因未知"
+        case .recovered?:
+            return metrics.isEmpty ? language.localized("恢复状态") : language.localized("%@已恢复", arguments: [metric])
+        case .noSamples?:
+            return metrics.isEmpty ? language.localized("样本不足，停止判断") : language.localized("%@样本不足，停止判断", arguments: [metric])
+        default:
+            return metrics.isEmpty ? language.localized("判断结束，原因未知") : language.localized("%@判断结束，原因未知", arguments: [metric])
         }
     }
 
@@ -635,11 +648,11 @@ public enum HomeLayers {
 
     static func subject(_ f: InsightFinding) -> String {
         switch f.cause?.kind {
-        case .localNetwork?: "本地网络"
-        case .outbound?: called(f.cause?.outbound ?? "出口", f)
+        case .localNetwork?: L("本地网络")
+        case .outbound?: called(f.cause?.outbound ?? L("出口"), f)
         case .dns?: "DNS"
-        case .service?: f.cause?.siteName ?? f.cause?.service.map(ServiceLabel.label) ?? "服务"
-        default: f.evidence.first?.siteName ?? f.evidence.first?.key.name.map(ServiceLabel.label) ?? f.evidence.first?.key.outbound ?? "连接"
+        case .service?: f.cause?.siteName ?? f.cause?.service.map(ServiceLabel.label) ?? L("服务")
+        default: f.evidence.first?.siteName ?? f.evidence.first?.key.name.map(ServiceLabel.label) ?? f.evidence.first?.key.outbound ?? L("连接")
         }
     }
 
@@ -659,7 +672,7 @@ public enum HomeLayers {
     /// States and the slower stages in a few words: `变慢 · 建连、到节点`.
     public static func finding(states: [InsightState], stages: [InsightStage]) -> String {
         let s = unionStages([stages]).map(stageName)
-        return states.map(stateName).joined(separator: "、") + (s.isEmpty ? "" : " · " + s.joined(separator: "、"))
+        return states.map(stateName).joined(separator: L("、")) + (s.isEmpty ? "" : " · " + s.joined(separator: L("、")))
     }
 
     // MARK: Helpers

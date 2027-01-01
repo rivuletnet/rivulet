@@ -29,7 +29,7 @@ struct EndpointDirectory<Controls: View, Rows: View, Inspector: View>: View {
                         }
                         Spacer(minLength: 0)
                         HStack(spacing: 3) {
-                            SearchField(text: $search, prompt: room < 440 ? "搜索" : prompt,
+                            SearchField(text: $search, prompt: room < 440 ? L("搜索") : prompt,
                                         findShortcut: true, inGlassBar: true)
                                 .frame(minWidth: room < 440 ? 70 : 136, maxWidth: min(240, room * 0.39))
                             controls()
@@ -57,7 +57,7 @@ struct EndpointDirectory<Controls: View, Rows: View, Inspector: View>: View {
     }
 
     private var tabs: some View {
-        WorkspaceSegments(title: "筛选", options: scopes, selection: $scope) { item, active in
+        WorkspaceSegments(title: L("筛选"), options: scopes, selection: $scope) { item, active in
             CountedSegment(title: item.title, count: counts[item], active: active)
         }
     }
@@ -66,7 +66,7 @@ struct EndpointDirectory<Controls: View, Rows: View, Inspector: View>: View {
 
     private var menu: some View {
         Menu {
-            Picker("筛选", selection: $scope) {
+            Picker(L("筛选"), selection: $scope) {
                 ForEach(scopes, id: \.self) { item in
                     Text(caption(item)).tag(item)
                 }
@@ -88,11 +88,11 @@ struct EndpointDirectory<Controls: View, Rows: View, Inspector: View>: View {
 private extension PeerScope {
     var title: String {
         switch self {
-        case .all: "全部"
-        case .online: "在线"
+        case .all: L("全部")
+        case .online: L("在线")
         case .direct: TextTable.text(.word, "mode.direct")
-        case .relay: "中继"
-        case .offline: "离线"
+        case .relay: L("中继")
+        case .offline: L("离线")
         }
     }
 }
@@ -132,7 +132,7 @@ struct EndpointHeading<Subtitle: View, Actions: View>: View {
             }
             .buttonStyle(.plain)
             .fixedSize()
-            .help("端点设置").accessibilityLabel("端点设置")
+            .help(L("端点设置")).accessibilityLabel(L("端点设置"))
         }
         .padding(.horizontal, 4)
     }
@@ -144,8 +144,8 @@ struct PeerTraffic: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            amount(received, arrow: "arrow.down", title: "接收", tint: Theme.downText)
-            amount(sent, arrow: "arrow.up", title: "发送", tint: Theme.upText)
+            amount(received, arrow: "arrow.down", title: L("接收"), tint: Theme.downText)
+            amount(sent, arrow: "arrow.up", title: L("发送"), tint: Theme.upText)
         }
         .font(.system(size: 12).monospacedDigit())
     }
@@ -172,8 +172,8 @@ struct PeerEmptyState: View {
     var body: some View {
         VStack(spacing: 10) {
             GlyphView(empty ? AppObject.device.glyph : "magnifyingglass").font(.system(size: 23))
-            Text(empty ? "还没有\(kind)" : "没有匹配的\(kind)")
-            if !empty { Button("清除筛选", action: reset).controlSize(.small) }
+            Text(empty ? L("还没有%@", kind) : L("没有匹配的%@", kind))
+            if !empty { Button(L("清除筛选"), action: reset).controlSize(.small) }
         }
         .foregroundStyle(.secondary)
     }

@@ -9,6 +9,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Rivulet.Tests" />
     <!-- What the sample kernel answers (apps/fixtures/sample), written by the macOS client. -->
+    <EmbeddedResource Include="../../schema-text.json" LogicalName="schema-text.json" />
     <EmbeddedResource Include="../../fixtures/sample/*.json" LinkBase="Sample" LogicalName="sample/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../crates/config/schema/config.json" LinkBase="Sample" LogicalName="sample/schema.json" />
   </ItemGroup>

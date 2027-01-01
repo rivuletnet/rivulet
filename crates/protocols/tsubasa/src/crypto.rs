@@ -1,4 +1,4 @@
-//! Tsubasa v2 client handshake and long-header packets (§§2–4, 6–7, 8.1).
+//! Tsubasa v2 client handshake and data packets (§§2–4, 6–7, 8.1).
 use rivulet_tls::crypto::{
     self, AES_GCM_TAG_LEN, Aes256Gcm, Argon2Params, MLKEM768_CIPHERTEXT_LEN, MlKem768, hmac_sha256,
     random, random_u64,
@@ -22,6 +22,7 @@ const MAX_INIT: usize = 280;
 const PATHS: usize = 16;
 const NUMBER_LIMIT: u64 = 1 << 56;
 const HEADER: usize = 12;
+pub(super) const SHORT: u64 = 1 << 15;
 pub(super) const OVERHEAD: usize = HEADER + AES_GCM_TAG_LEN;
 
 type Secret = Zeroizing<[u8; 32]>;
@@ -45,6 +46,7 @@ pub(crate) struct Handshake {
 pub(crate) struct Hybrid {
     handshake: Handshake,
     key: MlKem768,
+    pub(crate) path: Option<([u8; 4], u8)>,
 }
 
 pub(crate) struct Session {
@@ -122,7 +124,7 @@ impl Psk {
         let handshake = self.handshake(obfs, capabilities)?;
         let packet = handshake.obfs.encode(handshake_size(), |packet| {
             packet[4..36].copy_from_slice(&handshake.public);
-            handshake.write_init(&mut packet[36..], &[], &handshake.public)
+            handshake.write_init(&mut packet[36..], &[], &handshake.public, None)
         })?;
         Ok((handshake, packet))
     }
@@ -131,6 +133,7 @@ impl Psk {
         Ok(Hybrid {
             handshake: self.handshake(false, capabilities)?,
             key: MlKem768::generate().map_err(io::Error::other)?,
+            path: None,
         })
     }
 }
@@ -152,6 +155,7 @@ impl Hybrid {
             &mut packet,
             b"tsubasa-hybrid-v1|init|",
             &[public.as_slice(), ek].concat(),
+            self.path,
         )?;
         Ok(packet)
     }
@@ -166,7 +170,13 @@ impl Hybrid {
 }
 
 impl Handshake {
-    fn write_init(&self, packet: &mut [u8], label: &[u8], aad: &[u8]) -> io::Result<()> {
+    fn write_init(
+        &self,
+        packet: &mut [u8],
+        label: &[u8],
+        aad: &[u8],
+        path: Option<([u8; 4], u8)>,
+    ) -> io::Result<()> {
         let mut key = expand(&self.psk, &[HANDSHAKE, label, &self.public])?;
         let (nonce, sealed) = packet.split_first_chunk_mut::<12>().unwrap();
         random(nonce);
@@ -175,6 +185,12 @@ impl Handshake {
         plain[8..12].copy_from_slice(&[1, 2, VERSION, VERSION]);
         plain[12..14].copy_from_slice(&[2, 8]);
         plain[14..22].copy_from_slice(&self.offered.to_le_bytes());
+        if let Some((session, index)) = path {
+            // §3.3: bind a further QUIC flow to the existing session.
+            plain[22..24].copy_from_slice(&[3, 5]);
+            plain[24..28].copy_from_slice(&session);
+            plain[28] = index;
+        }
         key.seal_in_place(nonce, plain, tag, aad)
             .map_err(io::Error::other)
     }
@@ -315,6 +331,14 @@ impl Session {
         self.capabilities
     }
 
+    pub(crate) fn short(&self) -> bool {
+        self.capabilities & SHORT != 0
+    }
+
+    pub(crate) fn header_len(&self) -> usize {
+        if self.short() { 8 } else { HEADER }
+    }
+
     pub(crate) fn id(&self) -> [u8; 4] {
         self.id
     }
@@ -359,16 +383,27 @@ impl Session {
         }
         let counter = ((u64::from(phase | path) << 56) | *next).to_be_bytes();
         *next += 1;
-        self.obfs.encode(OVERHEAD + frame.len(), |packet| {
-            let (header, sealed) = packet.split_at_mut(HEADER);
+        let width = self.header_len();
+        let mut seal = |packet: &mut [u8]| {
+            let (header, sealed) = packet.split_at_mut(width);
             header[..4].copy_from_slice(&self.id);
-            header[4..].copy_from_slice(&counter);
+            header[4] = counter[0];
+            header[5..].copy_from_slice(&counter[HEADER - width + 1..]);
             let mut nonce = [0; 12];
             nonce[4..].copy_from_slice(&counter);
             self.send
                 .seal_to(&nonce, frame, header, sealed)
                 .map_err(io::Error::other)
-        })
+        };
+        let size = width + AES_GCM_TAG_LEN + frame.len();
+        if width == 8 {
+            let mut packet = vec![0; size];
+            seal(&mut packet)?;
+            self.obfs.mask(&mut packet);
+            Ok(packet)
+        } else {
+            self.obfs.encode(size, seal)
+        }
     }
 
     pub(crate) fn open(&mut self, packet: &[u8]) -> io::Result<(u8, u64, Vec<u8>)> {
@@ -379,17 +414,36 @@ impl Session {
     }
 
     fn open_packet(&mut self, packet: &[u8]) -> io::Result<(u8, u64, Vec<u8>)> {
-        let packet = self.obfs.decode(packet)?;
-        if packet.len() <= OVERHEAD || packet[..4] != self.id {
+        let width = self.header_len();
+        let packet = if self.short() {
+            self.obfs.unmask(packet)?
+        } else {
+            self.obfs.decode(packet)?
+        };
+        if packet.len() <= width + AES_GCM_TAG_LEN || packet[..4] != self.id {
             return Err(invalid("invalid Tsubasa packet header"));
         }
-        let (header, sealed) = packet.split_at(HEADER);
+        let (header, sealed) = packet.split_at(width);
         let path = header[4] ^ self.phase();
         if usize::from(path) >= PATHS {
             return Err(invalid("invalid Tsubasa path or phase"));
         }
         let mut nonce = [0; 12];
-        nonce[4..].copy_from_slice(&header[4..]);
+        if self.short() {
+            let next = self.received[usize::from(path)]
+                .as_ref()
+                .map_or(0, |w| w.next());
+            let suffix = u32::from_be_bytes([0, header[5], header[6], header[7]]);
+            let distance = ((suffix.wrapping_sub(next as u32) << 8) as i32) >> 8;
+            let number = next
+                .checked_add_signed(i64::from(distance))
+                .filter(|n| *n < NUMBER_LIMIT)
+                .ok_or_else(|| invalid("invalid short counter"))?;
+            nonce[4..].copy_from_slice(&number.to_be_bytes());
+            nonce[4] = header[4];
+        } else {
+            nonce[4..].copy_from_slice(&header[4..]);
+        }
         let mut frame = vec![0; sealed.len() - AES_GCM_TAG_LEN];
         self.recv
             .open_to(&nonce, sealed, header, &mut frame)
@@ -397,7 +451,7 @@ impl Session {
         if kem::is_kem(&frame) != self.needs_kem() {
             return Err(invalid("unexpected Tsubasa frame for key phase"));
         }
-        let number = u64::from_be_bytes(header[4..].try_into().unwrap()) & (NUMBER_LIMIT - 1);
+        let number = u64::from_be_bytes(nonce[4..].try_into().unwrap()) & (NUMBER_LIMIT - 1);
         if !self.received[usize::from(path)]
             .get_or_insert_default()
             .accept(number)

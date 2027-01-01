@@ -1,8 +1,9 @@
+import { tr } from '../locale';
 import type { MenuItem } from '../components/Menu.svelte';
 import type { AppState } from '../stores/app.svelte';
 import { networkName } from '../networks';
 
-export const ALL_NETWORKS = '全部网络';
+export const ALL_NETWORKS = tr('全部网络', 'All networks', 'Все сети');
 
 /** The network in use, or all of them. */
 export const networkScopes = (app: AppState, everywhere: boolean): MenuItem[] =>

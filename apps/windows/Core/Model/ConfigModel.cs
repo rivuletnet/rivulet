@@ -106,7 +106,7 @@ public sealed class ConfigModel(KernelStore store)
 
     /// <summary>The file no longer says what runs: it was edited, or an earlier version was brought back.</summary>
     public string? FileNotice => View is not { File: { } file } || _disk is null ? null
-        : !file.FromFile ? "运行的不是文件里的版本" : file.Text is { } loaded && ConfigText.Differs(loaded, _disk) ? "文件改过，还没应用" : null;
+        : !file.FromFile ? L.Get("RunningVersionDiffersFromTheFile") : file.Text is { } loaded && ConfigText.Differs(loaded, _disk) ? L.Get("FileChangesNotYetApplied") : null;
 
     public void Open()
     {
@@ -334,7 +334,7 @@ public sealed class ConfigModel(KernelStore store)
     public IReadOnlySet<string> Names => Profiles.Select(p => p.Name).ToHashSet();
 
     /// <summary>Why a name cannot be a new configuration's; null when it can.</summary>
-    public string? Problem(string name) => !ImportPlan.Allowed(name) ? "这个名称不能用" : Names.Contains(name.Trim()) ? "已有同名配置" : null;
+    public string? Problem(string name) => !ImportPlan.Allowed(name) ? L.Get("ThisNameIsNotAllowed") : Names.Contains(name.Trim()) ? L.Get("ConfigurationNameAlreadyInUse") : null;
 
     /// <summary>A configuration with this device's own settings that sends everything direct.</summary>
     public Task Blank(string name) => Create(name, null, ImportPlan.Blank(View?.File.Config ?? default));
@@ -343,16 +343,16 @@ public sealed class ConfigModel(KernelStore store)
     private async Task Create(string name, string? from, string? text)
     {
         name = name.Trim();
-        if (await Run("新建失败", () => store.Connection.Call(Methods.ProfileCreate, new NewProfile { Name = name, From = from, Config = text }))) Look(name);
+        if (await Run(L.Get("CreationFailed"), () => store.Connection.Call(Methods.ProfileCreate, new NewProfile { Name = name, From = from, Config = text }))) Look(name);
     }
 
-    public Task Rename(string name, string to) => Run("改名失败", async () =>
+    public Task Rename(string name, string to) => Run(L.Get("RenameFailed"), async () =>
     {
         await store.Connection.Call(Methods.ProfileRename, new RenameProfile { Name = name, NewName = to.Trim() });
         if (Looking == name) Look(to.Trim());
     });
 
-    public Task Delete(string name) => Run("删除失败", async () =>
+    public Task Delete(string name) => Run(L.Get("DeleteFailed"), async () =>
     {
         await store.Connection.Call(Methods.ProfileDelete, new ProfileName { Name = name });
         if (Looking == name) Leave();
@@ -362,7 +362,7 @@ public sealed class ConfigModel(KernelStore store)
     public Task Rollback(ulong generation)
     {
         var (subject, name) = (Subject, Named);
-        return Run("回退失败", () => subject.Connection.Call(Methods.ConfigRollback, new Rollback { Actor = KernelStore.Actor, Generation = generation, Profile = name }));
+        return Run(L.Get("RestoreFailed"), () => subject.Connection.Call(Methods.ConfigRollback, new Rollback { Actor = KernelStore.Actor, Generation = generation, Profile = name }));
     }
 
     /// <summary>What a version of the one shown held.</summary>
@@ -373,10 +373,10 @@ public sealed class ConfigModel(KernelStore store)
 
     /// <summary>Whether this app's last change to the file can be taken back whole.</summary>
     public bool CanTakeBack => EditDesk.CanTakeBack(Subject, InUse ? View : Other?.Config);
-    public Task TakeBack() => Run("撤销失败", () => new EditDesk(Subject).TakeBack());
+    public Task TakeBack() => Run(L.Get("UndoFailed"), () => new EditDesk(Subject).TakeBack());
 
     /// <summary>Runs what the file says now.</summary>
-    public Task ApplyFile() => Run("应用失败", async () =>
+    public Task ApplyFile() => Run(L.Get("CouldNotApply"), async () =>
     {
         if (View is not { } view || Path is not { } path) return;
         string text = await Task.Run(() => File.ReadAllText(path));
@@ -385,13 +385,13 @@ public sealed class ConfigModel(KernelStore store)
         await store.Connection.Call(Methods.ConfigApply, new Apply { Actor = KernelStore.Actor, BaseGeneration = view.Generation, BaseDir = folder, Input = new ConfigInput.Config { ConfigValue = text } });
     });
 
-    public Task Undo(ulong overlay) => Run("撤销失败", () => store.Connection.Call(Methods.OverlayRemove, new RemoveOverlay { Id = overlay }));
+    public Task Undo(ulong overlay) => Run(L.Get("UndoFailed"), () => store.Connection.Call(Methods.OverlayRemove, new RemoveOverlay { Id = overlay }));
 
     /// <summary>What becomes of the one shown once it is the user's own; null when that could not be told, which the window says.</summary>
     public async Task<string?> Consequence()
     {
         string? said = null;
-        await store.Perform("修改失败", async () => said = await new EditDesk(Subject).Consequence());
+        await store.Perform(L.Get("EditFailed"), async () => said = await new EditDesk(Subject).Consequence());
         return said;
     }
 
@@ -402,7 +402,7 @@ public sealed class ConfigModel(KernelStore store)
         Busy = true;
         store.SetError(null);
         Tell();
-        if (await new EditDesk(Subject).Customize() is { } wrong) store.SetError($"修改失败：{wrong}");
+        if (await new EditDesk(Subject).Customize() is { } wrong) store.SetError(L.F("EditFailure", wrong));
         Busy = false;
         Load();
     }
@@ -411,7 +411,7 @@ public sealed class ConfigModel(KernelStore store)
     public bool CanFollowAgain => Managed is null && Profiles.FirstOrDefault(p => p.Name == Shown)?.Provider is not null;
 
     /// <summary>Has the one shown follow its provider again, without what the user changed in it.</summary>
-    public Task FollowAgain() => Run("修改失败", async () =>
+    public Task FollowAgain() => Run(L.Get("EditFailed"), async () =>
     {
         var subject = Subject;
         var view = await subject.Connection.Call(Methods.ConfigGet);
@@ -422,7 +422,7 @@ public sealed class ConfigModel(KernelStore store)
     {
         if (Busy) return;
         Checking = true;
-        await Run("更新失败", async () =>
+        await Run(L.Get("UpdateFailure"), async () =>
         {
             await Task.WhenAll(Subject.Connection.Call(Methods.ManagedUpdate, new ProfileQuery(), TimeSpan.FromSeconds(60)), Task.Delay(KernelStore.Seen));
             // What came of it is there once it is over.
@@ -498,9 +498,13 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
         get
         {
             // To what follows another device's configuration only that one's groups can be added to; a source has its own besides.
-            var there = store.Followed ? store.Groups.Except(store.Summary.Subscriptions).ToList() : DeviceShape.List(store.Summary.Config, "groups").Select(g => DeviceShape.Text(g, "name")).OfType<string>().ToList();
-            string? own = Result?.Url is { } url ? ImportPlan.SourceName(store.Taken, url, Result.Called) : store.Followed ? null : ImportPlan.Unique(ImportPlan.NewGroup, there.ToHashSet());
-            return own is null ? there : [own, .. there];
+            if (store.Config is not { } view || Result is not { } found) return [];
+            var file = EditDesk.Base(view).File.Config;
+            var there = store.Followed ? store.Groups.Except(store.Summary.Subscriptions) : DeviceShape.List(file, "groups").Select(g => DeviceShape.Text(g, "name")).OfType<string>();
+            var taken = Taking(view);
+            string? own = found.Url is { } url ? ImportPlan.SourceName(taken, url, found.Called)
+                : store.Followed ? null : ImportPlan.GroupName(ImportPlan.NewGroup, found.Nodes, taken);
+            return own is null ? [.. there] : [own, .. there];
         }
     }
 
@@ -521,7 +525,7 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
     private string? _provider;
 
     /// <summary>The names nothing new can have in a file, the one its provider's nodes get among them once the configuration is the user's own.</summary>
-    private HashSet<string> Taking(JsonElement file) => [.. ComponentChange.Names(file), .. store.Followed ? store.Taken : [], .. _provider is null ? Array.Empty<string>() : [_provider]];
+    private HashSet<string> Taking(ConfigView view) => [.. ComponentChange.Names(view.File.Config), .. ComponentChange.Names(view.Config), .. _provider is null ? Array.Empty<string>() : [_provider]];
 
     public void Clear()
     {
@@ -742,7 +746,7 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
     private string Adding(Found found, string group, ConfigView view)
     {
         var file = EditDesk.Base(view).File.Config;
-        return found.Url is { } url ? ImportPlan.AddSource(file, url, group, Taking(file), found.Called, into is not null) : ImportPlan.AddNodes(file, found.Nodes, group, Taking(file), into is null);
+        return found.Url is { } url ? ImportPlan.AddSource(file, url, group, Taking(view), found.Called, into is not null) : ImportPlan.AddNodes(file, found.Nodes, group, Taking(view), into is null);
     }
 
     /// <summary>The provider's configuration stays as it is.</summary>

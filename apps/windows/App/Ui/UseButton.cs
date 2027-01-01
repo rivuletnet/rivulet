@@ -10,14 +10,14 @@ public sealed partial class UseButton : Grid
 {
     private enum Step { Gone, Offered, Busy, Done }
 
-    private const string Label = "使用这份配置";
+    private static readonly string Label = L.Get("UseThisConfiguration");
     private static readonly TimeSpan Said = TimeSpan.FromSeconds(1.2), Fade = TimeSpan.FromMilliseconds(200);
 
     private readonly Button _button;
     private readonly TextBlock _word = new() { Text = Label };
     private readonly ProgressRing _ring = new() { Width = 20, Height = 20, MinWidth = 0, MinHeight = 0, IsActive = false };
     /// <summary>The same words twice, one over the other: as they are on the button, which goes with it, and as they are without.</summary>
-    private readonly StackPanel _on = Build.Row(6, Symbol.Check.View(13, Theme.OnAccent), Build.Text("使用中", 12.5, Theme.OnAccent)), _check = Build.Row(6, Symbol.Check.View(13, Theme.Ok), Build.Text("使用中", 12.5));
+    private readonly StackPanel _on = Build.Row(6, Symbol.Check.View(13, Theme.OnAccent), Build.Text(L.Get("InUse"), 12.5, Theme.OnAccent)), _check = Build.Row(6, Symbol.Check.View(13, Theme.Ok), Build.Text(L.Get("InUse"), 12.5));
     private Step _step;
     private bool _offered;
     private int _turn;
@@ -99,7 +99,7 @@ public sealed partial class UseButton : Grid
             Build.Glide(_check, nameof(Opacity), 0, 1, Fade);
         }
         else if (was == Step.Gone && step == Step.Offered) Build.Glide(this, nameof(Opacity), 0, 1, Fade);
-        _button.Named(busy ? "正在切换" : done ? "使用中" : Label);
+        _button.Named(busy ? L.Get("Switching") : done ? L.Get("InUse") : Label);
         // The focus of a button that goes would jump to the window's first one.
         if (step == Step.Gone && _button.FocusState != FocusState.Unfocused) FocusManager.TryMoveFocus(FocusNavigationDirection.Next, new FindNextElementOptions { SearchRoot = XamlRoot.Content });
         Visibility = step == Step.Gone ? Visibility.Collapsed : Visibility.Visible;

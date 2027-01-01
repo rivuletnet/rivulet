@@ -39,18 +39,101 @@ WizardSmallImageFile=Rivulet.png
 WizardStyle=modern dynamic
 Compression=lzma2/max
 SolidCompression=yes
+LanguageDetectionMethod=uilanguage
+ShowLanguageDialog=auto
 OutputDir=..\build\package
 OutputBaseFilename=Rivulet-setup
 
 [Languages]
+Name: en; MessagesFile: "compiler:Default.isl"
+Name: ru; MessagesFile: "compiler:Languages\Russian.isl"
 Name: zh; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Messages]
-HelpTextNote=安装即表示同意许可条款%n/SILENT 或 /VERYSILENT 需同时指定 /ACCEPTLICENSES=1。
+en.HelpTextNote=Installing means you accept the license terms.%n/SILENT and /VERYSILENT require /ACCEPTLICENSES=1.
+ru.HelpTextNote=При установке вы принимаете условия лицензии.%nДля /SILENT и /VERYSILENT укажите /ACCEPTLICENSES=1.
+zh.HelpTextNote=安装即表示同意许可条款%n/SILENT 或 /VERYSILENT 需同时指定 /ACCEPTLICENSES=1。
 
 [LangOptions]
-DialogFontName=Microsoft YaHei UI
-DialogFontSize=9
+zh.DialogFontName=Microsoft YaHei UI
+zh.DialogFontSize=9
+
+[CustomMessages]
+en.Configuration=Rivulet configuration
+ru.Configuration=Конфигурация Rivulet
+zh.Configuration=Rivulet 配置
+en.Terms=License terms
+ru.Terms=Условия лицензии
+zh.Terms=许可条款
+en.CloseTerms=Close
+ru.CloseTerms=Закрыть
+zh.CloseTerms=关闭
+en.DesktopShortcut=Create a desktop shortcut
+ru.DesktopShortcut=Создать ярлык на рабочем столе
+zh.DesktopShortcut=创建桌面快捷方式
+en.AcceptTerms=Installing means you accept the <a id="terms">license terms</a>
+ru.AcceptTerms=При установке вы принимаете <a id="terms">условия лицензии</a>
+zh.AcceptTerms=安装即表示同意<a id="terms">许可条款</a>
+en.ReadyUpdate=Ready to update
+ru.ReadyUpdate=Всё готово к обновлению
+zh.ReadyUpdate=准备更新
+en.KeepSettings=Rivulet is already installed. Your configuration and settings will be kept.
+ru.KeepSettings=Rivulet уже установлен. Конфигурация и настройки сохранятся.
+zh.KeepSettings=此电脑已安装 Rivulet。更新后，配置和设置会保留。
+en.ContinueUpdate=Click Update to continue.
+ru.ContinueUpdate=Нажмите «Обновить» для продолжения.
+zh.ContinueUpdate=点击“更新”继续。
+en.UpdateButton=&Update
+ru.UpdateButton=&Обновить
+zh.UpdateButton=更新(&U)
+en.Updating=Updating
+ru.Updating=Обновление
+zh.Updating=正在更新
+en.PleaseWait=Please wait while Setup updates Rivulet.
+ru.PleaseWait=Подождите, пока программа установки обновляет Rivulet.
+zh.PleaseWait=安装程序正在更新 Rivulet，请稍候。
+en.Updated=Rivulet updated
+ru.Updated=Rivulet обновлён
+zh.Updated=Rivulet 已更新
+en.Installed=Rivulet installed
+ru.Installed=Rivulet установлен
+zh.Installed=Rivulet 装好了
+en.OpenApp=Open Rivulet
+ru.OpenApp=Открыть Rivulet
+zh.OpenApp=打开 Rivulet
+en.StartService=Starting service…
+ru.StartService=Запуск службы…
+zh.StartService=正在启动服务...
+en.ServiceError=Service installation failed:
+ru.ServiceError=Не удалось установить службу:
+zh.ServiceError=服务没有装好：
+en.RemoveQuestion=Uninstall Rivulet?
+ru.RemoveQuestion=Удалить Rivulet?
+zh.RemoveQuestion=要卸载 Rivulet 吗？
+en.RemoveDetails=Configuration and history include nodes, rules, settings and traffic history.
+ru.RemoveDetails=Конфигурация и история включают узлы, правила, настройки и статистику трафика.
+zh.RemoveDetails=配置和记录包括节点、规则、设置和流量记录。
+en.KeepData=Uninstall and keep configuration and history
+ru.KeepData=Удалить, сохранив конфигурацию и историю
+zh.KeepData=卸载，保留配置和记录
+en.PurgeData=Uninstall and delete configuration and history
+ru.PurgeData=Удалить вместе с конфигурацией и историей
+zh.PurgeData=卸载，一起删除
+en.RemoveError=Could not uninstall:
+ru.RemoveError=Не удалось удалить:
+zh.RemoveError=没有卸载：
+en.Kept=Configuration and history were kept.
+ru.Kept=Конфигурация и история сохранены.
+zh.Kept=配置和记录已保留。
+en.Leftovers=Some configuration and history files remain in
+ru.Leftovers=Часть файлов конфигурации и истории осталась в
+zh.Leftovers=部分配置和记录没有删除：
+en.Deleted=Configuration and history were deleted.
+ru.Deleted=Конфигурация и история удалены.
+zh.Deleted=配置和记录已一起删除。
+en.Uninstalled=Rivulet was uninstalled.
+ru.Uninstalled=Rivulet удалён.
+zh.Uninstalled=Rivulet 已卸载，
 
 [Dirs]
 ; Go with the app even when they were there before it.
@@ -73,7 +156,7 @@ Name: "{autodesktop}\Rivulet"; Filename: "{app}\App\RivuletApp.exe"; AppUserMode
 [Registry]
 ; A configuration somebody shared, as a file.
 Root: HKLM; Subkey: "Software\Classes\.rivulet"; ValueType: string; ValueData: "Rivulet.Share"; Flags: uninsdeletekey; Check: not ServiceUpdate
-Root: HKLM; Subkey: "Software\Classes\Rivulet.Share"; ValueType: string; ValueData: "Rivulet 配置"; Flags: uninsdeletekey; Check: not ServiceUpdate
+Root: HKLM; Subkey: "Software\Classes\Rivulet.Share"; ValueType: string; ValueData: "{cm:Configuration}"; Flags: uninsdeletekey; Check: not ServiceUpdate
 Root: HKLM; Subkey: "Software\Classes\Rivulet.Share\DefaultIcon"; ValueType: string; ValueData: "{app}\App\RivuletApp.exe,0"; Check: not ServiceUpdate
 Root: HKLM; Subkey: "Software\Classes\Rivulet.Share\shell\open\command"; ValueType: string; ValueData: """{app}\App\RivuletApp.exe"" ""%1"""; Check: not ServiceUpdate
 
@@ -85,6 +168,10 @@ Type: files; Name: "{app}\rivulet.exe.old-*"
 Type: files; Name: "{app}\Uninstall\is-*.tmp"
 ; What Setup called the uninstaller before it had its name.
 Type: files; Name: "{app}\Uninstall\unins000.*"
+; Older installers named the uninstaller in Chinese.
+Type: files; Name: "{app}\Uninstall\卸载 Rivulet.exe"
+Type: files; Name: "{app}\Uninstall\卸载 Rivulet.dat"
+Type: files; Name: "{app}\Uninstall\卸载 Rivulet.msg"
 
 [Code]
 const
@@ -97,10 +184,34 @@ var
   AgreementLink: TNewLinkLabel;
   DesktopIcon: TNewCheckBox;
 
+function MessageGap: String;
+begin
+  if ActiveLanguage = 'zh' then Result := '' else Result := ' ';
+end;
+
 function CreateDesktopIcon: Boolean;
 begin
   Result := False;
   if Assigned(DesktopIcon) then Result := DesktopIcon.Checked;
+end;
+
+// Updates leave the desktop alone, so the new uninstall log has no entry for
+// a shortcut created by a previous installer. Don't remove a repurposed link.
+procedure RemoveDesktopIcon;
+var
+  Path: String;
+  Shell, Shortcut: Variant;
+begin
+  Path := ExpandConstant('{autodesktop}\Rivulet.lnk');
+  if not FileExists(Path) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(Path);
+    if (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\App\RivuletApp.exe')) = 0)
+      and (Shortcut.Arguments = '') then DeleteFile(Path);
+  except
+    Log('Could not check the desktop shortcut: ' + GetExceptionMessage);
+  end;
 end;
 
 // A service update extracts to a staging directory while the installed
@@ -184,7 +295,7 @@ begin
   Result := '';
   Report := ExpandConstant('{tmp}\report.txt');
   DeleteFile(Report);
-  if not Exec(ExpandConstant('{app}\App\RivuletApp.exe'), '--setup "' + Report + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  if not Exec(ExpandConstant('{app}\App\RivuletApp.exe'), '--setup "' + Report + '" ' + ActiveLanguage, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Result := SysErrorMessage(Code)
   else if Code <> 0 then begin
     if LoadStringFromFile(Report, Said) then Result := Trim(UTF8Decode(Said));
@@ -207,10 +318,10 @@ var
 begin
   Viewer := CreateCustomForm(560, 400, False, True);
   try
-    Viewer.Caption := '许可条款';
+    Viewer.Caption := CustomMessage('Terms');
     Done := TNewButton.Create(Viewer);
     Done.Parent := Viewer;
-    Done.Caption := '关闭';
+    Done.Caption := CustomMessage('CloseTerms');
     Done.Width := WizardForm.CancelButton.Width;
     Done.Height := WizardForm.CancelButton.Height;
     Done.Left := Viewer.ClientWidth - Done.Width - ScaleX(12);
@@ -242,7 +353,7 @@ begin
   if not WizardSilent and not Updating and not FileExists(ExpandConstant('{autodesktop}\Rivulet.lnk')) then begin
     DesktopIcon := TNewCheckBox.Create(WizardForm);
     DesktopIcon.Parent := WizardForm.ReadyPage;
-    DesktopIcon.Caption := '创建桌面快捷方式';
+    DesktopIcon.Caption := CustomMessage('DesktopShortcut');
     DesktopIcon.Checked := True;
     DesktopIcon.Left := WizardForm.ReadyMemo.Left;
     DesktopIcon.Width := WizardForm.ReadyMemo.Width;
@@ -254,12 +365,12 @@ begin
   AgreementLink := TNewLinkLabel.Create(WizardForm);
   AgreementLink.Parent := WizardForm.NextButton.Parent;
   AgreementLink.AutoSize := False;
-  AgreementLink.Width := ScaleX(164);
-  AgreementLink.Caption := '安装即表示同意<a id="terms">许可条款</a>';
+  AgreementLink.Width := WizardForm.NextButton.Left - ScaleX(36);
+  AgreementLink.Caption := CustomMessage('AcceptTerms');
   AgreementLink.UseVisualStyle := HighContrastActive;
   AgreementLink.OnLinkClick := @ShowAgreement;
   AgreementLink.AdjustHeight;
-  AgreementLink.Anchors := [akRight, akBottom];
+  AgreementLink.Anchors := [akLeft, akRight, akBottom];
   AgreementLink.Visible := False;
 end;
 
@@ -271,26 +382,26 @@ begin
     AgreementLink.Top := WizardForm.NextButton.Top + (WizardForm.NextButton.Height - AgreementLink.Height) div 2;
   end;
   if Updating and (Page = wpReady) then begin
-    WizardForm.PageNameLabel.Caption := '准备更新';
-    WizardForm.PageDescriptionLabel.Caption := '此电脑已安装 Rivulet。更新后，配置和设置会保留。';
-    WizardForm.ReadyLabel.Caption := '点击“更新”继续。';
-    WizardForm.NextButton.Caption := '更新(&U)';
+    WizardForm.PageNameLabel.Caption := CustomMessage('ReadyUpdate');
+    WizardForm.PageDescriptionLabel.Caption := CustomMessage('KeepSettings');
+    WizardForm.ReadyLabel.Caption := CustomMessage('ContinueUpdate');
+    WizardForm.NextButton.Caption := CustomMessage('UpdateButton');
   end;
   if Updating and (Page = wpInstalling) then begin
-    WizardForm.PageNameLabel.Caption := '正在更新';
-    WizardForm.PageDescriptionLabel.Caption := '安装程序正在更新 Rivulet，请稍候。';
+    WizardForm.PageNameLabel.Caption := CustomMessage('Updating');
+    WizardForm.PageDescriptionLabel.Caption := CustomMessage('PleaseWait');
   end;
   WizardForm.FilenameLabel.Visible := False;
   if Page = wpFinished then begin
-    if Updating then WizardForm.FinishedHeadingLabel.Caption := 'Rivulet 已更新'
-    else WizardForm.FinishedHeadingLabel.Caption := 'Rivulet 装好了';
+    if Updating then WizardForm.FinishedHeadingLabel.Caption := CustomMessage('Updated')
+    else WizardForm.FinishedHeadingLabel.Caption := CustomMessage('Installed');
     WizardForm.FinishedLabel.Visible := False;
     // Setup's own picture of a box; without it the page looks as the ones before.
     WizardForm.WizardBitmapImage2.Visible := False;
     WizardForm.FinishedHeadingLabel.Left := ScaleX(24);
     WizardForm.FinishedHeadingLabel.Width := WizardForm.FinishedPage.Width - ScaleX(48);
-    WizardForm.NextButton.Caption := '打开 Rivulet';
-    WizardForm.NextButton.Width := ScaleX(110);
+    WizardForm.NextButton.Caption := CustomMessage('OpenApp');
+    WizardForm.NextButton.Width := ScaleX(148);
     WizardForm.NextButton.Left := WizardForm.CancelButton.Left + WizardForm.CancelButton.Width - WizardForm.NextButton.Width;
   end;
 end;
@@ -319,7 +430,7 @@ var
   I: Integer;
 begin
   Old := ChangeFileExt(ExpandConstant('{uninstallexe}'), '');
-  New := ExpandConstant('{app}\Uninstall\卸载 Rivulet');
+  New := ExpandConstant('{app}\Uninstall\Uninstall Rivulet');
   Kinds := ['.dat', '.msg', '.exe'];
   for I := 0 to GetArrayLength(Kinds) - 1 do
     if FileExists(Old + Kinds[I]) and not CopyFile(Old + Kinds[I], New + Kinds[I], False) then Exit;
@@ -339,10 +450,10 @@ begin
   if CurStep <> ssPostInstall then Exit;
   NameUninstaller;
   AllowSharing(True);
-  WizardForm.StatusLabel.Caption := '正在启动服务...';
+  WizardForm.StatusLabel.Caption := CustomMessage('StartService');
   Error := InstallService;
   // The app is there all the same, and offers to install the service.
-  if Error <> '' then SuppressibleMsgBox('服务没有装好：' + Error, mbError, MB_OK, IDOK);
+  if Error <> '' then SuppressibleMsgBox(CustomMessage('ServiceError') + MessageGap + Error, mbError, MB_OK, IDOK);
   if WasOpen and WizardSilent then OpenApp;
 end;
 
@@ -354,14 +465,15 @@ var
 begin
   Result := UninstallSilent;
   if Result then Exit;
-  case TaskDialogMsgBox('要卸载 Rivulet 吗？', '配置和记录包括节点、规则、设置和流量记录。', mbConfirmation, MB_YESNOCANCEL, ['卸载，保留配置和记录', '卸载，一起删除'], 0) of
+  case TaskDialogMsgBox(CustomMessage('RemoveQuestion'), CustomMessage('RemoveDetails'), mbConfirmation,
+    MB_YESNOCANCEL, [CustomMessage('KeepData'), CustomMessage('PurgeData'), SetupMessage(msgButtonCancel)], 0) of
     IDYES: What := 'remove';
     IDNO: What := 'purge';
   else
     Exit;
   end;
   if not Exec(ExpandConstant('{uninstallexe}'), '/SILENT /ASKED=1 /DATA=' + What, '', SW_SHOWNORMAL, ewNoWait, Code) then
-    MsgBox('没有卸载：' + SysErrorMessage(Code), mbError, MB_OK);
+    MsgBox(CustomMessage('RemoveError') + MessageGap + SysErrorMessage(Code), mbError, MB_OK);
 end;
 
 function Asked: Boolean;
@@ -456,9 +568,9 @@ var
   Data: String;
 begin
   Data := ExpandConstant('{commonappdata}\Rivulet');
-  if not Purge then Result := '配置和记录已保留。'
-  else if DirExists(Data) then Result := '部分配置和记录没有删除：' + Data
-  else Result := '配置和记录已一起删除。';
+  if not Purge then Result := CustomMessage('Kept')
+  else if DirExists(Data) then Result := CustomMessage('Leftovers') + MessageGap + Data
+  else Result := CustomMessage('Deleted');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -470,17 +582,18 @@ var
 begin
   Purge := ExpandConstant('{param:data|remove}') = 'purge';
   if (CurUninstallStep = usPostUninstall) and Asked then
-    MsgBox('Rivulet 已卸载，' + Left(Purge), mbInformation, MB_OK or MB_TOPMOST);
+    MsgBox(CustomMessage('Uninstalled') + MessageGap + Left(Purge), mbInformation, MB_OK or MB_TOPMOST);
   if CurUninstallStep <> usUninstall then Exit;
   // What takes the time is the service, which does not say how far it is.
   UninstallProgressForm.ProgressBar.Style := npbstMarquee;
   CloseApp;
   Error := RemoveService(Purge);
   if Error <> '' then begin
-    SuppressibleMsgBox('没有卸载：' + Error, mbError, MB_OK or MB_TOPMOST, IDOK);
+    SuppressibleMsgBox(CustomMessage('RemoveError') + MessageGap + Error, mbError, MB_OK or MB_TOPMOST, IDOK);
     Abort;
   end;
   AllowSharing(False);
+  RemoveDesktopIcon;
   Exec(ExpandConstant('{app}\App\RivuletApp.exe'), '--forget', '', SW_HIDE, ewWaitUntilTerminated, Code);
   // The users who are logged on; what others have points at files that are gone.
   if RegGetSubkeyNames(HKU, '', Users) then

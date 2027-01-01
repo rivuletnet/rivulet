@@ -19,11 +19,11 @@ public struct SharePage: View {
     private var page: some View {
         NavigationStack {
             WorkspaceForm {
-                Section("附近") {
+                Section(L("附近")) {
                     if model.sharing.trouble != nil { trouble } else if model.sharing.devices.isEmpty { nobody }
                     ForEach(model.sharing.devices) { NearbyRow(model: model, device: $0) }
                 }
-                Section("发到别的 App") {
+                Section(L("发到别的 App")) {
                     if let error = model.error { Text(error).foregroundStyle(Theme.danger) } else { passphrase }
                     send.disabled(model.parcel == nil)
                 }
@@ -32,7 +32,7 @@ public struct SharePage: View {
             .navigationTitle(model.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("关闭"), systemImage: "xmark") { dismiss() } }
             }
         }
     }
@@ -47,7 +47,7 @@ public struct SharePage: View {
             .padding(.horizontal, 20).frame(height: 58)
             Divider()
             VStack(alignment: .leading, spacing: 8) {
-                caption("附近")
+                caption(L("附近"))
                 ScrollView {
                     VStack(spacing: 0) {
                         if model.sharing.trouble != nil { trouble.frame(height: 40) } else if model.sharing.devices.isEmpty { nobody.frame(height: 40) }
@@ -61,11 +61,11 @@ public struct SharePage: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: 152)
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                caption("发到别的 App").padding(.top, 10)
+                caption(L("发到别的 App")).padding(.top, 10)
                 HStack(spacing: 10) {
                     if let error = model.error { Text(error).foregroundStyle(Theme.danger) } else { passphrase }
                     Spacer(minLength: 8)
-                    Button("复制") { if let parcel = model.parcel { copy(parcel) } }.disabled(model.parcel == nil)
+                    Button(L("复制")) { if let parcel = model.parcel { copy(parcel) } }.disabled(model.parcel == nil)
                     send.disabled(model.parcel == nil)
                 }
             }
@@ -74,7 +74,7 @@ public struct SharePage: View {
             Divider()
             HStack {
                 Spacer(minLength: 0)
-                Button("完成") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("完成")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, 16).frame(height: 54)
         }
@@ -96,14 +96,14 @@ public struct SharePage: View {
     @ViewBuilder private var trouble: some View {
         switch model.sharing.trouble {
         case .denied?: ProblemLine.localNetwork
-        case .failed?: ProblemLine(text: "找不了附近的设备")
+        case .failed?: ProblemLine(text: L("找不了附近的设备"))
         case nil: EmptyView()
         }
     }
 
     private var nobody: some View {
         HStack {
-            Text("让对方在「配置」里点「+」，打开「导入」").foregroundStyle(Theme.t2)
+            Text(L("让对方在「配置」里点「+」，打开「导入」")).foregroundStyle(Theme.t2)
             Spacer(minLength: 8)
             ProgressView().controlSize(HomeMetrics.compact ? .regular : .small)
         }
@@ -112,7 +112,7 @@ public struct SharePage: View {
     private var passphrase: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let passphrase = model.passphrase { CopyLine(text: passphrase) } else { ProgressView().controlSize(.small).frame(height: 22) }
-            Text("口令另外告诉对方").font(.footnote).foregroundStyle(Theme.t3)
+            Text(L("口令另外告诉对方")).font(.footnote).foregroundStyle(Theme.t3)
         }
     }
 
@@ -125,7 +125,7 @@ public struct SharePage: View {
     }
 
     @ViewBuilder private var sendLabel: some View {
-        if HomeMetrics.compact { Label("发送…", systemImage: "square.and.arrow.up") } else { Text("发送…") }
+        if HomeMetrics.compact { Label(L("发送…"), systemImage: "square.and.arrow.up") } else { Text(L("发送…")) }
     }
 }
 
@@ -149,7 +149,7 @@ private struct CopyLine: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(text.map(String.init).joined(separator: " ")).accessibilityIdentifier("share-passphrase")
-        .accessibilityHint("拷贝")
+        .accessibilityHint(L("拷贝"))
         .task(id: copied) {
             guard copied else { return }
             try? await Task.sleep(for: .seconds(1.6))

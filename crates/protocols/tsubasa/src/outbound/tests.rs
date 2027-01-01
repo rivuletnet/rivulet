@@ -115,6 +115,7 @@ async fn unusable_targets_do_not_start_a_tunnel_or_bypass_it() {
 #[tokio::test]
 async fn session_key_lifetime_matches_the_outbound() {
     let connector = Connector {
+        network: Arc::default(),
         #[cfg(target_os = "ios")]
         base_dir: None,
         #[cfg(not(target_os = "ios"))]

@@ -1,3 +1,4 @@
+import RivuletKit
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -128,8 +129,8 @@ public struct OmittedBadge: View {
                 .padding(.horizontal, 5).padding(.vertical, 1)
                 .background(Theme.fill, in: Capsule())
                 .fixedSize()
-                .help("另有 \(count) 条记录没有读入")
-                .accessibilityLabel("另有 \(count) 条记录没有读入")
+                .help(L("另有 %@ 条记录没有读入", count))
+                .accessibilityLabel(L("另有 %@ 条记录没有读入", count))
         }
     }
 }

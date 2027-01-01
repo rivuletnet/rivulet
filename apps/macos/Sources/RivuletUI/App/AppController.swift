@@ -205,7 +205,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSPopoverDele
                 Task { await model.keep(given) }
             }
         }
-        sharing.missed = { [weak self] in self?.windowModel?.said.fail("没收完，请对方再发一次") }
+        sharing.missed = { [weak self] in self?.windowModel?.said.fail(L("没收完，请对方再发一次")) }
         shareQuestion = ShareQuestion(sharing) { [weak self] in self?.mainWindow }
     }
 
@@ -594,9 +594,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSPopoverDele
         guard nodes.inspectorDirty else { return true }
         let alert = NSAlert()
         let name = nodes.editing?.name ?? nodes.selection ?? ""
-        alert.messageText = name.isEmpty ? "放弃未保存的更改？" : "放弃对「\(name)」的更改？"
-        alert.addButton(withTitle: "继续编辑")
-        alert.addButton(withTitle: "放弃更改").hasDestructiveAction = true
+        alert.messageText = name.isEmpty ? L("放弃未保存的更改？") : L("放弃对「%@」的更改？", name)
+        alert.addButton(withTitle: L("继续编辑"))
+        alert.addButton(withTitle: L("放弃更改")).hasDestructiveAction = true
         alert.beginSheetModal(for: sender) { [weak sender] response in
             if response == .alertSecondButtonReturn { sender?.close() }
         }
@@ -662,9 +662,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSPopoverDele
         for window in [mainWindow, insightWindow] { window?.orderOut(nil) }
         do {
             try await NSWorkspace.shared.recycle([app])
-            alert.messageText = "Rivulet 卸载好了"
+            alert.messageText = L("Rivulet 卸载好了")
         } catch {
-            alert.messageText = "还差一步：把 Rivulet 移到废纸篓"
+            alert.messageText = L("还差一步：把 Rivulet 移到废纸篓")
             NSWorkspace.shared.activateFileViewerSelecting([app])
         }
         alert.runModal()
@@ -754,32 +754,32 @@ enum MainMenu {
     static func make(target: AppController) -> NSMenu {
         let main = NSMenu()
         let app = NSMenu(title: "Rivulet")
-        app.addItem(withTitle: "关于 Rivulet", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: L("关于 Rivulet"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        let settings = app.addItem(withTitle: "设置…", action: #selector(AppController.showSettings(_:)), keyEquivalent: ",")
+        let settings = app.addItem(withTitle: L("设置…"), action: #selector(AppController.showSettings(_:)), keyEquivalent: ",")
         settings.target = target
         app.addItem(.separator())
-        app.addItem(withTitle: "隐藏 Rivulet", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: L("隐藏 Rivulet"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
-        app.addItem(withTitle: "退出 Rivulet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: L("退出 Rivulet"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         main.addItem(submenu(app))
 
-        let edit = NSMenu(title: "编辑")
-        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenu(title: L("编辑"))
+        edit.addItem(withTitle: L("撤销"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("重做"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: L("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("拷贝"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.addItem(.separator())
-        let find = edit.addItem(withTitle: "查找", action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "f")
+        let find = edit.addItem(withTitle: L("查找"), action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "f")
         find.tag = NSTextFinder.Action.showFindInterface.rawValue
         main.addItem(submenu(edit))
 
-        let window = NSMenu(title: "窗口")
-        window.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        window.addItem(withTitle: "关闭", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let window = NSMenu(title: L("窗口"))
+        window.addItem(withTitle: L("最小化"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        window.addItem(withTitle: L("关闭"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         main.addItem(submenu(window))
         NSApp.windowsMenu = window
         return main

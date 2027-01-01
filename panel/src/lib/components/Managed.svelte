@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { plural, tr } from '../locale';
+
   import { bare, WORDS } from '../words';
   // The provider of a managed configuration: where from, in which format, how current, the
   // last check; checking now, and taking the configuration over (the provider's sections go
@@ -27,9 +29,13 @@
   let skipped = $derived(m ? managedSkipped(m) : 0);
 
   async function takeover() {
-    const ok = await app.run(() => app.takeover(), '修改失败');
+    const ok = await app.run(
+      () => app.takeover(),
+      tr('修改失败', 'Could not make changes', 'Не удалось внести изменения'),
+    );
     confirming = false;
-    if (ok !== undefined) app.toast('已改成自定义');
+    if (ok !== undefined)
+      app.toast(tr('已改成自定义', 'Switched to custom configuration', 'Выбрана собственная конфигурация'));
   }
 </script>
 
@@ -39,22 +45,22 @@
       <h2 class="card-title">{WORDS.subscription}</h2>
     {/snippet}
     <dl class="facts num">
-      <dt>来源</dt>
+      <dt>{tr('来源', 'Source', 'Источник')}</dt>
       <dd class="ellipsis" title={m.source}>{m.name ?? host(m.source)}</dd>
       {#if formatLabel(m.format)}
-        <dt>格式</dt>
+        <dt>{tr('格式', 'Format', 'Формат')}</dt>
         <dd>{formatLabel(m.format)}</dd>
       {/if}
       {#if m.pending}
-        <dt>状态</dt>
+        <dt>{tr('状态', 'Status', 'Состояние')}</dt>
         <dd class="warn" title={m.pending.reason}><Dot tone="overlay" />{bare('managed.pending')}</dd>
       {/if}
       {#if updated}
-        <dt>更新于</dt>
+        <dt>{tr('更新于', 'Updated', 'Обновлено')}</dt>
         <dd>{timeOfDay(updated)} · {ago(updated, app.now)}</dd>
       {/if}
       {#if m.update_interval_ms}
-        <dt>更新间隔</dt>
+        <dt>{tr('更新间隔', 'Update interval', 'Период обновления')}</dt>
         <dd>{span(m.update_interval_ms)}</dd>
       {/if}
       {#if left}
@@ -62,7 +68,7 @@
         <dd>{left}</dd>
       {/if}
       {#if m.failure}
-        <dt>上次检查</dt>
+        <dt>{tr('上次检查', 'Last check', 'Последняя проверка')}</dt>
         {@const cached = cachedDownload(m.failure.code, m.updated_at_ms, app.now)}
         {#if cached}
           <dd class="cached" title={m.failure.error}>{cached}</dd>
@@ -73,26 +79,40 @@
         {/if}
       {/if}
       {#if skipped}
-        <dt>跳过</dt>
-        <dd>{skipped} 项</dd>
+        <dt>{tr('跳过', 'Skipped', 'Пропущено')}</dt>
+        <dd>{plural(skipped, '项', ['item', 'items'], ['элемент', 'элемента', 'элементов'])}</dd>
       {/if}
     </dl>
     <div class="actions">
       {#if confirming}
-        <span class="ask">改了以后，规则不再跟着机场更新。</span>
+        <span class="ask">
+          {tr(
+            '改了以后，规则不再跟着机场更新。',
+            'Your provider will no longer update the rules.',
+            'Правила больше не будут обновляться поставщиком.',
+          )}
+        </span>
         <span class="grow"></span>
         <Button size="sm" variant="ghost" onclick={() => (confirming = false)} disabled={app.managedBusy}>
-          取消
+          {tr('取消', 'Cancel', 'Отмена')}
         </Button>
-        <Button size="sm" variant="primary" onclick={takeover} disabled={app.managedBusy}>改</Button>
+        <Button size="sm" variant="primary" onclick={takeover} disabled={app.managedBusy}>
+          {tr('改', 'Switch', 'Перейти')}
+        </Button>
       {:else}
         <Button
           size="sm"
           icon="refresh"
-          onclick={() => void app.run(() => app.updateManaged(), '检查更新失败')}
+          onclick={() =>
+            void app.run(
+              () => app.updateManaged(),
+              tr('检查更新失败', 'Update check failed', 'Не удалось проверить обновления'),
+            )}
           disabled={!app.can('managed.update') || app.managedBusy}
         >
-          {app.managedBusy ? '正在检查…' : '检查更新'}
+          {app.managedBusy
+            ? tr('正在检查…', 'Checking…', 'Проверка…')
+            : tr('检查更新', 'Check for updates', 'Проверить обновления')}
         </Button>
         <span class="grow"></span>
         <Button
@@ -101,7 +121,7 @@
           onclick={() => (confirming = true)}
           disabled={!app.can('config.takeover') || app.managedBusy || !!m.pending}
         >
-          改成自定义…
+          {WORDS.customize}
         </Button>
       {/if}
     </div>

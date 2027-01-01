@@ -27,20 +27,20 @@ package struct SourceFilters: View {
             HStack {
                 Text(source.name).font(.overview(12.5, .subheadline, weight: .medium))
                 Spacer()
-                Text(passing.map { "\($0.count) / \(nodes.count) 个" } ?? TextTable.text(.reason, "import.invalid_item"))
+                Text(passing.map { L("%@ / %@ 个", $0.count, nodes.count) } ?? TextTable.text(.reason, "import.invalid_item"))
                     .font(.overview(11, .footnote).monospacedDigit())
                     .foregroundStyle(passing == nil ? Theme.danger : .secondary)
             }
-            filter("只取名字匹配的", \.include, placeholder: "比如 香港|HK")
-            filter("去掉名字匹配的", \.exclude, placeholder: "比如 过期|剩余")
+            filter(L("只取名字匹配的"), \.include, placeholder: L("比如 香港|HK"))
+            filter(L("去掉名字匹配的"), \.exclude, placeholder: L("比如 过期|剩余"))
             let picked = NamePattern(source.include).names.count, dropped = NamePattern(source.exclude).names.count
             if picked + dropped > 0 {
                 HStack(spacing: 6) {
-                    Text([picked > 0 ? "单独勾了 \(picked) 个" : nil, dropped > 0 ? "单独去掉 \(dropped) 个" : nil]
-                        .compactMap { $0 }.joined(separator: "，"))
+                    Text([picked > 0 ? L("单独勾了 %@ 个", picked) : nil, dropped > 0 ? L("单独去掉 %@ 个", dropped) : nil]
+                        .compactMap { $0 }.joined(separator: L("，")))
                         .font(.overview(11, .footnote)).foregroundStyle(.secondary)
                     Spacer()
-                    Button("清掉单独的勾选") {
+                    Button(L("清掉单独的勾选")) {
                         draft.filter(
                             source, include: NamePattern(source.include).custom, exclude: NamePattern(source.exclude).custom)
                     }
@@ -71,6 +71,6 @@ package struct SourceFilters: View {
             .font(.overview(12, .subheadline).monospaced())
             .autocorrectionDisabled()
         }
-        .help("按名字筛选，可以写正则")
+        .help(L("按名字筛选，可以写正则"))
     }
 }

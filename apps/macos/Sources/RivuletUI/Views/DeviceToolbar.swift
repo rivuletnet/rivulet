@@ -26,10 +26,10 @@ extension WindowModel {
 
 private extension CaptureLook {
     func status(busy: Bool) -> String {
-        if busy { return "正在切换接管方式…" }
-        guard matches else { return "接管状态不一致" }
-        if !systemProxy.on && !tun.on { return "未接管系统流量" }
-        return Self.label(systemProxy: systemProxy.on, tun: tun.on) + (tun.on ? " 接管中" : "接管中")
+        if busy { return L("正在切换接管方式…") }
+        guard matches else { return L("接管状态不一致") }
+        if !systemProxy.on && !tun.on { return L("未接管系统流量") }
+        return Self.label(systemProxy: systemProxy.on, tun: tun.on) + (tun.on ? L(" 接管中") : L("接管中"))
     }
 }
 
@@ -84,7 +84,7 @@ private struct ModeMenu: View {
         let selection = Binding(get: { store.runtime?.mode ?? "rule" }, set: store.setMode)
         let title = Labels.mode(selection.wrappedValue)
         Menu {
-            Picker("模式", selection: selection) {
+            Picker(L("模式"), selection: selection) {
                 ForEach(modes, id: \.self) { Text(Labels.mode($0)).tag($0) }
             }
             .pickerStyle(.inline)
@@ -94,8 +94,8 @@ private struct ModeMenu: View {
         // The native pop-up measures its own title, ignoring the label's frame.
         // Constrain the control so a long mode cannot evict the capture and stop buttons.
         .frame(maxWidth: 124)
-        .help("路由模式，\(title)")
-        .accessibilityLabel("路由模式，\(title)")
+        .help(L("路由模式，%@", title))
+        .accessibilityLabel(L("路由模式，%@", title))
     }
 }
 
@@ -111,19 +111,19 @@ private struct CaptureOptionsMenu: View {
                 get: { look.systemProxy.on }, set: store.setSystemProxy))
             Toggle("TUN", isOn: Binding(get: { look.tun.on }, set: store.setTun))
             Divider()
-            Button("系统代理选项…") { showingOptions = true }
+            Button(L("系统代理选项…")) { showingOptions = true }
             if !look.matches {
                 let restore = TextTable.text(.button, "restore_capture")
-                Button("\(restore)（\(look.tag ?? "不一致")）", systemImage: "exclamationmark.circle") {
+                Button(L("%@（%@）", restore, look.tag ?? L("不一致")), systemImage: "exclamationmark.circle") {
                     store.restoreCapture()
                 }
                 .help(look.help ?? status)
             }
         } label: {
-            Text("接管")
+            Text(L("接管"))
         }
         .help([status, look.tag, look.help].compactMap { $0 }.joined(separator: "\n"))
-        .accessibilityLabel("接管方式，\(status)")
+        .accessibilityLabel(L("接管方式，%@", status))
         .disabled(store.captureBusy || store.deviceBusy)
         .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
             SystemProxyOptions(store: store)

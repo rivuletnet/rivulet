@@ -47,14 +47,14 @@ public struct ComponentEditor: View {
             Inspector(busy: model.committing) {
                 if e.original == nil && spec?.kind != .endpoint {
                     Section {
-                        Picker("类型", selection: Binding(get: { e.type }, set: { model.setType($0) })) {
+                        Picker(L("类型"), selection: Binding(get: { e.type }, set: { model.setType($0) })) {
                             ForEach(model.nodeTypes, id: \.type) { Text($0.title).tag($0.type) }
                             if spec == nil { Text(e.type).tag(e.type) }
                         }
                     }
                 }
                 if let spec {
-                    Section(header: EditorHeading("连接")) {
+                    Section(header: EditorHeading(L("连接"))) {
                         ForEach(spec.primary) { f in
                             SchemaFieldRow(catalog: catalog, field: f, value: field(f.name), referable: model.referable(except: e.name))
                         }
@@ -71,7 +71,7 @@ public struct ComponentEditor: View {
                     // And any the followed device has no more, to take it out of.
                     let groups = model.groupTags + e.memberOf.keys.filter { !model.groupTags.contains($0) }.sorted()
                     if !groups.isEmpty {
-                        Section(header: EditorHeading("在这些组里")) {
+                        Section(header: EditorHeading(L("在这些组里"))) {
                             ForEach(groups, id: \.self) { g in
                                 Toggle(g, isOn: Binding(
                                     get: { e.memberOf[g] ?? false }, set: { editing.wrappedValue.memberOf[g] = $0 }))
@@ -82,7 +82,7 @@ public struct ComponentEditor: View {
                 }
                 if let tag = e.original, let delete {
                     Section {
-                        Button("删除这个节点…", role: .destructive) { delete(tag) }
+                        Button(L("删除这个节点…"), role: .destructive) { delete(tag) }
                     }
                 }
             } header: {
@@ -114,15 +114,15 @@ struct EditorHeader: View {
             VStack(alignment: .leading, spacing: 10) {
                 InspectorTitle(close: close) {
                     NameField(name: Binding(get: { editing.name }, set: { editing.value["name"] = .string($0) }),
-                              prompt: role == .group ? "新选择组" : "新节点", startEditing: editing.original == nil)
+                              prompt: role == .group ? L("新选择组") : L("新节点"), startEditing: editing.original == nil)
                 } note: {
                     Text(model.catalog.label(editing.type)).font(.editorNote).foregroundStyle(.secondary)
                     if let d = model.catalog.spec(editing.type)?.description, !d.isEmpty {
                         HelpTip(d.replacingOccurrences(of: "`", with: "")).controlSize(.small)
                     }
                     if let tag, store.runs, !model.inFile(tag) {
-                        Label("临时", systemImage: "timer").font(.editorNote).foregroundStyle(Theme.temporary)
-                            .help("不在配置文件里")
+                        Label(L("临时"), systemImage: "timer").font(.editorNote).foregroundStyle(Theme.temporary)
+                            .help(L("不在配置文件里"))
                     }
                 } beside: {
                     if let tag = measured, store.runs, role != .group, role != .block {
@@ -147,12 +147,12 @@ extension StageBar {
             ForEach(shown, id: \.offset) { i, s in
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 2).fill(Self.colors[i % Self.colors.count]).frame(width: 7, height: 7)
-                    Text("\(s.label) \(s.us == nil ? "\(s.ms)" : Format.msFigure(us: s.us, ms: s.ms))\(units ? " ms" : "")")
+                    Text("\(s.label) \(s.us == nil ? "\(s.ms)" : Format.msFigure(us: s.us, ms: s.ms))\(units ? " " + Format.msUnit : "")")
                         .font(.editorNote.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .fixedSize()
             }
-            if !units { Text("ms").font(.editorNote).foregroundStyle(.tertiary).fixedSize() }
+            if !units { Text(Format.msUnit).font(.editorNote).foregroundStyle(.tertiary).fixedSize() }
         }
         // One line that has to fit under the bar.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -171,7 +171,7 @@ struct NameField: View {
     var body: some View {
         Group {
             if editing || startEditing || name.isEmpty {
-                TextField("名字", text: $name, prompt: Text(prompt))
+                TextField(L("名字"), text: $name, prompt: Text(prompt))
                     .textFieldStyle(.plain)
                     .labelsHidden()
                     .focused($focused)
@@ -185,7 +185,7 @@ struct NameField: View {
                         editing = true
                         focused = true
                     }
-                    .help("点击改名")
+                    .help(L("点击改名"))
             }
         }
         .font(.editorName)
@@ -355,7 +355,7 @@ struct SchemaFieldRow: View {
         let selection: Binding<String> = Binding(
             get: { value.map(RuleText.canonical) ?? "" },
             set: { key in value = choices.first { RuleText.canonical($0) == key } })
-        let none: String? = !field.required || value == nil ? (defaultHint ?? (field.required ? "选择…" : "不设置")) : nil
+        let none: String? = !field.required || value == nil ? (defaultHint ?? (field.required ? L("选择…") : L("不设置"))) : nil
         return Picker(selection: selection) {
             if let none { Text(none).tag("") }
             ForEach(options) { o in Text(o.title).tag(o.id) }
@@ -366,7 +366,7 @@ struct SchemaFieldRow: View {
 
     private var reference: some View {
         Picker(selection: Binding(get: { value?.stringValue ?? "" }, set: { value = $0.isEmpty ? nil : .string($0) })) {
-            Text("无").tag("")
+            Text(L("无")).tag("")
             ForEach(referable, id: \.self) { Text($0).tag($0) }
             if let v = value?.stringValue, !v.isEmpty, !referable.contains(v) { Text(v).tag(v) }
         } label: { label }
@@ -390,16 +390,16 @@ struct SchemaFieldRow: View {
 
     private var secret: some View {
         FieldRow(label: label) {
-            SecretField(label, text: text, prompt: Text(placeholder ?? (field.required ? "必填" : "")))
+            SecretField(label, text: text, prompt: Text(placeholder ?? (field.required ? L("必填") : "")))
         }
     }
 
     private var list: some View {
-        separated(prompt: "用逗号分开", parse: FieldInput.items, text: FieldInput.itemsText)
+        separated(prompt: L("用逗号分开"), parse: FieldInput.items, text: FieldInput.itemsText)
     }
 
     private var numbers: some View {
-        separated(prompt: "用逗号分开，如 0, 0, 0", parse: FieldInput.numbers, text: FieldInput.numbersText).monospacedDigit()
+        separated(prompt: L("用逗号分开，如 0, 0, 0"), parse: FieldInput.numbers, text: FieldInput.numbersText).monospacedDigit()
     }
 
     /// The text as typed: a trailing comma stays while the value already has the items
@@ -444,7 +444,7 @@ struct SchemaFieldRow: View {
     private var defaultHint: String? {
         if let placeholder { return placeholder }
         return catalog.defaultValue(field).flatMap {
-            if case .object = $0 { nil } else { "默认 \(catalog.choiceTitle(field, $0) ?? NodeDetail.text($0))" }
+            if case .object = $0 { nil } else { L("默认 %@", catalog.choiceTitle(field, $0) ?? NodeDetail.text($0)) }
         }
     }
 
@@ -459,7 +459,7 @@ struct SchemaFieldRow: View {
             value = v
             jsonError = nil
         } else {
-            jsonError = "不是有效的 JSON"
+            jsonError = L("不是有效的 JSON")
         }
     }
 }
@@ -479,9 +479,9 @@ struct SaveBar: View {
             let ready = problem == nil && model.planError == nil && !model.committing
             InspectorBar { status(problem) } buttons: {
                 if model.committing { ProgressView().controlSize(.small) }
-                Button("还原") { model.revert() }.disabled(model.committing)
+                Button(L("还原")) { model.revert() }.disabled(model.committing)
                 if writable, !model.store.runs || editing.original.map(model.withoutEffect) == true {
-                    Button("保存") { model.commit(.write) }
+                    Button(L("保存")) { model.commit(.write) }
                         .fixedSize()
                         .buttonStyle(.borderedProminent)
                         .disabled(!ready)
@@ -493,7 +493,7 @@ struct SaveBar: View {
                             Button(d.label) { apply(for: d) }
                         }
                     } label: {
-                        Text("临时应用")
+                        Text(L("临时应用"))
                     }
                     .fixedSize()
                     .disabled(!ready)
@@ -521,15 +521,15 @@ struct SaveBar: View {
         } else {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("检查中…").foregroundStyle(.secondary)
+                Text(L("检查中…")).foregroundStyle(.secondary)
             }
         }
     }
 
     /// Why only a temporary change is possible, in a few words.
     private var readOnly: String? {
-        if !model.fromFile { return "Rivulet 不是从配置文件启动的" }
-        if let tag = editing.original, !model.inFile(tag) { return "不在配置文件里" }
+        if !model.fromFile { return L("Rivulet 不是从配置文件启动的") }
+        if let tag = editing.original, !model.inFile(tag) { return L("不在配置文件里") }
         return nil
     }
 
@@ -542,18 +542,18 @@ struct SaveBar: View {
             let verb: String
             switch c.change {
             case .added: verb = TextTable.text(.reason, "component.added")
-            case .removed: verb = "去掉"
-            default: verb = "修改"
+            case .removed: verb = L("去掉")
+            default: verb = L("修改")
             }
-            if verb == "修改" && c.name == editing {
+            if verb == L("修改") && c.name == editing {
                 changesEdited = true
                 continue
             }
             by[verb, default: []].append(c.name)
         }
-        var parts = [TextTable.text(.reason, "component.added"), "修改", "去掉"].compactMap { v in by[v].map { "\(v) \($0.joined(separator: "、"))" } }
-        if parts.isEmpty && p.affectedFlows == 0 { parts.append(changesEdited ? "不影响现有连接" : "无实质变化") }
-        if p.affectedFlows > 0 { parts.append("影响 \(p.affectedFlows) 条连接") }
+        var parts = [TextTable.text(.reason, "component.added"), L("修改"), L("去掉")].compactMap { v in by[v].map { "\(v) \($0.joined(separator: L("、")))" } }
+        if parts.isEmpty && p.affectedFlows == 0 { parts.append(changesEdited ? L("不影响现有连接") : L("无实质变化")) }
+        if p.affectedFlows > 0 { parts.append(L("影响 %@ 条连接", p.affectedFlows)) }
         return parts.joined(separator: " · ")
     }
 }

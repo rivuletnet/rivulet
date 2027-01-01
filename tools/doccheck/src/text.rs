@@ -1,5 +1,5 @@
 //! The text table (`apps/text.toml`) and the files generated from it: the Apple apps',
-//! Android's, the Windows app's and the panel's Chinese tables and the CLI's English table.
+//! Android's, the Windows app's, the panel's localized phrases and the CLI's English table.
 //! `cargo run -p rivulet-doccheck --bin text` writes them; the `text` test checks them, checks
 //! that every value the kernel names has its words, and rejects the table's Chinese phrases
 //! written anywhere else.
@@ -22,7 +22,7 @@ pub const RUST: &str = "crates/cli/src/text.gen.rs";
 pub const NAMES: &str = "crates/config/src/import/names.gen.rs";
 
 /// The families, in the order the outputs list them, with what each holds (for the page).
-pub const FAMILIES: [(&str, &str); 15] = [
+pub const FAMILIES: [(&str, &str); 16] = [
     ("reason", "原因码的短语"),
     ("next", "看到原因之后可以做什么，按原因码"),
     ("event", "事件的标题"),
@@ -33,6 +33,7 @@ pub const FAMILIES: [(&str, &str); 15] = [
     ("button", "结论的按钮"),
     ("stage", "连接的阶段"),
     ("problem", "洞察里的问题，按种类"),
+    ("problem_state", "洞察里的问题，已显示对象时的短状态"),
     ("leg", "时间花在哪一段"),
     ("object_kind", "结论对象的种类"),
     ("conclusion_end", "结论结束的原因"),
@@ -49,7 +50,13 @@ pub struct Entry {
     pub key: String,
     pub zh: String,
     pub en: String,
+    pub ru: String,
 }
+
+/// Language code and the corresponding field of a table entry.
+type Translation = (&'static str, fn(&Entry) -> &str);
+
+const LANGUAGES: [Translation; 3] = [("zh", |e| &e.zh), ("en", |e| &e.en), ("ru", |e| &e.ru)];
 
 impl Entry {
     /// The kernel's value, without a variant.
@@ -96,18 +103,34 @@ pub fn parse(text: &str) -> Result<Vec<Family>, String> {
             let at = |what: &str| format!("{TABLE}: {name}.{key}: {what}");
             let value = value
                 .as_table()
-                .ok_or_else(|| at("not `{ zh = \"...\", en = \"...\" }`"))?;
-            if let Some(k) = value.keys().find(|k| *k != "zh" && *k != "en") {
-                return Err(at(&format!("unknown key `{k}`")));
+                .ok_or_else(|| at("expected a table of translations"))?;
+            if let Some(k) = value
+                .keys()
+                .find(|k| !LANGUAGES.iter().any(|(lang, _)| lang == k))
+            {
+                return Err(at(&format!("unknown language `{k}`")));
             }
             let text = |lang: &str| {
-                value
+                let phrase = value
                     .get(lang)
                     .and_then(|v| v.as_str())
-                    .map(str::to_owned)
-                    .ok_or_else(|| at(&format!("`{lang}` must be a string")))
+                    .ok_or_else(|| at(&format!("`{lang}` must be a string")))?;
+                if phrase.trim().is_empty()
+                    || phrase.trim() != phrase
+                    || phrase.contains(['\n', '\r', '\\'])
+                {
+                    return Err(at(&format!(
+                        "`{lang}` must be one trimmed line without `\\`"
+                    )));
+                }
+                Ok(phrase.to_owned())
             };
-            let (zh, en) = (text("zh")?, text("en")?);
+            let entry = Entry {
+                key: key.clone(),
+                zh: text("zh")?,
+                en: text("en")?,
+                ru: text("ru")?,
+            };
             let valid_key = !key.is_empty()
                 && key.split('/').count() <= 2
                 && key
@@ -116,34 +139,29 @@ pub fn parse(text: &str) -> Result<Vec<Family>, String> {
             if !valid_key {
                 return Err(at("a key is a lowercase value, optionally `/variant`"));
             }
-            for phrase in [&zh, &en] {
-                if phrase.trim().is_empty()
-                    || phrase.trim() != phrase
-                    || phrase.contains('\n')
-                    || phrase.contains('\\')
-                {
-                    return Err(at("a phrase is one trimmed line without `\\`"));
+            // A part is omitted as a unit when an argument is missing. Moving a placeholder
+            // across a separator changes which words survive, even if the overall set matches.
+            let parts = |lang: &str, phrase: &str| {
+                phrase
+                    .split(SEPARATOR)
+                    .map(|part| {
+                        if part.trim().is_empty() {
+                            return Err(at(&format!("`{lang}` contains an empty part")));
+                        }
+                        placeholders(part).map_err(|e| at(&format!("`{lang}`: {e}")))
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            let zh = parts("zh", &entry.zh)?;
+            for (lang, phrase) in [("en", &entry.en), ("ru", &entry.ru)] {
+                let other = parts(lang, phrase)?;
+                if zh != other {
+                    return Err(at(&format!(
+                        "`zh` fills {zh:?} but `{lang}` fills {other:?}"
+                    )));
                 }
             }
-            let (zh_names, en_names) = (
-                placeholders(&zh).map_err(|e| at(&e))?,
-                placeholders(&en).map_err(|e| at(&e))?,
-            );
-            if zh_names != en_names {
-                return Err(at(&format!(
-                    "`zh` fills {zh_names:?} but `en` fills {en_names:?}"
-                )));
-            }
-            if zh.split(SEPARATOR).count() != en.split(SEPARATOR).count() {
-                return Err(at(&format!(
-                    "`zh` and `en` have different numbers of `{SEPARATOR}` parts"
-                )));
-            }
-            out.push(Entry {
-                key: key.clone(),
-                zh,
-                en,
-            });
+            out.push(entry);
         }
         out.sort_by(|a, b| a.key.cmp(&b.key));
         for e in out.iter().filter(|e| e.key.contains('/')) {
@@ -191,8 +209,7 @@ pub fn placeholders(phrase: &str) -> Result<BTreeSet<String>, String> {
 }
 
 /// A phrase with its placeholders filled; a part with a placeholder that has no value is left
-/// out. The generated `fill` of every language does the same, and of those with Chinese phrases
-/// `after`.
+/// out. Only GUI clients need the Chinese spacing rule in `after`.
 pub fn fill(phrase: &str, args: &BTreeMap<&str, &str>) -> String {
     phrase
         .split(SEPARATOR)
@@ -269,31 +286,62 @@ fn quoted(text: &str, kotlin: bool) -> String {
     format!("\"{text}\"")
 }
 
+fn capitalized(name: &str) -> String {
+    format!("{}{}", name[..1].to_ascii_uppercase(), &name[1..])
+}
+
 fn swift(families: &[Family]) -> String {
     let mut s = header("//");
     s.push_str(
-        "// The words of each value and how to fill them: apps/text.toml.
+        r#"// The words of each value and how to fill them: apps/text.toml.
+import Foundation
+import Synchronization
 
-/// The text table's Chinese phrases, by family and the kernel's value.
 public enum TextTable {
-",
+    private static let selected = Mutex("zh")
+
+    /// Set the app's resolved language before reading phrases.
+    public static var language: String {
+        get { selected.withLock { $0 } }
+        set { selected.withLock { $0 = newValue == "en" || newValue == "ru" ? newValue : "zh" } }
+    }
+
+"#,
     );
     for f in families {
+        let name = camel(f.name);
         let _ = writeln!(s, "    /// {}", f.meaning);
         let _ = writeln!(
             s,
-            "    public static let {}: [String: String] = [",
-            camel(f.name)
+            r#"    public static var {name}: [String: String] {{
+        switch language {{
+        case "en": En.{name}
+        case "ru": Ru.{name}
+        default: Zh.{name}
+        }}
+    }}
+"#
         );
-        for e in &f.entries {
+    }
+    for (lang, phrase) in LANGUAGES {
+        let _ = writeln!(s, "    private enum {} {{", capitalized(lang));
+        for f in families {
             let _ = writeln!(
                 s,
-                "        {}: {},",
-                quoted(&e.key, false),
-                quoted(&e.zh, false)
+                "        static let {}: [String: String] = [",
+                camel(f.name)
             );
+            for e in &f.entries {
+                let _ = writeln!(
+                    s,
+                    "            {}: {},",
+                    quoted(&e.key, false),
+                    quoted(phrase(e), false)
+                );
+            }
+            s.push_str("        ]\n");
         }
-        s.push_str("    ]\n\n");
+        s.push_str("    }\n\n");
     }
     s.push_str(
         "    /// `phrase` with its `{name}`s filled from `args`; a ` · ` part with a placeholder
@@ -326,25 +374,52 @@ public enum TextTable {
 fn kotlin(families: &[Family]) -> String {
     let mut s = header("//");
     s.push_str(
-        "// The words of each value and how to fill them: apps/text.toml.
+        r#"// The words of each value and how to fill them: apps/text.toml.
 package dev.rivulet.control
 
-/** The text table's Chinese phrases, by family and the kernel's value. */
 object TextTable {
-",
+    /** Set the app's resolved language before reading phrases. */
+    @Volatile
+    var language: String = "zh"
+        set(value) {
+            field = if (value == "en" || value == "ru") value else "zh"
+        }
+
+"#,
     );
     for f in families {
+        let name = camel(f.name);
         let _ = writeln!(s, "    /** {} */", f.meaning);
-        let _ = writeln!(s, "    val {}: Map<String, String> = mapOf(", camel(f.name));
-        for e in &f.entries {
+        let _ = writeln!(
+            s,
+            r#"    val {name}: Map<String, String>
+        get() = when (language) {{
+            "en" -> En.{name}
+            "ru" -> Ru.{name}
+            else -> Zh.{name}
+        }}
+"#
+        );
+    }
+    for (lang, phrase) in LANGUAGES {
+        let _ = writeln!(s, "    private object {} {{", capitalized(lang));
+        for f in families {
             let _ = writeln!(
                 s,
-                "        {} to {},",
-                quoted(&e.key, true),
-                quoted(&e.zh, true)
+                "        val {}: Map<String, String> = mapOf(",
+                camel(f.name)
             );
+            for e in &f.entries {
+                let _ = writeln!(
+                    s,
+                    "            {} to {},",
+                    quoted(&e.key, true),
+                    quoted(phrase(e), true)
+                );
+            }
+            s.push_str("        )\n");
         }
-        s.push_str("    )\n\n");
+        s.push_str("    }\n\n");
     }
     s.push_str(
         "    /**
@@ -381,34 +456,57 @@ object TextTable {
 fn csharp(families: &[Family]) -> String {
     let mut s = header("//");
     s.push_str(
-        "// The words of each value and how to fill them: apps/text.toml.
+        r#"// The words of each value and how to fill them: apps/text.toml.
 using System.Text;
 
 namespace Rivulet.Control;
 
-/// <summary>The text table's Chinese phrases, by family and the kernel's value.</summary>
 public static class TextTable
 {
-",
+    private static volatile string _language = "zh";
+
+    /// <summary>Set the app's resolved language before reading phrases.</summary>
+    public static string Language
+    {
+        get => _language;
+        set => _language = value is "en" or "ru" ? value : "zh";
+    }
+
+"#,
     );
     for f in families {
-        let name = camel(f.name);
+        let name = capitalized(&camel(f.name));
         let _ = writeln!(s, "    /// <summary>{}</summary>", f.meaning);
         let _ = writeln!(
             s,
-            "    public static readonly IReadOnlyDictionary<string, string> {}{} = new Dictionary<string, string>\n    {{",
-            name[..1].to_ascii_uppercase(),
-            &name[1..]
+            r#"    public static IReadOnlyDictionary<string, string> {name} => Language switch
+    {{
+        "en" => En.{name},
+        "ru" => Ru.{name},
+        _ => Zh.{name},
+    }};
+"#
         );
-        for e in &f.entries {
+    }
+    for (lang, phrase) in LANGUAGES {
+        let _ = writeln!(s, "    private static class {}\n    {{", capitalized(lang));
+        for f in families {
             let _ = writeln!(
                 s,
-                "        [{}] = {},",
-                quoted(&e.key, false),
-                quoted(&e.zh, false)
+                "        public static readonly IReadOnlyDictionary<string, string> {} = new Dictionary<string, string>\n        {{",
+                capitalized(&camel(f.name))
             );
+            for e in &f.entries {
+                let _ = writeln!(
+                    s,
+                    "            [{}] = {},",
+                    quoted(&e.key, false),
+                    quoted(phrase(e), false)
+                );
+            }
+            s.push_str("        };\n");
         }
-        s.push_str("    };\n\n");
+        s.push_str("    }\n\n");
     }
     s.push_str(
         "    /// <summary>
@@ -449,18 +547,37 @@ public static class TextTable
 fn typescript(families: &[Family]) -> String {
     let mut s = header("//");
     s.push_str("// The words of each value and how to fill them: apps/text.toml.\n");
-    for f in families {
-        let _ = writeln!(s, "\n/** {} */", f.meaning);
-        let _ = writeln!(
-            s,
-            "export const {}: Readonly<Record<string, string>> = {{",
-            camel(f.name)
-        );
-        for e in &f.entries {
-            let _ = writeln!(s, "  {}: {},", quoted(&e.key, false), quoted(&e.zh, false));
+    s.push_str("\nexport type TextLanguage = 'zh' | 'en' | 'ru';\ntype Phrases = Readonly<Record<string, string>>;\n");
+    for (lang, phrase) in LANGUAGES {
+        let _ = writeln!(s, "\nconst {lang} = {{");
+        for f in families {
+            let _ = writeln!(s, "  {}: {{", camel(f.name));
+            for e in &f.entries {
+                let _ = writeln!(
+                    s,
+                    "    {}: {},",
+                    quoted(&e.key, false),
+                    quoted(phrase(e), false)
+                );
+            }
+            s.push_str("  },\n");
         }
         s.push_str("};\n");
     }
+    for f in families {
+        let name = camel(f.name);
+        let _ = writeln!(
+            s,
+            "\n/** {} */\nexport let {name}: Phrases = zh.{name};",
+            f.meaning
+        );
+    }
+    s.push_str("\n/** Update the live exports. Read phrases after resolving the app language. */\nexport function setLanguage(language: TextLanguage): void {\n  const table = language === 'en' ? en : language === 'ru' ? ru : zh;\n");
+    for f in families {
+        let name = camel(f.name);
+        let _ = writeln!(s, "  {name} = table.{name};");
+    }
+    s.push_str("}\n");
     s.push_str(
         "
 /** `phrase` with its `{name}`s filled from `args`; a ` · ` part with a placeholder that has no value is left out. */

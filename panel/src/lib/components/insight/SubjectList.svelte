@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // The apps, sites or outbounds of the connections listed. Each narrows the table, and one
   // of each kind can hold at once.
   import type { Group } from '../../insight/pool';
@@ -38,7 +40,7 @@
 
 <div class="axes">
   <Segmented
-    label="按对象查看"
+    label={tr('按对象查看', 'View by subject', 'Группировка')}
     size="sm"
     full
     options={AXES}
@@ -60,7 +62,7 @@
     onclick={() => links.remove(links.axis)}
   >
     <span class="all"><Icon name="connections" /></span>
-    <span class="ellipsis">全部</span>
+    <span class="ellipsis">{tr('全部', 'All', 'Все')}</span>
     <span class="count num">{groups.reduce((n, g) => n + g.count, 0)}</span>
   </button>
   {#each rows as g (pointId(g.point))}
@@ -132,5 +134,8 @@
   }
   button > :global(.ellipsis) {
     flex: 1;
+  }
+  :global(html:lang(ru)) .axes :global(.seg button) {
+    padding-inline: 5px;
   }
 </style>

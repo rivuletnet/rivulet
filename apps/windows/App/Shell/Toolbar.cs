@@ -9,18 +9,15 @@ public sealed partial class Toolbar : StackPanel
 {
     private readonly KernelStore _store;
     private readonly Button _mode, _capture;
-    private readonly TextBlock _modeLabel = Build.Text("", 13), _captureLabel = Build.Text("接管", 13);
+    private readonly TextBlock _modeLabel = Build.Text("", 13), _captureLabel = Build.Text(L.Get("TrafficCapture"), 13);
     private readonly FrameworkElement _flag = Symbol.WarningFilled.View(12, Theme.Reject);
     private readonly RunButton _run;
-    private readonly ActivityButton _activity;
+    public ActivityButton Activity { get; } = new();
 
     /// <summary>How far what happened stands from what is taken over, while both are there.</summary>
     private double? _apart;
     /// <summary>Whether there is a mode to choose now. The button takes a moment to go.</summary>
     private bool _modes;
-
-    /// <summary>The user looks at what happened.</summary>
-    public event Action? HistoryOpens { add => _activity.Opens += value; remove => _activity.Opens -= value; }
 
     public Toolbar(AppContext app)
     {
@@ -33,7 +30,7 @@ public sealed partial class Toolbar : StackPanel
         _mode.Visibility = Visibility.Collapsed;
         _capture = Build.MenuButton(Build.Row(5, _flag, _captureLabel), CaptureMenu);
         _run = new(store, app.Life);
-        Children.Add(_activity = new(app));
+        Children.Add(Activity);
         Children.Add(_mode);
         Children.Add(_capture);
         Children.Add(_run.Margin(8, 0, 0, 0));
@@ -46,16 +43,16 @@ public sealed partial class Toolbar : StackPanel
     private void MakeRoom()
     {
         double? was = _apart;
-        _apart = _activity.Visibility == Visibility.Visible && _capture.Visibility == Visibility.Visible ? _capture.ActualOffset.X - _activity.ActualOffset.X : null;
+        _apart = Activity.Visibility == Visibility.Visible && _capture.Visibility == Visibility.Visible ? _capture.ActualOffset.X - Activity.ActualOffset.X - Activity.ActualWidth : null;
         if (was is not { } before || _apart is not { } now || before == now) return;
         // The mode shows once there is room for it: the two are never over each other.
         if (now > before) Motion.Fade(_mode, 0, 0);
-        Motion.Across(_activity, 0, 0.2, () =>
+        Motion.Across(Activity, 0, 0.2, () =>
         {
             // The title bar asks where the controls are when it is laid out.
             InvalidateArrange();
             Motion.Fade(_mode, 1, 0.12);
-        }, now - before + Motion.Off(_activity, true));
+        }, now - before + Motion.Off(Activity, true));
     }
 
     public static MenuFlyout ModeMenu(MenuFlyout menu, KernelStore store)
@@ -76,9 +73,9 @@ public sealed partial class Toolbar : StackPanel
         menu.Items.Add(Build.Toggle(Words.SystemProxy, look.SystemProxy.On, on => _ = _store.SetSystemProxy(on)));
         menu.Items.Add(Build.Toggle(Words.Tun, look.Tun.On, on => _ = _store.SetTun(on)));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("系统代理选项…", () => new ProxyOptions(_store).ShowAt(_capture)));
+        menu.Items.Add(Build.Item(L.Get("SystemProxyOptions"), () => new ProxyOptions(_store).ShowAt(_capture)));
         if (!look.Matches)
-            menu.Items.Add(Build.Item($"{Words.Button(Rivulet.Control.ConclusionButton.RestoreCapture)}（{look.Tag ?? "不一致"}）", () => _ = _store.RestoreCapture(), Symbol.Warning));
+            menu.Items.Add(Build.Item(L.F("Parentheses", Words.Button(Rivulet.Control.ConclusionButton.RestoreCapture), look.Tag ?? L.Get("Mismatch")), () => _ = _store.RestoreCapture(), Symbol.Warning));
         return menu;
     }
 
@@ -90,7 +87,7 @@ public sealed partial class Toolbar : StackPanel
         if (modes)
         {
             _modeLabel.Text = Words.Mode(_store.Mode);
-            AutomationProperties.SetName(_mode, "路由模式，" + _modeLabel.Text);
+            AutomationProperties.SetName(_mode, L.Get("RoutingModeLabel") + _modeLabel.Text);
         }
         if (modes != _modes)
         {
@@ -141,7 +138,7 @@ public sealed partial class RunButton : Grid
         _sign.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
         _busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         _busy.IsActive = busy;
-        _label.Text = running ? "停止" : "启动";
+        _label.Text = running ? L.Get("Stop") : L.Get("Start");
         _button.IsEnabled = !busy;
         AutomationProperties.SetName(_button, _label.Text);
     }
@@ -184,22 +181,22 @@ public sealed partial class ProxyOptions : Flyout
         _shown = (snapshot.Generation, target);
         _body.Children.Clear();
         var toggle = new ToggleSwitch { IsOn = port is not null, OnContent = "", OffContent = "", MinWidth = 0, IsEnabled = target is null || target != DeviceShape.ProxyName(device) };
-        toggle.Named("本机代理");
+        toggle.Named(L.Get("LocalProxy"));
         toggle.Toggled += (_, _) => _ = _store.ProxyPort.Finish(toggle.IsOn);
-        _body.Children.Add(Build.Columns("*,auto", 12, Build.Text("本机代理"), toggle));
+        _body.Children.Add(Build.Columns("*,auto", 12, Build.Text(L.Get("LocalProxy")), toggle));
         if (port is { } p)
         {
             var field = new PortField(_store.ProxyPort, toggle, 110);
             field.Fill(p);
-            _body.Children.Add(Build.Columns("*,auto", 12, Build.Text("端口"), field.Box));
+            _body.Children.Add(Build.Columns("*,auto", 12, Build.Text(L.Get("Port")), field.Box));
         }
         if (target is null || inbounds.Count < 2) return;
         var pick = new ComboBox { ItemsSource = inbounds, SelectedItem = target, MinWidth = 110 };
-        pick.Named("监听");
+        pick.Named(L.Get("ListenOn"));
         pick.SelectionChanged += (_, _) =>
         {
             if (pick.SelectedItem is string name && name != target) _ = _store.PointSystemProxy(name);
         };
-        _body.Children.Add(Build.Columns("*,auto", 12, Build.Text("监听"), pick));
+        _body.Children.Add(Build.Columns("*,auto", 12, Build.Text(L.Get("ListenOn")), pick));
     }
 }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +91,7 @@ class ConfigEditor(val model: ConfigModel, private val scope: CoroutineScope) {
         problems = refused?.error?.let(ConfigText::problems).orEmpty()
         error = when {
             e == null || problems.isNotEmpty() -> null
-            refused?.code == ErrorCode.FILE_CHANGED || refused?.code == ErrorCode.GENERATION_CONFLICT -> "文件在别处改过，没有覆盖"
+            refused?.code == ErrorCode.FILE_CHANGED || refused?.code == ErrorCode.GENERATION_CONFLICT -> tr(S.file_changed_elsewhere_not_overwritten)
             else -> KernelStore.message(e)
         }
     }

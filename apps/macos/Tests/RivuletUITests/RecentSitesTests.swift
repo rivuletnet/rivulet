@@ -89,7 +89,7 @@ import Testing
         await recent.send(site, to: "direct")
         let sent = try #require(kernel.sent.last { $0.method == Methods.overlayAdd.name })
         let overlay = try JSONDecoder().decode(NewOverlay.self, from: Data(sent.params.utf8))
-        #expect(overlay.expiresInMs == 3_600_000 && overlay.note == "*.example.com 改走 直连" && overlay.baseGeneration == store.info?.generation)
+        #expect(overlay.expiresInMs == 3_600_000 && overlay.note == "*.example.com → direct" && overlay.baseGeneration == store.info?.generation)
         // The app would go on over what it has open.
         #expect(overlay.connectionPolicy == .disconnect)
         let op = try #require(try JSONDecoder().decode(JSONValue.self, from: Data(overlay.patch.utf8)).arrayValue?.first)

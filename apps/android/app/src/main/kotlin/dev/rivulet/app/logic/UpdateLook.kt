@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.AppRelease
 import dev.rivulet.control.AppUpdate
 import dev.rivulet.control.UpdatePhase
@@ -32,12 +34,12 @@ sealed interface UpdateLook {
     val text: String?
         get() = when (this) {
             Unknown -> null
-            Checking -> "正在检查"
+            Checking -> tr(S.checking_now)
             Current -> Phrase.message("update.current")
             is Found -> new(release.version)
             is Downloading -> Phrase.message("update.downloading", "percent" to "$percent%")
             is Ready -> Phrase.message("update.ready")
-            Unchecked -> "检查失败"
+            Unchecked -> tr(S.check_failed)
             is Incomplete -> Phrase.message("update.incomplete")
         }
 

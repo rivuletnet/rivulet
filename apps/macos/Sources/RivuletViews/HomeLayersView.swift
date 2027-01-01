@@ -54,7 +54,7 @@ public struct FamilyMark: View {
                 } else {
                     StateDot()
                 }
-                Text("\(label) 不通").foregroundStyle(Theme.reject)
+                Text(L("%@ 不通", label)).foregroundStyle(Theme.reject)
             case .unused, .handled:
                 Circle().fill(Theme.t4.opacity(0.5)).frame(width: 6, height: 6)
                 Text(label).foregroundStyle(Theme.t3)
@@ -67,11 +67,11 @@ public struct FamilyMark: View {
 
     private var help: String {
         switch family {
-        case .ok: "\(label) 可用"
-        case .unreachable(true): "\(label) 不通（这个网络上次得出的结论）"
-        case .unreachable(false): "\(label) 不通"
-        case .unused: "最近没有 \(label) 连接"
-        case .handled: "\(label) 不通，已改走别的"
+        case .ok: L("%@ 可用", label)
+        case .unreachable(true): L("%@ 不通（这个网络上次得出的结论）", label)
+        case .unreachable(false): L("%@ 不通", label)
+        case .unused: L("最近没有 %@ 连接", label)
+        case .handled: L("%@ 不通，已改走别的", label)
         }
     }
 }

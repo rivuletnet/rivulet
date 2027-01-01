@@ -34,6 +34,42 @@ fn generated_files_match_the_text_table() {
     );
 }
 
+#[test]
+fn apps_get_all_translations_but_cli_and_imported_names_stay_monolingual() {
+    let mut table = text::load(&repo_root()).unwrap();
+    let word = table.iter_mut().find(|f| f.name == "word").unwrap();
+    let group = word
+        .entries
+        .iter_mut()
+        .find(|e| e.key == "group_name.pick")
+        .unwrap();
+    group.zh = "选组样例".into();
+    group.en = "sample selector".into();
+    group.ru = "пример выбора".into();
+    let outputs = text::render(&table);
+    for path in [
+        text::SWIFT,
+        text::KOTLIN,
+        text::CSHARP,
+        text::TYPESCRIPT,
+        text::RUST,
+        text::NAMES,
+    ] {
+        let output = &outputs[path];
+        assert_eq!(output.contains("选组样例"), path != text::RUST, "{path}");
+        assert_eq!(
+            output.contains("sample selector"),
+            path != text::NAMES,
+            "{path}"
+        );
+        assert_eq!(
+            output.contains("пример выбора"),
+            !matches!(path, text::RUST | text::NAMES),
+            "{path}"
+        );
+    }
+}
+
 /// The values of an enum of the control schema: plain strings, or the `kind` of tagged ones.
 fn schema_values(defs: &serde_json::Value, name: &str) -> BTreeSet<String> {
     let def = &defs[name];
@@ -129,6 +165,26 @@ fn every_value_the_kernel_names_has_its_words() {
     );
 }
 
+#[test]
+fn every_problem_variant_has_a_standalone_state_in_each_language() {
+    let table = text::load(&repo_root()).unwrap();
+    let problems = table.iter().find(|f| f.name == "problem").unwrap();
+    let states = table.iter().find(|f| f.name == "problem_state").unwrap();
+    assert_eq!(states.entries.len(), problems.entries.len());
+    for problem in &problems.entries {
+        let state = states
+            .get(&problem.key)
+            .unwrap_or_else(|| panic!("missing problem_state.{}", problem.key));
+        for phrase in [&state.zh, &state.en, &state.ru] {
+            assert!(
+                text::placeholders(phrase).unwrap().is_empty(),
+                "problem_state.{}: {phrase}",
+                state.key
+            );
+        }
+    }
+}
+
 /// Placeholders a client works out from other params (the table's header says
 /// how), with the params it needs.
 const COMPUTED: [(&str, &[&str]); 9] = [
@@ -183,16 +239,42 @@ fn reason_phrases_fill_only_the_params_the_kernel_sends() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
-/// The apps show `zh`: on a phone there is no command line, and on a computer
-/// not everybody uses it.
+// A translated sentence can still contain an untranslated menu path. Check the
+// templates before inserting user-supplied names, which may use any script.
+#[test]
+fn translated_phrases_do_not_leak_chinese_labels() {
+    for family in text::load(&repo_root()).unwrap() {
+        for entry in family.entries {
+            for (lang, phrase) in [("en", entry.en), ("ru", entry.ru)] {
+                assert!(
+                    !chinese(&phrase),
+                    "{}.{} ({lang}): {phrase}",
+                    family.name,
+                    entry.key
+                );
+            }
+        }
+    }
+}
+
+/// App users on phones need an alternative to shell commands in every language.
 #[test]
 fn what_to_do_next_is_never_only_a_command() {
-    let table = text::load(&repo_root()).unwrap_or_else(|e| panic!("{e}"));
+    let table = text::load(&repo_root()).unwrap();
     let next = table.iter().find(|f| f.name == "next").unwrap();
     for entry in &next.entries {
-        for (before, _) in entry.zh.match_indices("rivulet ") {
-            let before = &entry.zh[..before];
-            assert!(before.ends_with("，或运行 "), "{}: {}", entry.key, entry.zh);
+        for (phrase, alternative) in [
+            (&entry.zh, "，或运行 "),
+            (&entry.en, " or run: "),
+            (&entry.ru, " или выполните "),
+        ] {
+            for (at, _) in phrase.match_indices("rivulet ") {
+                assert!(
+                    phrase[..at].ends_with(alternative),
+                    "{}: {phrase}",
+                    entry.key
+                );
+            }
         }
     }
 }
@@ -211,6 +293,7 @@ fn a_missing_value_is_caught() {
         key: "urgent".into(),
         zh: "紧急".into(),
         en: "urgent".into(),
+        ru: "срочно".into(),
     });
     assert_eq!(
         coverage(&table, &schema["$defs"]),
@@ -221,16 +304,61 @@ fn a_missing_value_is_caught() {
     );
 }
 
-#[test]
-fn the_table_rejects_mismatched_placeholders() {
-    let table =
-        "[reason]\n\"dns.timeout\" = { zh = \"DNS 超时 · {timeout}\", en = \"DNS timeout\" }\n";
-    let mut full = String::from(table);
+fn with_reason(translations: &str) -> Result<Vec<Family>, String> {
+    let mut full = format!("[reason]\n\"dns.timeout\" = {{ {translations} }}\n");
     for (name, _) in text::FAMILIES.iter().skip(1) {
         full.push_str(&format!("[{name}]\n"));
     }
-    let error = text::parse(&full).unwrap_err();
-    assert!(error.contains("`en` fills"), "{error}");
+    text::parse(&full)
+}
+
+#[test]
+fn every_key_needs_three_nonempty_translations() {
+    let valid = r#"zh = "超时", en = "timeout", ru = "Тайм-аут""#;
+    for (translations, expected) in [
+        (
+            valid.replace(", ru = \"Тайм-аут\"", ""),
+            "`ru` must be a string",
+        ),
+        (
+            valid.replace("Тайм-аут", " "),
+            "`ru` must be one trimmed line",
+        ),
+        (valid.replace("ru =", "fr ="), "unknown language `fr`"),
+    ] {
+        let error = with_reason(&translations).unwrap_err();
+        assert!(
+            error.contains("reason.dns.timeout") && error.contains(expected),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn the_table_checks_placeholders_in_each_optional_part() {
+    let valid = r#"zh = "DNS 超时 · {timeout}", en = "DNS timeout · {timeout}", ru = "Тайм-аут DNS · {timeout}""#;
+    with_reason(valid).unwrap();
+    for (translations, expected) in [
+        (
+            valid.replace("DNS timeout · {timeout}", "DNS timeout"),
+            "`en` fills",
+        ),
+        (
+            valid.replace("DNS · {timeout}", "DNS · {elapsed}"),
+            "`ru` fills",
+        ),
+        (
+            valid.replace("Тайм-аут DNS · {timeout}", "Тайм-аут {timeout} · DNS"),
+            "`ru` fills",
+        ),
+        (
+            valid.replace("DNS · {timeout}", "DNS · {timeout"),
+            "unclosed",
+        ),
+    ] {
+        let error = with_reason(&translations).unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
 }
 
 #[test]

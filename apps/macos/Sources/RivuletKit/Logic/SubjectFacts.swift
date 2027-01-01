@@ -36,22 +36,22 @@ extension WindowModel {
                 return SubjectStatus(text: store.words(problem).title, tone: problem.toneMarked, problem: problem)
             }
             if let status = Self.troubled(live) { return status }
-            return SubjectStatus(text: detail.usage.flows == 0 && live.total == 0 ? "没有连接" : "正常", tone: .note)
+            return SubjectStatus(text: detail.usage.flows == 0 && live.total == 0 ? L("没有连接") : L("正常"), tone: .note)
         case .exit(let use, _, _):
             if let problem = discovery.running(use.problem) {
                 let words = store.words(problem)
-                return SubjectStatus(text: [words.state, words.when(Date())].compactMap { $0 }.joined(separator: "，"), tone: problem.toneMarked, problem: problem)
+                return SubjectStatus(text: [words.state, words.when(Date())].compactMap { $0 }.joined(separator: L("，")), tone: problem.toneMarked, problem: problem)
             }
             if live.fails, let status = Self.troubled(live) { return status }
-            if use.flows == 0 && live.total == 0 { return SubjectStatus(text: "没有连接", tone: .note) }
+            if use.flows == 0 && live.total == 0 { return SubjectStatus(text: L("没有连接"), tone: .note) }
             // Slower than usual, but not found to be a problem: the two numbers say it.
             if let now = use.time.nowMs, let high = use.time.usualHighMs, now > high { return nil }
-            return SubjectStatus(text: "正常", tone: .note)
+            return SubjectStatus(text: L("正常"), tone: .note)
         case .app(let origin, _):
             if live.trouble?.condition == .failing || live.fails, let status = Self.troubled(live) { return status }
             let slow = (origin.sites ?? []).filter { live.condition(of: $0.site.key) == .slow }.count
-            if slow > 0 { return SubjectStatus(text: "\(slow) 个网站变慢", tone: .slow) }
-            return Self.troubled(live) ?? SubjectStatus(text: "正常", tone: .note)
+            if slow > 0 { return SubjectStatus(text: L("%@ 个网站变慢", slow), tone: .slow) }
+            return Self.troubled(live) ?? SubjectStatus(text: L("正常"), tone: .note)
         case nil: return nil
         }
     }
@@ -62,22 +62,22 @@ extension WindowModel {
     }
 
     package func facts(_ answer: SubjectReport.Answer?, live: SubjectLive, model: FlowGroupsModel) -> [SubjectFact] {
-        let rates = SubjectFact(name: "现在", value: .rates(down: live.down, up: live.up))
-        func day(_ down: UInt64, _ up: UInt64) -> SubjectFact { SubjectFact(name: "24 小时", value: .bytes(down: down, up: up)) }
-        let blocked = live.blocked == 0 ? [] : [SubjectFact(name: "DNS 拦截", value: .text("\(live.blocked) 个域名"))]
+        let rates = SubjectFact(name: L("现在"), value: .rates(down: live.down, up: live.up))
+        func day(_ down: UInt64, _ up: UInt64) -> SubjectFact { SubjectFact(name: L("24 小时"), value: .bytes(down: down, up: up)) }
+        let blocked = live.blocked == 0 ? [] : [SubjectFact(name: L("DNS 拦截"), value: .text(L("%@ 个域名", live.blocked)))]
         switch answer {
         case .site(let detail):
             var out: [SubjectFact] = []
             // Where it goes now; the latest connection may be from before that changed.
             let current = detail.outbounds.first { $0.current == true }?.outbound ?? live.latest?.outbound ?? detail.usage.outbound
-            if let current { out.append(.init(name: "出口", value: .text(store.outboundName(current)))) }
-            if let row = live.latest, row.outbound == current { out.append(.init(name: TextTable.text(.word, "mode.rule"), value: .text(model.flows.ruleTitle(row)))) }
+            if let current { out.append(.init(name: L("出口"), value: .text(store.outboundName(current)))) }
+            if let row = live.latest, row.outbound == current { out.append(.init(name: L("单条规则"), value: .text(model.flows.ruleTitle(row)))) }
             return out + blocked + [day(detail.usage.downloadedBytes, detail.usage.uploadedBytes)]
         case .exit(let use, _, _):
             // What got through before it failed says nothing of now.
             let now = discovery.trouble(of: use.outbound)?.kind == .failing ? nil : use.time.nowMs
-            var out = [SubjectFact(name: "延迟", value: .latency(now, usual: use.time.usualMs)), SubjectFact(name: "没连上", value: .text(live.troubled.isEmpty ? "无" : "\(live.troubled.count) 个域名"))]
-            if let udp = use.udp { out.append(.init(name: "UDP", value: .text(udp ? "可用" : "不可用"))) }
+            var out = [SubjectFact(name: L("延迟"), value: .latency(now, usual: use.time.usualMs)), SubjectFact(name: L("没连上"), value: .text(live.troubled.isEmpty ? L("无") : L("%@ 个域名", live.troubled.count)))]
+            if let udp = use.udp { out.append(.init(name: "UDP", value: .text(udp ? L("可用") : L("不可用")))) }
             return out + [day(use.downloadedBytes, use.uploadedBytes)]
         case .app(let origin, _): return [rates] + blocked + [day(origin.downloadedBytes, origin.uploadedBytes)]
         case nil: return [rates]
@@ -115,8 +115,8 @@ package struct SubjectSite: Identifiable, Equatable {
     }
 
     package static func title(_ answer: SubjectReport.Answer?) -> String {
-        if case .exit(let use, _, _) = answer { return "走它的网站 \(use.sites)" }
-        return "连了哪些网站"
+        if case .exit(let use, _, _) = answer { return L("走它的网站 %@", use.sites) }
+        return L("连了哪些网站")
     }
 }
 

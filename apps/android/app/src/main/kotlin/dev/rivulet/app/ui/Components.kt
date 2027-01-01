@@ -168,7 +168,8 @@ internal fun <T> Segments(
     /** Smaller, to stand beside other things on a line. */
     compact: Boolean = false,
     /** A choice's height; the capsule adds 6. */
-    height: Dp = if (compact) 27.dp else 32.dp, select: (T) -> Unit,
+    height: Dp = if (compact) 27.dp else 32.dp,
+    labelInset: Dp = if (compact) 9.dp else 12.dp, select: (T) -> Unit,
 ) {
     val colors = Data.colors
     val at by animateFloatAsState(options.indexOf(selected).coerceAtLeast(0).toFloat(), spring(0.9f, 700f), label = "segment")
@@ -188,7 +189,7 @@ internal fun <T> Segments(
                     if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     select(option)
                 }
-                    .heightIn(min = height).padding(horizontal = if (compact) 9.dp else 12.dp, vertical = 5.dp),
+                    .heightIn(min = height).padding(horizontal = labelInset, vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

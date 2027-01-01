@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -112,8 +114,8 @@ internal fun WayTimes(way: InsightSiteOutbound, slowIn: InsightLeg?) {
     fun tint(leg: InsightLeg) = if (leg == slowIn) colors.reject else colors.leg(leg)
     val small = MaterialTheme.typography.bodySmall.tabular
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        WayRow("现在", parts, { it.nowMs }, scale, way.response.nowMs, 18.dp, FontWeight.SemiBold, ::tint)
-        if (usual > 0) WayRow("平时", parts, { it.usualMs }, scale, way.response.usualMs, 8.dp, FontWeight.Normal) { colors.leg(it).copy(alpha = 0.5f) }
+        WayRow(tr(S.now), parts, { it.nowMs }, scale, way.response.nowMs, 18.dp, FontWeight.SemiBold, ::tint)
+        if (usual > 0) WayRow(tr(S.usual), parts, { it.usualMs }, scale, way.response.usualMs, 8.dp, FontWeight.Normal) { colors.leg(it).copy(alpha = 0.5f) }
         FlowRow(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             parts.forEach { part ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -155,16 +157,16 @@ internal fun TroubledHosts(hosts: List<HostReach.Trouble>, marked: Boolean, modi
     val unit = LocalDensity.current.fontScale
     val style = MaterialTheme.typography.bodyMedium.tabular
     Column(modifier) {
-        PartTitle(if (hosts.all { it.broken }) "传输中断的域名" else "没连上的域名")
+        PartTitle(if (hosts.all { it.broken }) tr(S.domains_with_interrupted_transfers) else tr(S.unreachable_domains))
         hosts.take(SHOWN_HOSTS).forEach { host ->
             Row(Modifier.heightIn(min = 32.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(host.host, Modifier.weight(1f), style = style, color = if (marked) colors.danger else colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 Text(host.stage, style = style, color = colors.t3, maxLines = 1)
-                Text("${host.attempts} 次", Modifier.widthIn(min = 40.dp * unit), style = style, color = colors.t3, textAlign = TextAlign.End, maxLines = 1)
+                Text(tr(S.attempts_count, host.attempts), Modifier.widthIn(min = 40.dp * unit), style = style, color = colors.t3, textAlign = TextAlign.End, maxLines = 1)
             }
         }
         if (hosts.size > SHOWN_HOSTS) Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("还有 ${hosts.size - SHOWN_HOSTS} 个", style = style, color = colors.t3)
+            Text(tr(S.more_count, hosts.size - SHOWN_HOSTS), style = style, color = colors.t3)
         }
     }
 }
@@ -244,7 +246,7 @@ internal fun MeasureCurve(curve: InsightCurve, from: Long, until: Long, stretch:
             return words.size.width.toFloat()
         }
         val first = time(Format.hourMinute(from))
-        val last = time(if (live) "现在" else Format.hourMinute(until), end = true)
+        val last = time(if (live) tr(S.now) else Format.hourMinute(until), end = true)
         stretch?.first?.takeIf { it > from }?.let { start ->
             if (x(start) > first * 1.7f && x(start) < width - last * 1.7f) time(Format.hourMinute(start), x(start))
         }
@@ -278,7 +280,7 @@ internal fun AppHours(hours: List<InsightAppPoint>) {
     val hour = held?.let(hours::getOrNull)
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PartTitle("24 小时流量", if (hour == null) Modifier else Modifier.weight(1f, fill = false))
+            PartTitle(tr(S.hour_traffic), if (hour == null) Modifier else Modifier.weight(1f, fill = false))
             hour?.let {
                 val style = MaterialTheme.typography.bodySmall
                 Text(Format.hourMinute(it.startMs), style = style.tabular, color = colors.t3, maxLines = 1)
@@ -310,7 +312,7 @@ internal fun AppHours(hours: List<InsightAppPoint>) {
         Row(Modifier.padding(top = 5.dp)) {
             Text(Format.hourMinute(hours.first().startMs), style = small, color = colors.t3)
             Spacer(Modifier.weight(1f))
-            Text("现在", style = small, color = colors.t3)
+            Text(tr(S.now), style = small, color = colors.t3)
         }
     }
 }

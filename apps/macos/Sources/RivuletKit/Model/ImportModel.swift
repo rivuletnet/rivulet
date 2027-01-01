@@ -46,7 +46,9 @@ public final class ImportModel: Identifiable {
     /// The question whether the configuration may become the user's own was for this import.
     private var asked = false
     public var busy: Bool { working || sealed?.busy == true || asked && store.managedBusy }
-    public private(set) var preview: Preview?
+    public private(set) var preview: Preview? {
+        didSet { if preview == nil { groupChoices = [] } }
+    }
     public private(set) var error: String?
     /// What the provider said of the subscription that was read.
     public private(set) var userinfo: UserInfo?
@@ -74,6 +76,7 @@ public final class ImportModel: Identifiable {
     }
     /// The group the nodes go into, for a nodes-only import.
     public var group = ""
+    public private(set) var setsRoute = false
     /// The file the text came from, which names the configuration.
     public private(set) var file: URL?
     /// What to call what was read, never the address: it may hold a token.
@@ -101,6 +104,7 @@ public final class ImportModel: Identifiable {
     /// The groups in the file that takes them: one that is there for a while, or comes with a
     /// subscription, is not.
     private var written: [String] = []
+    private var occupied: Set<String> = []
     /// The one its user picks nodes in.
     private var picked: String?
     /// Set once the file was written; the sheet closes.
@@ -183,7 +187,7 @@ public final class ImportModel: Identifiable {
             do {
                 let base = try await store.connection.call(Methods.configGet)
                 prepare(for: base)
-                await load(text, taken: taken(in: base))
+                await load(text, taken: occupied)
             } catch { self.error = KernelStore.message(error) }
             if input != given { preview = nil; error = nil }
             working = false
@@ -203,7 +207,7 @@ public final class ImportModel: Identifiable {
             let limit = 32 << 20
             let data = try handle.read(upToCount: limit + 1) ?? Data()
             guard data.count <= limit, let text = String(data: data, encoding: .utf8) else {
-                self.error = "请选择 32 MB 以内的 UTF-8 文本文件。"
+                self.error = L("请选择 32 MB 以内的 UTF-8 文本文件。")
                 return
             }
             if let ask = SealedAsk(text, by: share) {
@@ -270,14 +274,14 @@ public final class ImportModel: Identifiable {
     private func show(_ read: FirstProfile, address: String?, beside base: ConfigView?) {
         let counts = ImportPlan.counts(read.preview, catalog: store.catalog)
         userinfo = read.preview.userinfo
-        guard into != nil || read.nodesOnly, let base else {
+        guard into != nil || read.nodesOnly, base != nil else {
             preview = .config(read.preview, counts: counts, url: address)
             return
         }
         guard counts.nodes > 0 else { return error = TextTable.text(.reason, "import.no_nodes") }
         let skipped = skippedLines(read.preview)
         if let address {
-            setNodes(.source(name: ImportPlan.sourceName(address, called: read.preview.name, taken: taken(in: base)), url: address), count: counts.nodes, skipped: skipped)
+            setNodes(.source(name: ImportPlan.sourceName(address, called: read.preview.name, taken: occupied), url: address), count: counts.nodes, skipped: skipped)
         } else {
             let nodes = read.preview.fragment.nodes.filter { store.catalog.role($0["type"]?.stringValue ?? "") == .node }
             setNodes(.list(nodes), count: nodes.count, skipped: skipped)
@@ -292,10 +296,14 @@ public final class ImportModel: Identifiable {
 
     private func prepare(for base: ConfigView) {
         previewTarget = (base.file.path, base.generation)
+        occupied = taken(in: base)
         using = base.file.profile ?? ImportPlan.startupProfile
         has = { [store] in ImportPlan.present($0, in: base, provider: store.managed) }
-        let config = FollowedFile.follows(base.file.config) ? base.config : ChangeBase(base).config
-        written = store.summary.groups.filter { Profile.group($0, in: config) != nil }
+        let followed = FollowedFile.follows(base.file.config)
+        let config = followed ? base.config : ChangeBase(base).config
+        setsRoute = into == nil && !followed && ImportPlan.canRoute(config)
+        let groups = Set(Profile.groups(config).compactMap(Profile.name))
+        written = store.summary.groups.filter { groups.contains($0) && !store.summary.subscriptions.contains($0) }
         picked = mainGroup(in: base.config).flatMap { written.contains($0) ? $0 : nil }
     }
 
@@ -383,9 +391,9 @@ public final class ImportModel: Identifiable {
         there = false
         if case .source(_, let url) = nodes, let name = has(url) { (nodes, there) = (.source(name: name, url: url), true) }
         preview = .nodes(nodes, count: count, skipped: skipped)
-        let choices = groupChoices
+        groupChoices = choices(for: nodes)
         // Added to a configuration there is, they go where its user picks nodes.
-        group = (into == nil ? nil : picked) ?? choices.first ?? ""
+        group = (into == nil ? nil : picked) ?? groupChoices.first ?? ""
     }
 
     public func back() {
@@ -398,12 +406,12 @@ public final class ImportModel: Identifiable {
     }
 
     /// Groups the nodes can go into.
-    public var groupChoices: [String] {
-        guard case .nodes(let nodes, _, _)? = preview else { return [] }
-        let existing = (into == nil ? store.summary.groups : written).filter { !store.summary.subscriptions.contains($0) }
+    public private(set) var groupChoices: [String] = []
+
+    private func choices(for nodes: ImportPlan.Nodes) -> [String] {
         // A group of its own cannot be made in a followed configuration.
-        if store.followed, case .list = nodes { return existing }
-        return ImportPlan.groupChoices(nodes: nodes, existing: existing)
+        if store.followed, case .list = nodes { return written }
+        return ImportPlan.groupChoices(nodes: nodes, existing: written, taken: occupied)
     }
 
     /// Adds what the preview shows (``Preview``).
@@ -465,7 +473,7 @@ public final class ImportModel: Identifiable {
 
     private func failed(_ why: String, ours: Bool = false) {
         if reader != nil { detail = why }
-        error = ours || reader == nil && Self.address(input) == nil ? why : "导入失败，请检查连接后重试。"
+        error = ours || reader == nil && Self.address(input) == nil ? why : L("导入失败，请检查连接后重试。")
     }
 
     private func create(_ p: ConfigImportPreview, url: String?, beside view: ConfigView) async throws {
@@ -535,12 +543,12 @@ public final class ImportModel: Identifiable {
         } else if FollowedFile.follows(file) {
             FollowedFile.addNodes(nodes, into: group, taken: ImportPlan.names(file).union(ImportPlan.names(view.config)), in: file)
         } else {
-            ConfigPatch.ops(from: file, to: ImportPlan.addNodes(file, nodes: nodes, group: group, catalog: store.catalog, routes: into == nil))
+            ConfigPatch.ops(from: file, to: ImportPlan.addNodes(file, nodes: nodes, group: group, catalog: store.catalog, routes: setsRoute))
         }
         guard !ops.isEmpty else { return true }
         if store.isManaged {
             asked = true
-            store.requestTakeover(with: ops, base: view.generation, doing: "添加节点") { [weak self] in
+            store.requestTakeover(with: ops, base: view.generation, doing: L("添加节点")) { [weak self] in
                 self?.asked = false
                 self?.failed($0)
             } then: { [weak self] in
@@ -569,8 +577,8 @@ public final class ImportModel: Identifiable {
         case noFile, changed
         var errorDescription: String? {
             switch self {
-            case .changed: "配置已变，请重新预览。"
-            case .noFile: "Rivulet 不是从配置文件启动的"
+            case .changed: L("配置已变，请重新预览。")
+            case .noFile: L("Rivulet 不是从配置文件启动的")
             }
         }
     }

@@ -11,11 +11,11 @@ public struct CleaningStep: Identifiable, Equatable, Sendable {
 
         public var title: String {
             switch self {
-            case .include: "保留"
-            case .exclude: "去掉"
-            case .rename: "改名"
-            case .dedupe: "去重"
-            case .sort: "排序"
+            case .include: L("保留")
+            case .exclude: L("去掉")
+            case .rename: L("改名")
+            case .dedupe: L("去重")
+            case .sort: L("排序")
             }
         }
     }
@@ -70,8 +70,8 @@ public struct CleaningStep: Identifiable, Equatable, Sendable {
     /// What stops the step from being written, in a word.
     public var problem: String? {
         switch kind {
-        case .include, .exclude: pattern.isEmpty ? "缺正则" : nil
-        case .rename: renames.isEmpty || renames.contains { $0.pattern.isEmpty } ? "缺正则" : nil
+        case .include, .exclude: pattern.isEmpty ? L("缺正则") : nil
+        case .rename: renames.isEmpty || renames.contains { $0.pattern.isEmpty } ? L("缺正则") : nil
         case .dedupe, .sort: nil
         }
     }
@@ -118,9 +118,9 @@ public enum Cleaning {
     /// What a step did, in a few words: `去掉 4`, `改名 12`, `移动 3`.
     public static func effect(_ e: ProcessEffect) -> String {
         switch e {
-        case .include(let n), .exclude(let n), .dedupe(let n): "去掉 \(n)"
-        case .rename(let r): TextTable.text(.event, "subscription_updated", ["renamed": "\(r.changed.count)"]) + (r.errors > 0 ? " · 跳过 \(r.errors)" : "")
-        case .sort(let s): "移动 \(s.moved)"
+        case .include(let n), .exclude(let n), .dedupe(let n): L("去掉 %@", n)
+        case .rename(let r): TextTable.text(.event, "subscription_updated", ["renamed": "\(r.changed.count)"]) + (r.errors > 0 ? L(" · 跳过 %@", r.errors) : "")
+        case .sort(let s): L("移动 %@", s.moved)
         }
     }
 
@@ -159,8 +159,8 @@ public enum Cleaning {
         if let over = expired(u, now: now) { return (over, true) }
         guard let e = u?.expire, let date = expiry(u) else { return nil }
         let days = (Double(e) - now.timeIntervalSince1970) / 86_400
-        guard days < 7 else { return ("\(date) 到期", false) }
-        let when = days < 1 ? Format.until(e * 1000, now: now) : "\(Int(days.rounded(.up))) 天后"
+        guard days < 7 else { return (L("%@ 到期", date), false) }
+        let when = days < 1 ? Format.until(e * 1000, now: now) : L("%@ 天后", Int(days.rounded(.up)))
         return (TextTable.text(.attention, "subscription_expiring", ["expire_day": when]), true)
     }
 
@@ -174,8 +174,8 @@ public enum Cleaning {
 
     public static func quota(_ u: UserInfo?) -> (used: Double, line: String)? {
         guard let q = allowance(u) else { return nil }
-        var line = "剩余 \(q.remaining)"
-        if let date = expiry(u) { line += " · 到期 \(date)" }
+        var line = L("剩余 %@", q.remaining)
+        if let date = expiry(u) { line += L(" · 到期 %@", date) }
         return (1 - q.fraction, line)
     }
 

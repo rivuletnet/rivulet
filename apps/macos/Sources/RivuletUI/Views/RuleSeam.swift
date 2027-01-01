@@ -96,8 +96,8 @@ private struct RuleNoteField: View {
             .background { Color(nsColor: .controlBackgroundColor).padding(.horizontal, -6).padding(.vertical, -RuleSeam.room) }
             HStack(spacing: 6) {
                 if let error = note?.error { Text(error).font(.system(size: 11)).foregroundStyle(Theme.danger).lineLimit(1).help(error) }
-                Button("不保存") { model.discardNote() }
-                Button("保存") { model.saveNote() }.buttonStyle(.borderedProminent)
+                Button(L("不保存")) { model.discardNote() }
+                Button(L("保存")) { model.saveNote() }.buttonStyle(.borderedProminent)
             }
             .controlSize(.small).disabled(model.notingBusy).fixedSize()
             // They take no height, so nothing moves when they come.
@@ -112,7 +112,7 @@ private struct RuleNoteField: View {
 
 extension RuleNoteField {
     private var field: some View {
-        TextField("注释", text: Binding(get: { model.noting?.text ?? "" }, set: { if model.noting != nil { model.noting?.text = $0 } }),
+        TextField(L("注释"), text: Binding(get: { model.noting?.text ?? "" }, set: { if model.noting != nil { model.noting?.text = $0 } }),
                   prompt: Text(RuleText.ui("add_note")), axis: .vertical)
             .textFieldStyle(.plain)
             .focused($focused)

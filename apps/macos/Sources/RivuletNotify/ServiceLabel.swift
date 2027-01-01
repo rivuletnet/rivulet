@@ -2,7 +2,7 @@
 /// "service:", and links must keep the full key returned by the kernel.
 public enum ServiceLabel {
     public static func historical(_ id: String) -> String {
-        name(id) + "（旧分类）"
+        name(id) + L("（旧分类）")
     }
 
     /// In a view that labels the service type separately.

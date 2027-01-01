@@ -86,7 +86,7 @@ public sealed partial class RuleCells : Grid
     private readonly RulesModel _model;
     private readonly TextBlock _number = Build.Text("", 12, Theme.T3), _name = Build.Text("", 13.5).Whole(), _condition = Build.Text("", 12, Theme.Caption).Whole(), _until = Build.Text("", 12, Theme.Temporary.Mix(Theme.T1, 0.45, 0)),
         _target = Build.Text("", 13.5).Whole(), _hits = Build.Text("", 13.5), _last = Build.Text("", 12, Theme.Caption);
-    private readonly FrameworkElement _off = Build.Mark(Symbol.Pause, 10, Theme.T3).Tip("已停用"), _rest = Symbol.Rest.View(14, Theme.T3);
+    private readonly FrameworkElement _off = Build.Mark(Symbol.Pause, 10, Theme.T3).Tip(L.Get("Disabled")), _rest = Symbol.Rest.View(14, Theme.T3);
     private readonly Rectangle _bar = new() { Height = 4, RadiusX = 2, RadiusY = 2, Fill = Theme.DownBar.Brush, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Border _mark = new() { IsHitTestVisible = false, Background = Theme.Accent.Fade(0.1, 0.16).Brush, CornerRadius = new(4), Margin = new(4, 1, 4, 1) };
     private readonly Border _line = new() { Height = 1, Background = Theme.Line.Brush, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(Before, 0, After, 0) };
@@ -173,7 +173,7 @@ public sealed partial class RuleCells : Grid
     {
         var rule = row.Origin?.Rule;
         bool off = rule is { } r && RuleText.Disabled(r);
-        string name = rule is { } n ? RuleText.Title(n) : "默认", second = (rule is { } s ? RuleText.Second(s, row.Beside, _model.AllSets) : "上面的规则都没命中的连接") ?? "";
+        string name = rule is { } n ? RuleText.Title(n) : L.Get("Default"), second = (rule is { } s ? RuleText.Second(s, row.Beside, _model.AllSets) : L.Get("ConnectionsThatMatchNoneOfTheRules")) ?? "";
         _number.Text = row.Origin is not null ? $"{row.Place + 1}" : "";
         Shown(_rest, row.IsDefault);
         _name.Text = name;
@@ -191,13 +191,13 @@ public sealed partial class RuleCells : Grid
         }
         bool temporary = row.Origin?.Overlay is not null;
         Shown(_passing, temporary);
-        _until.Text = row.Origin?.Overlay?.ExpiresAtMs is { } until ? Format.Left(until, Clock.Now) : "临时";
+        _until.Text = row.Origin?.Overlay?.ExpiresAtMs is { } until ? Format.Left(until, Clock.Now) : L.Get("TemporaryLabel");
         _target.Text = _model.Target(rule);
         _target.Foreground = (rule is { } x && RuleText.Rejects(x) ? Theme.Warning : _model.IsDirect(rule) ? Theme.Ok.Mix(Theme.T1, 0.3, 0.1) : Theme.T1).Brush;
         // Not read yet is not none, and none is said in words alone.
         bool caught = row.Hits > 0 || row.LastHit is not null;
         _hits.Text = caught && row.Hits is { } hits ? Format.Count(hits) : "";
-        _last.Text = row.LastHit is { } last ? Format.Ago(last, Clock.Now) : row.Hits == 0 ? "没命中过" : "";
+        _last.Text = row.LastHit is { } last ? Format.Ago(last, Clock.Now) : row.Hits == 0 ? L.Get("NeverMatched") : "";
         Shown(_hits, caught);
         Shown(_last, _last.Text.Length > 0);
         if (_rail is not null) Shown(_rail, caught && row.Hits is not null);
@@ -207,7 +207,7 @@ public sealed partial class RuleCells : Grid
         Shown(_mark, row.Matched);
         Shown(_line, row.Parted);
         Fit(row, second.Length == 0, caught || row.Hits is null);
-        AutomationProperties.SetName(this, string.Join("，", new[] { _number.Text, name, written ? RuleLayout.Read(second) : second, _target.Text, off ? "已停用" : "", temporary ? "临时 " + _until.Text : "", row.Trouble?.Words, _hits.Text.Length > 0 ? $"命中 {_hits.Text}" : _last.Text }.Where(t => !string.IsNullOrEmpty(t))));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _number.Text, name, written ? RuleLayout.Read(second) : second, _target.Text, off ? L.Get("Disabled") : "", temporary ? L.Get("Temporary") + _until.Text : "", row.Trouble?.Words, _hits.Text.Length > 0 ? L.F("HitCount", _hits.Text) : _last.Text }.Where(t => !string.IsNullOrEmpty(t))));
     }
 }
 
@@ -237,7 +237,7 @@ public sealed partial class RuleSeam : StackPanel
         _line.Visibility = _below.Visibility;
         _below.Margin = new(RuleCells.Before, 0, RuleCells.After, Below);
         _above.Margin = new(RuleCells.Before, seam.At == 0 ? 4 : seam.Above is null && !_above.Writes ? 1 : Apart, RuleCells.After, 0);
-        AutomationProperties.SetName(this, string.Join("，", new[] { seam.Below, seam.Above }.OfType<string>().Select(RuleLayout.Read)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { seam.Below, seam.Above }.OfType<string>().Select(RuleLayout.Read)));
     }
 
     public void Take()
@@ -316,7 +316,7 @@ public sealed partial class RuleNote : Grid
         }
         _whole = text;
         Tell();
-        _open.Named(none ? _words.Text : $"{Words.Text(TextTable.Message, "rule.edit_note")}，{RuleLayout.Read(said)}");
+        _open.Named(none ? _words.Text : L.F("CommaPair", Words.Text(TextTable.Message, "rule.edit_note"), RuleLayout.Read(said)));
     }
 
     /// <summary>Tells the whole of it while it is cut short or its lines are run together.</summary>
@@ -399,7 +399,7 @@ public sealed partial class RuleNote : Grid
         _wrong = Build.Text("", 11.5, Theme.Danger);
         _wrong.MaxWidth = 200;
         _busy = new() { Width = 14, Height = 14, MinWidth = 0, MinHeight = 0, IsActive = false };
-        _ways = Build.Row(6, _wrong, _busy, Small("不保存", _model.DiscardNote), Small("保存", () => _ = _model.SaveNote(), true));
+        _ways = Build.Row(6, _wrong, _busy, Small(L.Get("DonTSave"), _model.DiscardNote), Small(L.Get("Save"), () => _ = _model.SaveNote(), true));
         _ways.VerticalAlignment = VerticalAlignment.Top;
         // They take no height, so nothing moves when they come.
         double past = _side == NoteSide.Below ? 2 : -1;
@@ -427,7 +427,7 @@ public sealed partial class RuleSetCells : Grid, IRow<RuleSetStatus>
     {
         _model = model;
         Height = RuleCells.High;
-        _update = Build.IconButton(Symbol.Refresh, "更新", () => { if (_set is { } set) _ = _model.Update(set.Name); }, 13, 28);
+        _update = Build.IconButton(Symbol.Refresh, L.Get("UpdateAction"), () => { if (_set is { } set) _ = _model.Update(set.Name); }, 13, 28);
         // It comes with the pointer.
         _update.Opacity = 0;
         PointerEntered += (_, _) => Motion.Fade(_update, 1, 0.12);
@@ -451,11 +451,11 @@ public sealed partial class RuleSetCells : Grid, IRow<RuleSetStatus>
         bool remote = set.Type == RuleSetType.Remote && _model.Runs, busy = _model.IsUpdating(set.Name);
         _name.Text = set.Name;
         // One that is not in use has none loaded: what it is from is what there is.
-        _line.Text = _model.Runs ? RuleSetText.Line(set) : set.Type == RuleSetType.Local ? "本地" : Uri.TryCreate(set.Source, UriKind.Absolute, out var from) ? from.Host : "远程";
+        _line.Text = _model.Runs ? RuleSetText.Line(set) : set.Type == RuleSetType.Local ? L.Get("Local") : Uri.TryCreate(set.Source, UriKind.Absolute, out var from) ? from.Host : L.Get("Remote");
         _state.Text = _model.Runs ? RuleSetText.Updated(set, Clock.Now) : "";
         _state.Foreground = (RuleSetText.Failed(set) ? Theme.Danger : Theme.Caption).Brush;
         _update.Visibility = remote && !busy ? Visibility.Visible : Visibility.Collapsed;
         _busy.IsActive = busy;
-        AutomationProperties.SetName(this, string.Join("，", new[] { set.Name, _line.Text, _state.Text }.Where(t => t.Length > 0)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { set.Name, _line.Text, _state.Text }.Where(t => t.Length > 0)));
     }
 }

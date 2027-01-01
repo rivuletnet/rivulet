@@ -1,6 +1,6 @@
 # 命令行
 
-本页在 Linux 上安装 Rivulet，启动一个本机代理，再把它装成系统服务。macOS 和 Windows 的 App 自带同一个命令，在「设置」中打开「命令行」后即可使用。
+本页在 Linux 上安装 Rivulet，启动一个本机代理，再把它装成系统服务。macOS 和 Windows 的 App 自带同一个命令，在「设置」中打开「命令行」后即可使用。命令行的帮助和输出始终使用英文，不随客户端语言切换。
 
 系统服务默认只允许 root 控制。安装后，查询和修改都要在 `rivulet` 前加 `sudo`。如需授权其他用户，见[控制接口](../reference/device.md#控制接口)。
 
@@ -9,8 +9,8 @@
 从[发布页](https://github.com/rivuletnet/rivulet/releases)下载与处理器对应的 `linux-x86_64.tar.gz` 或 `linux-arm64.tar.gz`。以 x86_64 版为例，解压后进入目录。
 
 ```sh
-tar -xzf Rivulet-0.6.5-linux-x86_64.tar.gz
-cd Rivulet-0.6.5-linux-x86_64
+tar -xzf Rivulet-0.7.0-linux-x86_64.tar.gz
+cd Rivulet-0.7.0-linux-x86_64
 sudo install -m 755 rivulet /usr/local/bin/
 rivulet --version
 ```

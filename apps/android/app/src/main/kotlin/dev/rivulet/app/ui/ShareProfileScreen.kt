@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
@@ -83,7 +85,7 @@ fun ShareProfileScreen(app: RivuletApplication, model: ConfigModel, name: String
         nearby.look()
         onDispose { if (activity?.isChangingConfigurations != true) nearby.rest() }
     }
-    SubScaffold("分享「$name」", nav) { padding ->
+    SubScaffold(tr(S.share_named, name), nav) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(formPadding(padding)),
             verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -99,7 +101,7 @@ private fun Nearby(nearby: NearbyModel, localNetwork: LocalNetwork, send: (Nearb
     val sending = nearby.sending
     val devices = nearby.rows
     val trouble = nearby.trouble
-    FormSection(header = "附近") {
+    FormSection(header = tr(S.nearby)) {
         devices.forEachIndexed { i, d ->
             if (i > 0) FormDivider(58.dp)
             DeviceRow(d, sending?.takeIf { it.device.id == d.id }, nearby.outcomes[d.id], { send(d) }, nearby::cancel)
@@ -108,12 +110,12 @@ private fun Nearby(nearby: NearbyModel, localNetwork: LocalNetwork, send: (Nearb
             if (devices.isNotEmpty()) FormDivider(58.dp)
             FormRow {
                 Icon(Icons.Outlined.Warning, contentDescription = null, tint = Data.colors.reject, modifier = Modifier.size(22.dp))
-                Text(if (trouble == "denied") "不能访问本地网络" else "找不了附近的设备", Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-                if (trouble == "denied") TextButton(onClick = localNetwork::allow) { Text("去设置") }
+                Text(if (trouble == "denied") tr(S.can_t_access_local_network) else tr(S.can_t_find_nearby_devices), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+                if (trouble == "denied") TextButton(onClick = localNetwork::allow) { Text(tr(S.open_settings)) }
             }
         } else if (devices.isEmpty()) FormRow {
             CircularProgressIndicator(Modifier.padding(2.dp).size(18.dp), strokeWidth = 2.dp)
-            Text("让对方在「配置」里点「+」，打开「导入」", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t2)
+            Text(tr(S.ask_the_recipient_to_open_configuration_tap), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t2)
         }
     }
 }
@@ -125,12 +127,12 @@ private fun DeviceRow(d: NearbyDevice, sending: NearbyModel.Sending?, outcome: N
         Icon(platformIcon(d.platform), contentDescription = null, tint = Data.colors.t2, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(d.name, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            if (sending != null) Caption("等对方接收")
+            if (sending != null) Caption(tr(S.waiting_for_recipient))
             else if (outcome != null) Caption(outcome.text, color = if (outcome.sent) Data.colors.ok else Data.colors.reject)
         }
         if (sending != null) {
             if (sending.digits == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Digits(sending.digits)
-            IconButton(onClick = cancel) { Icon(Icons.Outlined.Close, contentDescription = "收回", tint = Data.colors.t3) }
+            IconButton(onClick = cancel) { Icon(Icons.Outlined.Close, contentDescription = tr(S.withdraw), tint = Data.colors.t3) }
         }
     }
 }
@@ -144,27 +146,27 @@ private fun Digits(digits: String) = Text(
 @Composable
 private fun Elsewhere(sealed: SealedShare?, send: (SealedShare) -> Unit) {
     val context = LocalContext.current
-    FormSection(header = "发到别的 App") {
-        FormRow(onClick = sealed?.let { { copy(context, "口令", it.passphrase) } }, minHeight = 68.dp) {
+    FormSection(header = tr(S.send_to_another_app)) {
+        FormRow(onClick = sealed?.let { { copy(context, tr(S.passphrase), it.passphrase) } }, minHeight = 68.dp) {
             if (sealed == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(sealed.passphrase, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace), color = Data.colors.t1, maxLines = 1)
-                    Caption("口令另外告诉对方")
+                    Caption(tr(S.send_the_passphrase_separately))
                 }
-                Icon(Icons.Outlined.ContentCopy, contentDescription = "拷贝", tint = Data.colors.accent, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.ContentCopy, contentDescription = tr(S.copy), tint = Data.colors.accent, modifier = Modifier.size(20.dp))
             }
         }
         FormDivider()
         FormRow(Modifier.alpha(if (sealed != null) 1f else 0.5f), onClick = sealed?.let { { send(it) } }) {
             Icon(Icons.Outlined.Share, contentDescription = null, tint = Data.colors.accentText, modifier = Modifier.size(22.dp))
-            Text("发送…", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
+            Text(tr(S.send), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
         }
     }
 }
 
 /** As a message when it fits one, else as a file. */
 private fun send(context: Context, name: String, sealed: SealedShare) {
-    val message = "用 Rivulet 打开：复制整段，粘贴到「导入」\n${sealed.text}"
+    val message = tr(S.open_in_rivulet_copy_this_entire_message, sealed.text)
     val intent = Intent(Intent.ACTION_SEND)
     if (message.length <= MESSAGE_LIMIT) intent.setType("text/plain").putExtra(Intent.EXTRA_TEXT, message)
     else {
@@ -173,7 +175,7 @@ private fun send(context: Context, name: String, sealed: SealedShare) {
         intent.setType("application/octet-stream").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, "${context.packageName}.files", file))
     }
-    Background.open(context, listOf(Intent.createChooser(intent, "分享「$name」")))
+    Background.open(context, listOf(Intent.createChooser(intent, tr(S.share_named, name))))
 }
 
 private const val MESSAGE_LIMIT = 3_000
@@ -186,14 +188,14 @@ internal fun OfferHost(nearby: NearbyModel) {
         // Not by a tap beside it: the other one waits for an answer.
         onDismissRequest = { nearby.answer(false) },
         properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(if (offer.name.isBlank()) "${offer.device} 想分享一份配置给你" else "${offer.device} 想分享「${offer.name}」给你") },
+        title = { Text(if (offer.name.isBlank()) tr(S.wants_to_share_a_configuration, offer.device) else tr(S.wants_to_share, offer.device, offer.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Digits(offer.digits)
-                Text("和对方屏幕上的数字一样再接收")
+                Text(tr(S.accept_only_if_the_numbers_on_both))
             }
         },
-        confirmButton = { TextButton(onClick = { nearby.answer(true) }) { Text("接收") } },
-        dismissButton = { TextButton(onClick = { nearby.answer(false) }) { Text("不要") } },
+        confirmButton = { TextButton(onClick = { nearby.answer(true) }) { Text(tr(S.accept)) } },
+        dismissButton = { TextButton(onClick = { nearby.answer(false) }) { Text(tr(S.decline)) } },
     )
 }

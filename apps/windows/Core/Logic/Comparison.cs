@@ -35,7 +35,7 @@ public sealed record ConfigDifference(ConfigPart Part, IReadOnlyList<DifferenceL
         bool followed = DeviceShape.Get(before, "managed") is not null, follows = DeviceShape.Get(after, "managed") is not null;
         if (versions && followed != follows)
         {
-            static string Whose(bool provider) => provider ? "跟随机场" : Words.Text(TextTable.Message, "profile_own");
+            static string Whose(bool provider) => provider ? L.Get("FollowProvider") : Words.Text(TextTable.Message, "profile_own");
             Add(ConfigPart.Rules, [new($"{Whose(followed)} → {Whose(follows)}")]);
         }
         else
@@ -84,8 +84,8 @@ public sealed record ConfigDifference(ConfigPart Part, IReadOnlyList<DifferenceL
             var names = which.Select(w => w.Key.Name).ToList();
             if (names.Count == 0) return;
             string Said(string text) => Words.Text(TextTable.Message, key, new Dictionary<string, string> { ["names"] = text });
-            string all = string.Join("、", names);
-            lines.Add(names.Count > Most ? new(Said($"{string.Join("、", names.Take(Most))} 等 {names.Count} 个"), all) : new(Said(all)));
+            string all = string.Join(L.Get("ListSeparator"), names);
+            lines.Add(names.Count > Most ? new(Said(L.F("ValueTotal", string.Join(L.Get("ListSeparator"), names.Take(Most)), names.Count)), all) : new(Said(all)));
         }
         Add("compare_more", now.Where(x => !a.ContainsKey(x.Key)));
         Add("compare_less", old.Where(x => !b.Contains(x.Key)));

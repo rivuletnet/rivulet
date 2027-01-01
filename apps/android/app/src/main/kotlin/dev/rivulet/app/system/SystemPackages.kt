@@ -1,5 +1,7 @@
 package dev.rivulet.app.system
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -114,7 +116,7 @@ class SystemPackages(private val context: Context) : AppPackages {
         val new = manager.getPackageArchiveInfo(file.path, flags) ?: throw AppPackages.Refused(BROKEN)
         val own = manager.getPackageInfo(context.packageName, flags)
         if (new.packageName != own.packageName || new.longVersionCode <= own.longVersionCode || new.versionName != release.version || signers(new).let { it.isEmpty() || it != signers(own) }) {
-            throw AppPackages.Refused("安装包的签名或版本不符")
+            throw AppPackages.Refused(tr(S.package_signature_or_version_mismatch))
         }
     }
 
@@ -122,16 +124,16 @@ class SystemPackages(private val context: Context) : AppPackages {
     private fun signers(p: PackageInfo) = (p.signingInfo?.apkContentsSigners ?: p.signatures).orEmpty().toSet()
 
     companion object {
-        private const val BROKEN = "安装包校验失败"
-        private const val NO_SPACE = "存储空间不够"
+        private val BROKEN: String get() = tr(S.package_verification_failed)
+        private val NO_SPACE: String get() = tr(S.insufficient_storage)
 
         internal fun reason(status: Int): String = when (status) {
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "系统不允许安装"
-            PackageInstaller.STATUS_FAILURE_CONFLICT -> "安装包的签名或版本不符"
-            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "新版本不支持这台手机"
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> tr(S.installation_blocked_by_system)
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> tr(S.package_signature_or_version_mismatch)
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> tr(S.new_version_doesn_t_support_this_phone)
             PackageInstaller.STATUS_FAILURE_INVALID -> BROKEN
             PackageInstaller.STATUS_FAILURE_STORAGE -> NO_SPACE
-            else -> "系统没有完成安装"
+            else -> tr(S.system_didn_t_finish_installation)
         }
 
         /** Where the user lets this app install. */

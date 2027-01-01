@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.Immutable
 import dev.rivulet.control.FlowOrigin
 import dev.rivulet.control.FlowOriginKind
@@ -46,7 +48,7 @@ data class LinkPoint(val id: LinkKey, val title: String) {
 
         fun site(target: FlowTarget): LinkPoint {
             val shown = if (target.kind == FlowTargetKind.Domain) target.site?.name ?: target.site?.key ?: target.key else InsightConnections.name(target)
-            return LinkPoint(LinkKey.site(target.site?.key ?: target.key), shown.ifEmpty { "目标未知" })
+            return LinkPoint(LinkKey.site(target.site?.key ?: target.key), shown.ifEmpty { tr(S.unknown_destination) })
         }
 
         fun origin(o: FlowOrigin, appName: (String) -> String? = { null }) = LinkPoint(LinkKey.source(o), InsightConnections.name(o, appName))
@@ -98,16 +100,16 @@ data class LinkTrace(val row: FlowRow, val naming: LinkNaming = LinkNaming.plain
     val id: FlowRecord get() = row.record
 
     val source: LinkPoint get() = LinkPoint(LinkKey.source(row.from), InsightConnections.name(row.from, naming::app))
-    val inlet: LinkPoint get() = LinkPoint(LinkKey(LinkKey.Axis.Inlet, row.inbound), row.inbound.ifEmpty { "入口未知" })
+    val inlet: LinkPoint get() = LinkPoint(LinkKey(LinkKey.Axis.Inlet, row.inbound), row.inbound.ifEmpty { tr(S.unknown_entry) })
     val rule: LinkPoint
         get() = LinkPoint(
             LinkKey(LinkKey.Axis.Rule, if (row.kind == FlowRow.Kind.Rejected) row.rule else row.reason, row.generation.toString()),
-            naming.rule(row).ifEmpty { "规则未知" },
+            naming.rule(row).ifEmpty { tr(S.unknown_rule) },
         )
     val exit: LinkPoint
         get() = LinkPoint(exitKey, InsightConnections.exit(row, naming.role(row)))
     private val exitKey: LinkKey get() = if (row.kind == FlowRow.Kind.Rejected && !(row.fellBack && row.outbound.isNotEmpty())) LinkKey.blocked else LinkKey.exit(row.outbound)
-    val host: LinkPoint get() = LinkPoint(LinkKey(LinkKey.Axis.Host, row.host.lowercase()), row.host.ifEmpty { "目标未知" })
+    val host: LinkPoint get() = LinkPoint(LinkKey(LinkKey.Axis.Host, row.host.lowercase()), row.host.ifEmpty { tr(S.unknown_destination) })
     val site: LinkPoint get() = LinkPoint.site(row.to)
     val groups: List<LinkPoint> get() = row.selectors.map { LinkPoint(LinkKey(LinkKey.Axis.Group, it.group), it.group) }
 
@@ -160,8 +162,10 @@ data class LinkTrace(val row: FlowRow, val naming: LinkNaming = LinkNaming.plain
 }
 
 /** The orders a list of connections can be in. */
-enum class LinkOrder(val title: String) {
-    Recent("最近开始"), Ended("最近结束"), DownRate("下载速率"), UpRate("上传速率"), Bytes("累计流量"), Latency("首字节耗时");
+enum class LinkOrder(private val localized: () -> String) {
+    Recent({ tr(S.recently_started) }), Ended({ tr(S.recently_ended) }), DownRate({ tr(S.download_speed) }), UpRate({ tr(S.upload_speed) }), Bytes({ tr(S.total_traffic) }), Latency({ tr(S.time_to_first_byte) });
+
+    val title: String get() = localized()
 
     /** Follows what goes on in a connection, so the order would never rest by itself. */
     val live: Boolean get() = this == DownRate || this == UpRate || this == Bytes

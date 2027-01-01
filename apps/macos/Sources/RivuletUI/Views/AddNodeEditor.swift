@@ -25,7 +25,7 @@ struct AddNodeEditor: View {
     private var motion: Animation? { reducedMotion ? nil : .smooth(duration: 0.22) }
     private var problem: String? {
         if draft.edit.memberOf.contains(where: { $0.value && !model.groupTags.contains($0.key) }) {
-            return "所选的组已不在配置中，请取消后重新添加"
+            return L("所选的组已不在配置中，请取消后重新添加")
         }
         return model.problem(draft.edit)
     }
@@ -36,38 +36,38 @@ struct AddNodeEditor: View {
             .navigationTitle("")
             .toolbar {
                 ToolbarItem(placement: .navigation) {
-                    Button(action: cancel) { Text("取消").frame(minWidth: 46) }
+                    Button(action: cancel) { Text(L("取消")).frame(minWidth: 46) }
                         .keyboardShortcut(.cancelAction).disabled(busy)
                 }
                 ToolbarItem(placement: .principal) {
-                    Text("添加节点").font(.system(size: 14, weight: .semibold))
+                    Text(L("添加节点")).font(.system(size: 14, weight: .semibold))
                 }.sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .primaryAction) {
-                    Button { resetting = true } label: { Label("还原所有更改", systemImage: "arrow.uturn.backward") }
-                        .help("还原所有更改").disabled(!draft.dirty || busy)
+                    Button { resetting = true } label: { Label(L("还原所有更改"), systemImage: "arrow.uturn.backward") }
+                        .help(L("还原所有更改")).disabled(!draft.dirty || busy)
                 }
                 ToolbarItem(placement: .primaryAction) { saveControls }
             }
             .onAppear { withAnimation(motion) { appeared = true } }
             .onChange(of: draft.edit.value) { sync() }
             .onChange(of: draft.edit.memberOf) { sync() }
-            .confirmationDialog("放弃这个节点？", isPresented: $discarding, titleVisibility: .visible) {
-                Button("放弃更改", role: .destructive) { close() }
-                Button("继续编辑", role: .cancel) {}
+            .confirmationDialog(L("放弃这个节点？"), isPresented: $discarding, titleVisibility: .visible) {
+                Button(L("放弃更改"), role: .destructive) { close() }
+                Button(L("继续编辑"), role: .cancel) {}
             }
-            .confirmationDialog("还原本次填写的内容？", isPresented: $resetting, titleVisibility: .visible) {
-                Button("还原", role: .destructive) {
+            .confirmationDialog(L("还原本次填写的内容？"), isPresented: $resetting, titleVisibility: .visible) {
+                Button(L("还原"), role: .destructive) {
                     draft = NodeCreation(draft.initial, taken: model.tags)
                     issue = nil
                 }
-                Button("取消", role: .cancel) {}
+                Button(L("取消"), role: .cancel) {}
             }
-            .confirmationDialog("用链接中的连接设置替换已填写的内容？",
+            .confirmationDialog(L("用链接中的连接设置替换已填写的内容？"),
                 isPresented: Binding(get: { replacement != nil }, set: { if !$0 { replacement = nil } }),
                 titleVisibility: .visible, presenting: replacement
             ) { node in
-                Button("替换设置") { draft.replace(with: node) }
-                Button("取消", role: .cancel) {}
+                Button(L("替换设置")) { draft.replace(with: node) }
+                Button(L("取消"), role: .cancel) {}
             }
             .confirmLargePreview($largeSave) { save($0, confirmed: true) }
     }
@@ -115,7 +115,7 @@ struct AddNodeEditor: View {
                 .font(.system(size: 37, weight: .medium))
                 .foregroundStyle(Color.accentColor).accessibilityHidden(true)
             Menu {
-                Picker("协议", selection: Binding(
+                Picker(L("协议"), selection: Binding(
                     get: { draft.edit.type },
                     set: { type in
                         guard let spec = model.catalog.spec(type) else { return }
@@ -133,15 +133,15 @@ struct AddNodeEditor: View {
                 }.padding(.vertical, 5)
             }
             .menuStyle(.button).menuIndicator(.hidden).buttonStyle(OverviewButtonStyle())
-            .fixedSize().accessibilityLabel("选择协议").accessibilityValue(model.catalog.label(draft.edit.type))
-            .help("选择协议")
+            .fixedSize().accessibilityLabel(L("选择协议")).accessibilityValue(model.catalog.label(draft.edit.type))
+            .help(L("选择协议"))
             Spacer(minLength: 12)
             Button(action: pasteLink) {
-                Label("粘贴链接", systemImage: "doc.on.clipboard")
+                Label(L("粘贴链接"), systemImage: "doc.on.clipboard")
                     .font(.system(size: 13, weight: .medium)).padding(.horizontal, 4)
             }
             .buttonStyle(.glass).controlSize(.large)
-            .help("从剪贴板读取一个节点的分享链接")
+            .help(L("从剪贴板读取一个节点的分享链接"))
         }
     }
 
@@ -153,9 +153,9 @@ struct AddNodeEditor: View {
             Label(error, systemImage: "exclamationmark.circle")
                 .font(.callout).foregroundStyle(Theme.danger).lineLimit(2).help(error)
         } else if model.previewTooLarge {
-            Label("预演结果过大，添加时校验", systemImage: "info.circle").foregroundStyle(.secondary)
+            Label(L("预演结果过大，添加时校验"), systemImage: "info.circle").foregroundStyle(.secondary)
         } else if let plan = model.plan, plan.affectedFlows > 0 {
-            Text("影响 \(plan.affectedFlows) 条连接").foregroundStyle(.secondary)
+            Text(L("影响 %@ 条连接", plan.affectedFlows)).foregroundStyle(.secondary)
         }
     }
 
@@ -184,7 +184,7 @@ struct AddNodeEditor: View {
                 issue = error.message
             } catch {
                 // Parser diagnostics may contain a URL with credentials.
-                issue = "无法读取节点链接，请检查链接后重试"
+                issue = L("无法读取节点链接，请检查链接后重试")
             }
         }
     }
@@ -200,7 +200,7 @@ struct AddNodeEditor: View {
     }
 
     private var saveControls: some View {
-        EditorSave(title: "添加", writable: model.fromFile, temporary: model.store.runs, enabled: canSave, busy: busy) { mode, duration in
+        EditorSave(title: L("添加"), writable: model.fromFile, temporary: model.store.runs, enabled: canSave, busy: busy) { mode, duration in
             if let duration { draft.edit.duration = duration }
             save(mode)
         }
@@ -238,14 +238,14 @@ private struct NodeDestinations: View {
         let rowHeight: CGFloat = compact ? 46 : 53
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("加入分组").font(.system(size: 14, weight: .semibold))
+                Text(L("加入分组")).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Text("\(memberships.values.count(where: { $0 })) / \(groups.count)")
                     .monospacedDigit().foregroundStyle(.secondary)
             }
             .padding(.horizontal, 17).frame(height: compact ? 46 : 53)
             if groups.count > 6 || !search.isEmpty {
-                SearchField(text: $search, prompt: "搜索分组", findShortcut: true)
+                SearchField(text: $search, prompt: L("搜索分组"), findShortcut: true)
                     .padding(.horizontal, 12).padding(.bottom, 9)
             }
             Divider()
@@ -268,14 +268,14 @@ private struct NodeDestinations: View {
                         }
                         .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
                         .padding(.vertical, 2).help(tag)
-                        .accessibilityValue(selected ? "已加入" : "未加入")
+                        .accessibilityValue(selected ? L("已加入") : L("未加入"))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }.padding(.horizontal, 7)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: rowHeight * CGFloat(min(compact ? 5 : 7, groups.count)))
-            .overlay { if shown.isEmpty { Text("没有匹配的分组").foregroundStyle(.secondary) } }
+            .overlay { if shown.isEmpty { Text(L("没有匹配的分组")).foregroundStyle(.secondary) } }
         }
     }
 }

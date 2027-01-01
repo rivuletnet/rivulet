@@ -508,10 +508,16 @@ pub const REASON: &[(&str, &str)] = &[
     ("overlay.target_missing", "target gone"),
     (
         "profile.current",
-        "switch to another profile first · {name}",
+        "switch to another configuration first · {name}",
     ),
-    ("profile.exists", "profile name exists · {name}"),
-    ("profile.invalid_name", "invalid profile name · {name}"),
+    (
+        "profile.exists",
+        "configuration name already in use · {name}",
+    ),
+    (
+        "profile.invalid_name",
+        "invalid configuration name · {name}",
+    ),
     ("resource.cache", "cache write failed"),
     ("resource.read", "cannot read the file"),
     ("route.blocked", "outbound rejected · {outbound}"),
@@ -659,15 +665,15 @@ pub const REASON: &[(&str, &str)] = &[
 pub const NEXT: &[(&str, &str)] = &[
     (
         "follow.not_allowed",
-        "on {device}, run: rivulet devices allow-follow {here_word}",
+        "on {device}, allow following or run: rivulet devices allow-follow {here_word}",
     ),
     (
         "link.access_off",
-        "on {device}, run: rivulet devices allow {here_word}",
+        "on {device}, allow access or run: rivulet devices allow {here_word}",
     ),
     (
         "link.access_off/phone",
-        "in the app on {device}, turn on: 更多 › 已配对设备 › {here} › 允许接入",
+        "on {device}, open More › Paired devices › {here} and turn on Allow access",
     ),
     (
         "link.change_unknown",
@@ -694,7 +700,7 @@ pub const NEXT: &[(&str, &str)] = &[
     ),
     (
         "link.manage_off",
-        "make the change on {device}, or let this device make changes; there, run: rivulet devices allow-manage {here_word}",
+        "make the change on {device}, allow remote changes there or run: rivulet devices allow-manage {here_word}",
     ),
     (
         "link.manage_off/phone",
@@ -713,11 +719,11 @@ pub const NEXT: &[(&str, &str)] = &[
     ("link.read_only", "do it on that device itself"),
     (
         "link.removed",
-        "to pair again, run rivulet devices pair on {device} and rivulet devices join '<code>' here",
+        "show a pairing code on {device} or run: rivulet devices pair. Pair again here in the app or run: rivulet devices join '<code>'",
     ),
     (
         "link.removed/guest",
-        "to pair again, run rivulet devices pair here and scan the code with {device}",
+        "show a pairing code here in the app or run: rivulet devices pair. Scan it with {device} to pair again",
     ),
     (
         "link.rules_only",
@@ -806,8 +812,8 @@ pub const EVENT: &[(&str, &str)] = &[
     ),
     ("overlay_removed", "undid: {note}"),
     ("overlay_removed/unnamed", "overlay {id} removed"),
-    ("profile_changed", "switched to profile {name}"),
-    ("profile_list_changed", "profile list changed"),
+    ("profile_changed", "switched to configuration {name}"),
+    ("profile_list_changed", "configuration list changed"),
     ("resource_problem", "resource problem · {what}"),
     ("routes_changed", "routes changed · {what}"),
     (
@@ -1049,6 +1055,30 @@ pub const PROBLEM: &[(&str, &str)] = &[
     ("switched", "{subject} changed node"),
 ];
 
+/// 洞察里的问题，已显示对象时的短状态
+pub const PROBLEM_STATE: &[(&str, &str)] = &[
+    ("captive_portal", "Web login required"),
+    ("capture_external", "Capture changed by another program"),
+    ("dns_failing", "DNS not responding"),
+    ("dns_slow", "Slow DNS"),
+    ("failing", "Unreachable"),
+    ("failing/failing_more", "More failures"),
+    ("failing/site", "Unavailable"),
+    (
+        "failing/unsure_failing_more",
+        "More failures on node or local network",
+    ),
+    ("ipv6_unreachable", "IPv6 unreachable"),
+    ("mtu_blackhole", "Large packets lost"),
+    ("quic_unreachable", "QUIC unreachable"),
+    ("slow", "Slow"),
+    ("slow/lossy", "Packet loss"),
+    ("slow/unsure", "Slow node or local network"),
+    ("slow/unsure_lossy", "Packet loss on node or local network"),
+    ("suspect_dns", "Suspicious DNS answers"),
+    ("switched", "Node changed"),
+];
+
 /// 时间花在哪一段
 pub const LEG: &[(&str, &str)] = &[
     ("broadband", "broadband"),
@@ -1070,9 +1100,9 @@ pub const OBJECT_KIND: &[(&str, &str)] = &[
     ("app", "app"),
     ("device", "device"),
     ("endpoint", "endpoint"),
-    ("group", "group"),
+    ("group", "Group"),
     ("network", "network"),
-    ("node", "node"),
+    ("node", "Node"),
     ("rule_set", "rule set"),
     ("site", "site"),
     ("subscription", "subscription"),
@@ -1174,9 +1204,9 @@ pub const WORD: &[(&str, &str)] = &[
     ("link_state.removed", "removed there"),
     ("link_state.stopped", "VPN off · {ago}"),
     ("link_state.stopped/computer", "kernel stopped · {ago}"),
-    ("mode.direct", "direct"),
-    ("mode.global", "global"),
-    ("mode.rule", "rule"),
+    ("mode.direct", "Direct"),
+    ("mode.global", "Global"),
+    ("mode.rule", "Rules"),
     ("peer.app", "app"),
     ("peer.remote", "remote"),
     ("probe.connects", "connects"),
@@ -1205,7 +1235,7 @@ pub const WORD: &[(&str, &str)] = &[
     ("state_store.attention", "attention items"),
     ("state_store.config_history", "configuration history"),
     ("state_store.fakeip_mapping", "FakeIP mapping"),
-    ("state_store.insight", "network insight"),
+    ("state_store.insight", "network insights"),
     ("state_store.latency_results", "latency results"),
     ("state_store.managed_status", "managed configuration status"),
     ("state_store.network_conclusions", "network conclusions"),

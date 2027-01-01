@@ -2,7 +2,7 @@
 use crate::{
     DEFAULT_MESSAGE_LIMIT, DEFAULT_REPLY_LIMIT, RpcError, Update,
     frame::{Frame, FrameError, Reader},
-    local::{ReadHalf, WriteHalf, connect, send_with_file},
+    local::{ReadHalf, WriteHalf, connect},
     methods::{
         ConfigFactsMethod, ConfigGet, DaemonInfoMethod, EventsSubscribe, LinkChangeMethod,
         LinkQueryMethod, Method, OperationLevel, Request, StateGet,
@@ -55,6 +55,8 @@ pub struct Client {
     actor: Option<String>,
     agent: bool,
     device: Option<String>,
+    #[cfg(windows)]
+    local_pipe: bool,
 }
 /// Changes a message before the client passes it on; tells whether it did.
 type Filter = fn(&mut Value) -> bool;
@@ -80,6 +82,8 @@ impl Client {
             actor: None,
             agent: false,
             device: None,
+            #[cfg(windows)]
+            local_pipe: crate::local::is_local(path.as_ref()),
         })
     }
     /// Passes every reply and notification through `filter` before it is
@@ -256,6 +260,17 @@ impl Client {
             .ok_or_else(|| ClientError::Protocol("Request IDs exhausted".into()))?;
         let mut frame = Frame::new(DEFAULT_MESSAGE_LIMIT);
         let mut request = json!({"jsonrpc":"2.0", "id":id, "method":M::NAME, "params":params});
+        #[cfg(windows)]
+        if let Some(file) = file {
+            use std::os::windows::io::AsRawHandle;
+            if !self.local_pipe
+                || self.device.is_some()
+                || crate::local::file_access(M::NAME).is_none()
+            {
+                return Err(io::Error::from(io::ErrorKind::Unsupported).into());
+            }
+            request["file_handle"] = (file.as_raw_handle() as usize).into();
+        }
         if let Some(device) = self.device.clone() {
             let mut inner = json!({"device": device, "method": M::NAME, "params": params});
             request["method"] = if M::NAME == EventsSubscribe::NAME {
@@ -288,9 +303,14 @@ impl Client {
             .conn
             .take()
             .ok_or_else(|| ClientError::Protocol("Connection closed".into()))?;
+        #[cfg(windows)]
+        frame.send(&mut conn.write).await?;
+        #[cfg(unix)]
         match file {
             None => frame.send(&mut conn.write).await?,
-            Some(file) => send_with_file(&mut conn.write, frame.into_bytes(), file).await?,
+            Some(file) => {
+                crate::local::send_with_file(&mut conn.write, frame.into_bytes(), file).await?
+            }
         }
         loop {
             let mut bytes = conn

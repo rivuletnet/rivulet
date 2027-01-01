@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -120,17 +122,17 @@ internal fun GuideScreen(app: RivuletApplication, models: PageModels, xiaomi: Bo
     BarScaffold(
         { Steps(guide.step) },
         BarBack { back() }.takeIf { guide.step != GuideModel.Step.Import },
-        actions = { if (!last || !running) TextButton(onClick = later) { Text("稍后再说") } },
+        actions = { if (!last || !running) TextButton(onClick = later) { Text(tr(S.later)) } },
         wash = Wash.Page,
         bottomBar = {
             when (guide.step) {
                 GuideModel.Step.Import -> ReadButton(source, guide::next)
                 GuideModel.Step.Connect -> {
                     val failed = state is RunState.Failed || source.error != null || guide.idle
-                    BottomAction(if (running && (source.preview == null || source.done != null)) "继续" else if (failed) Phrase.button("retry_managed") else "启动", busy = guide.connecting, cancel = guide::cancel, wash = Wash.Page) { guide.connect(onStart) }
+                    BottomAction(if (running && (source.preview == null || source.done != null)) tr(S.continue_action) else if (failed) Phrase.button("retry_managed") else tr(S.start), busy = guide.connecting, cancel = guide::cancel, wash = Wash.Page) { guide.connect(onStart) }
                 }
                 GuideModel.Step.Use ->
-                    if (running) BottomAction("进入首页", wash = Wash.Page) {
+                    if (running) BottomAction(tr(S.go_to_home), wash = Wash.Page) {
                         guide.finish()
                         go.leave()
                     } else BottomAction(Phrase.button("retry_managed"), busy = guide.connecting || state is RunState.Starting, cancel = guide::cancel, wash = Wash.Page) { guide.connect(onStart) }
@@ -145,9 +147,9 @@ internal fun GuideScreen(app: RivuletApplication, models: PageModels, xiaomi: Bo
             ) {
                 Text(
                     when (guide.step) {
-                        GuideModel.Step.Import -> "从哪里开始？"
-                        GuideModel.Step.Connect -> "连接网络"
-                        GuideModel.Step.Use -> if (running) "已连接" else if (state is RunState.Starting) "正在连接" else "没有连接"
+                        GuideModel.Step.Import -> tr(S.where_would_you_like_to_start)
+                        GuideModel.Step.Connect -> tr(S.connect_to_the_network)
+                        GuideModel.Step.Use -> if (running) tr(S.connected) else if (state is RunState.Starting) tr(S.connecting) else tr(S.not_connected)
                     },
                     Modifier.padding(horizontal = 4.dp, vertical = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold), color = Data.colors.t1,
                 )
@@ -174,7 +176,7 @@ private const val TYPED_LIMIT = 8_000
 private fun Steps(step: GuideModel.Step) {
     val all = GuideModel.Step.entries
     Row(
-        Modifier.clearAndSetSemantics { contentDescription = "第 ${step.ordinal + 1} 步，共 ${all.size} 步" },
+        Modifier.clearAndSetSemantics { contentDescription = tr(S.step_of, step.ordinal + 1, all.size) },
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         all.forEach { Box(Modifier.size(width = 28.dp, height = 4.dp).clip(CircleShape).background(if (it <= step) Data.colors.accent else Data.colors.t4.copy(alpha = 0.35f))) }
@@ -189,7 +191,7 @@ private fun StartProblem(state: RunState?, idle: Boolean) {
 }
 
 /** Of a configuration without a tun inbound. */
-internal const val NOT_TAKEN = "手机的流量不会经过这份配置"
+internal val NOT_TAKEN: String get() = tr(S.phone_traffic_won_t_use_this_configuration)
 
 /** The configuration there already is. */
 @Composable
@@ -220,14 +222,14 @@ private fun Using(app: RivuletApplication, models: PageModels, guide: GuideModel
         }
     }
     if (groups.isNotEmpty()) {
-        FormSection(headerTrailing = { TextButton(onClick = test, enabled = store.testing.isEmpty()) { Text(Phrase.test) } }, header = Phrase.kind("node")) {
+        FormSection(headerTrailing = { TextButton(onClick = test, enabled = store.testing.isEmpty()) { Text(Phrase.test) } }, header = tr(S.nodes)) {
             shown.forEachIndexed { i, group ->
                 if (i > 0) FormDivider()
                 GroupLine(store, group) { choosing = group }
             }
             if (shown.size < groups.size) {
                 FormDivider()
-                FormRow(onClick = { all = true }) { Text("全部 ${groups.size} 个组", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText) }
+                FormRow(onClick = { all = true }) { Text(tr(S.all_groups, groups.size), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText) }
             }
         }
     }
@@ -236,7 +238,7 @@ private fun Using(app: RivuletApplication, models: PageModels, guide: GuideModel
     // Set up once this device is on the tailnet; one never logged in to is not there yet.
     val waiting = store.tailscale.firstOrNull { it.state != TailscaleState.Running && it.loggedIn == true }
     FormSection(header = Phrase.message("guide_more")) {
-        NextRow(KEEP_ALIVE, Icons.Outlined.ScreenLockPortrait, keep.done, warn = "没设好", go.keepAlive)
+        NextRow(KEEP_ALIVE, Icons.Outlined.ScreenLockPortrait, keep.done, warn = tr(S.not_set_up), go.keepAlive)
         FormDivider(IconTextStart)
         NextRow(Phrase.message("notify_problems"), Icons.Outlined.NotificationsActive, notices.allowed, onClick = notices.ask)
         if (RivuletTile.canAsk) {
@@ -251,7 +253,7 @@ private fun Using(app: RivuletApplication, models: PageModels, guide: GuideModel
 }
 
 /** Android's quick settings, pulled down over any app. */
-internal const val QUICK_SWITCH = "加到下拉快捷开关"
+internal val QUICK_SWITCH: String get() = tr(S.add_to_quick_settings)
 
 /** More groups than these wait behind a row. */
 private const val GROUPS = 6

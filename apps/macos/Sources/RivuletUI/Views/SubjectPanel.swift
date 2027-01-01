@@ -41,7 +41,7 @@ struct SubjectPanel: View {
         .overlay(alignment: .topTrailing) {
             Button { state.dismissSubject() } label: {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).frame(width: 24, height: 24).contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(Theme.t3).help("关闭详情").accessibilityLabel("关闭详情").padding(8)
+            }.buttonStyle(.plain).foregroundStyle(Theme.t3).help(L("关闭详情")).accessibilityLabel(L("关闭详情")).padding(8)
         }
         .task(id: question) { await report.read(question) }
         .task(id: store.turns) { await report.turned() }
@@ -126,14 +126,14 @@ private struct SiteWays: View {
     var body: some View {
         let scale = MeasureMeter.scale(detail.outbounds.map(\.response))
         VStack(alignment: .leading, spacing: 0) {
-            PanelTitle("各出口").padding(.bottom, 3)
+            PanelTitle(L("各出口")).padding(.bottom, 3)
             LazyVStack(spacing: 0) {
                 ForEach(detail.outbounds, id: \.outbound) { way in
                     let current = way.current == true, name = window.store.outboundName(way.outbound)
                     Button { window.choose([LinkPoint(.exit(way.outbound), name)]) } label: {
                         HStack(spacing: 8) {
                             Text(name).fontWeight(current ? .semibold : .regular).truncationMode(.middle)
-                            if current { Text("正在用").foregroundStyle(Theme.t3).fixedSize() }
+                            if current { Text(L("正在用")).foregroundStyle(Theme.t3).fixedSize() }
                             if way.condition != .fine, !current { ConditionMark(condition: way.condition, axis: .exit) }
                             Spacer(minLength: 0)
                             Milliseconds(value: way.response.nowMs)
@@ -157,7 +157,7 @@ private struct SubjectSites: View {
         let rows = SubjectSite.of(answer, live: live)
         VStack(alignment: .leading, spacing: 0) {
             PanelTitle(SubjectSite.title(answer)).padding(.bottom, 3)
-            if rows.isEmpty { Text("没有记录").foregroundStyle(Theme.t3).padding(.top, 4) }
+            if rows.isEmpty { Text(L("没有记录")).foregroundStyle(Theme.t3).padding(.top, 4) }
             LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
                     let point = LinkPoint(site: row.site)

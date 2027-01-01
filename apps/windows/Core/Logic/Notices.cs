@@ -23,32 +23,32 @@ public static class NoticeTopics
 
     public static string Title(NoticeTopic topic) => topic switch
     {
-        NoticeTopic.Nodes => "节点和组",
-        NoticeTopic.Network => Words.Kind(ConclusionObjectKind.Network),
-        NoticeTopic.Capture => "接管",
-        NoticeTopic.Subscriptions => Words.Subscription,
-        NoticeTopic.RuleSets => Words.RuleSet,
+        NoticeTopic.Nodes => L.Get("NodesAndGroups"),
+        NoticeTopic.Network => L.Get("Network"),
+        NoticeTopic.Capture => L.Get("TrafficCapture"),
+        NoticeTopic.Subscriptions => L.Get("Subscriptions"),
+        NoticeTopic.RuleSets => L.Get("RuleSets"),
         NoticeTopic.Tailscale => "Tailscale",
-        NoticeTopic.TellsWhy => Words.Level(ConclusionLevel.TellsWhy),
-        NoticeTopic.Devices => "有设备在查看",
-        NoticeTopic.Taildrop => "收到文件",
-        NoticeTopic.Update => Words.Text(TextTable.Message, "update.title"),
-        _ => "Rivulet 已断开",
+        NoticeTopic.TellsWhy => L.Get("SlowdownsAndFailures"),
+        NoticeTopic.Devices => L.Get("DeviceViewingThisPC"),
+        NoticeTopic.Taildrop => L.Get("FilesReceived"),
+        NoticeTopic.Update => L.Get("SoftwareUpdate"),
+        _ => L.Get("RivuletDisconnected"),
     };
 
     /// <summary>What the switch previews, without sending anything to Windows.</summary>
     public static string Example(NoticeTopic topic) => topic switch
     {
-        NoticeTopic.Nodes => "自动选择组没有可用节点",
-        NoticeTopic.Network => "当前 Wi-Fi 需要登录",
-        NoticeTopic.Capture => "系统代理已被其他应用修改",
-        NoticeTopic.Subscriptions => "订阅将在 3 天后到期",
-        NoticeTopic.RuleSets => "规则集更新失败，正在使用缓存",
-        NoticeTopic.Tailscale => "此设备需要重新登录 Tailscale",
-        NoticeTopic.TellsWhy => "连接变慢，耗时主要在建立连接",
-        NoticeTopic.Devices => "书房的电脑正在查看这台设备",
-        NoticeTopic.Taildrop => "iPhone 发来了一张照片",
-        NoticeTopic.Disconnect => "无法连接本机的 Rivulet 内核",
+        NoticeTopic.Nodes => L.Get("NoNodesAvailableInTheAutomaticGroup"),
+        NoticeTopic.Network => L.Get("ThisWiFiNetworkRequiresSignIn"),
+        NoticeTopic.Capture => L.Get("AnotherAppChangedTheSystemProxy"),
+        NoticeTopic.Subscriptions => L.Get("YourSubscriptionExpiresInDays"),
+        NoticeTopic.RuleSets => L.Get("UsingCachedRuleSet"),
+        NoticeTopic.Tailscale => L.Get("TailscaleSignInAgain"),
+        NoticeTopic.TellsWhy => L.Get("ConnectionsAreSlowerMostlyDuringSetup"),
+        NoticeTopic.Devices => L.Get("TheStudyPCIsViewingThisDevice"),
+        NoticeTopic.Taildrop => L.Get("IPhoneSentAPhoto"),
+        NoticeTopic.Disconnect => L.Get("CannotReachTheLocalRivuletCore"),
         NoticeTopic.Update => UpdateLook.New("0.7.0"),
         _ => throw new ArgumentOutOfRangeException(nameof(topic)),
     };
@@ -96,7 +96,7 @@ public sealed record PostedNotice(string Id, string Title, string Body, bool Sou
 /// <param name="Stop">The button stops the proxy.</param>
 /// <param name="Managed">It is about the provider the whole configuration follows.</param>
 /// <param name="Viewer">The paired device that looks at this one; the button ends that.</param>
-public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton? Button = null, string? Url = null, ulong? Change = null, bool Undo = false, bool Stop = false, bool Managed = false, string? Viewer = null, bool Update = false)
+public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton? Button = null, string? Url = null, ulong? Change = null, bool Undo = false, bool Stop = false, bool Managed = false, string? Viewer = null, bool Update = false, string? Taildrop = null, bool Saved = false)
 {
     public static NoticeAim Of(ActivityItem item)
     {
@@ -121,11 +121,11 @@ public sealed record NoticeAim(ConclusionObject? About = null, ConclusionButton?
 
     /// <summary>The words on its button, when it has one.</summary>
     [JsonIgnore]
-    public string? Label => Undo ? "撤销" : Stop ? "停止" : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : Change is not null ? "查看" : null;
+    public string? Label => Taildrop is not null ? L.Get(Saved ? "ShowInFolder" : "TaildropView") : Undo ? L.Get("Undo") : Stop ? L.Get("Stop") : Viewer is not null ? EndViewing : Button is { } b ? Words.Button(b) : Change is not null ? L.Get("View") : null;
 
     /// <summary>A navigation button opens the same view as the notification itself.</summary>
     [JsonIgnore]
-    public bool Opens => !Undo && Change is not null || Button is ConclusionButton.OpenGroup or ConclusionButton.OpenRuleSet or ConclusionButton.OpenSubscription;
+    public bool Opens => Taildrop is not null || !Undo && Change is not null || Button is ConclusionButton.OpenGroup or ConclusionButton.OpenRuleSet or ConclusionButton.OpenSubscription;
 
     /// <summary>Only a Tailscale login offers to open the endpoint removal dialog.</summary>
     [JsonIgnore]

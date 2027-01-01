@@ -26,7 +26,7 @@ private struct PeriodLayout {
     let padding: CGFloat = 3
     let offset: CGFloat = -4
     var compact: Bool { columnSpacing < 46 }
-    var width: CGFloat { compact ? 45 : 53 }
+    var width: CGFloat { compact && RivuletLanguage.current != .ru ? 45 : 53 }
     var height: CGFloat { compact ? 22 : 25 }
 
     func frame(in bounds: CGRect) -> CGRect {
@@ -40,7 +40,7 @@ private struct TrafficPeriodPicker: View {
     let layout: PeriodLayout
 
     var body: some View {
-        WorkspaceSegments(title: "流量时段", options: TrafficRange.allCases, selection: $model.range,
+        WorkspaceSegments(title: L("流量时段"), options: TrafficRange.allCases, selection: $model.range,
                           inset: layout.padding) { period, selected in
             Text(period.label)
                 .font(.system(size: layout.compact ? 11 : 11.5, weight: selected ? .semibold : .medium))
@@ -135,10 +135,10 @@ final class TrafficPanelView: NSView {
         // Older kernels may not know a minute's fastest second.
         func peakText(_ value: Double, minuteRate: UInt64?, bytes: UInt64?) -> String {
             if let bytes {
-                let text = minuteRate.map { Format.rate(Double($0)) } ?? (bytes == 0 ? "0 B/s" : "—")
-                return "分钟峰值 \(text)"
+                let text = minuteRate.map { Format.rate(Double($0)) } ?? (bytes == 0 ? Format.rate(0) : "—")
+                return L("分钟峰值 %@", text)
             }
-            return "峰值 " + (chart.hasSamples ? Format.rate(value) : "—")
+            return L("峰值 ") + (chart.hasSamples ? Format.rate(value) : "—")
         }
         down.show(point?.down, average: average, showPeak: showPeak, inspecting: inspecting,
                   peak: peakText(peak.down, minuteRate: minute?.peakDownloadRate, bytes: minute?.downloadedBytes))
@@ -227,10 +227,10 @@ private final class Readout: NSView {
             number.setAccessibilityElement(false)
             addSubview(number)
         }
-        let name = title + (average ? "均速" : "")
+        let name = title + (average ? L("均速") : "")
         if label.stringValue != name { label.stringValue = name }
         arrow.frame = CGRect(x: 0, y: 0, width: 12, height: 16)
-        label.frame = CGRect(x: 17, y: 0, width: 75, height: 17)
+        label.frame = CGRect(x: 17, y: 0, width: max(75, bounds.width - 17), height: 17)
         let (digits, suffix) = value.map(Format.splitRate) ?? ("—", "")
         // Scrubbing should show the pointed-at sample immediately.
         number.animated = !inspecting && !wasInspecting && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -247,7 +247,7 @@ private final class Readout: NSView {
         peak.frame = CGRect(x: x, y: baseline - peak.firstBaselineOffsetFromTop, width: max(0, bounds.width - x), height: 17)
         peak.isHidden = !showPeak
         setAccessibilityLabel(name)
-        setAccessibilityValue(value == nil ? "暂无数据，\(text)" : "\(digits) \(suffix)，\(text)")
+        setAccessibilityValue(value == nil ? L("暂无数据，%@", text) : L("%@ %@，%@", digits, suffix, text))
     }
 }
 
@@ -357,8 +357,8 @@ private final class TrafficHistoryView: NSView, NSPopoverDelegate {
             self.range = range
             hover = nil
             selectedMs = nil
-            setAccessibilityLabel(range.label + TextTable.text(.event, "traffic"))
-            setAccessibilityHelp(range == .hour ? "左右键查看每分钟的流量，回车查看来源，Esc 取消" : "左右键查看，点按固定，Esc 取消")
+            setAccessibilityLabel(L("%@流量", range.label))
+            setAccessibilityHelp(range == .hour ? L("左右键查看每分钟的流量，回车查看来源，Esc 取消") : L("左右键查看，点按固定，Esc 取消"))
         }
         // The kernel has not counted the current second yet.
         let latest = range == .minute ? now.addingTimeInterval(-1) : now
@@ -459,7 +459,7 @@ private final class TrafficHistoryView: NSView, NSPopoverDelegate {
         switch range {
         case .minute: return time
         case .hour: return String(time.prefix(5))
-        case .day: return "\(time.prefix(5)) 起的一小时"
+        case .day: return L("%@ 起的一小时", time.prefix(5))
         }
     }
 
@@ -475,11 +475,11 @@ private final class TrafficHistoryView: NSView, NSPopoverDelegate {
         guard let inspected else { return }
         var text = stamp(inspected)
         if let minute = inspectedMinute {
-            if minute.partial == true { text += "（未结束）" }
-            text += "    流量  ↓ \(Format.bytes(Double(minute.downloadedBytes)))   ↑ \(Format.bytes(Double(minute.uploadedBytes)))"
-            if popover == nil { text += "    点按查看来源" }
+            if minute.partial == true { text += L("（未结束）") }
+            text += L("    流量  ↓ %@   ↑ %@", Format.bytes(Double(minute.downloadedBytes)), Format.bytes(Double(minute.uploadedBytes)))
+            if popover == nil { text += L("    点按查看来源") }
         } else if selectedMs != nil {
-            text = "已固定 · " + text
+            text = L("已固定 · ") + text
         }
         if (caption.string as? String) != text { caption.string = text }
         caption.frame = CGRect(x: side, y: y, width: max(0, bounds.width - 2 * side), height: 14)
@@ -572,14 +572,14 @@ private final class TrafficHistoryView: NSView, NSPopoverDelegate {
     }
 
     override func accessibilityValueDescription() -> String? {
-        guard let point = inspected ?? newest.flatMap({ slots[$0] }) else { return "暂无数据" }
+        guard let point = inspected ?? newest.flatMap({ slots[$0] }) else { return L("暂无数据") }
         let down = TextTable.text(.word, "side.download")
         let up = TextTable.text(.word, "side.upload")
-        let qualifier = range == .minute ? "" : "均速"
-        var text = "\(stamp(point))，\(down)\(qualifier) \(Format.rate(point.down))，\(up)\(qualifier) \(Format.rate(point.up))"
+        let qualifier = range == .minute ? "" : L("均速")
+        var text = L("%@，%@%@ %@，%@%@ %@", stamp(point), down, qualifier, Format.rate(point.down), up, qualifier, Format.rate(point.up))
         if let minute = inspectedMinute {
-            if minute.partial == true { text += "，未结束" }
-            text += "，\(down) \(Format.bytes(Double(minute.downloadedBytes)))，\(up) \(Format.bytes(Double(minute.uploadedBytes)))"
+            if minute.partial == true { text += L("，未结束") }
+            text += L("，%@ %@，%@ %@", down, Format.bytes(Double(minute.downloadedBytes)), up, Format.bytes(Double(minute.uploadedBytes)))
         }
         return text
     }

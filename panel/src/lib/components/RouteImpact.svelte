@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { locale, tr } from '../locale';
+
   // Which recent flows a rule change would send elsewhere: `route.preview` evaluates the
   // flows the kernel keeps under the candidate rules, without sending anything.
   import type { RouteOutcome, RoutePreview } from '../api/schema.gen';
@@ -13,7 +15,7 @@
     /** What the change is, for the sentence: `把 geosite-apple-cn 去掉后`. */
     what?: string;
   }
-  let { ops, what = '改动后' }: Props = $props();
+  let { ops, what = tr('改动后', 'After the change', 'После изменения') }: Props = $props();
   const app = useApp();
 
   let result = $state<RoutePreview | null>(null);
@@ -56,17 +58,24 @@
 
 <div class="impact" aria-live="polite" aria-busy={loading}>
   {#if failure}
-    <p class="big">预演失败：{failure}</p>
+    <p class="big">{tr('预演失败：$1', 'Preview failed: $1', 'Сбой предпросмотра: $1', failure)}</p>
   {:else if !result}
-    <p class="big muted">正在按最近的连接预演…</p>
+    <p class="big muted">
+      {tr('正在按最近的连接预演…', 'Previewing recent connections…', 'Проверка недавних подключений…')}
+    </p>
   {:else if !result.changed.length}
     <p class="big">
-      {what}，最近的 <span class="num">{result.flows.toLocaleString()}</span> 条连接都不会换路
+      {tr('$1，最近的', '$1. Recent connections:', '$1. Недавних подключений:', what)}
+      <span class="num">{result.flows.toLocaleString(locale)}</span>
+      {tr('条连接都不会换路', 'with no route changes', 'без изменений маршрута')}
     </p>
   {:else}
     <p class="big">
-      {what}，最近的 <span class="num">{result.flows.toLocaleString()}</span> 条连接里有
-      <b class="num">{result.changed.length}</b> 条会换路
+      {tr('$1，最近的', '$1. Recent connections:', '$1. Недавних подключений:', what)}
+      <span class="num">{result.flows.toLocaleString(locale)}</span>
+      {tr('条连接里有', 'of which', 'из них')}
+      <b class="num">{result.changed.length}</b>
+      {tr('条会换路', 'would switch routes', 'сменят маршрут')}
     </p>
     <ul>
       {#each result.changed.slice(0, SHOWN) as c (c.flow)}
@@ -76,7 +85,7 @@
           {#if c.sniff}<span class="hint">{sniffLabel(c.sniff)}</span>{/if}
           <span class="route">
             <OutboundTag {...target(c.before)} />
-            <span class="arrow" aria-label="改为">→</span>
+            <span class="arrow" aria-label={tr('改为', 'Changes to', 'Изменится на')}>→</span>
             <OutboundTag {...target(c.after)} />
           </span>
         </li>
@@ -84,11 +93,19 @@
     </ul>
   {/if}
   <span class="hint">
-    {others ? `还有 ${others} 条 · ` : ''}按最近的真实连接预演，不会发出任何请求{result?.changed.some(
-      (c) => c.after.unresolved,
-    )
-      ? '；需要解析域名的 IP 条件按不成立算'
-      : ''}
+    {tr(
+      '$1按最近的真实连接预演，不会发出任何请求$2',
+      '$1Preview based on recent connections. No requests will be sent$2',
+      '$1Проверка по недавним подключениям. Запросы не отправляются$2',
+      others ? tr('还有 $1 条 · ', '$1 more · ', 'Ещё $1 · ', others) : '',
+      result?.changed.some((c) => c.after.unresolved)
+        ? tr(
+            '；需要解析域名的 IP 条件按不成立算',
+            '. IP conditions requiring DNS resolution count as unmatched',
+            '. Условия по IP, требующие разрешения домена, считаются невыполненными',
+          )
+        : '',
+    )}
   </span>
 </div>
 

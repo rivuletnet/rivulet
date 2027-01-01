@@ -1,10 +1,11 @@
+import { tr } from './locale';
 // Route rules as the rules page edits them: conditions one row at a time ("当 域名后缀
 // example.com", "且不 模式 全局"), where each rule in effect comes from (the file or a
 // temporary modification) and the patch operations a change becomes.
 
 import type { Overlay, RuleBlock, RuleFinding } from './api/schema.gen';
 import { KINDS } from './networks';
-import { word } from './text.gen';
+import { word } from './text';
 import { modeLabel } from './config-model';
 import { canonical, type PatchOp, type RuleRef } from './patch';
 import { ruleNumber, WORDS } from './words';
@@ -22,32 +23,106 @@ export interface ConditionField {
 
 /** Condition fields in the order the field menu lists them. */
 export const CONDITION_FIELDS: ConditionField[] = [
-  { key: 'domain_suffix', label: '域名后缀', kind: 'text', placeholder: 'example.com' },
-  { key: 'domain', label: '域名', kind: 'text', placeholder: 'www.example.com' },
-  { key: 'domain_keyword', label: '域名关键字', kind: 'text', placeholder: 'example' },
-  { key: 'domain_wildcard', label: '域名通配', kind: 'text', placeholder: '*.example.com' },
-  { key: 'domain_regex', label: '域名正则', kind: 'text', placeholder: '^api\\.' },
+  {
+    key: 'domain_suffix',
+    label: tr('域名后缀', 'Domain suffix', 'Суффикс домена'),
+    kind: 'text',
+    placeholder: 'example.com',
+  },
+  { key: 'domain', label: tr('域名', 'Domain', 'Домен'), kind: 'text', placeholder: 'www.example.com' },
+  {
+    key: 'domain_keyword',
+    label: tr('域名关键字', 'Domain keyword', 'Ключевое слово домена'),
+    kind: 'text',
+    placeholder: 'example',
+  },
+  {
+    key: 'domain_wildcard',
+    label: tr('域名通配', 'Domain wildcard', 'Маска домена'),
+    kind: 'text',
+    placeholder: '*.example.com',
+  },
+  {
+    key: 'domain_regex',
+    label: tr('域名正则', 'Domain regex', 'Регулярное выражение домена'),
+    kind: 'text',
+    placeholder: '^api\\.',
+  },
   { key: 'rule_set', label: WORDS.ruleSet, kind: 'ref' },
-  { key: 'ip_cidr', label: 'IP 段', kind: 'text', placeholder: '10.0.0.0/8' },
-  { key: 'ip_is_private', label: '私有地址', kind: 'bool' },
-  { key: 'port', label: '端口', kind: 'port', placeholder: '443' },
-  { key: 'port_range', label: '端口范围', kind: 'text', placeholder: '8000:9000' },
-  { key: 'network', label: '协议', kind: 'network' },
-  { key: 'network_type', label: '网络类型', kind: 'ref' },
-  { key: 'wifi_ssid', label: 'Wi-Fi 名', kind: 'text' },
-  { key: 'protocol', label: '应用协议', kind: 'text', placeholder: 'tls' },
-  { key: 'process_name', label: '进程名', kind: 'text', placeholder: 'curl' },
-  { key: 'process_path', label: '进程路径', kind: 'text', placeholder: '/usr/bin/curl' },
-  { key: 'package_name', label: '应用标识', kind: 'text', placeholder: 'com.example.app' },
-  { key: 'ip_protocol', label: 'IP 协议', kind: 'text', placeholder: 'gre' },
-  { key: 'inbound', label: '入站', kind: 'ref' },
-  { key: 'mode', label: '模式', kind: 'ref' },
-  { key: 'preferred_by', label: '组件认领', kind: 'ref' },
-  { key: 'source_ip_cidr', label: '来源 IP 段', kind: 'text', placeholder: '192.168.1.0/24' },
-  { key: 'source_ip_is_private', label: '来源是私有地址', kind: 'bool' },
-  { key: 'source_port', label: '来源端口', kind: 'port', placeholder: '53' },
-  { key: 'source_port_range', label: '来源端口范围', kind: 'text', placeholder: ':1024' },
-  { key: 'auth_user', label: '认证用户', kind: 'text', placeholder: 'alice' },
+  { key: 'ip_cidr', label: tr('IP 段', 'IP range', 'Диапазон IP'), kind: 'text', placeholder: '10.0.0.0/8' },
+  { key: 'ip_is_private', label: tr('私有地址', 'Private address', 'Частный адрес'), kind: 'bool' },
+  { key: 'port', label: tr('端口', 'Port', 'Порт'), kind: 'port', placeholder: '443' },
+  {
+    key: 'port_range',
+    label: tr('端口范围', 'Port range', 'Диапазон портов'),
+    kind: 'text',
+    placeholder: '8000:9000',
+  },
+  { key: 'network', label: tr('协议', 'Protocol', 'Протокол'), kind: 'network' },
+  { key: 'network_type', label: tr('网络类型', 'Network type', 'Тип сети'), kind: 'ref' },
+  { key: 'wifi_ssid', label: tr('Wi-Fi 名', 'Wi-Fi name', 'Имя Wi-Fi'), kind: 'text' },
+  {
+    key: 'protocol',
+    label: tr('应用协议', 'App protocol', 'Протокол приложения'),
+    kind: 'text',
+    placeholder: 'tls',
+  },
+  {
+    key: 'process_name',
+    label: tr('进程名', 'Process name', 'Имя процесса'),
+    kind: 'text',
+    placeholder: 'curl',
+  },
+  {
+    key: 'process_path',
+    label: tr('进程路径', 'Process path', 'Путь процесса'),
+    kind: 'text',
+    placeholder: '/usr/bin/curl',
+  },
+  {
+    key: 'package_name',
+    label: tr('应用标识', 'App ID', 'ID приложения'),
+    kind: 'text',
+    placeholder: 'com.example.app',
+  },
+  {
+    key: 'ip_protocol',
+    label: tr('IP 协议', 'IP protocol', 'Протокол IP'),
+    kind: 'text',
+    placeholder: 'gre',
+  },
+  { key: 'inbound', label: tr('入站', 'Inbound', 'Вход'), kind: 'ref' },
+  { key: 'mode', label: tr('模式', 'Mode', 'Режим'), kind: 'ref' },
+  { key: 'preferred_by', label: tr('组件认领', 'Claimed by', 'Выбран компонентом'), kind: 'ref' },
+  {
+    key: 'source_ip_cidr',
+    label: tr('来源 IP 段', 'Source IP range', 'Диапазон IP источника'),
+    kind: 'text',
+    placeholder: '192.168.1.0/24',
+  },
+  {
+    key: 'source_ip_is_private',
+    label: tr('来源是私有地址', 'Private source address', 'Частный адрес источника'),
+    kind: 'bool',
+  },
+  {
+    key: 'source_port',
+    label: tr('来源端口', 'Source port', 'Порт источника'),
+    kind: 'port',
+    placeholder: '53',
+  },
+  {
+    key: 'source_port_range',
+    label: tr('来源端口范围', 'Source port range', 'Диапазон портов источника'),
+    kind: 'text',
+    placeholder: ':1024',
+  },
+  {
+    key: 'auth_user',
+    label: tr('认证用户', 'Authenticated user', 'Пользователь'),
+    kind: 'text',
+    placeholder: 'alice',
+  },
 ];
 const FIELD = new Map(CONDITION_FIELDS.map((f) => [f.key, f]));
 export function fieldOf(key: string): ConditionField {
@@ -195,8 +270,14 @@ export function fromDraft(d: RuleDraft): Obj {
 
 /** Whether a draft says something a rule can be: at least an outbound or a rejection. */
 export function draftProblem(d: RuleDraft, names: string[]): string {
-  if (d.action === 'route' && !d.outbound) return '选一个走向';
-  if (d.name.trim() && names.includes(d.name.trim())) return `已经有一条规则叫「${d.name.trim()}」`;
+  if (d.action === 'route' && !d.outbound) return tr('选一个走向', 'Choose an action', 'Выберите действие');
+  if (d.name.trim() && names.includes(d.name.trim()))
+    return tr(
+      '已经有一条规则叫「$1」',
+      'A rule named “$1” already exists',
+      'Правило «$1» уже существует',
+      d.name.trim(),
+    );
   return '';
 }
 
@@ -210,23 +291,24 @@ function rowText(row: ConditionRow): string {
     const yes = row.values[0] !== 'false';
     const label =
       row.field === 'ip_is_private'
-        ? '私有地址'
+        ? tr('私有地址', 'Private address', 'Частный адрес')
         : row.field === 'source_ip_is_private'
-          ? '来源是私有地址'
+          ? tr('来源是私有地址', 'Private source address', 'Частный адрес источника')
           : f.label;
-    return yes ? label : `非${label}`;
+    return yes ? label : tr('非$1', 'Not $1', 'Не $1', label);
   }
   if (row.field === 'network_type')
-    return row.values.map((v) => KINDS[v as keyof typeof KINDS] ?? v).join('、');
-  if (row.field === 'protocol') return row.values.map((v) => word['protocol.' + v] ?? v).join('、');
+    return row.values.map((v) => KINDS[v as keyof typeof KINDS] ?? v).join(tr('、', ', ', ', '));
+  if (row.field === 'protocol')
+    return row.values.map((v) => word['protocol.' + v] ?? v).join(tr('、', ', ', ', '));
   const values =
     row.field === 'network'
       ? row.values.map((v) => NETWORK_LABELS[v] ?? v)
       : row.field === 'mode'
         ? row.values.map(modeLabel)
         : row.values;
-  if (row.field === 'network') return values.join('、');
-  return `${f.label} ${values.join('、')}`;
+  if (row.field === 'network') return values.join(tr('、', ', ', ', '));
+  return `${f.label} ${values.join(tr('、', ', ', ', '))}`;
 }
 
 /** Whether what was found means the rule never matches; the other findings only say that it
@@ -235,22 +317,46 @@ export const neverMatches = (f: RuleFinding): boolean => f.level !== 'hint';
 
 /** `被第 2 条「example sites」挡住`. */
 export function findingNote(f: RuleFinding): string {
-  if (!neverMatches(f)) return '只对直接用 IP 访问的连接有效';
-  if (f.shadowed_by === null || f.shadowed_by === undefined) return '不会命中';
-  return `被${ruleNumber(f.shadowed_by + 1)}${f.shadowed_by_name ? `「${f.shadowed_by_name}」` : ''}挡住`;
+  if (!neverMatches(f))
+    return tr(
+      '只对直接用 IP 访问的连接有效',
+      'Only applies to connections using IP addresses directly',
+      'Только для подключений по IP-адресу',
+    );
+  if (f.shadowed_by === null || f.shadowed_by === undefined)
+    return tr('不会命中', 'Never matches', 'Совпадений не будет');
+  return tr(
+    '被$1$2挡住',
+    'Shadowed by $1$2',
+    'Перекрывает $1$2',
+    ruleNumber(f.shadowed_by + 1),
+    f.shadowed_by_name ? tr('「$1」', ' “$1”', ' «$1»', f.shadowed_by_name) : '',
+  );
 }
 
 /** One line for a rule's conditions: `域名后缀 claude.ai`, `UDP，端口 443`, `所有连接`. */
 export function describeConditions(rule: unknown): string {
   const d = toDraft(rule);
-  if (d.either) return d.rows.map((r) => (r.negate ? '不含' : '') + rowText(r)).join(' 或 ');
+  if (d.either)
+    return d.rows
+      .map((r) => (r.negate ? tr('不含', 'Excluding ', 'Кроме ') : '') + rowText(r))
+      .join(tr(' 或 ', ' or ', ' или '));
   const parts: string[] = [];
   const positive = d.rows.filter((r) => !r.negate);
   const negative = d.rows.filter((r) => r.negate);
   parts.push(...positive.map(rowText));
-  if (negative.length) parts.push(`不含${negative.map(rowText).join('、')}`);
-  if (Object.keys(d.extra).length) parts.push(`另有 ${Object.keys(d.extra).join('、')} 条件`);
-  return parts.join('，') || '所有连接';
+  if (negative.length)
+    parts.push(tr('不含$1', 'Excluding $1', 'Кроме $1', negative.map(rowText).join(tr('、', ', ', ', '))));
+  if (Object.keys(d.extra).length)
+    parts.push(
+      tr(
+        '另有 $1 条件',
+        'Additional conditions: $1',
+        'Другие условия: $1',
+        Object.keys(d.extra).join(tr('、', ', ', ', ')),
+      ),
+    );
+  return parts.join(tr('，', ', ', ', ')) || tr('所有连接', 'All connections', 'Все подключения');
 }
 
 // --- where rules come from

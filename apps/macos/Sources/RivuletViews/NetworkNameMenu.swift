@@ -121,8 +121,8 @@ struct NetworkNameItems: View {
         }
     }
 
-    static let rename = "改名…"
-    static let showWifiName = "显示 Wi-Fi 名称"
+    static let rename = L("改名…")
+    static let showWifiName = L("显示 Wi-Fi 名称")
 
     @MainActor static func asks(store: KernelStore, network: NetworkIdentity) -> Bool {
         network.kind == .wifi && store.wifiNameAccess.canAsk
@@ -142,10 +142,10 @@ struct NetworkRenameAlert: ViewModifier {
     @Binding var draft: String
 
     func body(content: Content) -> some View {
-        content.alert("给网络起名", isPresented: $renaming) {
+        content.alert(L("给网络起名"), isPresented: $renaming) {
             TextField(NetworkNames.fallback(network), text: $draft)
-            Button("取消", role: .cancel) {}
-            Button("好") { store.renameNetwork(network.id, draft) }
+            Button(L("取消"), role: .cancel) {}
+            Button(L("好")) { store.renameNetwork(network.id, draft) }
         }
     }
 }

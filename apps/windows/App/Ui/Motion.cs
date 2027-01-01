@@ -91,12 +91,17 @@ public static class Motion
     }
 
     /// <summary>Grows it from smaller around its middle: it is there anew.</summary>
-    public static void Pop(FrameworkElement what)
+    public static void Pop(FrameworkElement what, double from = 0.4)
+    {
+        what.RenderTransformOrigin = new(0.5, 0.5);
+        Zoom(what, 1, 0.3, from);
+    }
+
+    public static void Zoom(FrameworkElement what, double to, double seconds, double? from = null)
     {
         var scale = what.RenderTransform as ScaleTransform ?? (ScaleTransform)(what.RenderTransform = new ScaleTransform());
-        what.RenderTransformOrigin = new(0.5, 0.5);
-        Go(scale, nameof(ScaleTransform.ScaleX), scale.ScaleX, 1, 0.3, v => scale.ScaleX = v, null, 0.4);
-        Go(scale, nameof(ScaleTransform.ScaleY), scale.ScaleY, 1, 0.3, v => scale.ScaleY = v, null, 0.4);
+        Go(scale, nameof(ScaleTransform.ScaleX), scale.ScaleX, to, seconds, v => scale.ScaleX = v, null, from);
+        Go(scale, nameof(ScaleTransform.ScaleY), scale.ScaleY, to, seconds, v => scale.ScaleY = v, null, from);
     }
 
     /// <summary>How far from its place it is now.</summary>

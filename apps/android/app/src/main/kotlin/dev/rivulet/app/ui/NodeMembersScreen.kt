@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -129,7 +131,7 @@ fun NodeMembersScreen(
         is NodeScope.Group -> Triple(scope.tag, store.members(scope.tag), scope.tag)
         is NodeScope.Source -> Triple(scope.tag, store.nodesOf(scope.tag), scope.tag.takeIf { store.selected(it) != null })
         NodeScope.Provider -> Triple(store.provider?.name.orEmpty(), store.providerNodes, null)
-        NodeScope.All -> Triple("全部节点", store.inventory.all, null)
+        NodeScope.All -> Triple(tr(S.all_nodes), store.inventory.all, null)
     }
     var originName by rememberSaveable { mutableStateOf(NodeInventory.Origin.Any.name) }
     val byOrigin = scope == NodeScope.All && store.summary.subscriptions.isNotEmpty()
@@ -166,7 +168,7 @@ fun NodeMembersScreen(
             }
             var more by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "更多") }
+                IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = tr(S.more)) }
                 Menu(expanded = more, onDismissRequest = { more = false }) {
                     NodeMarks.Order.entries.filter { store.runs || it != NodeMarks.Order.Latency }.forEach { o ->
                         DropdownMenuItem(
@@ -177,19 +179,19 @@ fun NodeMembersScreen(
                     }
                     Hairline()
                     DropdownMenuItem(
-                        text = { Text("显示协议") },
+                        text = { Text(tr(S.show_protocol)) },
                         leadingIcon = { Box(Modifier.size(24.dp)) { if (settings.nodeProtocols) Icon(Icons.Rounded.Check, contentDescription = null) } },
                         onClick = { more = false; settings.nodeProtocols = !settings.nodeProtocols },
                     )
                     when (scope) {
                         is NodeScope.Source -> {
                             Hairline()
-                            MenuItem("订阅详情…", Icons.Outlined.Info) { more = false; open(NodeTarget.Source(scope.tag, SourcesModel.Tab.Nodes)) }
-                            if (store.editable(scope.tag)) MenuItem("清洗…", Icons.Outlined.FilterAlt) { more = false; open(NodeTarget.Source(scope.tag, SourcesModel.Tab.Cleaning)) }
+                            MenuItem(tr(S.subscription_details), Icons.Outlined.Info) { more = false; open(NodeTarget.Source(scope.tag, SourcesModel.Tab.Nodes)) }
+                            if (store.editable(scope.tag)) MenuItem(tr(S.filters), Icons.Outlined.FilterAlt) { more = false; open(NodeTarget.Source(scope.tag, SourcesModel.Tab.Cleaning)) }
                         }
                         is NodeScope.Group -> if (!store.followed) {
                             Hairline()
-                            MenuItem("编辑组", Icons.Outlined.Edit) { more = false; open(NodeTarget.Existing(scope.tag)) }
+                            MenuItem(tr(S.edit_group), Icons.Outlined.Edit) { more = false; open(NodeTarget.Existing(scope.tag)) }
                         }
                         NodeScope.Provider, NodeScope.All -> Unit
                     }
@@ -198,7 +200,7 @@ fun NodeMembersScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            FindField(search, Modifier.padding(horizontal = FormMargin, vertical = 6.dp), "搜索节点") { search = it }
+            FindField(search, Modifier.padding(horizontal = FormMargin, vertical = 6.dp), tr(S.search_nodes)) { search = it }
             Box(Modifier.weight(1f)) {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(160.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),
@@ -223,7 +225,7 @@ fun NodeMembersScreen(
                                 why.lost?.let { lost ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Icon(Icons.Rounded.Warning, contentDescription = null, tint = Data.colors.temporary, modifier = Modifier.size(14.dp))
-                                        Text("${store.memberName(lost)} 已不在 · ${why.text}", style = MaterialTheme.typography.bodySmall, color = Data.colors.temporary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(tr(S.no_longer_present, store.memberName(lost), why.text), style = MaterialTheme.typography.bodySmall, color = Data.colors.temporary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -242,9 +244,9 @@ fun NodeMembersScreen(
                 }
                 when {
                     members.isEmpty() && store.waits -> Unit
-                    members.isEmpty() -> Unavailable("没有成员", ObjectIcons.Node)
-                    shown.isEmpty() -> Unavailable("没有匹配的节点", Icons.Outlined.Search) {
-                        TextButton(onClick = { search = ""; originName = NodeInventory.Origin.Any.name }) { Text("清除筛选") }
+                    members.isEmpty() -> Unavailable(tr(S.no_members), ObjectIcons.Node)
+                    shown.isEmpty() -> Unavailable(tr(S.no_matching_nodes), Icons.Outlined.Search) {
+                        TextButton(onClick = { search = ""; originName = NodeInventory.Origin.Any.name }) { Text(tr(S.clear_filters)) }
                     }
                 }
             }
@@ -259,10 +261,10 @@ fun NodeMembersScreen(
 /** `选择组 · 5 个`, with an automatic group's state; [count] is `shown / all` under a filter. */
 private fun subtitle(store: KernelStore, scope: NodeScope, count: String): String = when (scope) {
     is NodeScope.Group -> listOfNotNull(
-        "${store.typeLabel(scope.tag) ?: store.groupStatus(scope.tag)?.kind?.raw?.let(store.catalog::label) ?: Phrase.kind("group")} · $count 个",
+        tr(S.name_and_count, store.typeLabel(scope.tag) ?: store.groupStatus(scope.tag)?.kind?.raw?.let(store.catalog::label) ?: Phrase.kind("group"), count),
         if (store.runs) store.autoState(scope.tag, System.currentTimeMillis()) else null,
     ).joinToString(" · ")
-    is NodeScope.Source, NodeScope.Provider, NodeScope.All -> "$count 个"
+    is NodeScope.Source, NodeScope.Provider, NodeScope.All -> tr(S.item_count, count)
 }
 
 /** A source above its nodes: what is left of it, until when, and how its last update went. */
@@ -281,8 +283,8 @@ private fun SourceSummary(store: KernelStore, source: NodeSource, edit: () -> Un
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SourceMark(quota?.second, source.local)
             Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                quota?.let { (left, _) -> Text("剩余 $left", style = MaterialTheme.typography.titleSmall.tabular, color = colors.t1, maxLines = 1) }
-                Cleaning.expiry(s?.userinfo)?.let { Text("$it 到期", style = small, color = colors.t3, maxLines = 1) }
+                quota?.let { (left, _) -> Text(tr(S.left, left), style = MaterialTheme.typography.titleSmall.tabular, color = colors.t1, maxLines = 1) }
+                Cleaning.expiry(s?.userinfo)?.let { Text(tr(S.expires, it), style = small, color = colors.t3, maxLines = 1) }
                 if (caption != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (s.failed) Icon(Icons.Rounded.Warning, contentDescription = null, tint = colors.reject, modifier = Modifier.size(14.dp))
                     Text(if (s != null && s.failed) s.failure else caption, style = small, color = if (s.failed) colors.reject else colors.t3)
@@ -292,9 +294,9 @@ private fun SourceSummary(store: KernelStore, source: NodeSource, edit: () -> Un
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!source.local) {
                 if (source.updating) CircularProgressIndicator(Modifier.padding(12.dp).size(18.dp), strokeWidth = 2.dp)
-                else TextButton(onClick = source.update, enabled = store.shows) { Text("更新") }
+                else TextButton(onClick = source.update, enabled = store.shows) { Text(tr(S.update)) }
             }
-            if (source.editable) TextButton(onClick = edit) { Text("编辑订阅") }
+            if (source.editable) TextButton(onClick = edit) { Text(tr(S.edit_subscription)) }
         }
     }
 }
@@ -359,7 +361,7 @@ private fun MemberTile(
     }
     val latency: @Composable () -> Unit = {
         if (store.runs && role != Catalog.Role.Block) Box(
-            Modifier.clip(RoundedCornerShape(4.dp)).semantics { contentDescription = "测速 $tag" }
+            Modifier.clip(RoundedCornerShape(4.dp)).semantics { contentDescription = tr(S.test_latency, tag) }
                 .clickable(enabled = store.status.isOpen && tag !in store.testing) { store.test(listOf(tag)) },
             contentAlignment = Alignment.CenterEnd,
         ) {
@@ -371,7 +373,7 @@ private fun MemberTile(
         Modifier.fillMaxWidth().clip(shape).background(colors.card).background(tint)
             .then(if (inUse) Modifier.border(1.dp, colors.accentText.copy(alpha = 0.55f), shape) else Modifier)
             .semantics { if (group != null) selected = inUse }
-            .combinedClickable(onLongClick = press, onLongClickLabel = "更多", onClick = use)
+            .combinedClickable(onLongClick = press, onLongClickLabel = tr(S.more), onClick = use)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -396,7 +398,7 @@ private fun MemberTile(
 
 /** `Naive`, `HTTPS`, `选择组 · company-naive`, `直连`; null when the configuration does not run and says nothing of it. */
 private fun kind(store: KernelStore, tag: String, role: Catalog.Role): String? {
-    val label = store.typeLabel(tag) ?: store.groupStatus(tag)?.kind?.raw?.let(store.catalog::label) ?: if (store.runs) "协议未知" else return null
+    val label = store.typeLabel(tag) ?: store.groupStatus(tag)?.kind?.raw?.let(store.catalog::label) ?: if (store.runs) tr(S.unknown_protocol) else return null
     if (role == Catalog.Role.Group) store.selected(tag)?.let { return "$label · " + shortName(Labels.outbound(it), store.summary.subscriptions) }
     return label
 }
@@ -417,36 +419,36 @@ private fun MemberMenu(store: KernelStore, tag: String, group: String?, close: (
     val editable = store.editable(source ?: tag)
     when {
         tag in sources -> {
-            MenuItem("更新", Icons.Outlined.Refresh) { close(); store.updateSource(tag) }
-            if (editable) MenuItem("清洗…", Icons.Outlined.FilterAlt) { close(); open(NodeTarget.Source(tag, SourcesModel.Tab.Cleaning)) }
+            MenuItem(tr(S.update), Icons.Outlined.Refresh) { close(); store.updateSource(tag) }
+            if (editable) MenuItem(tr(S.filters), Icons.Outlined.FilterAlt) { close(); open(NodeTarget.Source(tag, SourcesModel.Tab.Cleaning)) }
         }
         // The other device's, in a followed configuration.
         !editable -> Unit
         source != null -> {
-            MenuItem("重命名…", Icons.Outlined.Edit) { close(); open(NodeTarget.Clean(tag, rename = true)) }
-            MenuItem("从订阅中排除…", Icons.Outlined.RemoveCircleOutline) { close(); open(NodeTarget.Clean(tag, rename = false)) }
+            MenuItem(tr(S.rename_more), Icons.Outlined.Edit) { close(); open(NodeTarget.Clean(tag, rename = true)) }
+            MenuItem(tr(S.exclude_from_subscription), Icons.Outlined.RemoveCircleOutline) { close(); open(NodeTarget.Clean(tag, rename = false)) }
         }
         else -> {
-            MenuItem("编辑", Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(tag)) }
-            if (role == Catalog.Role.Node) MenuItem("以此为模板新建", Icons.Outlined.LibraryAdd) { close(); open(NodeTarget.Like(tag)) }
+            MenuItem(tr(S.edit_action), Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(tag)) }
+            if (role == Catalog.Role.Node) MenuItem(tr(S.use_as_template), Icons.Outlined.LibraryAdd) { close(); open(NodeTarget.Like(tag)) }
         }
     }
     // Switching with a say in what happens to the connections there are.
     if (store.runs && group != null && store.isManual(group) && store.selected(group) != tag) {
         Hairline()
-        MenuItem("切换并保留连接", Icons.Outlined.CheckCircle) { close(); store.select(group, tag, ConnectionPolicy.Preserve) }
-        MenuItem("切换，等连接自然结束", Icons.Outlined.Schedule) { close(); store.select(group, tag, ConnectionPolicy.Drain) }
-        MenuItem("切换并立即断开", Icons.Outlined.ContentCut) { close(); store.select(group, tag, ConnectionPolicy.Disconnect) }
+        MenuItem(tr(S.switch_and_keep_connections), Icons.Outlined.CheckCircle) { close(); store.select(group, tag, ConnectionPolicy.Preserve) }
+        MenuItem(tr(S.switch_and_let_connections_finish), Icons.Outlined.Schedule) { close(); store.select(group, tag, ConnectionPolicy.Drain) }
+        MenuItem(tr(S.switch_and_disconnect_now), Icons.Outlined.ContentCut) { close(); store.select(group, tag, ConnectionPolicy.Disconnect) }
         Hairline()
     } else if (store.picks && (group == null || !store.runs)) store.ownGroups.filter { tag in store.members(it) && store.selected(it) != tag && store.isManual(it) }.forEach { g ->
-        MenuItem("在「$g」中切换到此节点", Icons.Outlined.CheckCircle) { close(); store.select(g, tag) }
+        MenuItem(tr(S.use_this_node_in, g), Icons.Outlined.CheckCircle) { close(); store.select(g, tag) }
     }
     if (store.runs && role != Catalog.Role.Group && role != Catalog.Role.Block) {
         MenuItem(Phrase.test, Icons.Outlined.Speed) { close(); store.test(listOf(tag)) }
     }
-    MenuItem("拷贝名称", Icons.Outlined.ContentCopy) { close(); clipboard.setText(AnnotatedString(tag)) }
+    MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { close(); clipboard.setText(AnnotatedString(tag)) }
     if (tag !in sources && source == null && editable) {
-        MenuItem("删除…", Icons.Outlined.Delete, danger = true) { close(); delete(tag) }
+        MenuItem(tr(S.delete_more), Icons.Outlined.Delete, danger = true) { close(); delete(tag) }
     }
 }
 

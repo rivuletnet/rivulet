@@ -38,19 +38,39 @@ public sealed class Notifier
     /// <summary>What the user is already at, which is not told: a login just asked for.</summary>
     public Func<AttentionItem, bool> Known { get; init; } = _ => false;
 
+    /// <summary>The main window can present live notices. File notifications have their own actions.</summary>
+    public Func<bool> ToldInApp { get; init; } = () => false;
+
     /// <summary>What Windows tells of when nothing of Rivulet runs.</summary>
     public Reminders? Reminders { get; init; }
 
-    public Notifier(KernelStore store, Func<NoticeTopic, bool> allows, Action<PostedNotice> post, Action<string> withdraw)
+    public Notifier(KernelStore store, Func<NoticeTopic, bool> allows, Action<PostedNotice> post, Action<string> withdraw, TaildropModel? files = null)
     {
         (_store, _allows, _post, _withdraw, _open) = (store, allows, post, withdraw, store.Status.IsOpen);
-        store.Want("notifications", EventKind.TaildropReceived);
+        if (files is null) store.Want("notifications", EventKind.TaildropReceived);
+        else
+        {
+            files.Arrived += item => Received(item);
+            files.Taken += name =>
+            {
+                string id = "taildrop-" + name;
+                if (!_files.ContainsKey(id)) return;
+                var waiting = files.Files.Where(a => a.Waiting && a.File.Name == name).ToList();
+                if (waiting.Count == 0) ClearFiles(id);
+                else Received(waiting[0], waiting);
+            };
+        }
         store.Received += notice =>
         {
             if (notice is Notice.AttentionRaised { Data: var item }) Raise(item);
             else if (notice is Notice.AttentionUpdated { Data: var newer }) Update(newer);
             else if (notice is Notice.AttentionResolved { Data: var gone } && _shown.Remove(gone.Key)) _withdraw(gone.Key);
-            else if (notice is Notice.TaildropReceived { Data: var file }) Received(file);
+            else if (files is null && notice is Notice.TaildropReceived { Data: var file })
+                Received(new(new() { Name = file.Name, Filename = file.Filename, ReceivedMs = Clock.Now, Size = file.Size }, file.From));
+            else if (notice is Notice.ProfileChanged)
+            {
+                foreach (string id in _files.Keys.ToList()) ClearFiles(id);
+            }
             else if (notice is Notice.AgentChanges { Data: var changes }) Agents(changes);
             else if (notice is Notice.ConfigApplied or Notice.SubscriptionUpdated) _ = Remind();
         };
@@ -88,7 +108,7 @@ public sealed class Notifier
                 if (posted) _withdraw(id);
                 posted = false;
             }
-            else if (update.IsUnsaid && _allows(NoticeTopic.Update))
+            else if (update.IsUnsaid && _allows(NoticeTopic.Update) && !ToldInApp())
             {
                 posted = true;
                 update.Notified();
@@ -102,7 +122,7 @@ public sealed class Notifier
         if (!NoticeTopics.Notifies(item, out var topic) || !_allows(topic) || Known(item) || _shown.GetValueOrDefault(item.Key) == item.SinceMs) return;
         _shown[item.Key] = item.SinceMs;
         if (Reminders?.Told(item, Clock.Now) == true) Update(item);
-        else _post(Say(item, _store.NetworkName));
+        else if (!ToldInApp()) _post(Say(item, _store.NetworkName));
     }
 
     private void Update(AttentionItem item)
@@ -140,22 +160,44 @@ public sealed class Notifier
     }
 
     /// <summary>A run of files at one endpoint updates a single notification. The endpoint is safe to open even if the file moved.</summary>
-    private void Received(TaildropReceived file)
+    private void Received(TaildropArrival item, IReadOnlyList<TaildropArrival>? remaining = null)
     {
         if (!_allows(NoticeTopic.Taildrop)) return;
         ulong now = Clock.Now;
-        string sender = file.From.Split('.', 2)[0];
-        bool again = _files.TryGetValue(file.Name, out var last) && now < last.At + Traffic.MinuteMs;
+        var file = item.File;
+        bool saved = item.Path is not null;
+        string id = (saved ? "taildrop:saved-" : item.Direct ? "taildrop:direct-" : "taildrop-") + file.Name;
+        string sender = item.From.Split('.', 2)[0];
+        bool again = _files.TryGetValue(id, out var last) && now < last.At + Traffic.MinuteMs;
         if (!again) last = (now, 0, 0, sender);
         if (last.Sender != sender) sender = "";
         int count = last.Count + 1;
         double bytes = last.Bytes + file.Size;
-        _files[file.Name] = (now, count, bytes, sender);
-        string from = sender.Length > 0 ? $"来自 {sender} 的" : "";
-        string files = count == 1 ? "文件" : $" {count} 个文件";
-        string names = count == 1 ? file.Filename : $"{file.Filename} 等";
+        if (remaining is not null)
+        {
+            // Keep the button on a file still waiting, without bringing back a banner.
+            again = true;
+            count = remaining.Count;
+            bytes = remaining.Sum(a => (double)a.File.Size);
+            sender = remaining.All(a => a.From == item.From) ? item.From.Split('.', 2)[0] : "";
+        }
+        _files[id] = (now, count, bytes, sender);
+        string from = sender.Length > 0 ? L.F("FromSender", sender) : "";
+        string files = count == 1 ? L.Get("FileReceived") : L.Count("FileCount", count);
+        string names = count == 1 ? item.Title : L.F("AndMore", item.Title);
         var endpoint = new ConclusionObject { Kind = ConclusionObjectKind.Endpoint, Name = file.Name };
-        _post(new($"taildrop-{file.Name}", $"收到{from}{files}", $"{names} · {Format.Bytes(bytes)}", false, new(endpoint), !again));
+        _post(new(id, L.F("ReceivedFiles", from, files), $"{names} · {Format.Bytes(bytes)}", false, new(endpoint, Taildrop: item.Id, Saved: saved), !again));
+    }
+
+    public void FilesAllowed()
+    {
+        if (!_allows(NoticeTopic.Taildrop))
+            foreach (string id in _files.Keys.ToList()) ClearFiles(id);
+    }
+
+    private void ClearFiles(string id)
+    {
+        if (_files.Remove(id)) _withdraw(id);
     }
 
     private void Agents(IReadOnlyList<AgentChange> list)
@@ -169,6 +211,11 @@ public sealed class Notifier
         {
             bool known = _agents.TryGetValue(Id(c), out var last);
             if (known ? c.AtMs == last.Held : c.AtMs + CatchUpMs < Clock.Now) continue;
+            if (ToldInApp())
+            {
+                _agents[Id(c)] = (c.AtMs, last.Told);
+                continue;
+            }
             bool news = !known || c.AtMs >= last.Told + CatchUpMs;
             _agents[Id(c)] = (c.AtMs, news ? c.AtMs : last.Told);
             _post(Say(c, news));

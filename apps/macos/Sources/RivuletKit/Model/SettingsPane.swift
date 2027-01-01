@@ -8,12 +8,12 @@ public enum SettingsPane: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .general: "通用"
-        case .notifications: "通知"
-        case .devices: "设备"
-        case .panel: "面板"
-        case .service: "内核"
-        case .about: "关于"
+        case .general: L("通用")
+        case .notifications: L("通知")
+        case .devices: L("设备")
+        case .panel: L("面板")
+        case .service: L("内核")
+        case .about: L("关于")
         }
     }
 }

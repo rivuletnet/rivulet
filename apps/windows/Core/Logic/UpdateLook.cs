@@ -56,14 +56,14 @@ public sealed record UpdateLook(UpdateStage Stage, AppRelease? Release = null, i
     public string? Text => Stage switch
     {
         UpdateStage.Unknown => null,
-        UpdateStage.Checking => "正在检查",
+        UpdateStage.Checking => L.Get("Checking"),
         UpdateStage.Current => Words.Text(TextTable.Message, "update.current"),
         UpdateStage.Found => New(Release!.Version),
         UpdateStage.Downloading => Words.Text(TextTable.Message, "update.downloading", new Dictionary<string, string> { ["percent"] = $"{Percent}%" }),
         UpdateStage.Ready => Words.Text(TextTable.Message, "update.ready"),
-        UpdateStage.Unchecked => "检查失败",
+        UpdateStage.Unchecked => L.Get("CheckFailed"),
         UpdateStage.Incomplete => Words.Text(TextTable.Message, "update.incomplete"),
-        _ => "更新失败",
+        _ => L.Get("UpdateFailure"),
     };
 
     /// <summary>`Rivulet 0.7.0 现已可用`</summary>
@@ -80,12 +80,12 @@ public static class UpdateReason
     public static string Of(string? why)
     {
         bool Says(params string[] parts) => why is not null && parts.Any(p => why.Contains(p, StringComparison.OrdinalIgnoreCase));
-        if (Says("rollback failed")) return "无法恢复原版本，请重新运行安装程序";
-        if (Says(Restored)) return Says("did not become ready") ? "新版本无法启动，已恢复原版本" : "已恢复原版本";
-        if (Says("not enough space", "not enough disk space")) return "磁盘空间不足";
-        if (Says("Setup failed")) return "安装程序未完成";
-        if (Says("mismatch", "unexpected installed kernel version", "not private", "invalid update file", "unsafe installer", "changed")) return "安装包校验失败";
-        return "更新未完成";
+        if (Says("rollback failed")) return L.Get("RestoreVersionFailed");
+        if (Says(Restored)) return Says("did not become ready") ? L.Get("RestoreAfterStartFailure") : L.Get("PreviousVersionRestored");
+        if (Says("not enough space", "not enough disk space")) return L.Get("NotEnoughDiskSpace");
+        if (Says("Setup failed")) return L.Get("SetupDidNotFinish");
+        if (Says("mismatch", "unexpected installed kernel version", "not private", "invalid update file", "unsafe installer", "changed")) return L.Get("InstallerVerificationFailed");
+        return L.Get("UpdateIncomplete");
     }
 }
 

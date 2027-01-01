@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -155,13 +157,13 @@ private fun ProfileAsks(ask: ProfileAsk, models: PageModels, named: (ProfileNami
     val model = models.config
     ask.naming?.let { n -> NameDialog(model, n, done = { named(n, it) }) { ask.naming = null } }
     ask.using?.let { name ->
-        ConfirmSheet("使用「$name」？", "使用", message = "切换后清除 ${model.store.overlayCount} 项临时修改。", onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
+        ConfirmSheet(tr(S.confirm_use, name), tr(S.use), message = tr(S.temporary_changes_will_be_cleared, model.store.overlayCount), onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
     }
     ask.deleting?.let { name ->
-        ConfirmSheet("删除「$name」？", "删除", danger = true, onDismiss = { ask.deleting = null }) { model.delete(name, deleted) }
+        ConfirmSheet(tr(S.delete, name), tr(S.delete_action), danger = true, onDismiss = { ask.deleting = null }) { model.delete(name, deleted) }
     }
     ask.stopping?.let { name ->
-        ConfirmSheet("停止跟随，留下「$name」？", "停止跟随", onDismiss = { ask.stopping = null }) { model.store.stopFollowing(name) }
+        ConfirmSheet(tr(S.stop_following_and_keep, name), tr(S.stop_following), onDismiss = { ask.stopping = null }) { model.store.stopFollowing(name) }
     }
 }
 
@@ -175,11 +177,11 @@ private fun ProfileAsk.use(name: String, model: ConfigModel, shown: Boolean = fa
 /** What can be done with the configuration [p], from its row or its page. */
 @Composable
 private fun ProfileMenu(p: ProfileInfo, model: ConfigModel, ask: ProfileAsk, use: Boolean, close: () -> Unit) {
-    if (use && p.name != model.current) MenuItem("使用", Icons.Outlined.CheckCircle, enabled = !model.busy) { close(); ask.use(p.name, model) }
-    MenuItem("改名…", Icons.Outlined.Edit, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Rename(p.name) }
-    MenuItem("复制…", Icons.Outlined.ContentCopy, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Copy(p.name) }
-    if (p.follows != null && model.store.status.isOpen) MenuItem("停止跟随…", ObjectIcons.Devices) { close(); ask.stopping = p.name }
-    MenuItem("删除…", Icons.Outlined.Delete, enabled = !model.busy && !p.current, danger = true, note = "正在使用".takeIf { p.current }) { close(); ask.deleting = p.name }
+    if (use && p.name != model.current) MenuItem(tr(S.use), Icons.Outlined.CheckCircle, enabled = !model.busy) { close(); ask.use(p.name, model) }
+    MenuItem(tr(S.rename), Icons.Outlined.Edit, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Rename(p.name) }
+    MenuItem(tr(S.duplicate), Icons.Outlined.ContentCopy, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Copy(p.name) }
+    if (p.follows != null && model.store.status.isOpen) MenuItem(tr(S.stop_following_more), ObjectIcons.Devices) { close(); ask.stopping = p.name }
+    MenuItem(tr(S.delete_more), Icons.Outlined.Delete, enabled = !model.busy && !p.current, danger = true, note = tr(S.in_use).takeIf { p.current }) { close(); ask.deleting = p.name }
 }
 
 /** 「+」: bringing a configuration in, an empty one, one of another device. */
@@ -187,10 +189,10 @@ private fun ProfileMenu(p: ProfileInfo, model: ConfigModel, ask: ProfileAsk, use
 private fun AddProfile(app: RivuletApplication, ask: ProfileAsk) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Add, contentDescription = "添加配置") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Add, contentDescription = tr(S.add_configuration)) }
         Menu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem("导入…", Icons.Outlined.Download) { open = false; app.openImport() }
-            MenuItem("空白配置…", Icons.AutoMirrored.Outlined.InsertDriveFile) { open = false; ask.naming = ProfileNaming.Blank }
+            MenuItem(tr(S.import_menu), Icons.Outlined.Download) { open = false; app.openImport() }
+            MenuItem(tr(S.blank_configuration), Icons.AutoMirrored.Outlined.InsertDriveFile) { open = false; ask.naming = ProfileNaming.Blank }
             MenuItem(Phrase.message("guide_follow") + "…", ObjectIcons.Devices) { open = false; app.openPairing(follow = true) }
         }
     }
@@ -217,9 +219,9 @@ fun ConfigScreen(models: PageModels, app: RivuletApplication, nav: NavHostContro
     val ask = remember { ProfileAsk() }
     SubScaffold(MorePage.Config.title, nav, actions = { if (!model.none) AddProfile(app, ask) }) { padding ->
         when {
-            model.none -> Unavailable("没有配置", ObjectIcons.Profile, Modifier.padding(padding)) {
+            model.none -> Unavailable(tr(S.no_configuration), ObjectIcons.Profile, Modifier.padding(padding)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { app.openImport() }) { Text("导入") }
+                    Button(onClick = { app.openImport() }) { Text(tr(S.import_action)) }
                     QuietButton(onClick = { app.openPairing(follow = true) }) { Text(Phrase.message("guide_follow")) }
                 }
             }
@@ -266,8 +268,8 @@ private fun problem(p: ProfileInfo, model: ConfigModel): String? {
     return when {
         failure != null && cached(p, model) == null -> ConfigText.managedFailure(failure, now)
         p.current && model.store.follow?.let { !Links.quiet(it.state) } == true -> model.store.follow?.let(Links::problem)?.text
-        p.current && model.loaded && model.runningFromMemory -> "文件和正在用的不一样"
-        p.current && model.loaded && model.changedOutside -> "文件改过，还没应用"
+        p.current && model.loaded && model.runningFromMemory -> tr(S.file_differs_from_active_configuration)
+        p.current && model.loaded && model.changedOutside -> tr(S.file_changes_not_applied)
         p.current && !model.loaded -> model.failure
         else -> null
     }
@@ -288,7 +290,7 @@ private fun ProfileRow(p: ProfileInfo, follow: FollowStatus?, current: Boolean, 
     val colors = Data.colors
     var more by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).combinedClickable(onLongClick = { more = true }, onLongClickLabel = "更多", onClick = open).padding(start = FormInset, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).combinedClickable(onLongClick = { more = true }, onLongClickLabel = tr(S.more), onClick = open).padding(start = FormInset, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(ObjectIcons.profile(p), contentDescription = null, tint = if (current) colors.accent else colors.t3, modifier = Modifier.size(24.dp))
@@ -297,9 +299,9 @@ private fun ProfileRow(p: ProfileInfo, follow: FollowStatus?, current: Boolean, 
             Text(p.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(problem ?: cached ?: profileLine(p, follow), style = MaterialTheme.typography.bodyMedium.tabular, color = if (problem != null) colors.reject else colors.t3, maxLines = if (problem != null || cached != null) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
-        if (current) Icon(Icons.Rounded.Check, contentDescription = "使用中", tint = colors.accentText, modifier = Modifier.padding(start = 8.dp).size(22.dp))
+        if (current) Icon(Icons.Rounded.Check, contentDescription = tr(S.active), tint = colors.accentText, modifier = Modifier.padding(start = 8.dp).size(22.dp))
         Box {
-            IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "「${p.name}」的更多操作", tint = colors.t3) }
+            IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more_actions_for, p.name), tint = colors.t3) }
             Menu(expanded = more, onDismissRequest = { more = false }) { menu { more = false } }
         }
     }
@@ -313,9 +315,9 @@ internal fun Waiting(model: ConfigModel, padding: PaddingValues, openText: () ->
         var again by remember { mutableStateOf(false) }
         val failure = model.failure?.takeUnless { again } ?: return@Box CircularProgressIndicator()
         if (model.fileText != null && model.wrong.isNotEmpty()) return@Box Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("这份配置用不了", style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
+            Text(tr(S.this_configuration_can_t_be_used), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { model.wrong.take(3).forEach { ProblemLine(it) } }
-            PrimaryButton("打开原文", onClick = openText)
+            PrimaryButton(tr(S.open_source_text), onClick = openText)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(failure, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t2, textAlign = TextAlign.Center)
@@ -358,23 +360,23 @@ fun ProfileScreen(models: PageModels, app: RivuletApplication, name: String, nav
     val context = androidx.compose.ui.platform.LocalContext.current
     SubScaffold(
         name, nav,
-        under = info?.let { "${profileKind(it)} · ${if (used) "使用中" else Phrase.message("profile_unused")}" },
+        under = info?.let { "${profileKind(it)} · ${if (used) tr(S.active) else Phrase.message("profile_unused")}" },
         actions = {
             if (alone) AddProfile(app, ask)
             if (info != null) {
                 var open by remember { mutableStateOf(false) }
                 Box {
-                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "更多") }
+                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more)) }
                     Menu(expanded = open, onDismissRequest = { open = false }) {
                         val close = { open = false }
                         // Nothing to make one's own before the first download.
                         if (store.managed?.pending == null && store.managed != null) MenuItem(Phrase.message("customize"), Icons.Outlined.EditNote, enabled = !store.managedBusy) { close(); store.customize() }
                         else if (store.managed == null && info.provider != null) MenuItem(Phrase.message("follow_again"), ObjectIcons.Subscription, enabled = !store.managedBusy) { close(); handingBack = true }
-                        if (model.fileText != null) MenuItem("原文", Icons.AutoMirrored.Outlined.Notes) { close(); go.open(ConfigTextRoute(store.profile)) }
+                        if (model.fileText != null) MenuItem(tr(S.source_text), Icons.AutoMirrored.Outlined.Notes) { close(); go.open(ConfigTextRoute(store.profile)) }
                         model.path?.let { path ->
-                            MenuItem("用别的 App 打开", Icons.AutoMirrored.Outlined.OpenInNew) { close(); openConfig(context, path, model.followedText, android.content.Intent.ACTION_EDIT) }
+                            MenuItem(tr(S.open_in_another_app), Icons.AutoMirrored.Outlined.OpenInNew) { close(); openConfig(context, path, model.followedText, android.content.Intent.ACTION_EDIT) }
                         }
-                        if (model.fileText != null) MenuItem("分享", Icons.Outlined.Share) { close(); go.open(ShareRoute(name, store.profile)) }
+                        if (model.fileText != null) MenuItem(tr(S.share), Icons.Outlined.Share) { close(); go.open(ShareRoute(name, store.profile)) }
                         Hairline()
                         ProfileMenu(info, list, ask, use = false, close)
                     }
@@ -398,7 +400,7 @@ fun ProfileScreen(models: PageModels, app: RivuletApplication, name: String, nav
             onPauseOrDispose { job.cancel() }
         }
     }
-    if (handingBack) ConfirmSheet(Phrase.message("follow_again_title"), "改回", danger = true, message = Phrase.message("follow_again_drops"), onDismiss = { handingBack = false }) { store.handBack() }
+    if (handingBack) ConfirmSheet(Phrase.message("follow_again_title"), tr(S.revert), danger = true, message = Phrase.message("follow_again_drops"), onDismiss = { handingBack = false }) { store.handBack() }
     ProfileAsks(
         ask, models,
         named = { n, to -> if (n !is ProfileNaming.Rename) go.profile(to) else if (!alone) go.renamed(to) },
@@ -436,7 +438,7 @@ private fun UseAction(list: ConfigModel, name: String, offered: Boolean, use: ()
                 )
             }
             CapsuleButton(
-                use, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { if (state == Use.Going) stateDescription = "正在处理" },
+                use, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { if (state == Use.Going) stateDescription = tr(S.working) },
                 prominent = true, enabled = state == Use.Offered && !list.busy, dimmed = state == Use.Offered && list.busy && switched == null,
             ) {
                 // One line pushes the other out, so that one of them can be read at any time.
@@ -469,7 +471,11 @@ private const val VERSION_MS = 5_000L
 private const val FEW = 4
 private const val MANY = 30
 
-private enum class Use(val title: String) { Offered("使用这份配置"), Going("正在切换"), Done("使用中") }
+private enum class Use(private val localized: () -> String) {
+    Offered({ tr(S.use_this_configuration) }), Going({ tr(S.switching) }), Done({ tr(S.active) });
+
+    val title: String get() = localized()
+}
 
 /** The page's main button, at the bottom where the thumb is, over the tab bar. */
 @Composable
@@ -485,11 +491,11 @@ internal fun PrimaryButton(
     title: String, modifier: Modifier = Modifier, busy: Boolean = false, enabled: Boolean = true, cancel: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     CapsuleButton(
-        if (busy && cancel != null) cancel else onClick, modifier.heightIn(min = 52.dp).semantics { if (busy) stateDescription = "正在处理" },
+        if (busy && cancel != null) cancel else onClick, modifier.heightIn(min = 52.dp).semantics { if (busy) stateDescription = tr(S.working) },
         prominent = true, enabled = if (busy) cancel != null else enabled,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Data.colors.onAccent, strokeWidth = 2.dp)
-        Text(if (busy && cancel != null) "取消" else title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(if (busy && cancel != null) tr(S.cancel) else title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
 }
 
@@ -528,7 +534,7 @@ private fun ProfileContents(model: ConfigModel, name: String, store: KernelStore
         if (follow != null) {
             item(key = "follow") { FollowSection(live, follow, { go.openTarget(it) }, go::open, stopFollowing) }
         } else if (follows != null) {
-            item(key = "follow") { FormSection { FormValueRow("跟随", Links.source(follows.deviceName, follows.profile, name)) } }
+            item(key = "follow") { FormSection { FormValueRow(tr(S.follow), Links.source(follows.deviceName, follows.profile, name)) } }
         }
         store.managed?.let { m -> item(key = "managed") { ManagedCard(store, m) } }
         val sources = if (store.managed != null || follow != null || follows != null) emptyList()
@@ -544,7 +550,7 @@ private fun ProfileContents(model: ConfigModel, name: String, store: KernelStore
         }
         if (history.isNotEmpty()) {
             item(key = "history") {
-                Section("版本记录", Modifier.animateItem()) {
+                Section(tr(S.version_history), Modifier.animateItem()) {
                     AnimatedContent(
                         history, contentKey = { it.map { v -> v.entry.generation to v.entry.source } }, label = "history",
                         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) using SizeTransform { _, _ -> tween(220) } },
@@ -555,7 +561,7 @@ private fun ProfileContents(model: ConfigModel, name: String, store: KernelStore
                                 HistoryRow(v, if (v.marked) Modifier.bringIntoViewRequester(marked) else Modifier) { detail = v }
                             }
                             if (versions.size > FEW) {
-                                TextButton(onClick = { opened = !allHistory }) { Text(if (allHistory) "收起" else "全部 ${minOf(versions.size, most)} 条") }
+                                TextButton(onClick = { opened = !allHistory }) { Text(if (allHistory) tr(S.collapse) else tr(S.show_all, minOf(versions.size, most))) }
                             }
                         }
                     }
@@ -567,8 +573,8 @@ private fun ProfileContents(model: ConfigModel, name: String, store: KernelStore
         HistorySheet(v, onDismiss = { detail = null }) { detail = null; rollingBack = v.entry }
     }
     rollingBack?.let { h ->
-        val message = if (live != null) "配置文件一起改回这一版。" else "只改回「$name」，正在使用的不变。"
-        ConfirmSheet("回到这一版？", "回退", message = message, onDismiss = { rollingBack = null }) { model.rollback(h.generation) }
+        val message = if (live != null) tr(S.the_configuration_file_will_also_revert_to) else tr(S.only_will_revert_the_active_configuration_won, name)
+        ConfirmSheet(tr(S.restore_this_version), tr(S.roll_back), message = message, onDismiss = { rollingBack = null }) { model.rollback(h.generation) }
     }
 }
 
@@ -592,7 +598,7 @@ internal fun ConfirmSheet(title: String, action: String, danger: Boolean = false
             if (danger) QuietButton({ close(confirm) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(action, style = MaterialTheme.typography.titleMedium, color = Data.colors.danger)
             } else PrimaryButton(action, Modifier.fillMaxWidth()) { close(confirm) }
-            TextButton(onClick = { close {} }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("取消") }
+            TextButton(onClick = { close {} }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr(S.cancel)) }
         }
     }
 }
@@ -611,7 +617,7 @@ private fun openConfig(context: android.content.Context, path: String, whole: St
         android.content.Intent.ACTION_EDIT -> intent.setDataAndType(uri, "text/plain").addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         else -> intent.setDataAndType(uri, "text/plain")
     }
-    val chooser = android.content.Intent.createChooser(intent, "打开配置文件")
+    val chooser = android.content.Intent.createChooser(intent, tr(S.open_configuration_file))
     if (!dev.rivulet.app.system.Background.open(context, listOf(chooser)) && action == android.content.Intent.ACTION_EDIT) {
         openConfig(context, path, whole, android.content.Intent.ACTION_VIEW)
     }
@@ -626,24 +632,24 @@ private fun OutsideChangeCard(model: ConfigModel) {
             Icon(Icons.Outlined.EditNote, contentDescription = null, tint = Data.colors.temporary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (model.runningFromMemory) "当前版本仅在运行中生效。文件未改，重启将从文件读取。" else "文件在别处改过，还没应用", style = MaterialTheme.typography.titleSmall)
+                Text(if (model.runningFromMemory) tr(S.this_version_is_active_only_until_restart) else tr(S.external_file_changes_not_applied), style = MaterialTheme.typography.titleSmall)
                 val e = model.outsidePlanError
                 val p = model.outsidePlan
                 when {
-                    e != null -> Caption("不能应用：$e", color = Data.colors.danger, maxLines = 3)
+                    e != null -> Caption(tr(S.can_t_apply, e), color = Data.colors.danger, maxLines = 3)
                     p != null -> {
                         Caption(ConfigText.changes(p.diff), maxLines = 2)
-                        if (p.affectedFlows > 0) Caption("影响 ${p.affectedFlows} 条连接")
+                        if (p.affectedFlows > 0) Caption(tr(S.affected_connections, p.affectedFlows))
                     }
-                    else -> Caption("检查中…")
+                    else -> Caption(tr(S.checking))
                 }
             }
             Spacer(Modifier.width(8.dp))
             if (model.outsidePlanError != null) {
-                TextButton(onClick = { scope.launch { model.load() } }) { Text("重试读取") }
+                TextButton(onClick = { scope.launch { model.load() } }) { Text(tr(S.retry_reading)) }
             } else {
                 Button(onClick = model::applyOutside, enabled = !model.busy && model.outsidePlan != null) {
-                    Text(if (model.runningFromMemory) "重新应用文件" else "应用文件")
+                    Text(if (model.runningFromMemory) tr(S.reapply_file) else tr(S.apply_file))
                 }
             }
         }
@@ -657,7 +663,7 @@ internal fun Confirm(title: String, action: String, danger: Boolean = false, mes
         title = { Text(title) },
         text = message?.let { { Text(it) } },
         confirmButton = { TextButton(onClick = confirm) { Text(action, color = if (danger) Data.colors.danger else MaterialTheme.colorScheme.primary) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(S.cancel)) } },
     )
 }
 
@@ -666,11 +672,11 @@ internal fun Confirm(title: String, action: String, danger: Boolean = false, mes
 @Composable
 fun FollowSection(store: KernelStore, f: FollowStatus, open: (NodeTarget) -> Unit, openPage: (Route) -> Unit, stop: () -> Unit) {
     val now = System.currentTimeMillis()
-    Section("跟随", trailing = { Icon(ObjectIcons.Devices, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(18.dp)) }) {
+    Section(tr(S.follow), trailing = { Icon(ObjectIcons.Devices, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(18.dp)) }) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("来源", Links.source(f.source.deviceName, f.source.profile, f.name))
-            f.version?.let { v -> Figure("更新于", (v.modifiedAtMs ?: v.receivedAtMs).let { "${Format.minuteClock(it)} · ${Format.ago(it, now)}" }) }
-            f.checkedAtMs?.let { Figure("检查于", Format.ago(it, now)) }
+            Figure(tr(S.source), Links.source(f.source.deviceName, f.source.profile, f.name))
+            f.version?.let { v -> Figure(tr(S.updated), (v.modifiedAtMs ?: v.receivedAtMs).let { "${Format.minuteClock(it)} · ${Format.ago(it, now)}" }) }
+            f.checkedAtMs?.let { Figure(tr(S.checked), Format.ago(it, now)) }
             Links.problem(f)?.let { p ->
                 val color = if (Links.quiet(f.state)) MaterialTheme.colorScheme.onSurfaceVariant else Data.colors.reject
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -683,7 +689,7 @@ fun FollowSection(store: KernelStore, f: FollowStatus, open: (NodeTarget) -> Uni
             val left = f.leftOut.orEmpty()
             if (left.isNotEmpty()) {
                 Hairline()
-                Text("没生效 ${left.size} 项", style = MaterialTheme.typography.bodyMedium, color = Data.colors.temporary)
+                Text(tr(S.not_applied, left.size), style = MaterialTheme.typography.bodyMedium, color = Data.colors.temporary)
                 left.forEach { l ->
                     Column(
                         Modifier.fillMaxWidth().clickable {
@@ -700,7 +706,7 @@ fun FollowSection(store: KernelStore, f: FollowStatus, open: (NodeTarget) -> Uni
                                 when (l.kind) {
                                     FollowAdded.Node -> Phrase.kind("node")
                                     FollowAdded.Endpoint -> Phrase.kind("endpoint")
-                                    else -> "节点来源"
+                                    else -> tr(S.node_sources)
                                 },
                                 modifier = Modifier.align(Alignment.CenterVertically))
                         }
@@ -709,10 +715,10 @@ fun FollowSection(store: KernelStore, f: FollowStatus, open: (NodeTarget) -> Uni
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuietButton(onClick = store::updateFollow, enabled = !store.followBusy) { Text("检查") }
+                QuietButton(onClick = store::updateFollow, enabled = !store.followBusy) { Text(tr(S.check)) }
                 if (store.followBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = stop, enabled = !store.followBusy) { Text("停止跟随…") }
+                TextButton(onClick = stop, enabled = !store.followBusy) { Text(tr(S.stop_following_more)) }
             }
         }
     }
@@ -725,12 +731,12 @@ internal data class ConfigTile(val icon: ImageVector, val label: String, val cou
 /** What the rows open: of the configuration in use the tabs that are about it, of another
  * ([profile]) pages of its own. */
 internal fun configTiles(c: ConfigText.Contents, profile: String? = null): List<ConfigTile> = listOf(
-    ConfigTile(ObjectIcons.Subscription, "节点来源", c.sources, listOfNotNull(c.provider?.let { it to MembersRoute(NodeScope.Provider, null, profile) }) + c.sourceNames.map { it to MembersRoute(NodeScope.Source(it), null, profile) }),
-    ConfigTile(ObjectIcons.Node, Phrase.kind("node"), c.nodes, listOf("全部节点" to if (profile == null) NodesRoute else ProfileNodesRoute(profile))),
-    ConfigTile(ObjectIcons.Group, "组", c.groups, c.groupNames.map { it to MembersRoute(NodeScope.Group(it), null, profile) }),
+    ConfigTile(ObjectIcons.Subscription, tr(S.node_sources), c.sources, listOfNotNull(c.provider?.let { it to MembersRoute(NodeScope.Provider, null, profile) }) + c.sourceNames.map { it to MembersRoute(NodeScope.Source(it), null, profile) }),
+    ConfigTile(ObjectIcons.Node, tr(S.nodes), c.nodes, listOf(tr(S.all_nodes) to if (profile == null) NodesRoute else ProfileNodesRoute(profile))),
+    ConfigTile(ObjectIcons.Group, tr(S.group), c.groups, c.groupNames.map { it to MembersRoute(NodeScope.Group(it), null, profile) }),
     ConfigTile(ObjectIcons.Rule, Phrase.rule, c.rules, listOf(Phrase.rule to if (profile == null) RulesRoute() else ProfileRulesRoute(profile))),
     ConfigTile(ObjectIcons.RuleSet, Phrase.kind("rule_set"), c.ruleSets, listOf(Phrase.kind("rule_set") to if (profile == null) RulesRoute(sets = true) else ProfileRulesRoute(profile, sets = true))),
-    ConfigTile(ObjectIcons.Dns, "DNS 服务器", c.dnsServers, emptyList()),
+    ConfigTile(ObjectIcons.Dns, tr(S.dns_servers), c.dnsServers, emptyList()),
     // The endpoints of one that is not in use are only in its text.
     ConfigTile(ObjectIcons.Endpoint, Phrase.kind("endpoint"), c.endpoints, if (profile == null) c.endpointNames.map { it to EndpointRoute(it) } else if (c.endpoints > 0) listOf(profile to ConfigTextRoute(profile)) else emptyList()),
 )
@@ -739,7 +745,7 @@ internal fun configTiles(c: ConfigText.Contents, profile: String? = null): List<
 @Composable
 fun ContentsCard(c: ConfigText.Contents, profile: String?, openPage: (Route) -> Unit) {
     val colors = Data.colors
-    FormSection(header = "内容") {
+    FormSection(header = tr(S.content)) {
         configTiles(c, profile).forEachIndexed { i, (icon, label, n, choices) ->
             var choosing by remember(c, label) { mutableStateOf(false) }
             val click: (() -> Unit)? = when {
@@ -748,8 +754,8 @@ fun ContentsCard(c: ConfigText.Contents, profile: String?, openPage: (Route) -> 
                 else -> { { choosing = true } }
             }
             val names = when (label) {
-                "节点来源" -> listOfNotNull(c.provider) + c.sourceNames
-                "组" -> c.groupNames
+                tr(S.node_sources) -> listOfNotNull(c.provider) + c.sourceNames
+                tr(S.group) -> c.groupNames
                 Phrase.kind("endpoint") -> c.endpointNames
                 else -> emptyList()
             }
@@ -760,7 +766,7 @@ fun ContentsCard(c: ConfigText.Contents, profile: String?, openPage: (Route) -> 
                         ConfigRowIcon(icon, on = n > 0)
                         Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.t1, maxLines = 1)
                     }
-                    Text(names.joinToString("、"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.t3, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(names.joinToString(Format.listSeparator), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.t3, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("$n", style = MaterialTheme.typography.bodyLarge.tabular, color = if (n == 0) colors.t4 else colors.t1)
                     if (click != null) Chevron() else Spacer(Modifier.width(20.dp))
                 }
@@ -784,10 +790,10 @@ private fun OverlayRow(o: Overlay, revoke: () -> Unit) {
         Icon(Icons.Outlined.Timer, contentDescription = null, tint = Data.colors.temporary)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(o.note ?: "第 ${o.id} 条临时修改", maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Caption(listOfNotNull(Format.ago(o.createdAtMs, now), LogEvent.who(o.actor, o.account), o.expiresAtMs?.let { "${Format.until(it, now)}撤销" } ?: "直到撤销").joinToString(" · "))
+            Text(o.note ?: tr(S.temporary_change, o.id), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Caption(listOfNotNull(Format.ago(o.createdAtMs, now), LogEvent.who(o.actor, o.account), o.expiresAtMs?.let { tr(S.reverts, Format.until(it, now)) } ?: tr(S.until_undone)).joinToString(" · "))
         }
-        TextButton(onClick = revoke) { Text("撤销") }
+        TextButton(onClick = revoke) { Text(tr(S.undo)) }
     }
 }
 
@@ -810,7 +816,7 @@ private fun HistoryRow(v: ConfigText.Listed, modifier: Modifier = Modifier, open
             }
             ConfigText.changes(h)?.let { Caption(it) }
         }
-        if (v.current) Text("当前", style = MaterialTheme.typography.labelLarge, color = colors.accent)
+        if (v.current) Text(tr(S.current), style = MaterialTheme.typography.labelLarge, color = colors.accent)
     }
 }
 
@@ -824,11 +830,11 @@ private fun HistorySheet(v: ConfigText.Listed, onDismiss: () -> Unit, rollback: 
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ConfigText.source(h.source), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (v.current) Text("当前", style = MaterialTheme.typography.labelLarge, color = Data.colors.accent)
+                if (v.current) Text(tr(S.current), style = MaterialTheme.typography.labelLarge, color = Data.colors.accent)
             }
-            Figure("时间", "${Format.minuteClock(h.appliedAtMs)} · ${Format.ago(h.appliedAtMs, now)}")
-            ConfigText.who(h)?.let { Figure("发起", it) }
-            h.profile?.let { Figure("配置", it) }
+            Figure(tr(S.time), "${Format.minuteClock(h.appliedAtMs)} · ${Format.ago(h.appliedAtMs, now)}")
+            ConfigText.who(h)?.let { Figure(tr(S.initiator), it) }
+            h.profile?.let { Figure(tr(S.configuration), it) }
             val changes = ConfigText.changeLines(h)
             if (changes.isNotEmpty()) {
                 Hairline()
@@ -837,7 +843,7 @@ private fun HistorySheet(v: ConfigText.Listed, onDismiss: () -> Unit, rollback: 
                 }
             }
             if (!v.current && v.kept) {
-                Button(onClick = rollback, modifier = Modifier.fillMaxWidth()) { Text("回到这一版") }
+                Button(onClick = rollback, modifier = Modifier.fillMaxWidth()) { Text(tr(S.restore_version_action)) }
             }
         }
     }
@@ -849,7 +855,7 @@ private fun NameDialog(model: ConfigModel, naming: ProfileNaming, done: (String)
     var field by remember {
         val start = when (naming) {
             is ProfileNaming.Rename -> naming.old
-            is ProfileNaming.Copy -> ImportPlan.profileName("${naming.from} 副本.jsonc", model.profiles.map { it.name }.toSet())
+            is ProfileNaming.Copy -> ImportPlan.profileName(tr(S.copy_jsonc, naming.from), model.profiles.map { it.name }.toSet())
             else -> ""
         }
         mutableStateOf(TextFieldValue(start, TextRange(start.length)))
@@ -864,15 +870,15 @@ private fun NameDialog(model: ConfigModel, naming: ProfileNaming, done: (String)
         title = {
             Text(
                 when (naming) {
-                    ProfileNaming.Blank -> "新建空白配置"
-                    is ProfileNaming.Copy -> "复制「${naming.from}」"
-                    is ProfileNaming.Rename -> "给「${naming.old}」改名"
+                    ProfileNaming.Blank -> tr(S.new_blank_configuration)
+                    is ProfileNaming.Copy -> tr(S.duplicate_named, naming.from)
+                    is ProfileNaming.Rename -> tr(S.rename_named, naming.old)
                 },
             )
         },
         text = {
             TextField(
-                field, { field = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text("名字") }, isError = name.isNotEmpty() && !ok && name != (naming as? ProfileNaming.Rename)?.old,
+                field, { field = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(tr(S.name)) }, isError = name.isNotEmpty() && !ok && name != (naming as? ProfileNaming.Rename)?.old,
                 singleLine = true, shape = ControlShape, colors = fieldColors(),
             )
         },
@@ -885,9 +891,9 @@ private fun NameDialog(model: ConfigModel, naming: ProfileNaming, done: (String)
                     is ProfileNaming.Rename -> model.rename(naming.old, n) { done(n) }
                 }
                 close()
-            }) { Text("好") }
+            }) { Text(tr(S.ok)) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+        dismissButton = { TextButton(onClick = close) { Text(tr(S.cancel)) } },
     )
 }
 
@@ -897,7 +903,7 @@ fun configSummary(store: KernelStore): String? {
     if (store.waits) return null
     val parts = listOfNotNull(
         store.info?.profile?.name ?: ConfigImport.DEFAULT,
-        store.overlayCount.takeIf { it > 0 }?.let { "临时 $it" },
+        store.overlayCount.takeIf { it > 0 }?.let { tr(S.temporary, it) },
     )
     return parts.joinToString(" · ")
 }

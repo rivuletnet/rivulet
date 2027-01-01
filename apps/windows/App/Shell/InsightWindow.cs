@@ -15,7 +15,7 @@ public sealed partial class InsightWindow : Window
 {
     private readonly KernelStore _store;
     private readonly Preferences _preferences;
-    private readonly Grid _root = new() { Language = "zh-CN" };
+    private readonly Grid _root = new() { Language = L.Current.Name };
     private readonly InsightPage _page;
     private readonly Unavailable _unavailable;
     private readonly Foot _foot;

@@ -28,12 +28,12 @@ struct LogsPage: View {
                 .overlay {
                     if rows.isEmpty, model.loaded {
                         if model.search.isEmpty && !model.filtered {
-                            ContentUnavailableView("没有日志", object: .log)
+                            ContentUnavailableView(L("没有日志"), object: .log)
                         } else {
                             ContentUnavailableView {
-                                Label("没有匹配的日志", systemImage: "magnifyingglass")
+                                Label(L("没有匹配的日志"), systemImage: "magnifyingglass")
                             } actions: {
-                                Button("清除筛选") { model.clearFilter() }
+                                Button(L("清除筛选")) { model.clearFilter() }
                             }
                         }
                     }
@@ -44,7 +44,7 @@ struct LogsPage: View {
                             model.follow = true
                             withAnimation(reduceMotion ? nil : .snappy) { position.scrollTo(edge: .bottom) }
                         } label: {
-                            Label("最新", systemImage: "arrow.down").font(.system(size: 12, weight: .medium))
+                            Label(L("最新"), systemImage: "arrow.down").font(.system(size: 12, weight: .medium))
                         }
                         .buttonStyle(.glass)
                         .padding(.bottom, 14)
@@ -86,7 +86,7 @@ struct LogsPage: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 if model.hasEarlier {
-                    Button(model.loadingEarlier ? "读取中…" : "更早的日志") {
+                    Button(model.loadingEarlier ? L("读取中…") : L("更早的日志")) {
                         model.pause()
                         model.loadEarlier()
                     }
@@ -111,11 +111,11 @@ struct LogsPage: View {
                                 }
                             }
                             if model.contextSequence == nil && (model.filtered || !model.search.isEmpty) {
-                                Button("上下文") { model.showContext(around: l.id) }
+                                Button(L("上下文")) { model.showContext(around: l.id) }
                                     .font(.system(size: 12)).buttonStyle(OverviewButtonStyle())
                                     .foregroundStyle(Theme.accentText)
                                     .padding(.top, model.raw ? 1 : 5).padding(.trailing, 18)
-                                    .help("在完整日志中定位这一条")
+                                    .help(L("在完整日志中定位这一条"))
                             }
                         }
                         .background {
@@ -143,7 +143,7 @@ struct LogsPage: View {
             if !model.paused && model.follow != atBottom { model.follow = atBottom }
         }
         .contextMenu {
-            Button("拷贝这些日志") { copy([LogLine.rawText(model.matching.map(\.0))]) }
+            Button(L("拷贝这些日志")) { copy([LogLine.rawText(model.matching.map(\.0))]) }
         }
     }
 
@@ -162,18 +162,18 @@ struct LogsPage: View {
     private var bar: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                WorkspaceSegments(title: "显示", options: [false, true], selection: $model.raw) { raw, _ in
-                    Text(raw ? "原文" : "事件").frame(width: 54, height: 28)
+                WorkspaceSegments(title: L("显示"), options: [false, true], selection: $model.raw) { raw, _ in
+                    Text(raw ? L("原文") : L("事件")).frame(width: 54, height: 28)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 7) {
                     if model.contextSequence == nil {
-                        SearchField(text: $model.search, prompt: "搜索日志", findShortcut: true, inGlassBar: true)
+                        SearchField(text: $model.search, prompt: L("搜索日志"), findShortcut: true, inGlassBar: true)
                             .frame(minWidth: 110, maxWidth: 235)
                         LogFilterMenu(model: model)
                     } else {
                         Button { model.returnToFilter() } label: {
-                            Label("返回筛选", systemImage: "arrow.uturn.backward").padding(.horizontal, 8).frame(height: 28)
+                            Label(L("返回筛选"), systemImage: "arrow.uturn.backward").padding(.horizontal, 8).frame(height: 28)
                         }
                         .buttonStyle(OverviewButtonStyle(horizontalInset: 0)).foregroundStyle(Theme.accentText)
                         .keyboardShortcut(.cancelAction)
@@ -184,7 +184,7 @@ struct LogsPage: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: model.paused ? "play.fill" : "pause.fill").font(.system(size: 11))
-                            Text(model.paused ? "继续" : "暂停")
+                            Text(model.paused ? L("继续") : L("暂停"))
                             if model.paused { LogArrivals(model: model) }
                         }
                         .font(.system(size: 12.5, weight: .medium))
@@ -193,7 +193,7 @@ struct LogsPage: View {
                     }
                     .buttonStyle(OverviewButtonStyle(presented: model.paused, horizontalInset: 0))
                     .disabled(!model.paused && model.displayed.isEmpty)
-                    .help(model.paused ? "返回最新日志" : "暂停显示，继续记录")
+                    .help(model.paused ? L("返回最新日志") : L("暂停显示，继续记录"))
                 }
                 .workspaceControlBar()
             }
@@ -211,7 +211,7 @@ private struct LogArrivals: View {
         if model.arrivals > 0 {
             Text(model.arrivals >= 1000 ? "999+" : "+\(model.arrivals)")
                 .font(.system(size: 11).monospacedDigit())
-                .accessibilityLabel("新增日志 \(model.arrivals) 条")
+                .accessibilityLabel(L("新增日志 %@ 条", model.arrivals))
         }
     }
 }

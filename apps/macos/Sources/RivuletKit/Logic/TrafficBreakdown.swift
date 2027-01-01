@@ -4,17 +4,26 @@ import RivuletControl
 /// A single minute, frozen when opened. Rankings and connection rows must use the
 /// minute's deltas, even if a flow started earlier or is still running.
 package struct TrafficBreakdown: Sendable {
-    package enum Period: String, CaseIterable, Sendable {
-        case live = "实时", minute = "分钟累计", download = "下载峰值", upload = "上传峰值"
+    package enum Period: Hashable, CaseIterable, Sendable {
+        case live, minute, download, upload
+
+        package var title: String {
+            switch self {
+            case .live: L("实时")
+            case .minute: L("分钟累计")
+            case .download: L("下载峰值")
+            case .upload: L("上传峰值")
+            }
+        }
     }
     package enum Dimension: String, CaseIterable, Sendable {
         case service, app, outbound, network
 
         package var title: String {
             switch self {
-            case .service: "域名"
+            case .service: L("域名")
             case .app: TextTable.text(.objectKind, "app")
-            case .outbound: "出口"
+            case .outbound: L("出口")
             case .network: TextTable.text(.objectKind, "network")
             }
         }

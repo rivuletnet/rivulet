@@ -27,12 +27,12 @@ package struct WashColors: View {
                     Circle().fill(Color(Theme.rgb(preset.rgb)))
                 }
             }
-            button("其他颜色", chosen: own, action: pick) {
+            button(L("其他颜色"), chosen: own, action: pick) {
                 if own { Circle().fill(Color(Theme.rgb(color))) }
                 else { Circle().strokeBorder(Self.wheel, lineWidth: dot / 4) }
             }
         }
-        .accessibilityElement(children: .contain).accessibilityLabel("渐变")
+        .accessibilityElement(children: .contain).accessibilityLabel(L("渐变"))
         #if os(macOS)
         .onDisappear { SystemColorPicker.shared.close() }
         #else
@@ -110,9 +110,9 @@ private struct Stops: View {
             #endif
             .accessibilityRepresentation {
                 Slider(value: Binding(get: { strength }, set: { setting.choice.strength = Wash.strength(steppedTo: $0, from: strength) }), in: 0...1) {
-                    Text("明显程度")
+                    Text(L("明显程度"))
                 }
-                .accessibilityValue(stop.flatMap { Self.stops[$0].name } ?? strength.formatted(.percent.precision(.fractionLength(0))))
+                .accessibilityValue(stop.flatMap { Self.stops[$0].name } ?? strength.formatted(.percent.precision(.fractionLength(0)).locale(RivuletLanguage.current.locale)))
             }
             .padding(.bottom, names)
             .overlay(alignment: .bottom) {
@@ -123,12 +123,13 @@ private struct Stops: View {
                         Rectangle().fill(Theme.t4).frame(width: 1, height: 4).position(x: x, y: 2)
                         if let name = mark.name {
                             Button { setting.choice.strength = mark.strength } label: {
-                                Text(name).font(Self.font.weight(stop == i ? .semibold : .regular))
+                                let short = i == 1 ? L("最弱短标签") : i == 3 ? L("最强短标签") : name
+                                Text(short).lineLimit(1).minimumScaleFactor(0.8).font(Self.font.weight(stop == i ? .semibold : .regular))
                                     .foregroundStyle(stop == i ? Theme.t1 : Theme.t3)
                                     .frame(width: track * 0.19, height: names - 4)
                                     .padding(.bottom, Self.under).contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain).fixedSize()
+                            .buttonStyle(.plain).fixedSize().accessibilityLabel(name).help(name)
                             .accessibilityAddTraits(stop == i ? .isSelected : [])
                             .position(x: x, y: 4 + (names - 4 + Self.under) / 2)
                         }
@@ -171,12 +172,12 @@ extension Wash {
 package extension WashPreset {
     var title: String {
         switch self {
-        case .presetBlue: "Rivulet 蓝"
-        case .presetTeal: "青"
-        case .presetAmber: "琥珀"
-        case .presetRose: "玫瑰"
-        case .presetViolet: "紫"
-        case .presetGraphite: "石墨"
+        case .presetBlue: L("Rivulet 蓝")
+        case .presetTeal: L("青")
+        case .presetAmber: L("琥珀")
+        case .presetRose: L("玫瑰")
+        case .presetViolet: L("紫")
+        case .presetGraphite: L("石墨")
         }
     }
 }

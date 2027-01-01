@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ClosedBy
 import dev.rivulet.control.DomainSource
 import dev.rivulet.control.FlowOriginKind
@@ -68,7 +70,11 @@ object FlowFacts {
 
     data class Section(val title: String, val summary: Summary?, val tone: Tone, val rows: List<Row>)
 
-    enum class State(val title: String) { Active("活动"), Ended("已结束"), Failed("失败"), Rejected("拦截"), FellBack(InsightConnections.fallback) }
+    enum class State(private val localized: () -> String) {
+        Active({ tr(S.active_status) }), Ended({ tr(S.ended) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) }), FellBack({ InsightConnections.fallback });
+
+        val title: String get() = localized()
+    }
 
     /** Where it failed, in words, and the kernel's own words after it. */
     data class Failure(val words: String, val raw: String?)
@@ -133,23 +139,23 @@ object FlowFacts {
         )
         return when (s) {
             State.Failed -> h.copy(failure = Failure(failureWords(r, direct), raw(r)))
-            State.Rejected, State.FellBack -> h.copy(failure = Failure(r.ending ?: "拦截", null))
+            State.Rejected, State.FellBack -> h.copy(failure = Failure(r.ending ?: tr(S.block), null))
             State.Active, State.Ended -> h.copy(
                 down = bytes(r.downloaded), up = bytes(r.uploaded), peak = peak(r)?.let(::rate),
-                current = if (r.kind == FlowRow.Kind.Active) max(r.downRate, r.upRate).let { if (it > 0) rate(it.toDouble()) else Figure("空闲") } else null,
+                current = if (r.kind == FlowRow.Kind.Active) max(r.downRate, r.upRate).let { if (it > 0) rate(it.toDouble()) else Figure(tr(S.idle)) } else null,
             )
         }
     }
 
     /** Where it failed: `节点连网站时断开`; the failure's own word when the kernel gave no stage. */
     fun failureWords(r: FlowRow, direct: Boolean): String = when (val f = r.timing?.failedStage) {
-        TimingStage.Resolve -> "解析时失败"
-        TimingStage.Connect -> if (direct) "连网站时失败" else "连节点时失败"
-        TimingStage.Tls -> "和节点握手时失败"
-        TimingStage.Confirm -> if (direct) "没有回应就断开" else "节点连网站时断开"
-        TimingStage.Transfer -> "传输中断开"
+        TimingStage.Resolve -> tr(S.dns_lookup_failed)
+        TimingStage.Connect -> if (direct) tr(S.site_connection_failed) else tr(S.node_connection_failed)
+        TimingStage.Tls -> tr(S.node_handshake_failed)
+        TimingStage.Confirm -> if (direct) tr(S.disconnected_before_response) else tr(S.disconnected_while_node_connected_to_site)
+        TimingStage.Transfer -> tr(S.disconnected_during_transfer)
         is TimingStage.Unknown -> f.raw
-        null -> r.failure?.let { "失败：$it" } ?: "失败"
+        null -> r.failure?.let { tr(S.failure_reason, it) } ?: tr(S.failed)
     }
 
     /** Prefer the reason code. Older kernels only gave the side and error (`对方一侧中断 · connection aborted`). */
@@ -160,8 +166,8 @@ object FlowFacts {
         val parts = e.split(":", limit = 2).map { it.trim() }
         if (parts.size != 2) return e
         val side = when {
-            parts[0].startsWith("remote") -> "对方一侧中断"
-            parts[0].startsWith("app") -> "App 一侧中断"
+            parts[0].startsWith("remote") -> tr(S.remote_side_interrupted)
+            parts[0].startsWith("app") -> tr(S.app_interrupted)
             else -> null
         }
         return side?.let { "$it · ${parts[1]}" } ?: e
@@ -181,7 +187,7 @@ object FlowFacts {
 
     private fun bytes(v: Long): Figure = Format.split(v.toDouble()).let { Figure(it.first, it.second) }
 
-    private fun rate(v: Double): Figure = Format.split(v).let { Figure(it.first, it.second + "/s") }
+    private fun rate(v: Double): Figure = Format.split(v).let { Figure(it.first, Format.perSecond(it.second)) }
 
     /** `238` `ms`, `8.4` `ms`. */
     fun ms(v: Double): Figure {
@@ -193,7 +199,7 @@ object FlowFacts {
     // MARK: 首字节
 
     /** The part of the wait that is the app's own: connected, and nothing asked for yet. */
-    const val AWAITS_APP = "等待 App"
+    val AWAITS_APP: String get() = tr(S.waiting_for_app)
 
     private fun firstByte(r: FlowRow, c: Context, direct: Boolean): Section? {
         val t = r.timing ?: return null
@@ -201,11 +207,11 @@ object FlowFacts {
         val rows = mutableListOf<Pair<Row, Double?>>()
         fun usual(stage: InsightOutboundStage?): Pair<String?, Double?> {
             val ref = stage?.reference ?: return null to null
-            return ref.medianMs?.let { "平时 " + Insight.ms(it) } to ref.p90Ms
+            return ref.medianMs?.let { tr(S.usually) + Insight.ms(it) } to ref.p90Ms
         }
         fun add(key: String, v: Double?, mark: String? = null, ref: Pair<String?, Double?> = null to null, failedHere: Boolean = false) {
             if (failedHere) {
-                rows += Row(key, Value.Text(if (v == null) "断开" else Insight.ms(v)), mark = mark, tone = Tone.Bad) to null
+                rows += Row(key, Value.Text(if (v == null) tr(S.disconnect) else Insight.ms(v)), mark = mark, tone = Tone.Bad) to null
                 return
             }
             v ?: return
@@ -214,10 +220,10 @@ object FlowFacts {
         }
         // They follow one another and add up to it.
         val wait = t.wait
-        add("匹配规则", wait?.routingMs)
+        add(tr(S.matching_rule), wait?.routingMs)
         add(InsightLeg.Dns.title, wait?.dnsMs, failedHere = failedAt == TimingStage.Resolve)
         add(InsightLeg.Node.title, wait?.nodeMs, failedHere = !direct && (failedAt == TimingStage.Connect || failedAt == TimingStage.Tls))
-        add(InsightLeg.Site.title, wait?.siteMs, mark = "估算".takeIf { !direct && t.siteEstimated == true }, ref = if (direct) usual(c.outbound?.connect) else null to null,
+        add(InsightLeg.Site.title, wait?.siteMs, mark = tr(S.estimate).takeIf { !direct && t.siteEstimated == true }, ref = if (direct) usual(c.outbound?.connect) else null to null,
             failedHere = failedAt == if (direct) TimingStage.Connect else TimingStage.Confirm)
         add(InsightLeg.Processing.title, wait?.processingMs, failedHere = direct && failedAt == TimingStage.Confirm)
         add(AWAITS_APP, wait?.appMs)
@@ -229,7 +235,7 @@ object FlowFacts {
             if (i != null) out[i] = out[i].copy(tone = Tone.Top)
         }
         val summary = Summary.Of(t.firstDownloadMs?.let(::ms) ?: Figure("—"))
-        return Section("首字节", summary, if (out.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, out)
+        return Section(tr(S.first_byte_label), summary, if (out.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, out)
     }
 
     // MARK: 出口
@@ -241,26 +247,26 @@ object FlowFacts {
         if (rule.isNotEmpty()) rows += Row(Phrase.rule, Value.Text(rule))
         val name = when {
             r.fellBack && r.outbound.isNotEmpty() -> if (direct) Phrase.direct else r.outbound
-            r.kind == FlowRow.Kind.Rejected || c.role == Catalog.Role.Block -> "拦截"
+            r.kind == FlowRow.Kind.Rejected || c.role == Catalog.Role.Block -> tr(S.block)
             direct -> Phrase.direct
             else -> {
-                r.detail?.remote?.let { rows += Row("节点地址", Value.Mono(it)) }
+                r.detail?.remote?.let { rows += Row(tr(S.node_address), Value.Mono(it)) }
                 val s = r.detail?.session
-                val mode = r.timing?.let { if (it.reused == true) "复用" else "新建" }
+                val mode = r.timing?.let { if (it.reused == true) tr(S.reused) else tr(S.action_new) }
                 if (s != null) {
                     val prefix = mode?.let { "$it · " }.orEmpty()
-                    rows += Row("会话", Value.Text("${prefix}同时 ${s.flows} 条 · ${shortClock(s.establishedMs)} 建立"))
+                    rows += Row(tr(S.session), Value.Text(tr(S.concurrent_established, prefix, s.flows, shortClock(s.establishedMs))))
                 } else if (mode != null) {
-                    rows += Row("会话", Value.Text(mode))
+                    rows += Row(tr(S.session), Value.Text(mode))
                 }
                 r.timing?.nodeRttMs?.let { rtt ->
                     val usual = c.outbound?.nodeRtt?.reference
-                    rows += Row("往返", Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { "平时 " + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
+                    rows += Row(tr(S.round_trip_label), Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { tr(S.usually) + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
                 }
                 r.outbound
             }
         }
-        return Section("出口", if (name.isEmpty()) null else Summary.Name(name), if (rows.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, rows)
+        return Section(tr(S.outbound), if (name.isEmpty()) null else Summary.Name(name), if (rows.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, rows)
     }
 
     // MARK: 链路
@@ -277,27 +283,27 @@ object FlowFacts {
         val rtt = p.rttMs
         val base = p.baseRttMs
         val queue = p.queueMs ?: if (rtt != null && base != null) max(0.0, rtt - base) else null
-        if (queue != null) rows += Row("排队", Value.Text(if (queue < 1) "无" else Insight.ms(queue)))
+        if (queue != null) rows += Row(tr(S.queued), Value.Text(if (queue < 1) tr(S.none_label) else Insight.ms(queue)))
         var warn = false
         val out = p.outSegments
         val re = p.outRetransmitted
         if (out != null && out > 0 && re != null) {
             val share = re.toDouble() / out
             warn = warn || share > RETRANSMIT_MARK
-            rows += Row("重传", Value.Text(percent(share)), tone = if (share > RETRANSMIT_MARK) Tone.Warn else Tone.Plain)
+            rows += Row(tr(S.retransmits), Value.Text(percent(share)), tone = if (share > RETRANSMIT_MARK) Tone.Warn else Tone.Plain)
         }
         val inn = p.inSegments
         val ooo = p.inOutOfOrder
         if (inn != null && inn > 0 && ooo != null) {
             val share = ooo.toDouble() / inn
             warn = warn || share > OUT_OF_ORDER_MARK
-            rows += Row("乱序", Value.Text(percent(share)), tone = if (share > OUT_OF_ORDER_MARK) Tone.Warn else Tone.Plain)
+            rows += Row(tr(S.out_of_order), Value.Text(percent(share)), tone = if (share > OUT_OF_ORDER_MARK) Tone.Warn else Tone.Plain)
         }
         if (rtt == null && rows.isEmpty()) return null
-        return Section("链路", rtt?.let { Summary.Of(ms(it)) }, if (warn) Tone.Warn else Tone.Plain, rows)
+        return Section(tr(S.link), rtt?.let { Summary.Of(ms(it)) }, if (warn) Tone.Warn else Tone.Plain, rows)
     }
 
-    private fun percent(v: Double): String = String.format(Locale.ROOT, "%.1f%%", v * 100)
+    private fun percent(v: Double): String = String.format(dev.rivulet.app.Language.locale, "%.1f%%", v * 100)
 
     // MARK: 来源
 
@@ -309,9 +315,9 @@ object FlowFacts {
         if (!p.isNullOrEmpty() && p != from && p != r.origin?.key) {
             summary = r.detail?.pid?.let { Summary.Named(p, it.toString()) } ?: Summary.Name(p)
         }
-        r.detail?.processPath?.takeIf { it.isNotEmpty() }?.let { rows += Row("路径", Value.Path(shortPath(it), it)) }
-        if (r.inbound.isNotEmpty() || r.source.isNotEmpty()) rows += Row("入口", Value.Labelled(inboundName(r.inbound), r.source))
-        return Section("来源", summary, Tone.Plain, rows)
+        r.detail?.processPath?.takeIf { it.isNotEmpty() }?.let { rows += Row(tr(S.path), Value.Path(shortPath(it), it)) }
+        if (r.inbound.isNotEmpty() || r.source.isNotEmpty()) rows += Row(tr(S.entry), Value.Labelled(inboundName(r.inbound), r.source))
+        return Section(tr(S.source), summary, Tone.Plain, rows)
     }
 
     /** `Spotify.app` for a path inside an app bundle, else the file's name. */
@@ -332,15 +338,15 @@ object FlowFacts {
         val remote = r.detail?.remote
         if (direct && remote != null) {
             val a = HostPort.split(remote).first
-            if (a != host) rows += Row("地址", Value.Mono(a))
+            if (a != host) rows += Row(tr(S.address), Value.Mono(a))
         } else if (isAddress(destHost) && destHost != host && r.domainSource != DomainSource.Fakeip) {
-            rows += Row("地址", Value.Mono(destHost))
+            rows += Row(tr(S.address), Value.Mono(destHost))
         }
-        if (!port.isNullOrEmpty()) rows += Row("端口", Value.Text("$port · ${r.network.raw.uppercase()}"))
+        if (!port.isNullOrEmpty()) rows += Row(tr(S.port), Value.Text("$port · ${r.network.raw.uppercase()}"))
         handshake(r, host)?.let { rows += Row(Phrase.stage("tls"), Value.Text(it)) }
-        domainSource(r)?.let { rows += Row("域名来自", Value.Text(it)) }
+        domainSource(r)?.let { rows += Row(tr(S.domain_source), Value.Text(it)) }
         val shown = if (isAddress(host)) r.target?.let(InsightConnections::name) ?: host else host
-        return Section("目标", Summary.Name(shown), Tone.Plain, rows)
+        return Section(tr(S.destination), Summary.Name(shown), Tone.Plain, rows)
     }
 
     fun isAddress(s: String): Boolean =
@@ -370,17 +376,17 @@ object FlowFacts {
     fun domainSource(r: FlowRow): String? {
         if (r.domain == null) return null
         return when (val s = r.domainSource ?: return null) {
-            DomainSource.Request -> "请求自带"
-            DomainSource.Fakeip -> r.detail?.dns?.fakeip?.let { "FakeIP 反查 · ${Format.clock(it.queriedMs)} ${it.queryType}" } ?: "FakeIP 反查"
-            DomainSource.Reverse -> "DNS 反查"
+            DomainSource.Request -> tr(S.from_request)
+            DomainSource.Fakeip -> r.detail?.dns?.fakeip?.let { tr(S.reverse_fakeip, Format.clock(it.queriedMs), it.queryType) } ?: tr(S.reverse_fakeip_label)
+            DomainSource.Reverse -> tr(S.reverse_dns)
             DomainSource.Sniff -> {
                 val h = r.detail?.handshake
                 val proto = r.sniff?.protocol?.lowercase()
                 when {
-                    h?.quic == true -> "QUIC 嗅探"
-                    h?.sni != null || proto == "tls" -> "TLS 嗅探"
-                    h?.host != null || proto == "http" -> "HTTP 嗅探"
-                    else -> "首包嗅探"
+                    h?.quic == true -> tr(S.quic_detection)
+                    h?.sni != null || proto == "tls" -> tr(S.tls_detection)
+                    h?.host != null || proto == "http" -> tr(S.http_detection)
+                    else -> tr(S.first_packet_detection)
                 }
             }
             is DomainSource.Unknown -> s.raw
@@ -393,39 +399,39 @@ object FlowFacts {
         if (r.startedMs <= 0 && r.endedMs == null) return null
         val rows = mutableListOf<Row>()
         if (r.kind == FlowRow.Kind.Rejected) {
-            (r.endedMs ?: r.startedMs.takeIf { it > 0 })?.let { rows += Row("时刻", Value.Text(Format.clock(it))) }
-            return Section("时间", null, Tone.Plain, rows)
+            (r.endedMs ?: r.startedMs.takeIf { it > 0 })?.let { rows += Row(tr(S.timestamp), Value.Text(Format.clock(it))) }
+            return Section(tr(S.time), null, Tone.Plain, rows)
         }
-        rows += Row("开始", Value.Text(Format.clock(r.startedMs)))
+        rows += Row(tr(S.start_time), Value.Text(Format.clock(r.startedMs)))
         val failed = state(r) == State.Failed
         val ended = r.endedMs
-        if (r.kind == FlowRow.Kind.Ended && !failed && ended != null) rows += Row("结束", Value.Text(Format.clock(ended)))
-        r.detail?.closedBy?.let { rows += Row("断开方", Value.Text(closedBy(it))) }
-        r.detail?.droppedReason?.let { rows += Row("断开原因", Value.Text(ReasonText.text(it.code, it.params, r.detail.dropped.orEmpty()))) }
-            ?: r.detail?.dropped?.let { rows += Row("原始原因", Value.Text(it)) }
+        if (r.kind == FlowRow.Kind.Ended && !failed && ended != null) rows += Row(tr(S.end), Value.Text(Format.clock(ended)))
+        r.detail?.closedBy?.let { rows += Row(tr(S.closed_by), Value.Text(closedBy(it))) }
+        r.detail?.droppedReason?.let { rows += Row(tr(S.close_reason), Value.Text(ReasonText.text(it.code, it.params, r.detail.dropped.orEmpty()))) }
+            ?: r.detail?.dropped?.let { rows += Row(tr(S.original_reason), Value.Text(it)) }
         val end = ended ?: max(0, c.nowMs)
-        return Section("时间", Summary.Of(duration(if (end > r.startedMs) end - r.startedMs else 0)), Tone.Plain, rows)
+        return Section(tr(S.time), Summary.Of(duration(if (end > r.startedMs) end - r.startedMs else 0)), Tone.Plain, rows)
     }
 
     /** `17 分 17 秒` as a figure whose units are set small: the whole string, units inline. */
     fun duration(ms: Long): Figure {
         if (ms < 1000) return ms(ms.toDouble())
         val s = ms / 1000.0
-        if (s < 9.95) return Figure(String.format(Locale.ROOT, "%.1f", s), "秒")
+        if (s < 9.95) return Figure(String.format(dev.rivulet.app.Language.locale, "%.1f", s), tr(S.seconds_unit))
         val whole = s.roundToLong()
         return when {
-            whole < 60 -> Figure("$whole", "秒")
-            whole < 3600 -> Figure("${whole / 60} 分 ${whole % 60}", "秒")
-            else -> Figure("${whole / 3600} 小时 ${whole % 3600 / 60}", "分")
+            whole < 60 -> Figure("$whole", tr(S.seconds_unit))
+            whole < 3600 -> Figure(tr(S.minutes_detail, whole / 60, whole % 60), tr(S.seconds_unit))
+            else -> Figure(tr(S.hours_detail, whole / 3600, whole % 3600 / 60), tr(S.minutes_unit))
         }
     }
 
     fun closedBy(c: ClosedBy): String = when (c) {
-        ClosedBy.Client -> "App 先关"
-        ClosedBy.Remote -> "对方先关"
+        ClosedBy.Client -> tr(S.app_closed_first)
+        ClosedBy.Remote -> tr(S.remote_closed_first)
         ClosedBy.Idle -> Phrase.reason("flow.idle_timeout")
-        ClosedBy.Error -> "出错"
-        ClosedBy.Kernel -> "Rivulet 关闭"
+        ClosedBy.Error -> tr(S.error)
+        ClosedBy.Kernel -> tr(S.closed_by_rivulet)
         is ClosedBy.Unknown -> c.raw
     }
 

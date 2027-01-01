@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 /* eslint svelte/prefer-svelte-reactivity: off -- these are built anew by what derives them */
 // Application state, kept current by events and short polls so that pages render at once
 // when switched to, without loading indicators.
@@ -55,7 +56,8 @@ import {
   when,
   type Names,
 } from '../conclusions';
-import * as text from '../text.gen';
+import * as text from '../text';
+import { loadSchemaText } from '../schema';
 import { WORDS } from '../words';
 import { applyUpdate } from '../tailscale';
 import { captureActivity, type CaptureWay } from '../capture';
@@ -160,7 +162,7 @@ function push<T>(list: T[], item: T, max: number): T[] {
 
 /** `配置已应用：新增 3 个节点`: the change itself when there is one, else the title. */
 function versionText(v: VersionView): string {
-  return `配置已应用：${v.detail ?? v.what}`;
+  return tr('配置已应用：$1', 'Configuration applied: $1', 'Конфигурация применена: $1', v.detail ?? v.what);
 }
 
 export class AppState {
@@ -367,45 +369,57 @@ export class AppState {
     const { rpc } = this.kernel;
     // File rollback deliberately leaves overlays alone. Undo a new overlay
     // by id, and put a revoked one back only until its original expiry.
-    const ok = await this.run(async () => {
-      if ('remove' in undo) return rpc.call('overlay.remove', { id: undo.remove });
-      let generation = undo.made;
-      if ('before' in undo) {
-        let before = undo.before;
-        if (before === 0) {
-          // The first write records the original file immediately before the new version.
-          const history = await rpc.call('config.history');
-          const index = history.findIndex((entry) => entry.generation === undo.made);
-          const previous = history[index - 1];
-          if (!previous) throw Error('找不到修改前的版本');
-          before = previous.generation;
+    const ok = await this.run(
+      async () => {
+        if ('remove' in undo) return rpc.call('overlay.remove', { id: undo.remove });
+        let generation = undo.made;
+        if ('before' in undo) {
+          let before = undo.before;
+          if (before === 0) {
+            // The first write records the original file immediately before the new version.
+            const history = await rpc.call('config.history');
+            const index = history.findIndex((entry) => entry.generation === undo.made);
+            const previous = history[index - 1];
+            if (!previous)
+              throw Error(
+                tr('找不到修改前的版本', 'Previous version not found', 'Предыдущая версия не найдена'),
+              );
+            before = previous.generation;
+          }
+          const result = await rpc.call('config.rollback', {
+            generation: before,
+            base_generation: generation,
+            connection_policy: 'disconnect',
+          });
+          generation = result.generation;
         }
-        const result = await rpc.call('config.rollback', {
-          generation: before,
-          base_generation: generation,
-          connection_policy: 'disconnect',
-        });
-        generation = result.generation;
-      }
-      const old = undo.restore;
-      if (old) {
-        const remaining = old.expires_at_ms == null ? null : old.expires_at_ms - Date.now();
-        if (remaining !== null && remaining <= 0) throw Error('临时规则已到期');
-        await rpc.call('overlay.add', {
-          patch: JSON.stringify(old.ops),
-          note: old.note,
-          expires_in_ms: remaining,
-          base_generation: generation,
-          connection_policy: old.connection_policy,
-        });
-      }
-      return true;
-    }, '撤销失败');
+        const old = undo.restore;
+        if (old) {
+          const remaining = old.expires_at_ms == null ? null : old.expires_at_ms - Date.now();
+          if (remaining !== null && remaining <= 0)
+            throw Error(
+              tr('临时规则已到期', 'Temporary rule expired', 'Срок действия временного правила истёк'),
+            );
+          await rpc.call('overlay.add', {
+            patch: JSON.stringify(old.ops),
+            note: old.note,
+            expires_in_ms: remaining,
+            base_generation: generation,
+            connection_policy: old.connection_policy,
+          });
+        }
+        return true;
+      },
+      tr('撤销失败', 'Could not undo', 'Не удалось отменить'),
+    );
     if (!ok) return;
     // The change notification can arrive after the next click. Read the restored
     // version before another rule editor can capture its base.
     if (this.config) {
-      const view = await this.run(() => rpc.config(), '刷新配置失败');
+      const view = await this.run(
+        () => rpc.config(),
+        tr('刷新配置失败', 'Could not refresh configuration', 'Не удалось обновить конфигурацию'),
+      );
       if (view && view.generation >= this.config.generation) this.config = view;
     }
     this.toast(text.reason['change.undone'] ?? '');
@@ -418,11 +432,15 @@ export class AppState {
     } catch (e) {
       const why =
         e instanceof RpcError && e.code === ErrorCode.Forbidden
-          ? '这个账号的操作级别不够'
+          ? tr(
+              '这个账号的操作级别不够',
+              'Your account lacks permission for this operation',
+              'У вашей учётной записи недостаточно прав',
+            )
           : e instanceof Error
             ? e.message
             : String(e);
-      this.toast(`${failure}：${why}`, 'danger');
+      this.toast(tr('$1：$2', '$1: $2', '$1: $2', failure, why), 'danger');
       return undefined;
     }
   }
@@ -548,10 +566,12 @@ export class AppState {
   private schemaRequest: Promise<unknown> | null = null;
   /** The configuration's JSON Schema (`config.schema`), asked once per page. */
   schema(): Promise<unknown> {
-    this.schemaRequest ??= this.kernel.rpc.call('config.schema', {}).catch((e: unknown) => {
-      this.schemaRequest = null;
-      throw e;
-    });
+    this.schemaRequest ??= Promise.all([this.kernel.rpc.call('config.schema', {}), loadSchemaText()])
+      .then(([schema]) => schema)
+      .catch((e: unknown) => {
+        this.schemaRequest = null;
+        throw e;
+      });
     return this.schemaRequest;
   }
 
@@ -850,14 +870,14 @@ export class AppState {
         if (this.runtime) this.runtime.selectors[e.data.group] = e.data.member;
         this.addActivity({
           tone: 'accent',
-          text: `${e.data.group} 切换到 ${e.data.member}`,
+          text: tr('$1 切换到 $2', '$1 switched to $2', '$1: выбран узел $2', e.data.group, e.data.member),
           who: WORDS.node,
         });
         break;
       case 'overlay_added':
         this.addActivity({
           tone: 'overlay',
-          text: `临时修改：${overlayTitle(e.data)}`,
+          text: tr('临时修改：$1', 'Temporary change: $1', 'Временное изменение: $1', overlayTitle(e.data)),
           who: actorLabel(e.data.actor, this.me, e.data.account),
         });
         this.scheduleRefresh();
@@ -865,20 +885,40 @@ export class AppState {
       case 'overlay_removed':
         this.addActivity({
           tone: 'muted',
-          text: `撤销临时修改：${overlayTitle(e.data)}`,
+          text: tr(
+            '撤销临时修改：$1',
+            'Undid temporary change: $1',
+            'Отменено временное изменение: $1',
+            overlayTitle(e.data),
+          ),
           who: WORDS.overlays,
         });
         this.scheduleRefresh();
         break;
       case 'overlay_expired':
-        this.addActivity({ tone: 'muted', text: `临时修改到期：${overlayTitle(e.data)}`, who: '自动' });
+        this.addActivity({
+          tone: 'muted',
+          text: tr(
+            '临时修改到期：$1',
+            'Temporary change expired: $1',
+            'Истекло временное изменение: $1',
+            overlayTitle(e.data),
+          ),
+          who: tr('自动', 'Automatic', 'Авто'),
+        });
         this.scheduleRefresh();
         break;
       case 'overlay_invalidated':
         this.addActivity({
           tone: 'reject',
-          text: `临时修改失效：${overlayTitle(e.data.overlay)}（${e.data.reason}）`,
-          who: '自动',
+          text: tr(
+            '临时修改失效：$1（$2）',
+            'Temporary change invalidated: $1 ($2)',
+            'Временное изменение недействительно: $1 ($2)',
+            overlayTitle(e.data.overlay),
+            e.data.reason,
+          ),
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         this.scheduleRefresh();
         break;
@@ -886,7 +926,7 @@ export class AppState {
         this.addActivity({
           tone: 'muted',
           text: text.fill(text.event.rule_set_updated ?? '', { tag: e.data }),
-          who: '自动',
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         void this.loadRuleSets().catch(() => undefined);
         break;
@@ -899,25 +939,44 @@ export class AppState {
         // quotes credentials.
         this.addActivity({
           tone: 'danger',
-          text: `${e.data.name} 出错：${e.data.category ?? e.data.message}`,
-          who: '组件',
+          text: tr(
+            '$1 出错：$2',
+            '$1 failed: $2',
+            'Ошибка $1: $2',
+            e.data.name,
+            e.data.category ?? e.data.message,
+          ),
+          who: tr('组件', 'Component', 'Компонент'),
         });
         break;
       case 'component_rebuilt':
-        this.addActivity({ tone: 'muted', text: `重建 ${e.data.name}：${e.data.reason}`, who: '自动' });
+        this.addActivity({
+          tone: 'muted',
+          text: tr('重建 $1：$2', 'Rebuilt $1: $2', 'Пересоздано $1: $2', e.data.name, e.data.reason),
+          who: tr('自动', 'Automatic', 'Авто'),
+        });
         break;
       case 'rule_set_failed': {
         if (e.data.fallback === 'cached' && downloadRefused(e.data.code)) {
           void this.loadRuleSets().catch(() => undefined);
           break;
         }
-        const meanwhile = { cached: '继续用缓存的版本', previous: '继续用之前的内容', empty: '暂时为空' }[
-          e.data.fallback
-        ];
+        const meanwhile = {
+          cached: tr('继续用缓存的版本', 'using the cached version', 'используется версия из кеша'),
+          previous: tr('继续用之前的内容', 'keeping previous content', 'сохранено прежнее содержимое'),
+          empty: tr('暂时为空', 'empty for now', 'пока пусто'),
+        }[e.data.fallback];
         this.addActivity({
           tone: 'reject',
-          text: `规则集 ${e.data.name} 更新失败：${e.data.error}，${meanwhile}`,
-          who: '自动',
+          text: tr(
+            '规则集 $1 更新失败：$2，$3',
+            'Rule set $1 failed to update: $2, $3',
+            'Не удалось обновить набор правил $1: $2, $3',
+            e.data.name,
+            e.data.error,
+            meanwhile,
+          ),
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         void this.loadRuleSets().catch(() => undefined);
         break;
@@ -926,7 +985,12 @@ export class AppState {
         this.capture = e.data.status;
         this.captureExternal = e.data.external;
         const text = captureActivity(e.data.status, e.data.external);
-        if (text) this.addActivity({ tone: 'reject', text, who: '改成自定义' });
+        if (text)
+          this.addActivity({
+            tone: 'reject',
+            text,
+            who: tr('改成自定义', 'Switched to custom', 'Переход на собственную конфигурацию'),
+          });
         break;
       }
       case 'group_switched': {
@@ -935,14 +999,18 @@ export class AppState {
           if (e.data.network === 'udp') g.udp = e.data.member ?? null;
           else g.tcp = e.data.member ?? null;
         }
-        this.addActivity({ tone: 'accent', text: groupSwitchText(e.data, this.memberName), who: '自动' });
+        this.addActivity({
+          tone: 'accent',
+          text: groupSwitchText(e.data, this.memberName),
+          who: tr('自动', 'Automatic', 'Авто'),
+        });
         break;
       }
       case 'subscription_updated':
         this.addActivity({
           tone: 'muted',
           text: text.fill(text.event.subscription_updated ?? '', { name: e.data.name }),
-          who: '自动',
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         void this.loadSources().catch(() => undefined);
         break;
@@ -953,8 +1021,14 @@ export class AppState {
         }
         this.addActivity({
           tone: 'reject',
-          text: `订阅 ${e.data.name} 更新失败：${e.data.error}`,
-          who: '自动',
+          text: tr(
+            '订阅 $1 更新失败：$2',
+            'Subscription $1 failed to update: $2',
+            'Не удалось обновить подписку $1: $2',
+            e.data.name,
+            e.data.error,
+          ),
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         void this.loadSources().catch(() => undefined);
         break;
@@ -965,8 +1039,8 @@ export class AppState {
         }
         this.addActivity({
           tone: 'reject',
-          text: `配置${managedFailureText(e.data, this.now)}`,
-          who: '自动',
+          text: tr('配置$1', 'Configuration $1', 'Конфигурация: $1', managedFailureText(e.data, this.now)),
+          who: tr('自动', 'Automatic', 'Авто'),
         });
         void this.loadSources().catch(() => undefined);
         break;
@@ -977,8 +1051,14 @@ export class AppState {
         if (this.runtime) this.runtime.mode = e.data.mode;
         this.addActivity({
           tone: 'accent',
-          text: `模式从${modeLabel(e.data.previous)}切换到${modeLabel(e.data.mode)}`,
-          who: '模式',
+          text: tr(
+            '模式从$1切换到$2',
+            'Mode changed from $1 to $2',
+            'Режим изменён с «$1» на «$2»',
+            modeLabel(e.data.previous),
+            modeLabel(e.data.mode),
+          ),
+          who: tr('模式', 'Mode', 'Режим'),
         });
         break;
       case 'network_changed':
@@ -1001,7 +1081,12 @@ export class AppState {
       case 'system_problem':
       case 'control_problem': {
         const shown = render(e);
-        if (shown) this.addActivity({ tone: 'reject', text: eventText(shown), who: '警告' });
+        if (shown)
+          this.addActivity({
+            tone: 'reject',
+            text: eventText(shown),
+            who: tr('警告', 'Warning', 'Предупреждение'),
+          });
         break;
       }
     }
@@ -1031,7 +1116,12 @@ export class AppState {
         t: v.at,
         tone:
           v.kind === 'overlay' ? 'overlay' : v.kind === 'expiry' || v.kind === 'removal' ? 'muted' : 'accent',
-        text: v.kind === 'change' ? versionText(v) : v.detail ? `${v.what}（${v.detail}）` : v.what,
+        text:
+          v.kind === 'change'
+            ? versionText(v)
+            : v.detail
+              ? tr('$1（$2）', '$1 ($2)', '$1 ($2)', v.what, v.detail)
+              : v.what,
         who: v.who,
         generation: v.generation,
       }))

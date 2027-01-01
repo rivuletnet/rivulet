@@ -117,9 +117,9 @@ public static class KernelProgram
     /// <summary>The hash of a password, as the panel's accounts keep it.</summary>
     public static async Task<string> Hash(string password)
     {
-        var (output, exit) = await Run(Path ?? throw new IOException($"找不到 {File}"), ["passwd"], password + "\n");
+        var (output, exit) = await Run(Path ?? throw new IOException(L.F("CannotFind", File)), ["passwd"], password + "\n");
         string said = output.Trim();
-        return exit == 0 && said.StartsWith("$argon2", StringComparison.Ordinal) ? said : throw new IOException(said.Length > 0 ? said : "生成密码哈希失败");
+        return exit == 0 && said.StartsWith("$argon2", StringComparison.Ordinal) ? said : throw new IOException(said.Length > 0 ? said : L.Get("CouldNotHashThePassword"));
     }
 }
 

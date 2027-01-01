@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,10 +101,10 @@ private fun SheetHeader(h: FlowFacts.Header, row: FlowRow) {
             }
             f != null -> Text(f.words, Modifier.padding(top = 6.dp), style = Sheet.style(12f), color = colors.t2)
             else -> Row(Modifier.padding(top = 18.dp)) {
-                Figure("↓ 下载", colors.downText, h.down, Modifier.weight(1f))
-                Figure("↑ 上传", colors.upText, h.up, Modifier.weight(1f))
-                Figure("峰值", colors.t3, h.peak, Modifier.weight(1f))
-                Figure("当前", colors.t3, h.current, Modifier.weight(1f))
+                Figure(tr(S.download), colors.downText, h.down, Modifier.weight(1f))
+                Figure(tr(S.upload), colors.upText, h.up, Modifier.weight(1f))
+                Figure(tr(S.peak_label), colors.t3, h.peak, Modifier.weight(1f))
+                Figure(tr(S.current), colors.t3, h.current, Modifier.weight(1f))
             }
         }
     }
@@ -192,7 +194,7 @@ private fun FactRow(r: FlowFacts.Row, pathOpen: Boolean, togglePath: () -> Unit)
     val context = LocalContext.current
     val color = colors.tone(r.tone, colors.t2)
     val unfold = if (r.value is FlowFacts.Value.Path) {
-        Modifier.clickable(role = Role.Button, onClickLabel = if (pathOpen) "收起路径" else "展开路径", onClick = togglePath)
+        Modifier.clickable(role = Role.Button, onClickLabel = if (pathOpen) tr(S.collapse_path) else tr(S.expand_path), onClick = togglePath)
     } else {
         Modifier
     }
@@ -224,10 +226,10 @@ private fun FactRow(r: FlowFacts.Row, pathOpen: Boolean, togglePath: () -> Unit)
                     modifier = Modifier.padding(start = 4.dp).size(16.dp).rotate(if (pathOpen) 90f else 0f),
                 )
                 Box(
-                    Modifier.size(32.dp).clickable(role = Role.Button) { copy(context, "路径", v.full) },
+                    Modifier.size(32.dp).clickable(role = Role.Button) { copy(context, tr(S.path), v.full) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = "拷贝路径", tint = colors.t4, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = tr(S.copy_path), tint = colors.t4, modifier = Modifier.size(15.dp))
                 }
             }
         }

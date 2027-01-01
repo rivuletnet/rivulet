@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,10 +36,10 @@ internal class KeepAlive(private val settings: AppSettings, private val exempt: 
 
     val items: List<Item> = buildList {
         if (xiaomi) {
-            add(Item("允许自启动", settings.autostartSet, settings.autostartOpened, Background::autostart, { settings.autostartOpened = true }) { settings.autostartSet = it })
-            add(Item("省电策略选「无限制」", settings.batteryPolicySet, settings.batteryPolicyOpened, Background::batteryPolicy, { settings.batteryPolicyOpened = true }) { settings.batteryPolicySet = it })
+            add(Item(tr(S.allow_autostart), settings.autostartSet, settings.autostartOpened, Background::autostart, { settings.autostartOpened = true }) { settings.autostartSet = it })
+            add(Item(tr(S.set_battery_use_to_unrestricted), settings.batteryPolicySet, settings.batteryPolicyOpened, Background::batteryPolicy, { settings.batteryPolicyOpened = true }) { settings.batteryPolicySet = it })
         }
-        add(Item("允许在后台运行", exempt, false, Background::batteryOptimization))
+        add(Item(tr(S.allow_background_activity), exempt, false, Background::batteryOptimization))
     }
 
     val done: Boolean get() = items.all { it.done }
@@ -55,7 +57,7 @@ internal fun rememberKeepAlive(settings: AppSettings, xiaomi: Boolean): KeepAliv
     return KeepAlive(settings, exempt, xiaomi)
 }
 
-internal const val KEEP_ALIVE = "锁屏后保持连接"
+internal val KEEP_ALIVE: String get() = tr(S.stay_connected_when_locked)
 
 @Composable
 fun KeepAliveScreen(settings: AppSettings, xiaomi: Boolean, padding: PaddingValues) {
@@ -74,8 +76,8 @@ fun KeepAliveScreen(settings: AppSettings, xiaomi: Boolean, padding: PaddingValu
                         Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
                         when {
                             item.done -> Done()
-                            item.opened -> QuietButton(onClick = { item.set?.invoke(true) }) { Text("设好了") }
-                            else -> QuietButton(onClick = open) { Text("去设置") }
+                            item.opened -> QuietButton(onClick = { item.set?.invoke(true) }) { Text(tr(S.done)) }
+                            else -> QuietButton(onClick = open) { Text(tr(S.open_settings)) }
                         }
                     }
                 }
@@ -86,4 +88,4 @@ fun KeepAliveScreen(settings: AppSettings, xiaomi: Boolean, padding: PaddingValu
 
 /** The mark of what is done. */
 @Composable
-internal fun Done() = Icon(Icons.Rounded.CheckCircle, contentDescription = "已完成", tint = Data.colors.ok, modifier = Modifier.padding(horizontal = 6.dp).size(24.dp))
+internal fun Done() = Icon(Icons.Rounded.CheckCircle, contentDescription = tr(S.completed), tint = Data.colors.ok, modifier = Modifier.padding(horizontal = 6.dp).size(24.dp))

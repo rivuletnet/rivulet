@@ -21,7 +21,7 @@ package struct ConditionRow: View {
             if model.store.undecided(row.field) {
                 HStack(spacing: 5) {
                     Image(systemName: "questionmark.circle")
-                    Text("当前判断不了")
+                    Text(L("当前判断不了"))
                 }
                 .font(.callout).foregroundStyle(Theme.reject)
                 .accessibilityElement(children: .combine)
@@ -54,7 +54,7 @@ package struct ConditionRow: View {
     /// The field and whether it is what must not hold.
     private func fieldMenu(_ field: (key: String, label: String, kind: RuleText.Kind)?) -> some View {
         Menu {
-            Picker("条件", selection: Binding(get: { row.field }, set: { key in
+            Picker(L("条件"), selection: Binding(get: { row.field }, set: { key in
                 var r = row
                 r.become(key, network: model.store.info?.network?.kind.rawValue)
                 row = r
@@ -63,12 +63,12 @@ package struct ConditionRow: View {
             }
             .pickerStyle(.inline).labelsHidden()
             Divider()
-            Toggle("不是", isOn: $row.negate)
+            Toggle(L("不是"), isOn: $row.negate)
             Divider()
-            Button("去掉这个条件", action: remove)
+            Button(L("去掉这个条件"), action: remove)
         } label: {
             HStack(spacing: 4) {
-                Text((field?.label ?? row.field) + (row.negate ? " 不是" : ""))
+                Text((field?.label ?? row.field) + (row.negate ? L(" 不是") : ""))
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -92,7 +92,7 @@ package struct ConditionRow: View {
             }
         } label: {
             HStack(spacing: 10) {
-                Text(row.values.isEmpty ? "选一个" : row.values.map { RuleText.shown(row.field, $0) }.joined(separator: "、"))
+                Text(row.values.isEmpty ? L("选一个") : row.values.map { RuleText.shown(row.field, $0) }.joined(separator: L("、")))
                     .multilineTextAlignment(.trailing)
                 #if os(iOS)
                 Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
@@ -115,8 +115,8 @@ package struct ConditionRow: View {
     private func value(_ field: (key: String, label: String, kind: RuleText.Kind)?) -> some View {
         if field?.kind == .bool {
             Picker("", selection: $row.text) {
-                Text("是").tag("true")
-                Text("否").tag("false")
+                Text(L("是")).tag("true")
+                Text(L("否")).tag("false")
             }
             .labelsHidden()
         } else if !listed.isEmpty {
@@ -136,7 +136,7 @@ package struct ConditionRow: View {
 
     private var input: Binding<String> {
         #if os(iOS)
-        if !RuleText.linewise.contains(row.field) {
+        if RivuletLanguage.current == .zh, !RuleText.linewise.contains(row.field) {
             return Binding(get: { row.text.replacingOccurrences(of: ", ", with: "、") },
                            set: { row.text = $0.replacingOccurrences(of: "、", with: ", ") })
         }
@@ -148,7 +148,7 @@ package struct ConditionRow: View {
     @ViewBuilder private var currentWifi: some View {
         let canAsk = model.store.info?.network?.kind == .wifi && model.store.wifiNameAccess.canAsk
         if wifiName.map({ !row.values.contains($0) }) ?? canAsk {
-            Button("用当前 Wi-Fi") {
+            Button(L("用当前 Wi-Fi")) {
                 if let wifiName {
                     row.add(wifiName)
                 } else {

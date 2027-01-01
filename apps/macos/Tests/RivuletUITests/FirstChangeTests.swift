@@ -23,12 +23,11 @@ import Testing
             case .saveNode: ["upsert nodes"]
             case .deleteNode: ["remove nodes", "upsert groups"]
             case .addSource: ["upsert subscriptions", "upsert groups"]
-            case .addNodes: Array(repeating: "upsert nodes", count: 4) + ["upsert groups"]
+            case .importNodes, .addNodes: Array(repeating: "upsert nodes", count: 4) + ["upsert groups"]
             case .saveSource, .saveCleaning: ["upsert subscriptions"]
             case .deleteSource: ["upsert groups", "remove subscriptions"]
             case .addRuleSet: ["upsert rule_sets"]
             case .removeRuleSet: ["remove rule_sets"]
-            case .importNodes: Array(repeating: "upsert nodes", count: 4) + ["upsert groups", "insert_rule rules"]
             }
         }
     }

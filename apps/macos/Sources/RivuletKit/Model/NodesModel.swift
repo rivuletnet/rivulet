@@ -183,9 +183,9 @@ public final class NodesModel {
         case nodes, cleaning, settings
         public var title: String {
             switch self {
-            case .nodes: TextTable.text(.objectKind, "node")
-            case .cleaning: "清洗"
-            case .settings: "设置"
+            case .nodes: L("节点列表标题")
+            case .cleaning: L("清洗")
+            case .settings: L("设置")
             }
         }
     }
@@ -451,7 +451,7 @@ public final class NodesModel {
     /// What stops saving, in words.
     public func problem(_ e: ComponentEditing) -> String? {
         if let ended = store.ended { return ended }
-        if inspectorStale { return "配置已更改，请还原后重新编辑" }
+        if inspectorStale { return L("配置已更改，请还原后重新编辑") }
         var taken = tags
         // One added here may have no effect.
         if FollowedFile.follows(file) { taken.formUnion(Profile.names(file)) }
@@ -462,7 +462,7 @@ public final class NodesModel {
             let revision = GroupRevision(e)
             if let reason = revision.problem(in: effective) { return reason }
             if revision.renamed, let old = e.original, inFile(old), Profile.names(file).contains(revision.tag) {
-                return "配置文件中已有「\(revision.tag)」"
+                return L("配置文件中已有「%@」", revision.tag)
             }
         }
         if let p = ComponentCheck.problem(fields, original: e.original, taken: taken, catalog: catalog) { return p }
@@ -523,7 +523,7 @@ public final class NodesModel {
                 let result = try await connection.call(Methods.configPlan, request)
                 guard !Task.isCancelled, self.matchesDraft(edit) else { return }
                 guard result.baseGeneration == patch.generation, self.generation == patch.generation, self.filePath == patch.path else {
-                    self.planError = "配置已更新，请重新检查本次修改"
+                    self.planError = L("配置已更新，请重新检查本次修改")
                     return
                 }
                 self.planned = patch
@@ -556,7 +556,7 @@ public final class NodesModel {
             await planTask?.value
         }
         guard !Task.isCancelled, matchesDraft(request), !committing else { return false }
-        if plan == nil && planError == nil { planError = "配置已更新，请重新检查本次修改" }
+        if plan == nil && planError == nil { planError = L("配置已更新，请重新检查本次修改") }
         return plan != nil && planError == nil && planned == patch && patch.generation == generation && patch.path == filePath
     }
 
@@ -587,8 +587,8 @@ public final class NodesModel {
         e.mode = mode
         guard let patch = patch(for: e) else { return }
         commitError = nil
-        let note = e.original == nil ? "新增「\(e.name)」" : "修改「\(e.original!)」"
         if patch.target == .takeover {
+            let note = e.original == nil ? L("新增「%@」", e.name) : L("修改「%@」", e.original!)
             store.requestTakeover(with: patch.operations, base: patch.generation, doing: note) { [weak self] in
                 self?.commitError = $0
             } then: { [weak self] in
@@ -599,7 +599,7 @@ public final class NodesModel {
         committing = true
         Task {
             do {
-                try await apply(patch, duration: e.duration, note: note)
+                try await apply(patch, duration: e.duration, note: e.original.map { "~ \($0)" } ?? "+ \(e.name)")
                 await saved(e, returnToGroup: returnToGroup)
             } catch {
                 commitError = KernelStore.message(error)
@@ -675,8 +675,8 @@ public final class NodesModel {
             : removal(tag, kind: kind, from: write ? file : effective).ops
         if write && store.isManaged {
             let source = store.summary.subscriptions.contains(tag) ? tag : nil
-            store.requestTakeover(with: ops, base: generation, doing: "删除「\(tag)」", removing: source) { [weak self] in
-                self?.store.actionError = "删除失败：\($0)"
+            store.requestTakeover(with: ops, base: generation, doing: L("删除「%@」", tag), removing: source) { [weak self] in
+                self?.store.actionError = L("删除失败：%@", $0)
             } then: { [weak self] in
                 await self?.deleted(tag)
             }
@@ -685,10 +685,10 @@ public final class NodesModel {
         let patch = EditPatch(target: write ? .write : .overlay, operations: ops, generation: generation, path: filePath)
         Task {
             do {
-                try await apply(patch, duration: duration, note: TextTable.text(.message, "history_source_removed/unknown", ["name": tag]))
+                try await apply(patch, duration: duration, note: "− \(tag)")
                 await deleted(tag)
             } catch {
-                store.actionError = "删除失败：\(KernelStore.message(error))"
+                store.actionError = L("删除失败：%@", KernelStore.message(error))
             }
         }
     }
@@ -780,7 +780,7 @@ extension NodesModel {
                 let s = try await store.calls.call(Methods.subscriptionUpdate, SubscriptionUpdate(name: tag), timeout: .seconds(60))
                 if let i = subscriptions.firstIndex(where: { $0.name == tag }) { subscriptions[i] = s }
             } catch {
-                store.actionError = "更新 \(tag) 失败：\(KernelStore.message(error))"
+                store.actionError = L("更新 %@ 失败：%@", tag, KernelStore.message(error))
             }
             _ = await shown
             updating.remove(tag)
@@ -821,15 +821,15 @@ extension NodesModel {
     public func saveCleaning() {
         guard !savingCleaning, let tag = source, cleaning.allSatisfy({ $0.problem == nil }) else { return }
         guard !inspectorStale, savedSteps(tag) == cleaningBase else {
-            cleaningError = "配置已更改，请还原后重新编辑"
+            cleaningError = L("配置已更改，请还原后重新编辑")
             return
         }
         let steps = cleaning.map(\.step)
         guard let next = Cleaning.replacing(steps, of: tag, in: file) else {
-            cleaningError = "配置文件里没有 \(tag)"
+            cleaningError = L("配置文件里没有 %@", tag)
             return
         }
-        write(ConfigPatch.ops(from: file, to: next), doing: "修改订阅「\(tag)」", busy: \.savingCleaning, failed: \.cleaningError) {
+        write(ConfigPatch.ops(from: file, to: next), doing: L("修改订阅「%@」", tag), busy: \.savingCleaning, failed: \.cleaningError) {
             await $0.load()
             $0.resetCleaning()
         }
@@ -904,18 +904,18 @@ extension NodesModel {
     public func saveSource(_ tag: String, value: JSONValue) {
         guard !sourceSaving else { return }
         guard !inspectorStale else {
-            sourceError = "配置已更改，请还原后重新编辑"
+            sourceError = L("配置已更改，请还原后重新编辑")
             return
         }
         let saved = FollowedFile.follows(file)
             ? FollowedFile.saveSource(value, original: tag, takenBy: sourceGroups(tag), in: file)
             : SourceEdit.replacing(tag, with: value, in: file)
         guard let ops = saved else {
-            sourceError = "配置文件里没有 \(tag)"
+            sourceError = L("配置文件里没有 %@", tag)
             return
         }
         // Whether it is in effect now, and by which name, the kernel says next.
-        writeSource(ops, doing: "修改订阅「\(tag)」", selectAfter: ownSource == tag ? nil : Profile.name(value))
+        writeSource(ops, doing: L("修改订阅「%@」", tag), selectAfter: ownSource == tag ? nil : Profile.name(value))
     }
 
     /// Deleting the source from the file; nil in a followed configuration, whose groups the
@@ -929,16 +929,16 @@ extension NodesModel {
         // From its menu nothing of it is open to say it in.
         let failed: ReferenceWritableKeyPath<NodesModel, String?> = source == tag ? \.sourceError : \.deleteError
         guard sourceValue(tag) != nil else {
-            self[keyPath: failed] = "配置文件里没有 \(tag)"
+            self[keyPath: failed] = L("配置文件里没有 %@", tag)
             return
         }
         writeSource(
-            sourceRemoval(tag)?.ops ?? FollowedFile.remove(tag, in: file), doing: "删除订阅「\(tag)」", removing: tag, failed: failed, selectAfter: nil)
+            sourceRemoval(tag)?.ops ?? FollowedFile.remove(tag, in: file), doing: L("删除订阅「%@」", tag), removing: tag, failed: failed, selectAfter: nil)
     }
 
     private var deleteError: String? {
         get { nil }
-        set { if let newValue { store.actionError = "删除失败：\(newValue)" } }
+        set { if let newValue { store.actionError = L("删除失败：%@", newValue) } }
     }
 
     private func writeSource(

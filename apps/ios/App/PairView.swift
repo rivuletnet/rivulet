@@ -15,38 +15,38 @@ struct PairView: View {
         NavigationStack {
             WorkspaceForm {
                 if let joined = model.joined, model.follows {
-                    Section("跟随配置") {
-                        if joined.profiles.isEmpty { Text("没有配置").foregroundStyle(.secondary) }
+                    Section(phoneText("Follow a configuration")) {
+                        if joined.profiles.isEmpty { Text(phoneText("No configurations")).foregroundStyle(.secondary) }
                         ForEach(joined.profiles, id: \.name) { p in
                             LinkProfileRow(profile: p, busy: model.busy, fetching: model.following == p.name) { model.follow(p) }
                         }
                     }
                 } else {
                     code
-                    Section("这台 \(UIDevice.current.model) 的名字") {
-                        TextField("名字", text: $model.name).autocorrectionDisabled().disabled(model.busy)
+                    Section(phoneText("Name of this \(UIDevice.current.model)")) {
+                        TextField(phoneText("Name"), text: $model.name).autocorrectionDisabled().disabled(model.busy)
                             .accessibilityIdentifier("pair-name")
                     }
                 }
                 if model.error != nil || model.cameraRefused {
                     Section {
-                        if model.cameraRefused { ProblemLine(text: "没有相机权限", settings: .app) }
+                        if model.cameraRefused { ProblemLine(text: phoneText("Camera access denied"), settings: .app) }
                         if let error = model.error { ProblemLine(error) }
                         if model.localNetworkDenied { ProblemLine(text: TextTable.text(.message, "local_network"), settings: .app) }
                     }
                 }
             }
             .workspacePage()
-            .navigationTitle(model.joined?.device.name ?? "配对")
+            .navigationTitle(model.joined?.device.name ?? phoneText("Pair"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(phoneText("Close"), systemImage: "xmark") { dismiss() } }
                 if model.joined == nil {
                     ToolbarItem(placement: .confirmationAction) {
                         if model.busy {
                             ProgressView()
                         } else {
-                            Button("配对") {
+                            Button(phoneText("Pair")) {
                                 typing = false
                                 model.pair()
                             }
@@ -69,19 +69,19 @@ struct PairView: View {
             } else if let code = model.validCode, !typing {
                 // While it is typed the start of a code already looks like one.
                 HStack {
-                    Label(DeviceLinks.codeDevice(code) ?? "配对码", object: .device).lineLimit(1)
+                    Label(DeviceLinks.codeDevice(code) ?? phoneText("Pairing code"), object: .device).lineLimit(1)
                     Spacer(minLength: 8)
-                    Button("清除", systemImage: "xmark.circle.fill") { model.edit("") }
+                    Button(phoneText("Clear"), systemImage: "xmark.circle.fill") { model.edit("") }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Theme.t3)
                         .disabled(model.busy)
                 }
             } else {
-                TextField("配对码", text: Binding(get: { model.code }, set: { model.edit($0) }), prompt: Text("rivulet://pair"), axis: .vertical)
+                TextField(phoneText("Pairing code"), text: Binding(get: { model.code }, set: { model.edit($0) }), prompt: Text("rivulet://pair"), axis: .vertical)
                     .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($typing).privacySensitive()
                     .accessibilityIdentifier("pair-code")
             }
-            HStack(spacing: 12) {
+            InputActions {
                 // The system's: reading the pasteboard any other way asks each time.
                 PasteButton(payloadType: String.self) { texts in
                     guard let text = texts.first else { return }
@@ -93,24 +93,22 @@ struct PairView: View {
                 }
                 .disabled(model.busy)
                 if model.scanning {
-                    Button("停止扫码") { model.stopScanning() }
+                    Button(phoneText("Stop scanning")) { model.stopScanning() }
                 } else {
                     Button(action: scan) {
                         // A form would set a label's symbol apart.
                         HStack(spacing: 5) {
                             Image(systemName: "qrcode.viewfinder")
-                            Text("扫码")
+                            Text(phoneText("Scan QR code"))
                         }
                     }
                     .disabled(model.busy).accessibilityElement(children: .combine)
                 }
-                Spacer(minLength: 0)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Theme.accent)
         } header: {
-            Text("配对码")
+            Text(phoneText("Pairing code"))
         } footer: {
-            Text("在电脑上打开 Rivulet 的「设置 › 设备」，点「添加设备」里的「显示配对码」。")
+            Text(phoneText("On your computer, open Settings › Devices in Rivulet. Under Add device, choose Show pairing code."))
         }
     }
 
@@ -131,7 +129,7 @@ struct CodeScanner: View {
     var body: some View {
         if Screenshot.camera != nil {
             Button { found(sample) } label: { Rectangle().fill(Theme.templateInk) }
-                .buttonStyle(.plain).accessibilityLabel("相机")
+                .buttonStyle(.plain).accessibilityLabel(phoneText("Camera"))
         } else {
             LiveScanner(found: found, failed: failed)
         }

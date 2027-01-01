@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { useApp } from '../stores/context';
   import { PAGE_LABELS, PAGES, href, router } from '../stores/router.svelte';
   import { ui } from '../stores/ui.svelte';
@@ -16,21 +18,21 @@
   let tailnet = $derived(summarize(app.tailscale));
 
   const LEVELS = {
-    read_only: '只读',
-    test_traffic: '可测试',
-    modify_state: '可修改',
-    destructive: '完全控制',
+    read_only: tr('只读', 'Read only', 'Только чтение'),
+    test_traffic: tr('可测试', 'Can test', 'Тестирование'),
+    modify_state: tr('可修改', 'Can modify', 'Изменение'),
+    destructive: tr('完全控制', 'Full control', 'Полный доступ'),
   } as const;
 </script>
 
-<nav class="sidebar" aria-label="主导航">
+<nav class="sidebar" aria-label={tr('主导航', 'Main navigation', 'Основная навигация')}>
   <div class="brand">
     <Icon name="logo" size={18} />
     <span>Rivulet</span>
   </div>
   <button type="button" class="search" onclick={() => ui.openPalette()}>
     <Icon name="search" />
-    <span class="grow">搜索或输入域名</span>
+    <span class="grow">{tr('搜索或输入域名', 'Search or enter a domain', 'Поиск или домен')}</span>
     <kbd>⌘K</kbd>
   </button>
   <ul>
@@ -42,7 +44,10 @@
           {#if p === 'insight'}
             <span class="count num">{app.flows.size}</span>
           {:else if p === 'config' && app.overlays.length}
-            <Dot tone="overlay" label="有临时修改" />
+            <Dot
+              tone="overlay"
+              label={tr('有临时修改', 'Temporary changes active', 'Есть временные изменения')}
+            />
           {:else if p === 'tailscale' && tailnet && tailnet.tone !== 'ok' && tailnet.tone !== 'neutral'}
             <Dot tone={dotTone(tailnet.tone)} label={tailnet.label} />
           {/if}
@@ -57,7 +62,13 @@
         <span class="ellipsis">{app.session?.username ?? ''}</span>
         <span class="level">{app.session ? LEVELS[app.session.level] : ''}</span>
       </span>
-      <button type="button" class="logout" onclick={onlogout} aria-label="退出登录" title="退出登录">
+      <button
+        type="button"
+        class="logout"
+        onclick={onlogout}
+        aria-label={tr('退出登录', 'Sign out', 'Выйти')}
+        title={tr('退出登录', 'Sign out', 'Выйти')}
+      >
         <Icon name="logout" />
       </button>
     </div>
@@ -70,6 +81,7 @@
     top: 0;
     height: 100vh;
     height: 100dvh;
+    overflow-y: auto;
     width: 224px;
     flex: none;
     display: flex;
@@ -92,7 +104,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 30px;
+    min-height: 30px;
     padding: 0 8px 0 10px;
     border-radius: var(--r-control);
     border: 1px solid var(--panel-border);
@@ -131,7 +143,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 30px;
+    min-height: 30px;
     padding: 0 10px;
     border-radius: 7px;
     color: var(--t2);

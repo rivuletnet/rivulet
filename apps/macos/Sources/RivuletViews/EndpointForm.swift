@@ -27,8 +27,8 @@ public struct EndpointFields<Extra: View>: View {
         let referable = store.summary.components.map(\.name).filter { $0 != editor.draft.name }
         if editor.isNew {
             Section {
-                FieldRow(label: Text("名字")) {
-                    TextField(text: $editor.draft.name, prompt: Text(ComponentNames.base(endpoint: type))) { Text("名字") }
+                FieldRow(label: Text(L("名字"))) {
+                    TextField(text: $editor.draft.name, prompt: Text(ComponentNames.base(endpoint: type))) { Text(L("名字")) }
                         .autocorrectionDisabled()
                 }
             }
@@ -45,20 +45,20 @@ public struct EndpointFields<Extra: View>: View {
         // The other device's rules do not name it: this is how traffic gets to it. A tailnet's
         // own addresses find Tailscale without that.
         if !editor.memberOf.isEmpty, type != EndpointKind.tailscale {
-            Section("在这些组里") { memberships }
+            Section(L("在这些组里")) { memberships }
         }
         extra
         let more = fields(layout.more, own, catalog)
         if !more.isEmpty {
             Section {
-                InspectorMore("更多", open: $moreOpen) {
+                InspectorMore(L("更多"), open: $moreOpen) {
                     ForEach(more) { f in
                         SchemaFieldRow(
                             catalog: catalog, field: f, value: value(f.name), referable: referable,
                             placeholder: DeviceShape.placeholder(f.name))
                     }
                     if !editor.memberOf.isEmpty, type == EndpointKind.tailscale {
-                        RowDisclosure("在这些组里") { memberships }
+                        RowDisclosure(L("在这些组里")) { memberships }
                     }
                 }
             }
@@ -88,14 +88,14 @@ public struct EndpointFields<Extra: View>: View {
     /// The public key of the private key: what the other side needs.
     @ViewBuilder private var publicKey: some View {
         let key = editor.draft.device["private_key"]?.stringValue.flatMap(WireGuardKey.publicKey)
-        LabeledContent("本机公钥") {
+        LabeledContent(L("本机公钥")) {
             HStack(spacing: 6) {
                 Text(key ?? "—").monospaced().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                     .foregroundStyle(key == nil ? .tertiary : .secondary)
                     .frame(maxWidth: 260, alignment: .trailing)
-                Button("新密钥") { editor.draft.device["private_key"] = .string(WireGuardKey.generate()) }
+                Button(L("新密钥")) { editor.draft.device["private_key"] = .string(WireGuardKey.generate()) }
                     .controlSize(.small)
-                    .help("换一对新的密钥；对端要换上新的公钥")
+                    .help(L("换一对新的密钥；对端要换上新的公钥"))
             }
         }
     }
@@ -125,10 +125,10 @@ public struct EndpointFields<Extra: View>: View {
                 }
             } header: {
                 HStack {
-                    Text(editor.draft.peers.count > 1 ? "对端 \(i + 1)" : "对端")
+                    Text(editor.draft.peers.count > 1 ? L("对端 %@", i + 1) : L("对端"))
                     Spacer()
                     if editor.draft.peers.count > 1 && !editor.theirs {
-                        Button("删除") { editor.draft.peers.removeAll { $0.id == peer.id } }
+                        Button(L("删除")) { editor.draft.peers.removeAll { $0.id == peer.id } }
                             .buttonStyle(.borderless).controlSize(.small)
                     }
                 }
@@ -139,7 +139,7 @@ public struct EndpointFields<Extra: View>: View {
                 Button {
                     editor.draft.addPeer()
                 } label: {
-                    Label("添加对端", systemImage: "plus")
+                    Label(L("添加对端"), systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
             }

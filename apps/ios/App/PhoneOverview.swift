@@ -53,14 +53,14 @@ struct PhoneOverview: View {
 
     private func nodes(_ readings: OverviewReadings) -> some View {
         ReadingsPanel(
-            model: model, title: readings.global ? "全局节点" : TextTable.text(.objectKind, "node"), service: false,
+            model: model, title: readings.global ? phoneText("Global node") : Page.nodes.phoneTitle, service: false,
             read: readings.nodesRead, entries: Array(readings.nodes.prefix(Self.rows)), total: nil, limit: readings.limit
         ) { model.openConfigTarget(.members(.all)) }
     }
 
     private func services(_ readings: OverviewReadings) -> some View {
         ReadingsPanel(
-            model: model, title: "常用服务", service: true,
+            model: model, title: phoneText("Frequent services"), service: true,
             read: readings.servicesRead, entries: readings.services, total: readings.serviceCount, limit: readings.limit
         ) {
             model.showDiscoveries(network: model.store.info?.network?.id, opening: [.movers(.site)])
@@ -141,7 +141,7 @@ private struct OverviewTraffic: View {
     }
 
     private var picker: some View {
-        WorkspaceSegments(title: "流量时段", options: TrafficRange.allCases, selection: $model.range) { period, active in
+        WorkspaceSegments(title: phoneText("Traffic period"), options: TrafficRange.allCases, selection: $model.range) { period, active in
             Text(period.label)
                 .font(.caption.weight(active ? .semibold : .medium))
                 .padding(.horizontal, 9).frame(minWidth: 46, minHeight: 27)
@@ -152,10 +152,14 @@ private struct OverviewTraffic: View {
     }
 
     private func label(upload: Bool, average: Bool) -> some View {
-        HStack(spacing: 4) {
+        let title = if average {
+            upload ? phoneText("Avg. upload") : phoneText("Avg. download")
+        } else {
+            upload ? phoneText("Upload") : phoneText("Download")
+        }
+        return HStack(spacing: 4) {
             Image(systemName: upload ? "arrow.up" : "arrow.down").font(.caption.weight(.semibold))
-            Text(TextTable.text(.word, upload ? "side.upload" : "side.download") + (average ? "均速" : ""))
-                .font(.subheadline.weight(.medium))
+            Text(title).font(.subheadline.weight(.medium))
         }
         .foregroundStyle(upload ? Theme.upText : Theme.downText)
         .lineLimit(1).fixedSize()
@@ -176,11 +180,10 @@ private struct OverviewTraffic: View {
     }
 
     private func stamp(_ point: RatePoint) -> String {
-        let time = Format.clock(point.t)
-        return switch model.range {
-        case .minute: time
-        case .hour: String(time.prefix(5))
-        case .day: "\(time.prefix(5)) 起的一小时"
+        switch model.range {
+        case .minute: Format.clock(point.t)
+        case .hour: TimelineRows.clock(point.t)
+        case .day: phoneText("Hour starting at \(TimelineRows.clock(point.t))")
         }
     }
 }
@@ -204,7 +207,7 @@ private struct Rate: View {
             }
             .lineLimit(1).fixedSize()
             if let peak {
-                Text("峰值 " + Format.rate(peak)).font(.caption2.monospacedDigit()).foregroundStyle(OverviewCaption())
+                Text(phoneText("Peak ") + Format.rate(peak)).font(.caption2.monospacedDigit()).foregroundStyle(OverviewCaption())
             }
         }
         .accessibilityElement(children: .combine)
@@ -254,14 +257,14 @@ private struct OverviewTotals: View {
         GlassPanel {
             Button { showDay = true } label: {
                 TotalLine(
-                    symbol: "chart.pie", title: "今日流量", value: model.historyRead ? Format.bytes(Double(today.down + today.up)) : "—",
+                    symbol: "chart.pie", title: phoneText("Today’s traffic"), value: model.historyRead ? Format.bytes(Double(today.down + today.up)) : "—",
                     details: model.historyRead ? ["↓ \(Format.bytes(Double(today.down)))   ↑ \(Format.bytes(Double(today.up)))"] : [])
             }
             .popover(isPresented: $showDay) { DailyTraffic(model: model) { showDay = false } }
             .padding(.top, 4)
             Button { model.openActiveConnections() } label: {
                 TotalLine(
-                    symbol: "link", title: "活动连接", value: model.stats.map { String($0.usersFlows) } ?? "—",
+                    symbol: "link", title: phoneText("Active connections"), value: model.stats.map { String($0.usersFlows) } ?? "—",
                     details: model.stats.map { stats in
                         [true, false].map { HomeData.activeCaption(stats.outbounds, roles: model.store.summary.roles, named: $0) }
                     } ?? [])
@@ -281,10 +284,37 @@ private struct TotalLine: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let large = typeSize.isAccessibilitySize
+        ViewThatFits(in: .horizontal) {
+            if !large {
+                ForEach(details.indices, id: \.self) { index in
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        reading.fixedSize()
+                        Spacer(minLength: 8)
+                        Text(details[index]).font(.caption).foregroundStyle(OverviewCaption()).fixedSize()
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                reading
+                if let detail = details.first {
+                    Text(detail).font(.caption).foregroundStyle(OverviewCaption()).padding(.leading, large ? 0 : 29)
+                }
+            }
+            .padding(.vertical, large ? 10 : 4)
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + " " + value + (details.first.map { PhoneLanguage.listSeparator + $0 } ?? ""))
+    }
+
+    private var reading: some View {
         let parts = value.split(separator: " ", maxSplits: 1)
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
-        layout {
+        return layout {
             if !large {
                 Image(systemName: symbol).font(.footnote.weight(.medium)).foregroundStyle(OverviewCaption())
                     .frame(width: 22, alignment: .leading).padding(.trailing, 7)
@@ -298,18 +328,7 @@ private struct TotalLine: View {
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary).padding(.leading, 6)
             }
             .fixedSize()
-            if !large { Spacer(minLength: 8) }
-            ViewThatFits(in: .horizontal) {
-                ForEach(details.indices, id: \.self) { Text(details[$0]).font(.caption).foregroundStyle(OverviewCaption()).fixedSize() }
-                Color.clear.frame(width: 0, height: 0)
-            }
         }
-        .monospacedDigit().lineLimit(1)
-        .padding(.vertical, large ? 10 : 0)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + " " + value + (details.first.map { "，" + $0 } ?? ""))
     }
 }
 
@@ -349,7 +368,7 @@ private struct ReadingsPanel: View {
                     Spacer(minLength: 6)
                     if !entries.isEmpty {
                         ViewThatFits(in: .horizontal) {
-                            Text(service ? "首字节时间" : "往返延迟").font(.caption).foregroundStyle(OverviewCaption()).fixedSize()
+                            Text(service ? phoneText("Time to first byte") : phoneText("Round-trip time")).font(.caption).foregroundStyle(OverviewCaption()).fixedSize()
                             Color.clear.frame(width: 0, height: 0)
                         }
                     }
@@ -361,7 +380,7 @@ private struct ReadingsPanel: View {
                 // The room of what is still being read.
                 Color.clear.frame(height: 52 * 3)
             } else if entries.isEmpty {
-                Text("暂无记录").font(.subheadline).foregroundStyle(OverviewCaption()).frame(minHeight: 50)
+                Text(phoneText("No data yet")).font(.subheadline).foregroundStyle(OverviewCaption()).frame(minHeight: 50)
             }
             ForEach(entries) { entry in
                 ReadingRow(
@@ -444,10 +463,10 @@ private struct DirectPanel: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 13) {
                 Label(TextTable.text(.word, "mode.direct"), systemImage: "arrow.up.right").font(.headline)
-                OverviewValue("直连延迟", network.direct.map { Format.ms($0.median) } ?? "—")
-                if let value = network.direct?.reference { OverviewValue("平时", Format.ms(value)) }
-                if let share = network.share { OverviewValue("直连流量占比", OverviewReadings.percent(share)) }
-                OverviewValue("连接记录", "TCP \(network.tcpFlows)   UDP \(network.udpFlows)")
+                OverviewValue(phoneText("Direct latency"), network.direct.map { Format.ms($0.median) } ?? "—")
+                if let value = network.direct?.reference { OverviewValue(phoneText("Typical"), Format.ms(value)) }
+                if let share = network.share { OverviewValue(phoneText("Direct traffic share"), OverviewReadings.percent(share)) }
+                OverviewValue(phoneText("Connection history"), "TCP \(network.tcpFlows)   UDP \(network.udpFlows)")
             }
             .font(.subheadline).padding(.vertical, 14)
         }
@@ -493,7 +512,7 @@ private struct NetworkPanel: View {
                 GlyphView(NetworkSymbol.of(network.kind)).font(.system(size: 17, weight: .medium))
                     .frame(width: 22, alignment: .leading).accessibilityHidden(true)
                     .foregroundStyle(problem ? AnyShapeStyle(Theme.reject) : AnyShapeStyle(OverviewCaption()))
-                Text(network.name ?? "未知网络").font(.headline).lineLimit(1).truncationMode(.middle)
+                Text(network.name ?? phoneText("Unknown network")).font(.headline).lineLimit(1).truncationMode(.middle)
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
             }
             if !large { Spacer(minLength: 15) }
@@ -508,7 +527,7 @@ private struct NetworkPanel: View {
         let slower = network.connectSlower
         let highest = max(network.direct?.median ?? 0, network.direct?.reference ?? 0)
         let parts = (network.direct.map { Format.ms($0.median) } ?? "—").split(separator: " ", maxSplits: 1)
-        let usual = network.direct?.reference.map { Text("平时 " + Format.ms($0)).font(.caption).foregroundStyle(OverviewCaption()) }
+        let usual = network.direct?.reference.map { Text(phoneText("Typically ") + Format.ms($0)).font(.caption).foregroundStyle(OverviewCaption()) }
         return VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(TextTable.text(.word, "mode.direct")).font(.subheadline).foregroundStyle(.primary.opacity(0.73)).padding(.trailing, 5)
@@ -536,9 +555,9 @@ private struct NetworkPanel: View {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 // Beside the direct connection, a line for each of its lines, ending at the card's edge.
                 VStack(alignment: alignment, spacing: 5) {
-                    MarkedValue("memorychip", resident > 0 ? Format.bytes(Double(resident)) : "—", name: "内存", beside: .title3)
+                    MarkedValue("memorychip", resident > 0 ? Format.bytes(Double(resident)) : "—", name: phoneText("Memory"), beside: .title3)
                     if let since = model.store.activeSinceMs {
-                        MarkedValue("clock", HomeData.uptime(since: since, now: context.date), name: "已运行", beside: .caption)
+                        MarkedValue("clock", HomeData.uptime(since: since, now: context.date), name: phoneText("Uptime"), beside: .caption)
                     }
                 }
             }

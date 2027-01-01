@@ -463,7 +463,7 @@ public sealed class ConnectionsModel(KernelStore store)
     public string? ProgramOf(FlowRow row) => row.Flow.Detail?.ProcessPath ?? Program(row.Names.Source.Key) ?? row.Flow.Process;
 
     /// <summary>Ends the given connections. The kernel's event says when each is gone.</summary>
-    public Task End(IEnumerable<FlowRow> rows) => store.Perform("断开连接失败", async () =>
+    public Task End(IEnumerable<FlowRow> rows) => store.Perform(L.Get("CouldNotDisconnect"), async () =>
     {
         foreach (var row in rows.Where(r => r.Active).ToList())
         {

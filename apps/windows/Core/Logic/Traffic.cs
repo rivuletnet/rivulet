@@ -14,7 +14,7 @@ public static class Traffic
     public const ulong MinuteMs = 60_000;
     public const ulong QuarterMs = 15 * MinuteMs;
 
-    public static string Label(this TrafficRange range) => range switch { TrafficRange.Minute => "1 分钟", TrafficRange.Hour => "1 小时", _ => "今天" };
+    public static string Label(this TrafficRange range) => range switch { TrafficRange.Minute => L.Get("OneMinute"), TrafficRange.Hour => L.Get("OneHour"), _ => L.Get("Today") };
     public static int Slots(this TrafficRange range) => range == TrafficRange.Day ? 24 : 60;
     public static ulong StepMs(this TrafficRange range) => range switch { TrafficRange.Minute => 1000, TrafficRange.Hour => MinuteMs, _ => 60 * MinuteMs };
 

@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 
-const { theme, page } = useData()
+const { theme, page, localeIndex } = useData()
+const labels = { root: '上级页面', en: 'Breadcrumbs', ru: 'Путь к странице' }
 const here = link => link.slice(1).replace(/\/$/, '/index') || 'index'
 
 function above(items, target) {
@@ -17,7 +18,7 @@ const trail = computed(() =>
 </script>
 
 <template>
-  <nav v-if="trail.length" class="trail" aria-label="上级页面">
+  <nav v-if="trail.length" class="trail" :aria-label="labels[localeIndex]">
     <template v-for="item in trail" :key="item.link">
       <a :href="withBase(item.link)">{{ item.text }}</a><span aria-hidden="true">›</span>
     </template>

@@ -7,7 +7,6 @@ use rivulet_control::{
     ServerOptions, Update, methods::*, types::*,
 };
 use serde_json::{Value, json};
-#[cfg(unix)]
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -344,11 +343,42 @@ async fn typed_calls_and_application_errors() {
     assert_eq!(unsupported.code, -32004);
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn files_pass_with_their_requests() {
-    let fx = Fixture::start(ServerOptions::default()).await;
-    let mut client = fx.client().await;
+    #[cfg(windows)]
+    {
+        // The client and the daemon must have different handle tables.
+        const PIPE: &str = "RIVULET_TEST_FILE_PIPE";
+        if let Some(path) = std::env::var_os(PIPE) {
+            timeout(
+                Duration::from_secs(15),
+                transfer_files(Client::connect(path).await.unwrap()),
+            )
+            .await
+            .unwrap();
+            return;
+        }
+        let fx = Fixture::start(ServerOptions::default()).await;
+        let path = fx.path.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "files_pass_with_their_requests"])
+                .env(PIPE, path)
+                .status()
+        })
+        .await
+        .unwrap()
+        .unwrap();
+        assert!(result.success());
+    }
+    #[cfg(unix)]
+    {
+        let fx = Fixture::start(ServerOptions::default()).await;
+        transfer_files(fx.client().await).await;
+    }
+}
+
+async fn transfer_files(mut client: Client) {
     let dir = tempfile::tempdir().unwrap();
     // Several requests in a row each get their own descriptor, in order.
     for round in 0..3 {
@@ -380,16 +410,19 @@ async fn files_pass_with_their_requests() {
         assert_eq!(taken.size, 7);
         assert_eq!(fs::read_to_string(&out).unwrap(), format!("taken {round}"));
     }
-    let out = dir.path().join("package.dmg");
-    let take = AppUpdateTake::default();
-    assert_eq!(serde_json::to_value(&take).unwrap(), json!({}));
-    client
-        .call_with_file::<UpdateTake>(&take, Some(&fs::File::create(&out).unwrap()))
-        .await
-        .unwrap();
-    assert_eq!(fs::read(&out).unwrap(), b"package");
-    assert!(matches!(client.call::<UpdateTake>(&take).await,
+    #[cfg(unix)]
+    {
+        let out = dir.path().join("package.dmg");
+        let take = AppUpdateTake::default();
+        assert_eq!(serde_json::to_value(&take).unwrap(), json!({}));
+        client
+            .call_with_file::<UpdateTake>(&take, Some(&fs::File::create(&out).unwrap()))
+            .await
+            .unwrap();
+        assert_eq!(fs::read(&out).unwrap(), b"package");
+        assert!(matches!(client.call::<UpdateTake>(&take).await,
         Err(ClientError::Remote(error)) if error.code == ErrorCode::InvalidParams as i32));
+    }
     // Without a descriptor the request fails before the handler runs.
     let ClientError::Remote(error) = client
         .call::<TailscaleFileTake>(&TaildropTake {
@@ -402,7 +435,10 @@ async fn files_pass_with_their_requests() {
         panic!()
     };
     assert_eq!(error.code, ErrorCode::InvalidParams as i32);
+    #[cfg(unix)]
     assert!(error.message.contains("SCM_RIGHTS"), "{}", error.message);
+    #[cfg(windows)]
+    assert!(error.message.contains("file_handle"), "{}", error.message);
     // The descriptor is not part of the JSON.
     let schema = rivulet_control::protocol_schema();
     for name in ["TaildropSend", "TaildropTake"] {
@@ -410,6 +446,121 @@ async fn files_pass_with_their_requests() {
         assert!(properties.is_object(), "{name}");
         assert!(properties.get("file").is_none(), "{name}");
     }
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn disconnect_ends_file_passing_but_keeps_the_copy() -> io::Result<()> {
+    use rivulet_windows::pipe::{FileAccess, PipeClient};
+    use std::os::windows::io::{AsHandle, AsRawHandle};
+    use tokio::net::windows::named_pipe::ServerOptions;
+
+    let dir = tempfile::tempdir()?;
+    let path = local::socket_path(dir.path());
+    let mut server = ServerOptions::new()
+        .first_pipe_instance(true)
+        .reject_remote_clients(true)
+        .create(&path)?;
+    let mut client = local::connect(&path).await?;
+    server.connect().await?;
+    let peer = PipeClient::identify(server.as_handle())?;
+    let file = tempfile::tempfile_in(dir.path())?;
+    let handle = file.as_raw_handle() as u64;
+    client.write_u64(handle).await?;
+    let mut copy = peer.file(server.read_u64().await?, FileAccess::Write)?;
+
+    // The process and the handle stay live after the connection goes away.
+    drop(client);
+    let end = timeout(Duration::from_secs(3), server.read_u8()).await?;
+    assert!(
+        matches!(end, Err(e) if matches!(e.kind(), io::ErrorKind::UnexpectedEof | io::ErrorKind::BrokenPipe))
+    );
+    assert!(peer.file(handle, FileAccess::Write).is_err());
+    drop(file);
+    std::io::Write::write_all(&mut copy, b"still open")?;
+    assert_eq!(copy.metadata()?.len(), 10);
+    Ok(())
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn only_the_current_local_taildrop_request_can_use_a_file_handle() {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    let fx = Fixture::start(ServerOptions::default()).await;
+    let mut pipe = BufReader::new(local::connect(&fx.path).await.unwrap());
+    let path = fx._dir.path().join("source");
+    fs::write(&path, b"contents").unwrap();
+    let source = fs::File::open(&path).unwrap();
+    let write = fs::OpenOptions::new().write(true).open(&path).unwrap();
+    let overlapped = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(0x4000_0000)
+        .open(&path)
+        .unwrap();
+    let handle = source.as_raw_handle() as usize;
+    let send = |value: Value| {
+        json!({
+            "jsonrpc":"2.0", "id":1, "method":"tailscale.file.send", "file_handle":value,
+            "params":{"target":"peer","filename":"x"}
+        })
+    };
+    let mut nested = send(json!(handle));
+    nested.as_object_mut().unwrap().remove("file_handle");
+    nested["params"]["file_handle"] = handle.into();
+    let batch = json!([
+        send(json!(-1)), send(json!(0)), send(json!(u64::MAX)), send(json!("1")),
+        send(json!(write.as_raw_handle() as usize)),
+        send(json!(pipe.get_ref().as_raw_handle() as usize)),
+        send(json!(overlapped.as_raw_handle() as usize)),
+        nested,
+        {"jsonrpc":"2.0","id":2,"method":"tailscale.file.take","file_handle":handle,"params":{"filename":"x"}},
+        {"jsonrpc":"2.0","id":3,"method":"update.take","file_handle":write.as_raw_handle() as usize},
+        {"jsonrpc":"2.0","id":4,"method":"daemon.info","file_handle":handle},
+        send(json!(handle)),
+        {"jsonrpc":"2.0","id":5,"method":"tailscale.file.send","params":{"target":"peer","filename":"x"}}
+    ]);
+    pipe.get_mut()
+        .write_all(format!("{batch}\n").as_bytes())
+        .await
+        .unwrap();
+    let replies = read_json(&mut pipe).await;
+    let replies = replies.as_array().unwrap();
+    assert_eq!(replies.len(), batch.as_array().unwrap().len());
+    for (index, reply) in replies.iter().enumerate() {
+        if index == replies.len() - 2 {
+            assert_eq!(reply["result"]["id"], "contents", "{reply}");
+        } else {
+            assert_eq!(
+                reply["error"]["code"],
+                ErrorCode::InvalidParams as i32,
+                "{reply}"
+            );
+        }
+    }
+    assert_eq!(source.metadata().unwrap().len(), 8);
+    assert_eq!(fs::read(&path).unwrap(), b"contents");
+
+    // SECURITY_ANONYMOUS cannot authorize even a valid handle in this process.
+    let anonymous = tokio::net::windows::named_pipe::ClientOptions::new()
+        .security_qos_flags(0)
+        .open(&fx.path)
+        .unwrap();
+    let mut anonymous = BufReader::new(anonymous);
+    anonymous
+        .get_mut()
+        .write_all(format!("{}\n", send(json!(handle))).as_bytes())
+        .await
+        .unwrap();
+    assert_eq!(
+        read_json(&mut anonymous).await["error"]["code"],
+        ErrorCode::InvalidParams as i32
+    );
+
+    let mut remote = fx.client().await.on_device("tablet".into());
+    assert!(
+        matches!(remote.call_with_file::<TailscaleFileSend>(&TaildropSend::default(), Some(&source)).await,
+        Err(ClientError::Io(e)) if e.kind() == io::ErrorKind::Unsupported)
+    );
 }
 
 #[tokio::test]

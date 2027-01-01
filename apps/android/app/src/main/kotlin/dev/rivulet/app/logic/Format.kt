@@ -1,5 +1,8 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.Language
 import dev.rivulet.control.TextTable
 import dev.rivulet.control.LatencyErrorKind
 import dev.rivulet.control.LatencyResult
@@ -16,7 +19,23 @@ import kotlin.math.roundToLong
  * units (1 MB = 1,000,000 bytes) and three significant digits.
  */
 object Format {
-    private val units = listOf("B", "KB", "MB", "GB", "TB", "PB")
+    private val latin = listOf("B", "KB", "MB", "GB", "TB", "PB")
+    private val cyrillic = listOf("Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ")
+    private val units get() = if (Language.locale.language == "ru") cyrillic else latin
+    val megabytes get() = units[2]
+    val millis get() = if (Language.locale.language == "ru") "мс" else "ms"
+    val second get() = if (Language.locale.language == "ru") "с" else "s"
+    fun perSecond(unit: String) = "$unit/$second"
+    val comma get() = if (Language.locale.language == "zh") "，" else ", "
+    val listSeparator get() = if (Language.locale.language == "zh") "、" else ", "
+    val wordSpace get() = if (Language.locale.language == "zh") "" else " "
+    val colon get() = if (Language.locale.language == "zh") "：" else ": "
+    fun parenthesized(value: String) = if (Language.locale.language == "zh") "（$value）" else " ($value)"
+    fun quoted(value: String): String = when (Language.locale.language) {
+        "zh" -> "「$value」"
+        "ru" -> "«$value»"
+        else -> "“$value”"
+    }
 
     /** `18.4 GB`, `512 B`. */
     fun bytes(value: Double): String = split(value).let { "${it.first} ${it.second}" }
@@ -28,11 +47,11 @@ object Format {
     fun plan(bytes: Long): String = split(bytes.toDouble(), step = 1024).let { "${it.first} ${it.second}" }
 
     /** `4.21 MB/s`. */
-    fun rate(bytesPerSecond: Double): String = split(bytesPerSecond).let { "${it.first} ${it.second}/s" }
+    fun rate(bytesPerSecond: Double): String = split(bytesPerSecond).let { "${it.first} ${perSecond(it.second)}" }
 
     /** The number and unit apart, for layouts that set the unit smaller. */
     fun split(value: Double, step: Int = 1000): Pair<String, String> {
-        if (!value.isFinite() || value <= 0) return "0" to "B"
+        if (!value.isFinite() || value <= 0) return "0" to units.first()
         var v = value
         var i = 0
         // What would round to a whole step is one of the next unit.
@@ -45,32 +64,32 @@ object Format {
 
     private fun significant(v: Double, bytes: Boolean): String = when {
         bytes -> v.roundToLong().toString()
-        v >= 99.95 -> String.format(Locale.ROOT, "%.0f", v)
-        v >= 9.995 -> String.format(Locale.ROOT, "%.1f", v)
-        else -> String.format(Locale.ROOT, "%.2f", v)
+        v >= 99.95 -> String.format(Language.locale, "%.0f", v)
+        v >= 9.995 -> String.format(Language.locale, "%.1f", v)
+        else -> String.format(Language.locale, "%.2f", v)
     }
 
     /** `8 分钟前`, `刚刚`. */
     fun ago(ms: Long, nowMs: Long): String {
         val seconds = max(0.0, (nowMs - ms) / 1000.0)
         return when {
-            seconds < 45 -> "刚刚"
-            seconds < 3600 -> "${(seconds / 60).roundToLong()} 分钟前"
-            seconds < 86400 -> "${(seconds / 3600).toLong()} 小时前"
-            else -> "${(seconds / 86400).toLong()} 天前"
+            seconds < 45 -> tr(S.just_now)
+            seconds < 3600 -> tr(S.minutes_ago, (seconds / 60).roundToLong())
+            seconds < 86400 -> tr(S.hours_ago, (seconds / 3600).toLong())
+            else -> tr(S.days_ago, (seconds / 86400).toLong())
         }
     }
 
     /** `52 分钟后`, `2 小时后`. */
-    fun until(ms: Long, nowMs: Long): String = remaining(ms, nowMs) + "后"
+    fun until(ms: Long, nowMs: Long): String = tr(S.in_duration, remaining(ms, nowMs))
 
     /** The same where there is little room: `52 分钟`. */
     fun remaining(ms: Long, nowMs: Long): String {
         val seconds = max(0.0, (ms - nowMs) / 1000.0)
         return when {
-            seconds < 60 -> "不到 1 分钟"
-            seconds < 3600 -> "${kotlin.math.ceil(seconds / 60).toLong()} 分钟"
-            else -> "${(seconds / 3600).toLong()} 小时"
+            seconds < 60 -> tr(S.less_than_min)
+            seconds < 3600 -> tr(S.duration_minutes, kotlin.math.ceil(seconds / 60).toLong())
+            else -> tr(S.duration_hours, (seconds / 3600).toLong())
         }
     }
 
@@ -78,9 +97,9 @@ object Format {
     fun interval(ms: Long): String {
         val minutes = max(1L, ms / 60_000)
         return when {
-            minutes % 1440 == 0L -> "${minutes / 1440} 天"
-            minutes % 60 == 0L -> "${minutes / 60} 小时"
-            else -> "$minutes 分钟"
+            minutes % 1440 == 0L -> tr(S.duration_days, minutes / 1440)
+            minutes % 60 == 0L -> tr(S.duration_hours, minutes / 60)
+            else -> tr(S.duration_minutes, minutes)
         }
     }
 
@@ -88,15 +107,26 @@ object Format {
     fun elapsed(fromMs: Long, nowMs: Long): String {
         val s = max(0L, (nowMs - fromMs) / 1000)
         return when {
-            s < 60 -> "$s 秒"
-            s < 3600 -> "${s / 60} 分钟"
-            else -> "${s / 3600} 小时 ${s % 3600 / 60} 分"
+            s < 60 -> tr(S.duration_seconds, s)
+            s < 3600 -> tr(S.duration_minutes, s / 60)
+            else -> tr(S.hours_minutes, s / 3600, s % 3600 / 60)
         }
     }
 
-    fun date(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(ms))
+    fun monthDay(date: java.time.LocalDate): String = date.format(
+        java.time.format.DateTimeFormatter.ofPattern(when (Language.locale.language) {
+            "zh" -> "M月d日"
+            "ru" -> "d MMM"
+            else -> "MMM d"
+        }, Language.locale),
+    )
 
-    fun clock(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(ms))
+    fun date(ms: Long): String = when (val locale = Language.locale) {
+        Locale.SIMPLIFIED_CHINESE -> SimpleDateFormat("yyyy-MM-dd", locale)
+        else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+    }.format(Date(ms))
+
+    fun clock(ms: Long): String = SimpleDateFormat("HH:mm:ss", Language.locale).format(Date(ms))
 
     /**
      * A line of parts joined by ` · ` that breaks only between parts: inside a part, spaces do
@@ -104,7 +134,7 @@ object Format {
      * two characters of a part on the next.
      */
     fun keepParts(text: String): String {
-        if (text.isEmpty()) return text
+        if (text.isEmpty() || Language.locale.language != "zh") return text
         // The dot stays with the part before it; the line breaks after it.
         return text.split(" · ").joinToString("\u00a0· ") { part ->
             val b = StringBuilder(part.length * 2)
@@ -120,11 +150,11 @@ object Format {
     }
 
     /** `10:16`, local time. */
-    fun hourMinute(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+    fun hourMinute(ms: Long): String = SimpleDateFormat("HH:mm", Language.locale).format(Date(ms))
 
     /** A duration the kernel reports twice: in microseconds when it can (`8.4 ms`, `42 ms`), else
      * in whole milliseconds as they are (`8 ms`, `<1 ms`). As the Apple apps' `Format.ms(us:ms:)`. */
-    fun ms(us: Long?, ms: Long): String = msFigure(us, ms) + " ms"
+    fun ms(us: Long?, ms: Long): String = msFigure(us, ms) + " ${Format.millis}"
 
     /** The same without the unit: `8.4`, `42`, `<1`. */
     fun msFigure(us: Long?, ms: Long): String {
@@ -133,13 +163,13 @@ object Format {
         if (us == 0L) return "0"
         val value = us / 1000.0
         return when {
-            value < 0.05 -> "<0.1"
-            value < 9.95 -> String.format(Locale.ROOT, "%.1f", value)
+            value < 0.05 -> if (Language.locale.language == "ru") "<0,1" else "<0.1"
+            value < 9.95 -> String.format(Language.locale, "%.1f", value)
             else -> "${value.roundToLong()}"
         }
     }
 
-    fun minuteClock(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+    fun minuteClock(ms: Long): String = SimpleDateFormat("HH:mm", Language.locale).format(Date(ms))
 }
 
 /** Labels for modes and states, as the panel shows them. Protocol names come from the
@@ -159,12 +189,16 @@ object Labels {
      * in words, any other by the name it was given. */
     fun outbound(tag: String): String = when (tag) {
         "direct" -> Phrase.direct
-        "block" -> "拦截"
+        "block" -> tr(S.block)
         else -> tag
     }
 
     /** `媒体组`, `Proxy 组`: a group's name where it stands among other things. */
-    fun asGroup(tag: String): String = if (tag.endsWith("组")) tag else tag + if (tag.last().code < 128) " 组" else "组"
+    fun asGroup(tag: String): String = when {
+        Language.locale.language != "zh" -> tr(S.named_group, tag)
+        tag.endsWith("组") -> tag
+        else -> tag + if (tag.lastOrNull()?.code?.let { it < 128 } == true) " 组" else "组"
+    }
 }
 
 object LatencyText {
@@ -174,12 +208,12 @@ object LatencyText {
         r.error?.let { e ->
             // The stage that ran out of time, without the limit, to stay short.
             if (e.code == dev.rivulet.control.ReasonCode.LatencyTimeout) return e.params?.get("stage")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                .let { if (it == null) "" else ReasonText.word("latency_stage", it) } + ReasonText.word("io_kind", "timed out")
+                .let { if (it == null) "" else ReasonText.word("latency_stage", it) }.let { it + if (it.isEmpty()) "" else Format.wordSpace } + ReasonText.word("io_kind", "timed out")
             e.code?.let { c -> ReasonText.phrase(c, e.params.orEmpty())?.let { return it } }
             if (e.kind == LatencyErrorKind.Status && r.status != null) return TextTable.fill(Phrase.reason("latency.status"), mapOf("status" to "${r.status}"))
             return label(e.kind)
         }
-        return figure(r)?.let { "$it ms" } ?: "—"
+        return figure(r)?.let { "$it ${Format.millis}" } ?: "—"
     }
 
     /** The figure without the unit: one decimal below 10 ms when the kernel reports
@@ -202,22 +236,22 @@ object LatencyText {
         return r.coldMs?.let { ms -> r.coldUs?.let { it / 1000.0 } ?: ms.toDouble() }
     }
 
-    fun format(ms: Long): String = if (ms < 1) "<1 ms" else "$ms ms"
+    fun format(ms: Long): String = if (ms < 1) "<1 ${Format.millis}" else "$ms ${Format.millis}"
 
     /** `统一延迟 71 ms · 新建连接 213 ms`, or the new connection's alone when the second request
      * failed; null for a failed test. */
     fun figures(r: LatencyResult): String? {
         val cold = r.coldMs
         if (r.error != null || cold == null) return null
-        return r.unifiedMs?.let { "统一延迟 ${format(it)} · 新建连接 ${format(cold)}" } ?: "新建连接 ${format(cold)}（第二个请求没有成功，没有统一延迟）"
+        return r.unifiedMs?.let { tr(S.unified_latency_new_connection, format(it), format(cold)) } ?: tr(S.new_connection_second_request_failed_no_unified, format(cold))
     }
 
     /** `解析 0 · 连接 202 · 握手 61 · 请求 61 ms`: the new connection's stages that completed, or null. */
     fun stages(r: LatencyResult): String? {
         val s = r.segments ?: return null
-        val parts = listOf(Phrase.word("latency_stage.resolve") to s.resolveMs, "连接" to s.connectMs, Phrase.word("latency_stage.tls") to s.handshakeMs, Phrase.word("latency_stage.http") to s.requestMs)
+        val parts = listOf(Phrase.word("latency_stage.resolve") to s.resolveMs, tr(S.connect_stage) to s.connectMs, Phrase.word("latency_stage.tls") to s.handshakeMs, Phrase.word("latency_stage.http") to s.requestMs)
             .mapNotNull { (label, ms) -> ms?.let { "$label $it" } }
-        return if (parts.isEmpty()) null else parts.joinToString(" · ") + " ms"
+        return if (parts.isEmpty()) null else parts.joinToString(" · ") + " ${Format.millis}"
     }
 
     /** One stage of a connection's time, with both of the kernel's figures. */
@@ -225,7 +259,7 @@ object LatencyText {
 
     /** The stages that completed, in order. */
     fun segments(s: LatencySegments): List<Segment> = listOf(
-        Triple(Phrase.word("latency_stage.resolve"), s.resolveMs, s.resolveUs), Triple("连接", s.connectMs, s.connectUs),
+        Triple(Phrase.word("latency_stage.resolve"), s.resolveMs, s.resolveUs), Triple(tr(S.connect_stage), s.connectMs, s.connectUs),
         Triple(Phrase.word("latency_stage.tls"), s.handshakeMs, s.handshakeUs), Triple(Phrase.word("latency_stage.http"), s.requestMs, s.requestUs),
     ).mapNotNull { (label, ms, us) -> ms?.let { Segment(label, it, us) } }
 

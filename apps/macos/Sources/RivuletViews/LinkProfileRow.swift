@@ -25,15 +25,15 @@ public struct LinkProfileRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(profile.name).lineLimit(1).truncationMode(.middle)
-                if profile.current { Text("使用中").font(.caption).foregroundStyle(.secondary) }
+                if profile.current { Text(L("使用中")).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 8)
             if fetching {
                 ProgressView().controlSize(Self.spinner)
             } else if let here = profile.followedBy {
-                Text(here == profile.name ? "已跟随" : "已跟随 · \(here)").foregroundStyle(.secondary).lineLimit(1)
+                Text(here == profile.name ? L("已跟随") : L("已跟随 · %@", here)).foregroundStyle(.secondary).lineLimit(1)
             } else {
-                Button("跟随", action: follow)
+                Button(L("跟随"), action: follow)
                     #if os(iOS)
                     .buttonStyle(.borderless)
                     #endif

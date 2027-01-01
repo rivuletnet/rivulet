@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   import { speed, speedParts } from '../format';
 
@@ -22,7 +24,7 @@
   </span>
   <span class="value num">{now.value}<span class="unit">{now.unit}</span></span>
   {#if peak !== undefined && !compact}
-    <span class="ref num">峰值 <b>{peak > 0 ? speed(peak) : '—'}</b></span>
+    <span class="ref num">{tr('峰值', 'Peak', 'Пик')} <b>{peak > 0 ? speed(peak) : '—'}</b></span>
   {/if}
 </div>
 

@@ -2,4 +2,3 @@
 # with values as `{}`. The apps and the panel move to the generated tables and remove their
 # lines; the `text` test fails on a phrase written more often than listed, and on a line that
 # lists more than is written.
-apps/android/app/src/main/kotlin/dev/rivulet/app/logic/Insight.kt	到网站	1

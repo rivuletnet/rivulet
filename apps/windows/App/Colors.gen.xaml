@@ -11,6 +11,7 @@
             <SolidColorBrush x:Key="T3Brush" Color="#ff6e6e73" />
             <SolidColorBrush x:Key="T4Brush" Color="#ff8e8e93" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="ShadowBrush" Color="#ff000000" />
             <SolidColorBrush x:Key="CodePaperBrush" Color="#ffffffff" />
             <SolidColorBrush x:Key="CodeInkBrush" Color="#ff000000" />
             <SolidColorBrush x:Key="IconPlateBrush" Color="#fff4f4f6" />
@@ -50,6 +51,7 @@
             <SolidColorBrush x:Key="T3Brush" Color="#ffa1a1a8" />
             <SolidColorBrush x:Key="T4Brush" Color="#ff8a8a91" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#ffffffff" />
+            <SolidColorBrush x:Key="ShadowBrush" Color="#ff000000" />
             <SolidColorBrush x:Key="CodePaperBrush" Color="#ffffffff" />
             <SolidColorBrush x:Key="CodeInkBrush" Color="#ff000000" />
             <SolidColorBrush x:Key="IconPlateBrush" Color="#ffdcdce0" />

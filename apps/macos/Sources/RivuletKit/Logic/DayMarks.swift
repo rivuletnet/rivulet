@@ -64,7 +64,7 @@ package struct DayTicks {
             let ms = UInt64(max(0, at.timeIntervalSince1970) * 1000)
             let parts = calendar.dateComponents([.month, .day, .hour], from: at)
             if range.contains(ms) {
-                out.append(Tick(at: ms, label: days ? "\(parts.month ?? 0)月\(parts.day ?? 0)日" : String(format: "%02d:00", parts.hour ?? 0)))
+                out.append(Tick(at: ms, label: days ? L("%@月%@日", parts.month ?? 0, parts.day ?? 0) : String(format: "%02d:00", parts.hour ?? 0)))
             }
             guard let next = calendar.date(byAdding: days ? .day : .hour, value: days ? step : 1, to: at) else { break }
             at = next

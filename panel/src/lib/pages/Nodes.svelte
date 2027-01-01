@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { plural, tr } from '../locale';
+
   import { WORDS } from '../words';
   import { tick } from 'svelte';
   import Button from '../components/Button.svelte';
@@ -26,6 +28,7 @@
   import { autoLine, groupNames, isAuto, membersOf as runtimeMembers } from '../groups';
 
   const app = useApp();
+  const testLabel = tr(WORDS.latencyTest, 'Test', 'Проверить');
 
   let groups = $derived(app.groups);
   let statuses = $derived(app.runtime?.groups ?? {});
@@ -77,7 +80,10 @@
   let testingAny = $derived(app.testing.size > 0);
 
   function test(tags: string[]) {
-    void app.run(() => app.testLatency(tags), '测速失败');
+    void app.run(
+      () => app.testLatency(tags),
+      tr('测速失败', 'Latency test failed', 'Сбой проверки задержки'),
+    );
   }
   let pending = $state<string | null>(null);
   let tailnet = $derived(summarize(app.tailscale));
@@ -102,7 +108,7 @@
     const connection_policy = policyOf(g);
     await app.run(
       () => app.kernel.rpc.call('selector.select', { group: g.name, member, connection_policy }),
-      '切换节点失败',
+      tr('切换节点失败', 'Could not switch nodes', 'Не удалось сменить узел'),
     );
     pending = null;
   }
@@ -178,12 +184,14 @@
           .map((m) => JSON.stringify(m))
           .sort()
           .join();
-      if (contents(d.members) !== contents(original(g))) what.push('成员');
-      else if (JSON.stringify(d.members) !== JSON.stringify(original(g))) what.push('顺序');
-      if (hasDefault(g.type) && (d.default ?? null) !== initial(g)) what.push(`默认改为 ${d.default}`);
-      parts.push(`${tag}：${what.join('、')}`);
+      if (contents(d.members) !== contents(original(g))) what.push(tr('成员', 'Members', 'Участники'));
+      else if (JSON.stringify(d.members) !== JSON.stringify(original(g)))
+        what.push(tr('顺序', 'Order', 'Порядок'));
+      if (hasDefault(g.type) && (d.default ?? null) !== initial(g))
+        what.push(tr('默认改为 $1', 'Default changed to $1', 'По умолчанию: $1', d.default));
+      parts.push(tr('$1：$2', '$1: $2', '$1: $2', tag, what.join(tr('、', ', ', ', '))));
     }
-    return parts.join('；');
+    return parts.join(tr('；', '; ', '; '));
   });
   let groupOps = $derived<PatchOp[]>(
     changedGroups.flatMap((tag) => {
@@ -278,12 +286,18 @@
 </script>
 
 <div class="page">
-  <PageHeader title={editing ? '节点和组' : WORDS.node}>
+  <PageHeader
+    title={editing ? tr('节点和组', 'Nodes and groups', 'Узлы и группы') : tr(WORDS.node, 'Nodes', 'Узлы')}
+  >
     {#snippet actions()}
       {#if editing}
-        <Button onclick={() => ((editing = false), (form = null), (drafts = {}))}>完成</Button>
+        <Button onclick={() => ((editing = false), (form = null), (drafts = {}))}>
+          {tr('完成', 'Done', 'Готово')}
+        </Button>
       {:else}
-        <Button icon="edit" onclick={() => (editing = true)} disabled={!canEdit}>编辑组和节点</Button>
+        <Button icon="edit" onclick={() => (editing = true)} disabled={!canEdit}>
+          {tr('编辑组和节点', 'Edit groups and nodes', 'Изменить группы и узлы')}
+        </Button>
       {/if}
       <Button
         variant="primary"
@@ -291,15 +305,21 @@
         onclick={() => ((editing = true), (form = { original: null }))}
         disabled={!canEdit}
       >
-        添加节点
+        {tr('添加节点', 'Add node', 'Добавить узел')}
       </Button>
       <Button
         icon="bolt"
         onclick={() => test([])}
         disabled={!canTest || testingAny}
-        title={canTest ? '测每个选择组的成员' : '这个账号不能产生测试流量'}
+        title={canTest
+          ? tr('测每个选择组的成员', 'Test members of every group', 'Проверить участников всех групп')
+          : tr(
+              '这个账号不能产生测试流量',
+              'This account cannot generate test traffic',
+              'Нет прав на создание тестового трафика',
+            )}
       >
-        {testingAny ? '正在测速…' : '全部测速'}
+        {testingAny ? tr('正在测速…', 'Testing…', 'Проверка…') : tr('全部测速', 'Test all', 'Проверить все')}
       </Button>
     {/snippet}
   </PageHeader>
@@ -312,7 +332,7 @@
         <span class="ts-name">Tailscale</span>
         <span class="ts-sub num">
           <Dot tone={dotTone(tailnet.tone)} />{tailnet.label}{tailnet.running
-            ? ` · ${tailnet.online} 个在线`
+            ? tr(' · $1 个在线', ' · $1 online', ' · в сети: $1', tailnet.online)
             : ''}
         </span>
       </span>
@@ -341,29 +361,53 @@
                     <Tag size="xs">{g.label}</Tag>
                   {/if}
                 </span>
-                <span class="gmeta num">{perGroup[g.name] ?? 0} 条连接</span>
+                <span class="gmeta num">
+                  {plural(
+                    perGroup[g.name] ?? 0,
+                    '条连接',
+                    ['connection', 'connections'],
+                    ['подключение', 'подключения', 'подключений'],
+                  )}
+                </span>
               </div>
               <Button
                 size="sm"
                 icon="bolt"
                 onclick={() => test([g.name])}
                 disabled={!canTest || live.some((m) => app.testing.has(m))}
-                title={canTest ? `测 ${g.name} 的所有成员` : '这个账号不能产生测试流量'}
+                title={canTest
+                  ? tr(
+                      '测 $1 的所有成员',
+                      'Test all members of $1',
+                      'Проверить всех участников группы «$1»',
+                      g.name,
+                    )
+                  : tr(
+                      '这个账号不能产生测试流量',
+                      'This account cannot generate test traffic',
+                      'Нет прав на создание тестового трафика',
+                    )}
               >
-                测速
+                {testLabel}
               </Button>
               {#if !auto}
                 <div class="policy">
-                  <span class="policy-label">切换时旧连接</span>
+                  <span class="policy-label">
+                    {tr('切换时旧连接', 'Existing connections', 'Подключения')}
+                  </span>
                   <Segmented
-                    label="切换时旧连接怎么处理"
+                    label={tr(
+                      '切换时旧连接怎么处理',
+                      'How to handle existing connections when switching',
+                      'Что делать с подключениями при переключении',
+                    )}
                     size="sm"
                     value={policyOf(g)}
                     disabled={!app.can('selector.select')}
                     options={[
-                      { value: 'disconnect', label: '断开' },
-                      { value: 'preserve', label: '保留' },
-                      { value: 'drain', label: '自然结束' },
+                      { value: 'disconnect', label: tr('断开', 'Close', 'Закрыть') },
+                      { value: 'preserve', label: tr('保留', 'Keep', 'Оставить') },
+                      { value: 'drain', label: tr('自然结束', 'Drain', 'Завершить') },
                     ]}
                     onchange={(p) => (policies[g.name] = p)}
                   />
@@ -383,7 +427,9 @@
                 {#if line.udp}<span class="chosen"><span class="net">UDP</span>{line.udp}</span>{/if}
                 <span class="probe">{line.probe}</span>
                 <span class="use">
-                  <Dot tone={line.inUse ? 'ok' : 'muted'} />{line.inUse ? '在用' : '空闲'}
+                  <Dot tone={line.inUse ? 'ok' : 'muted'} />{line.inUse
+                    ? tr('在用', 'In use', 'Выбран')
+                    : tr('空闲', 'Idle', 'Простой')}
                 </span>
               </div>
             {/if}
@@ -405,7 +451,13 @@
                     <button
                       type="button"
                       class="grip"
-                      aria-label="调整 {m} 在 {g.name} 里的顺序：拖动，或按上下方向键"
+                      aria-label={tr(
+                        '调整 $1 在 $2 里的顺序：拖动，或按上下方向键',
+                        'Reorder $1 in $2 by dragging or using the up and down arrows',
+                        'Переместите $1 в группе $2 мышью или стрелками вверх и вниз',
+                        m,
+                        g.name,
+                      )}
                       onpointerdown={(e) => startDrag(e, g, i)}
                       onkeydown={(e) => gripKey(e, g, i)}
                     >
@@ -417,8 +469,18 @@
                         class="star"
                         class:on={def === m}
                         aria-pressed={def === m}
-                        aria-label="{def === m ? '默认节点' : '设为默认'}：{m}"
-                        title={def === m ? '默认节点' : '设为默认'}
+                        aria-label={tr(
+                          '$1：$2',
+                          '$1: $2',
+                          '$1: $2',
+                          def === m
+                            ? tr('默认节点', 'Default node', 'Узел по умолчанию')
+                            : tr('设为默认', 'Set as default', 'По умолчанию'),
+                          m,
+                        )}
+                        title={def === m
+                          ? tr('默认节点', 'Default node', 'Узел по умолчанию')
+                          : tr('设为默认', 'Set as default', 'По умолчанию')}
                         onclick={() => setDefault(g, m)}
                       >
                         <Icon name="star" size={14} filled={def === m} />
@@ -445,8 +507,8 @@
                     <button
                       type="button"
                       class="drop"
-                      aria-label="把 {m} 移出 {g.name}"
-                      title="移出这个组"
+                      aria-label={tr('把 $1 移出 $2', 'Remove $1 from $2', 'Убрать $1 из $2', m, g.name)}
+                      title={tr('移出这个组', 'Remove from group', 'Убрать из группы')}
                       onclick={() => removeMember(g, row)}
                       disabled={list.length < 2}
                     >
@@ -457,7 +519,7 @@
               </ol>
               {#if addable(g).length}
                 <label class="add-member">
-                  <span>加入成员</span>
+                  <span>{tr('加入成员', 'Add member', 'Добавить участника')}</span>
                   <select
                     value=""
                     onchange={(e) => {
@@ -465,19 +527,22 @@
                       e.currentTarget.value = '';
                     }}
                   >
-                    <option value="">选择…</option>
+                    <option value="">{tr('选择…', 'Choose…', 'Выбрать…')}</option>
                     {#each addable(g) as t (t)}<option value={t}>{t}</option>{/each}
                   </select>
                 </label>
               {/if}
             {:else if auto}
-              <ul class="members" aria-label="{g.name}的成员">
+              <ul
+                class="members"
+                aria-label={tr('$1的成员', 'Members of $1', 'Участники группы «$1»', g.name)}
+              >
                 {#each live as m (m)}
                   {@const o = byTag.get(m)}
                   {@const selected = current === m}
                   <li class:selected-row={selected}>
                     <div class="pick" class:selected>
-                      <span class="mark" aria-label={selected ? '在用' : undefined}>
+                      <span class="mark" aria-label={selected ? tr('在用', 'In use', 'Выбран') : undefined}>
                         {#if selected}<Icon name="check" size={14} />{/if}
                       </span>
                       <span class="name ellipsis">
@@ -511,7 +576,11 @@
                 {/each}
               </ul>
             {:else}
-              <ul class="members" role="radiogroup" aria-label="{g.name}的成员">
+              <ul
+                class="members"
+                role="radiogroup"
+                aria-label={tr('$1的成员', 'Members of $1', 'Участники группы «$1»', g.name)}
+              >
                 {#each live as m (m)}
                   {@const o = byTag.get(m)}
                   {@const selected = current === m}
@@ -533,7 +602,9 @@
                       </span>
                       <span class="server ellipsis">{whereTo(m)}</span>
                       <span class="flows num">{flowsOf(m)}</span>
-                      <span class="lat num">{pending === `${g.name}/${m}` ? '切换中' : bytesOf(m)}</span>
+                      <span class="lat num">
+                        {pending === `${g.name}/${m}` ? tr('切换中', 'Switching', 'Смена') : bytesOf(m)}
+                      </span>
                     </button>
                     <span class="test">
                       {#if testable(m)}
@@ -555,18 +626,18 @@
         </div>
       {/each}
 
-      <Card flush title="所有出口">
+      <Card flush title={tr('所有出口', 'All outbounds', 'Все выходы')}>
         <ul class="members plain all">
           <li class="head" aria-hidden="true">
             <div class="cols">
               <span></span>
-              <span>名字</span>
-              <span>类型</span>
-              <span>服务器</span>
-              <span class="r stat">连接</span>
-              <span class="r stat">累计流量</span>
+              <span>{tr('名字', 'Name', 'Имя')}</span>
+              <span>{tr('类型', 'Type', 'Тип')}</span>
+              <span>{tr('服务器', 'Server', 'Сервер')}</span>
+              <span class="r stat">{tr('连接', 'Connections', 'Подключения')}</span>
+              <span class="r stat">{tr('累计流量', 'Total traffic', 'Общий трафик')}</span>
             </div>
-            <span class="cols-latency">延迟</span>
+            <span class="cols-latency">{tr('延迟', 'Latency', 'Задержка')}</span>
           </li>
           {#each others as o (o.name)}
             <li>
@@ -608,15 +679,15 @@
     {#if editing}
       <div class="side">
         {#if groupOps.length}
-          <Card highlight label="组的改动">
+          <Card highlight label={tr('组的改动', 'Group changes', 'Изменения групп')}>
             <div class="pane">
-              <div class="pane-head"><h2>组的改动</h2></div>
+              <div class="pane-head"><h2>{tr('组的改动', 'Group changes', 'Изменения групп')}</h2></div>
               <p class="small">{groupWhat}</p>
               {#if groupSave}
                 <PatchReview
                   ops={groupOps}
                   mode={groupSave}
-                  note="调整选择组 {changedGroups.join('、')}"
+                  note={`~ ${changedGroups.join(', ')}`}
                   ondone={() => {
                     drafts = {};
                     groupSave = null;
@@ -626,17 +697,19 @@
               {:else}
                 <div class="actions">
                   <Button onclick={() => (groupSave = 'overlay')} disabled={!app.can('overlay.add')}>
-                    临时应用
+                    {tr('临时应用', 'Apply temporarily', 'Применить временно')}
                   </Button>
                   <Button
                     variant="primary"
                     onclick={() => (groupSave = 'write')}
                     disabled={!app.can('config.write')}
                   >
-                    写进配置
+                    {tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}
                   </Button>
                   <span class="grow"></span>
-                  <Button variant="ghost" onclick={() => (drafts = {})}>放弃</Button>
+                  <Button variant="ghost" onclick={() => (drafts = {})}>
+                    {tr('放弃', 'Discard', 'Отбросить')}
+                  </Button>
                 </div>
               {/if}
             </div>
@@ -655,11 +728,15 @@
           {:else}
             <div class="pane">
               <p class="small">
-                拖动调整组里的顺序，点星标设默认节点。这里改的是配置，和平时切换当前节点不同。
+                {tr(
+                  '拖动调整组里的顺序，点星标设默认节点。这里改的是配置，和平时切换当前节点不同。',
+                  'Drag to reorder group members. Select the star to set the default node. This edits the configuration. It does not switch the active node.',
+                  'Перетаскивайте узлы для изменения порядка. Звёздочка задаёт узел по умолчанию. Это меняет конфигурацию без переключения активного узла.',
+                )}
               </p>
               <div class="actions">
                 <Button variant="primary" icon="plus" onclick={() => (form = { original: null })}>
-                  添加节点
+                  {tr('添加节点', 'Add node', 'Добавить узел')}
                 </Button>
               </div>
             </div>
@@ -669,9 +746,12 @@
     {/if}
   </div>
   <p class="foot">
-    累计流量从内核启动算起。延迟是经这个出口访问测试地址、到收到响应头为止的时间，只在点「{WORDS.latencyTest}」时测；
-    绿点快于 200 ms，橙点 200–500 ms，红点更慢或失败。切换时旧连接的处理默认是各选择组配置里的
-    connection_policy，可以在组的右上角按这一次改。
+    {tr(
+      '累计流量从内核启动算起。延迟是经这个出口访问测试地址、到收到响应头为止的时间，只在点「$1」时测； 绿点快于 200 ms，橙点 200–500 ms，红点更慢或失败。切换时旧连接的处理默认是各选择组配置里的 connection_policy，可以在组的右上角按这一次改。',
+      'Traffic totals start when the core starts. Latency measures time to response headers from the test URL via this outbound when you select “$1”. Green is under 200 ms, orange is 200–500 ms, red is slower or failed. The group’s connection_policy controls existing connections by default. Override it for one switch in the upper right.',
+      'Трафик считается с запуска ядра. По кнопке «$1» измеряется время до получения заголовков ответа от тестового адреса через этот выход. Зелёный — до 200 мс, оранжевый — 200–500 мс, красный — дольше или сбой. Действие с подключениями задаёт connection_policy группы. Для одного переключения его можно изменить справа вверху.',
+      testLabel,
+    )}
   </p>
 </div>
 
@@ -873,6 +953,8 @@
   }
   .policy {
     display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     align-items: center;
     gap: 8px;
     flex: none;
@@ -921,7 +1003,7 @@
   .row,
   .cols {
     display: grid;
-    grid-template-columns: 16px minmax(120px, 1.2fr) 96px minmax(0, 1.4fr) 48px 84px;
+    grid-template-columns: 16px minmax(120px, 1.2fr) 96px minmax(0, 1.4fr) 84px 96px;
     column-gap: 12px;
     align-items: center;
     width: 100%;

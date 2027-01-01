@@ -89,6 +89,29 @@ class ProblemsTest {
         assertEquals("tokyo 连不上", words(problem(InsightProblemKind.Failing)).title)
     }
 
+    @Test
+    fun statesStandAloneEvenWhenTheTitleEndsWithTheSubject() {
+        val original = TextTable.language
+        val node = problem(InsightProblemKind.Failing)
+        val site = problem(InsightProblemKind.Failing, site("github.com"))
+        try {
+            for ((language, unreachable, unavailable, loss) in listOf(
+                listOf("zh", "连不上", "打不开", "丢包"),
+                listOf("en", "Unreachable", "Unavailable", "Packet loss"),
+                listOf("ru", "Нет связи", "Недоступен", "Потери пакетов"),
+            )) {
+                TextTable.language = language
+                assertEquals(unreachable, words(node).state)
+                assertEquals(unreachable, InsightCondition.Failing.said(LinkKey.Axis.Exit))
+                assertEquals(unavailable, words(site.copy(text = "problem.failing/new")).state)
+                assertEquals(unavailable, InsightCondition.Failing.said(LinkKey.Axis.Site))
+                assertEquals(loss, words(problem().copy(text = "problem.slow/lossy")).state)
+            }
+        } finally {
+            TextTable.language = original
+        }
+    }
+
     /** `蜂窝的 DNS`, `Home 的 DNS`. */
     @Test
     fun noSpaceStandsBetweenAChineseNameAndDe() {
