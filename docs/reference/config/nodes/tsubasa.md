@@ -2,6 +2,8 @@
 
 Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建号 310 起采用的[第 2 版协议](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md)，支持 IPv4 和双栈隧道。默认情况下，服务端启用了 `-streams` 就由服务端为每条 TCP 连接拨号，否则通过隧道传送 TCP 的 IP 包。
 
+已有 [`tsubasa://` 链接](#分享链接)时，可以直接[导入](../../../guide/import.md)，把节点加入已有的组。只想让部分网站走 Tsubasa 时，在[规则](../rules/index.md)中把这些网站的去向设为该节点，其他连接沿用原来的规则。打开网站后，[查看连接](../../../guide/connections.md)就能确认命中了哪条规则、实际走了哪个节点。
+
 ```jsonc
 "nodes": [
   {

@@ -10,12 +10,15 @@ from urllib.parse import unquote, urljoin, urlsplit
 class Page(HTMLParser):
     def __init__(self, html):
         super().__init__()
+        self.lang = None
         self.ids = set()
         self.links = []
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "html":
+            self.lang = attrs.get("lang")
         if "id" in attrs:
             self.ids.add(attrs["id"])
         if tag == "a" and attrs.get("href"):
@@ -34,6 +37,28 @@ def readme_links(repo):
     }
 
 
+def check_languages(pages, base):
+    """Check the rendered language switch, including directory index pages."""
+    languages = {"en/": "en", "ru/": "ru", "": "zh-CN"}
+    problems = []
+    for source, page in pages.items():
+        path = source.removeprefix(base)
+        if path == "404.html":
+            continue
+        prefix = next(key for key in languages if path.startswith(key))
+        if page.lang != languages[prefix]:
+            problems.append(f"{source}: expected lang={languages[prefix]}, found {page.lang}")
+        path = path.removeprefix(prefix)
+        slug = path.removesuffix(".html")
+        if path == "index.html" or path.endswith("/index.html"):
+            slug = path.removesuffix("index.html")
+        for other in languages:
+            if other != prefix and base + other + slug not in page.links:
+                problems.append(f"{source}: no language link to {base + other + slug}")
+    if problems:
+        raise SystemExit("\n".join(sorted(problems)))
+
+
 def check_site(root, base="/", outside=()):
     pages = {
         base + path.relative_to(root).as_posix(): Page(path.read_text(encoding="utf-8"))
@@ -42,6 +67,7 @@ def check_site(root, base="/", outside=()):
     if base + "index.html" not in pages:
         raise SystemExit("Build the documentation before checking links.")
 
+    check_languages(pages, base)
     links = [(source, href) for source, page in pages.items() for href in page.links]
     links += [(source, base + href.lstrip("/")) for source, href in outside]
     broken = set()

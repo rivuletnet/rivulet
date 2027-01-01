@@ -70,14 +70,29 @@ fn relative_links_resolve() {
     report(problems, "broken relative links in Markdown files");
 }
 
+const MANUALS: [&str; 3] = ["docs", "docs/en", "docs/ru"];
+
+fn manual_root(page: &Path) -> &Path {
+    MANUALS
+        .iter()
+        .rev()
+        .map(Path::new)
+        .find(|dir| page.starts_with(dir))
+        .expect("page in docs")
+}
+
 #[test]
 fn directory_indexes_list_every_document() {
     let root = repo_root();
     let docs = markdown_files(&root);
     let mut problems = Vec::new();
-    // The site has a hierarchy; every page must be reachable from its home page.
+    // A locale switch preserves the page path. Follow links within each
+    // language so a visit through a different language cannot hide an orphan.
     let mut visited = BTreeSet::new();
-    let mut pending = vec![PathBuf::from("docs/index.md")];
+    let mut pending: Vec<_> = MANUALS
+        .iter()
+        .map(|dir| Path::new(dir).join("index.md"))
+        .collect();
     while let Some(page) = pending.pop() {
         if visited.insert(page.clone()) {
             pending.extend(
@@ -85,6 +100,7 @@ fn directory_indexes_list_every_document() {
                     .into_iter()
                     .filter(|p| {
                         p.starts_with("docs")
+                            && manual_root(p) == manual_root(&page)
                             && p.extension().is_some_and(|e| e == "md")
                             && root.join(p).is_file()
                     }),
@@ -92,11 +108,24 @@ fn directory_indexes_list_every_document() {
         }
     }
     for page in docs.iter().filter(|d| d.starts_with("docs")) {
+        let home = manual_root(page);
         if !visited.contains(page) {
             problems.push(format!(
-                "{}: no link path from docs/index.md",
-                page.display()
+                "{}: no link path from {}/index.md",
+                page.display(),
+                home.display()
             ));
+        }
+        let path = page.strip_prefix(home).unwrap();
+        for dir in MANUALS {
+            let other = Path::new(dir).join(path);
+            if !root.join(&other).is_file() {
+                problems.push(format!(
+                    "{}: missing equivalent of {}",
+                    other.display(),
+                    page.display()
+                ));
+            }
         }
     }
     let index = Path::new("examples/README.md");
@@ -120,23 +149,21 @@ fn directory_indexes_list_every_document() {
 fn every_subcommand_is_documented() {
     use clap::CommandFactory;
     let root = repo_root();
-    let doc = read(&root, "docs/reference/cli.md");
-    let problems: Vec<String> = cli_args::Cli::command()
-        .get_subcommands()
-        .filter(|c| !c.is_hide_set())
-        .map(|c| c.get_name().to_owned())
-        .filter(|name| name != "help")
-        .filter(|name| !mentions_command(&doc, name))
-        .map(|name| {
-            format!(
-                "docs/reference/cli.md: never mentions `rivulet {name}`; document the subcommand there (usage and an example)"
-            )
-        })
-        .collect();
-    report(
-        problems,
-        "rivulet subcommands missing from docs/reference/cli.md",
-    );
+    let cli = cli_args::Cli::command();
+    let mut problems = Vec::new();
+    for dir in MANUALS {
+        let path = format!("{dir}/reference/cli.md");
+        let doc = read(&root, &path);
+        for command in cli.get_subcommands().filter(|c| !c.is_hide_set()) {
+            let name = command.get_name();
+            if name != "help" && !mentions_command(&doc, name) {
+                problems.push(format!(
+                    "{path}: never mentions `rivulet {name}`; document the subcommand there (usage and an example)"
+                ));
+            }
+        }
+    }
+    report(problems, "rivulet subcommands missing from the manual");
 }
 
 /// Commands in the manual are ones the binary accepts: every `rivulet` line
@@ -149,7 +176,7 @@ fn documented_commands_parse() {
         .into_iter()
         .filter(|d| d.starts_with("docs"))
     {
-        let inline = doc == Path::new("docs/reference/cli.md");
+        let inline = doc == manual_root(&doc).join("reference/cli.md");
         for (line, command) in documented_commands(&read(&root, &doc), inline) {
             let args = shell_args(&command);
             if let Err(e) = cli_args::command().try_get_matches_from(args) {
