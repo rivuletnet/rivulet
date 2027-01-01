@@ -20,6 +20,8 @@ Download the package for your system from the [releases page](https://github.com
 
 On macOS and Windows you may need to [allow Rivulet to open](start/install.md#blocked-on-first-launch) the first time.
 
+The apps and web panel follow your system or browser language by default. You can choose Simplified Chinese, English, or Russian. Your choice stays on this device when you sync a configuration. The command line always uses English.
+
 ## Add a subscription
 
 Open Rivulet, choose to import a configuration during setup, and paste the subscription URL. If the subscription includes rules, Rivulet uses them as supplied. If it contains only nodes, traffic goes through the Node Selection group (`节点选择`), which defaults to the node with the lowest latency.

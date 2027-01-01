@@ -89,8 +89,6 @@ Optional. Allowed values are `true` or `false`.
 
 If omitted, TCP uses reliable streams when available and IP packets otherwise. Set `true` to require stream support or `false` to force IP packets. UDP always uses IP packets.
 
-On Linux x86_64, Rivulet passed tests for automatic TCP mode negotiation, reliable streams, IP packet mode, and UDP forwarding with official server builds 314.03, 314.67, and 314.72. If the client requires reliable streams and the server runs without `-streams`, TCP connections fail.
-
 ### Common parameters
 
 See [Common parameters](common.md) for `name` and `server`. This protocol does not support `detour`.
@@ -126,6 +124,8 @@ Rivulet adjusts subsequent IP fragments, recovery frames, and new reliable strea
 ## Reliable streams for TCP
 
 By default, Rivulet negotiates the TCP mode with the final server during the handshake. It falls back to IP packets only if the handshake succeeds and the server lacks stream support. Authentication failure or a handshake timeout closes the connection.
+
+On Linux x86_64, Rivulet passed tests for automatic TCP mode negotiation, reliable streams, IP packet mode, and UDP forwarding with official server builds 314.03, 314.67, and 314.72. If the client requires reliable streams and the server runs without `-streams`, TCP connections fail.
 
 With reliable streams, Rivulet resolves the destination and the server opens the TCP connection. The client starts the tunnel's IP stack only when UDP is first used. All paths share the same TCP mode. If it changes on reconnection, existing connections close.
 

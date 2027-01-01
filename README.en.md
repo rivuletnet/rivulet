@@ -1,6 +1,6 @@
 # Rivulet
 
-A cross-platform proxy kernel built in Rust, with native apps. The command-line interface is in English.
+A cross-platform proxy kernel built in Rust, with native apps.
 
 macOS · Windows · iOS · Android · Linux
 
@@ -23,7 +23,7 @@ macOS · Windows · iOS · Android · Linux
 
 ## Apps
 
-All four apps run the same kernel and can share one configuration. Each is built with the native controls of its system.
+All four apps run the same kernel and can share one configuration. Each uses native controls. The apps and web panel are available in Simplified Chinese, English, and Russian. The CLI uses English.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/shots/mac-insight-dark.webp"><img src="docs/public/shots/mac-insight-light.webp" width="49%" alt="The Insights page on macOS"></picture>

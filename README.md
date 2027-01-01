@@ -23,7 +23,7 @@ macOS · Windows · iOS · Android · Linux
 
 ## 客户端
 
-四个客户端用的是同一个内核，配置可以通用，界面用各系统的原生控件编写。
+四个客户端用的是同一个内核，配置可以通用，界面用各系统的原生控件编写。客户端和网页面板支持简体中文、英语和俄语，命令行使用英文。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/shots/mac-insight-dark.webp"><img src="docs/public/shots/mac-insight-light.webp" width="49%" alt="macOS 客户端的洞察页"></picture>
