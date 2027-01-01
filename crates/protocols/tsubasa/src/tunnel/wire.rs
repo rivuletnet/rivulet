@@ -210,13 +210,24 @@ pub(super) async fn receive(
             if paths[index].failed {
                 continue;
             }
-            let Wire::Datagram(path) = &mut paths[index].wire else {
-                return Poll::Ready(Err(io::ErrorKind::Unsupported.into()));
+            let (path, look) = match &paths[index].wire {
+                Wire::Datagram(p) => (p, None),
+                Wire::Look(p, look) => (p, Some(look)),
+                _ => return Poll::Ready(Err(io::ErrorKind::Unsupported.into())),
             };
             if let Poll::Ready(result) = path.socket.poll_recv(cx, &mut read) {
                 if result.is_err() {
                     paths[index].fail();
                     continue;
+                }
+                if let Some(look) = look {
+                    let Ok(packet) = look.unwrap(read.filled()) else {
+                        read.clear();
+                        cx.waker().wake_by_ref();
+                        continue;
+                    };
+                    read.clear();
+                    read.put_slice(&packet);
                 }
                 return Poll::Ready(Ok((index, read.filled().len())));
             }
@@ -252,6 +263,11 @@ impl Caps {
                 },
             required: required | if streams == Some(true) { CAP } else { 0 },
         }
+    }
+
+    pub(super) fn with_knocks(mut self) -> Self {
+        self.offered |= crate::control::knock::CAP;
+        self
     }
 
     pub(super) fn retain_streams(mut self) -> Self {

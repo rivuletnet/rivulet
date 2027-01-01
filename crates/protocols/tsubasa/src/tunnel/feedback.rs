@@ -113,6 +113,15 @@ impl Feedback {
         self.paths[report.path].observe(report, sent, via == report.path, now)
     }
 
+    pub(super) fn answered(&self, index: usize, now: Instant) -> bool {
+        let path = &self.paths[index];
+        path.last
+            .is_some_and(|(_, _, at)| now.duration_since(at) <= FRESH)
+            && path
+                .waiting
+                .is_none_or(|t| now.duration_since(t) <= Duration::from_secs(2))
+    }
+
     pub(super) fn loss(&self, now: Instant) -> Option<u16> {
         let mut total = 0;
         let mut sum = 0;

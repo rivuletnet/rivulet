@@ -115,6 +115,8 @@ How to connect to the server or entry relay. `faketcp` requires `look: tls`.
 
 With `look` enabled, Rivulet uses only a modern browser-style handshake. If the server lacks the required handshake or key exchange, the connection fails. Rivulet never falls back to an older handshake or disables post-quantum key exchange automatically. `faketcp` carries the TLS records described in section 9 over a protected system TCP connection. The raw-socket transport is unimplemented. The system may coalesce TCP segments, which can still cause stalls on some links.
 
+With `look: "quic"` and no relay, Rivulet uses Knocks if both peers support it. Once per session, it asks the server to send the first packet to a new local port. Traffic continues on the original connection until the new path is verified. If the server declines, the original connection stays in use. Leave `paths` at 1.
+
 ## Path MTU
 
 IP packets inside the tunnel are limited to 1,380 bytes. With UDP as the outer transport on Linux and Android, Rivulet reads the system path MTU at connection time and disables outer IP fragmentation. If the MTU is unavailable, it assumes a maximum outer IP packet size of 1,280 bytes. All paths use the smallest limit among them.

@@ -18,6 +18,7 @@ use tokio::{
 };
 mod entry;
 mod feedback;
+mod knock;
 mod probe;
 mod resume;
 mod rotation;
@@ -204,9 +205,12 @@ impl Link {
             Caps::new(required | CARRY, Some(false))
         } else if matches!(self.settings.carrier, Carrier::Udp) {
             end.retain_streams()
+        } else if matches!(self.settings.carrier, Carrier::Quic(_)) {
+            end.with_knocks()
         } else {
             end
         };
+        let started = Instant::now();
         let (session, paths) = self
             .open_paths(keys.relay.as_ref().unwrap_or(&keys.exit), caps, attempt)
             .await?;
@@ -219,6 +223,10 @@ impl Link {
             self.settings.obfs,
         );
         if !relay {
+            if peer.session.capabilities() & crate::control::knock::CAP != 0 {
+                peer.prepare_knock(self, &keys.exit, started.elapsed())
+                    .await;
+            }
             return Ok(peer);
         }
 
@@ -262,6 +270,7 @@ struct Peer {
     probes: Vec<probe::Probe>,
     session: Session,
     retention: Option<resume::Retention>,
+    knock: Option<knock::Opening>,
     paths: Vec<Path>,
     feedback: Feedback,
     rotation: rotation::Rotation,
@@ -318,6 +327,7 @@ impl Peer {
             Vec::new()
         };
         Self {
+            knock: None,
             retention: resume::Retention::new(&session, &paths[0].wire),
             probes,
             session,
@@ -398,11 +408,25 @@ impl Peer {
         Ok(())
     }
 
+    fn send_path(&mut self, now: Instant) -> Option<usize> {
+        if self.paths.len() == 2 && matches!(self.paths[1].wire, Wire::Look(..)) {
+            // §5.15: keep a single sending path. A response to the extra
+            // handshake alone does not prove the traffic keys work there.
+            if self.paths[1].live() && self.feedback.answered(1, now) {
+                return Some(1);
+            }
+            if self.paths[0].live() {
+                return Some(0);
+            }
+        }
+        self.feedback.choose(|i| self.paths[i].live(), now)
+    }
+
     async fn send(&mut self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         for mut frame in frames {
             let frame = self.prepare(&mut frame);
             let now = Instant::now();
-            while let Some(index) = self.feedback.choose(|i| self.paths[i].live(), now) {
+            while let Some(index) = self.send_path(now) {
                 self.write(index, frame).await?;
                 if !self.paths[index].failed {
                     break;
@@ -461,6 +485,13 @@ impl Peer {
                     signal = Some((report.path, probe::signal(size + wrapper as u16)));
                 }
             }
+        }
+        if index == 1
+            && !self.paths[index].confirmed
+            && matches!(self.paths[index].wire, Wire::Look(..))
+            && self.feedback.answered(index, now)
+        {
+            tracing::debug!("Tsubasa additional QUIC path verified");
         }
         self.paths[index].last = now;
         self.paths[index].confirmed = true;
@@ -568,6 +599,7 @@ impl Peer {
         let mut check = None;
         let mut probe = None;
         let mut candidate: Option<rotation::Probe> = None;
+        let mut opening = self.knock.take();
         const FEEDBACK: Duration = Duration::from_secs(2);
         loop {
             if link.egress.generation() != generation {
@@ -670,6 +702,18 @@ impl Peer {
                             self.write(index, &[0x43]).await?;
                         }
                         keep = now + KEEP;
+                    }
+                }
+                result = async { opening.as_mut().unwrap().await }, if opening.is_some() => {
+                    opening = None;
+                    self.control.knock = None;
+                    if link.egress.generation() != generation {
+                        return Err(io::ErrorKind::NetworkUnreachable.into());
+                    }
+                    match result {
+                        Ok(Some(wire)) => self.join_knocked(wire).await?,
+                        Ok(None) => tracing::debug!("Tsubasa knock refused"),
+                        Err(e) => tracing::debug!(%e, "Tsubasa additional flow unavailable"),
                     }
                 }
                 read = async { candidate.as_mut().unwrap().read().await }, if candidate.is_some() => {

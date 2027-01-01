@@ -35,8 +35,8 @@ class Capabilities(unittest.TestCase):
         bits = cap.expanded(base["definitions"])
         self.assertEqual(set(bits), set(range(33)) - {30})
         offered = {int(bit) for bit, row in coverage.items() if row["status"] == "按条件声明"}
-        self.assertEqual(offered, {0, 3, 5, 7, 8, 15, 18, 20, 25})
-        for bit in ("4", "19", "31"):
+        self.assertEqual(offered, {0, 3, 5, 7, 8, 15, 18, 20, 25, 31})
+        for bit in ("4", "19"):
             self.assertEqual(coverage[bit]["status"], "未实现")
 
     def test_ledger_requires_complete_unambiguous_coverage(self):

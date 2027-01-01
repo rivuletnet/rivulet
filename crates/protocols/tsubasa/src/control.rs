@@ -6,6 +6,7 @@ use std::{
 };
 use tokio::time::Instant;
 
+pub(crate) mod knock;
 pub(super) const SHORT_REPORTS: u64 = 1 << 25;
 const FULL: u8 = 1;
 const SHORT: u8 = 5;
@@ -23,6 +24,7 @@ const CARRY: u8 = 0x12;
 const SEEN: u8 = 2;
 
 pub(super) struct Control {
+    pub(super) knock: Option<Box<knock::Request>>,
     address: Option<Ipv4Addr>,
     address6: Option<Ipv6Addr>,
     repairs: bool,
@@ -42,6 +44,7 @@ pub(super) struct Control {
 impl Control {
     pub(super) fn new(local: Addresses, fec: bool, capabilities: u64) -> Self {
         Self {
+            knock: None,
             address: Some(local.v4),
             address6: local.v6,
             repairs: fec,
@@ -90,6 +93,9 @@ impl Control {
 
     pub(super) fn announce(&mut self, now: Instant) -> Vec<u8> {
         let mut fields = Vec::with_capacity(27);
+        if let Some(knock) = &self.knock {
+            knock.declare(&mut fields);
+        }
         if let Some(ip) = self.address {
             fields.extend([ADDRESS, 7, 0, 1]);
             fields.extend(ip.octets());
@@ -149,6 +155,7 @@ impl Control {
         let mut seen = Vec::new();
         let mut mtu = self.mtu;
         let mut rest = &fields[..];
+        let mut knocked = None;
         while !rest.is_empty() {
             let (&[tag, len], tail) = rest.split_first_chunk::<2>()?;
             let (value, tail) = tail.split_at_checked(len as usize)?;
@@ -170,6 +177,11 @@ impl Control {
                         }
                         [WANTED, 0, 1] => self.request_reports = false,
                         [CARRY, 0, 1] => self.carry = None,
+                        [0x1c, 0, 1] => {
+                            if let Some(knock) = &mut self.knock {
+                                knock.seen = true;
+                            }
+                        }
                         _ => {}
                     }
                 }
@@ -179,12 +191,18 @@ impl Control {
                     && !self.sizes
                     && !self.request_reports
                     && self.carry.is_none()
+                    && self.knock.as_ref().is_none_or(|k| k.seen)
                 {
                     self.next = None;
                 }
             } else if tag >= 0x10 && value.len() >= 2 && seen.len() < 255 {
                 if tag == SIZES && !mtu.accept(value) {
                     continue;
+                }
+                if tag == 0x1d
+                    && let Some(knock) = &self.knock
+                {
+                    knocked = knock.reply(value).or(knocked);
                 }
                 seen.extend([tag, value[0], value[1]]);
                 if tag == WANTED
@@ -202,6 +220,11 @@ impl Control {
                     }
                 }
             }
+        }
+        if let Some(accepted) = knocked
+            && let Some(knock) = self.knock.take()
+        {
+            knock.finish(accepted);
         }
         self.mtu = mtu;
         stats.record(&packet);

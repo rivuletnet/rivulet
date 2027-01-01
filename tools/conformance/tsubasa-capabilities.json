@@ -244,11 +244,12 @@
     },
     "31": {
       "name": "Knocks",
-      "status": "未实现",
-      "scope": "不请求服务端预先发起 QUIC 外观流。",
+      "status": "按条件声明",
+      "scope": "直连 QUIC 外观，每个会话请求一条新路径。拒绝后不再请求，未实现周期性复测。",
       "evidence": [
-        "control.rs",
-        "tunnel/wire.rs"
+        "control/knock.rs",
+        "tunnel/knock.rs",
+        "look.rs"
       ]
     },
     "32": {

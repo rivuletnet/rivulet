@@ -1,4 +1,4 @@
-//! Tsubasa v2 QUIC carrier (§8), first connection, single path.
+//! Tsubasa v2 QUIC carrier (§8), authenticated flows of one session.
 use crate::crypto::{Hybrid, Psk, Session};
 use rivulet_tls::{
     crypto::{AesBlock, hmac_sha256, random, random_u64},
@@ -46,9 +46,13 @@ pub(crate) struct Look {
 
 impl Look {
     fn new(psk: &Psk, id: [u8; 4], header: usize) -> io::Result<Self> {
+        Self::for_path(psk, id, 0, header)
+    }
+
+    fn for_path(psk: &Psk, id: [u8; 4], path: u8, header: usize) -> io::Result<Self> {
         let mut block = [0; 16];
         block[..4].copy_from_slice(&id);
-        // Single path: path number and the remaining eleven bytes are zero.
+        block[4] = path;
         aes(psk, &[b"tsubasa quic data cid v1"])?.encrypt_block(&mut block);
         Ok(Self {
             header,
@@ -102,7 +106,31 @@ pub(crate) async fn handshake(
     name: &str,
     capabilities: u64,
 ) -> io::Result<(Session, Look)> {
-    let hybrid = psk.hybrid(capabilities)?;
+    exchange(socket, psk, name, psk.hybrid(capabilities)?).await
+}
+
+/// §8.6: authenticate the extra flow, but keep the original traffic keys,
+/// counter spaces, negotiated header width and replay windows.
+pub(crate) async fn further(
+    socket: &UdpSocket,
+    psk: &Psk,
+    name: &str,
+    capabilities: u64,
+    id: [u8; 4],
+    header: usize,
+) -> io::Result<Look> {
+    let mut hybrid = psk.hybrid(capabilities)?;
+    hybrid.path = Some((id, 1));
+    let _ = exchange(socket, psk, name, hybrid).await?;
+    Look::for_path(psk, id, 1, header)
+}
+
+async fn exchange(
+    socket: &UdpSocket,
+    psk: &Psk,
+    name: &str,
+    hybrid: Hybrid,
+) -> io::Result<(Session, Look)> {
     let hello = client_hello(&hybrid, name, &[], true)?;
     let prefix = 55 + random_u64() as usize % 32;
     let mut dcid = [0; 8];

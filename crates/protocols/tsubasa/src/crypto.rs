@@ -46,6 +46,7 @@ pub(crate) struct Handshake {
 pub(crate) struct Hybrid {
     handshake: Handshake,
     key: MlKem768,
+    pub(crate) path: Option<([u8; 4], u8)>,
 }
 
 pub(crate) struct Session {
@@ -123,7 +124,7 @@ impl Psk {
         let handshake = self.handshake(obfs, capabilities)?;
         let packet = handshake.obfs.encode(handshake_size(), |packet| {
             packet[4..36].copy_from_slice(&handshake.public);
-            handshake.write_init(&mut packet[36..], &[], &handshake.public)
+            handshake.write_init(&mut packet[36..], &[], &handshake.public, None)
         })?;
         Ok((handshake, packet))
     }
@@ -132,6 +133,7 @@ impl Psk {
         Ok(Hybrid {
             handshake: self.handshake(false, capabilities)?,
             key: MlKem768::generate().map_err(io::Error::other)?,
+            path: None,
         })
     }
 }
@@ -153,6 +155,7 @@ impl Hybrid {
             &mut packet,
             b"tsubasa-hybrid-v1|init|",
             &[public.as_slice(), ek].concat(),
+            self.path,
         )?;
         Ok(packet)
     }
@@ -167,7 +170,13 @@ impl Hybrid {
 }
 
 impl Handshake {
-    fn write_init(&self, packet: &mut [u8], label: &[u8], aad: &[u8]) -> io::Result<()> {
+    fn write_init(
+        &self,
+        packet: &mut [u8],
+        label: &[u8],
+        aad: &[u8],
+        path: Option<([u8; 4], u8)>,
+    ) -> io::Result<()> {
         let mut key = expand(&self.psk, &[HANDSHAKE, label, &self.public])?;
         let (nonce, sealed) = packet.split_first_chunk_mut::<12>().unwrap();
         random(nonce);
@@ -176,6 +185,12 @@ impl Handshake {
         plain[8..12].copy_from_slice(&[1, 2, VERSION, VERSION]);
         plain[12..14].copy_from_slice(&[2, 8]);
         plain[14..22].copy_from_slice(&self.offered.to_le_bytes());
+        if let Some((session, index)) = path {
+            // §3.3: bind a further QUIC flow to the existing session.
+            plain[22..24].copy_from_slice(&[3, 5]);
+            plain[24..28].copy_from_slice(&session);
+            plain[28] = index;
+        }
         key.seal_in_place(nonce, plain, tag, aad)
             .map_err(io::Error::other)
     }
