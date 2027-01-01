@@ -113,6 +113,12 @@ pub fn server_path(root: &Path) -> Result<PathBuf, String> {
     Ok(benchmark()?.0.dir(root).join("tsubasa-tun"))
 }
 
+pub fn fetch_server(root: &Path) -> Result<(), String> {
+    let release = benchmark()?.0;
+    release.install_server(&release.dir(root))?;
+    Ok(())
+}
+
 pub fn fetch(root: &Path) -> Result<(), String> {
     let (release, client) = benchmark()?;
     let dir = release.dir(root);

@@ -10,6 +10,8 @@
 //! The TUN suite also estimates system-wide CPU attributable to the client.
 
 mod adapter;
+#[cfg(target_os = "linux")]
+mod bdp;
 mod driver;
 mod fetch;
 mod fingerprint;
@@ -117,6 +119,9 @@ enum Command {
         #[arg(long)]
         android: bool,
     },
+    /// Sustained TCP throughput and per-flow progress on a high-BDP link (Linux root).
+    #[cfg(target_os = "linux")]
+    Bdp(bdp::Args),
     /// Measure the clients and write results to target/agent/ruler/<time stamp>/.
     Run {
         /// `quick` (under a minute) or `full` (a few minutes).
@@ -227,6 +232,9 @@ enum Command {
         /// for both fetch and run.
         #[arg(long)]
         tsubasa: bool,
+        /// Only the servers for the Linux bdp suite.
+        #[arg(long, conflicts_with = "tsubasa")]
+        bdp: bool,
     },
     /// Resilience suite (Linux, root): sleep, network changes, node failures,
     /// bad links and captive portals in network namespaces, Rivulet against
@@ -402,6 +410,8 @@ fn main() -> ExitCode {
         command,
     } = Cli::parse();
     let measures = match &command {
+        #[cfg(target_os = "linux")]
+        Command::Bdp(_) => true,
         Command::Run { .. }
         | Command::Resilience { .. }
         | Command::Soak { .. }
@@ -419,6 +429,8 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let result = match command {
+        #[cfg(target_os = "linux")]
+        Command::Bdp(args) => bdp::run(args),
         Command::Insight { out, apple, android } => insight::run(out, apple, android).map(|()| ExitCode::SUCCESS),
         Command::Run {
             profile,
@@ -526,8 +538,9 @@ fn main() -> ExitCode {
                 Err(message) => Err(message),
             }
         })(),
-        Command::Fetch { tsubasa: true } => tsubasa::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
-        Command::Fetch { tsubasa: false } => fetch::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
+        Command::Fetch { bdp: true, .. } => fetch::bdp(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
+        Command::Fetch { tsubasa: true, .. } => tsubasa::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
+        Command::Fetch { tsubasa: false, .. } => fetch::fetch(&util::workspace_root()).map(|()| ExitCode::SUCCESS),
         Command::Cleanup => {
             let removed = guard::cleanup::leftovers();
             println!(
