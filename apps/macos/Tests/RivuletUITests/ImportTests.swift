@@ -197,6 +197,43 @@ import Testing
         #expect(d["rules"]?.arrayValue?.count == 1)
     }
 
+    @Test func newGroupReservesNamesBeforeNumberingNodes() throws {
+        let base = try decode("""
+            {"nodes":[{"name":"导入的节点"}],"endpoints":[{"name":"导入的节点-2"}],
+             "subscriptions":[{"name":"导入的节点-3"}],"groups":[{"name":"导入的节点-4","members":["direct"]}],
+             "final":"导入的节点-4"}
+            """)
+        let added = ImportPlan.Nodes.list(["Node", "Узел", "导入的节点-5", "导入的节点"].map {
+            .object(["name": .string($0), "type": .string("tsubasa")])
+        })
+        let choices = ImportPlan.groupChoices(nodes: added, existing: ["导入的节点-4"], taken: Profile.names(base))
+        #expect(choices == ["导入的节点-6", "导入的节点-4"])
+        for choice in choices {
+            let next = ImportPlan.addNodes(base, nodes: added, group: choice, catalog: catalog, routes: false)
+            let group = try #require(Profile.group(choice, in: next))
+            let members = ["Node", "Узел", "导入的节点-5", choice == choices.first ? "导入的节点-7" : "导入的节点-6"]
+            #expect(Profile.members(group) == (choice == choices.first ? [] : ["direct"]) + members)
+            #expect(Profile.nodes(next).dropFirst().compactMap(Profile.name) == members)
+            #expect(next["final"] == base["final"] && next["rules"] == nil)
+        }
+    }
+
+    @Test func importNamesAreIndependentOfTheProcessLanguage() async {
+        // The language is shared by all suites. Change it only in a child process.
+        await #expect(processExitsWith: .success) {
+            for code in ["en", "ru", "zh"] {
+                TextTable.language = code
+                let nodes = ImportPlan.Nodes.list([.object(["name": .string("Node")]), .object(["name": .string("Узел")])])
+                let choices = ImportPlan.groupChoices(nodes: nodes, existing: [], taken: [])
+                let next = ImportPlan.addNodes(.object([:]), nodes: nodes, group: choices[0], catalog: .empty)
+                try #require(Profile.final(next) == "导入的节点")
+                try #require(ImportPlan.profileName("", taken: []) == "导入的配置")
+                try #require(ImportPlan.profileName(for: URL(filePath: "/tmp/默认.jsonc"), taken: ["导入的配置"]) == "导入的配置 2")
+                try #require(ImportPlan.profileName("Узел", taken: []) == "Узел")
+            }
+        }
+    }
+
     @Test func sourceTagsComeFromTheHost() {
         #expect(ImportPlan.sourceName("https://sub.airport.example/s?token=x", taken: []) == "airport")
         #expect(ImportPlan.sourceName("https://sub.airport.example/s", taken: ["airport"]) == "airport (2)")
@@ -548,8 +585,8 @@ import Testing
         guard case .nodes(.list(let list), let count, let skipped)? = model.preview else { Issue.record("no nodes"); return }
         #expect(list.count == 4 && count == 4 && skipped.count == 1)
         // A new group first, then the configuration's own (not the node source's group).
-        #expect(model.groupChoices == ["节点", "proxy", "udp"])
-        #expect(model.group == "节点")
+        #expect(model.groupChoices == ["导入的节点", "proxy", "udp"])
+        #expect(model.group == "导入的节点")
     }
 
     @Test func managedStatusAndTakeover() async throws {

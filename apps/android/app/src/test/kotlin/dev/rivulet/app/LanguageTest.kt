@@ -5,6 +5,9 @@ import dev.rivulet.app.logic.Catalog
 import dev.rivulet.app.logic.ComponentChange
 import dev.rivulet.app.logic.FieldInput
 import dev.rivulet.app.logic.Format
+import dev.rivulet.app.logic.ImportPlan
+import dev.rivulet.app.logic.Profile
+import dev.rivulet.app.sample.SampleImport
 import dev.rivulet.app.logic.Notices
 import dev.rivulet.app.logic.PatchChange
 import dev.rivulet.app.logic.Phrase
@@ -78,6 +81,22 @@ class LanguageTest {
         Language.select(app, "system")
         assertEquals("配置", MorePage.Config.title)
         assertEquals("https://rivuletnet.github.io/rivulet/", Language.manual)
+    }
+
+    @Test
+    fun importingLinksKeepsNamesAcrossLanguages() {
+        val app = ApplicationProvider.getApplicationContext<TestApplication>()
+        val link = "tsubasa://PASSWORD@server.example:15300?obfs=tls&ip=10.9.0.2/24"
+        val nodes = ImportPlan.Nodes.List(SampleImport.nodes("$link#Node\n$link#Узел").nodes)
+        for (code in listOf("en", "ru", "zh")) {
+            Language.select(app, code)
+            val group = ImportPlan.groupChoices(nodes, emptyList(), emptySet()).single()
+            val saved = ImportPlan.addNodes(JsonObject(emptyMap()), nodes, group, Catalog.empty)
+            assertEquals("导入的节点", Profile.final(saved))
+            assertEquals(listOf("Node", "Узел"), Profile.members(Profile.group(group, saved)!!))
+            assertEquals("导入的配置 2", ImportPlan.profileName("", setOf("导入的配置")))
+            assertEquals("Узел", ImportPlan.profileName("Узел.jsonc", emptySet()))
+        }
     }
 
     @Test

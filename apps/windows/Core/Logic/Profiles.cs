@@ -305,6 +305,11 @@ public static class ImportPlan
     public static string AddNodes(JsonElement file, IReadOnlyList<JsonElement> nodes, string group, HashSet<string> taken, bool decide = true)
     {
         var ops = new JsonArray();
+        if (!FollowedFile.Follows(file) && ComponentChange.Find(file, "groups", group) is null)
+        {
+            group = GroupName(group, nodes, taken);
+            taken.Add(group);
+        }
         var members = new List<string>();
         foreach (var node in nodes)
         {
@@ -339,7 +344,11 @@ public static class ImportPlan
     public static string? Source(JsonElement file, string url) => DeviceShape.List(file, "subscriptions").FirstOrDefault(s => DeviceShape.Text(s, "url") == url) is { ValueKind: JsonValueKind.Object } s ? DeviceShape.Text(s, "name") : null;
 
     /// <summary>The group nodes of a text go into.</summary>
-    public static readonly string NewGroup = L.Get("ImportedNodes");
+    public const string NewGroup = "导入的节点";
+
+    /// <summary>Keep the names from links available to their nodes.</summary>
+    internal static string GroupName(string name, IReadOnlyList<JsonElement> nodes, IReadOnlySet<string> taken) =>
+        Unique(name, new HashSet<string>(taken.Concat(nodes.Select(n => DeviceShape.Text(n, "name")).OfType<string>())));
 
     /// <summary>What the provider calls it, else `airport` for `sub.airport.example`, or the IP address, as long as nothing has that name.</summary>
     public static string SourceName(IReadOnlySet<string> taken, string url, string? called = null)
@@ -417,7 +426,7 @@ public static class ImportPlan
             while (Encoding.UTF8.GetByteCount(name) > 90) name = name[..^1];
             return name == First ? "" : name;
         }
-        return Unique(new[] { Clean(from), Clean(or) }.FirstOrDefault(n => n.Length > 0) ?? L.Get("ImportedConfiguration"), taken);
+        return Unique(new[] { Clean(from), Clean(or) }.FirstOrDefault(n => n.Length > 0) ?? "导入的配置", taken);
     }
 
     /// <summary>What could not be taken: what it is and where, and why.</summary>

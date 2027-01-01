@@ -11,6 +11,7 @@ import dev.rivulet.app.logic.failed
 import dev.rivulet.control.ReasonCode
 import dev.rivulet.app.logic.ConfigText
 import dev.rivulet.app.logic.ImportPlan
+import dev.rivulet.app.logic.Profile
 import dev.rivulet.app.logic.Phrase
 import dev.rivulet.app.model.ConfigEditor
 import dev.rivulet.app.model.ConfigImport
@@ -143,7 +144,7 @@ class ConfigTest {
     fun nodesGoIntoAGroupAndPrivateAddressesGoDirect() {
         val file = json("groups" to listOf(json("name" to "proxy", "members" to listOf("a"))), "nodes" to listOf(json("name" to "a", "type" to "naive")))
         val list = ImportPlan.Nodes.List(listOf(json("name" to "a", "type" to "naive"), json("name" to "b", "type" to "naive")))
-        assertEquals(listOf("节点", "proxy"), ImportPlan.groupChoices(list, listOf("proxy")))
+        assertEquals(listOf("导入的节点", "proxy"), ImportPlan.groupChoices(list, listOf("proxy"), Profile.names(file)))
         val added = ImportPlan.addNodes(file, list, "节点", catalog)
         assertEquals(listOf("a", "a-2", "b"), added["nodes"].array!!.map { it["name"].string })
         assertEquals(listOf("a-2", "b"), added["groups"].array!!.last()["members"].array!!.map { it.string })
@@ -152,10 +153,32 @@ class ConfigTest {
         assertEquals("节点", added["final"].string)
         // A source into an existing group: the group takes the source.
         val source = ImportPlan.Nodes.Source("airport", "https://sub.example.com/a")
-        assertEquals(listOf("airport", "proxy"), ImportPlan.groupChoices(source, listOf("proxy", "airport")))
+        assertEquals(listOf("airport", "proxy"), ImportPlan.groupChoices(source, listOf("proxy", "airport"), Profile.names(file)))
         val withSource = ImportPlan.addNodes(file, source, "proxy", catalog)
         assertEquals(listOf("airport"), withSource["groups"].array!!.single()["members"].array!!.mapNotNull { it["subscription"].string })
         assertEquals("remote", withSource["subscriptions"].array!!.single()["type"].string)
+    }
+
+    @Test
+    fun importedGroupUsesFreeNamesAndKeepsRouting() {
+        val base = json(
+            "nodes" to listOf(json("name" to "导入的节点")),
+            "endpoints" to listOf(json("name" to "导入的节点-2")),
+            "subscriptions" to listOf(json("name" to "导入的节点-3")),
+            "groups" to listOf(json("name" to "导入的节点-4", "members" to listOf("direct"))),
+            "final" to "导入的节点-4",
+        )
+        val nodes = ImportPlan.Nodes.List(listOf("Node", "Узел", "导入的节点-5", "导入的节点").map { json("name" to it, "type" to "tsubasa") })
+        val choices = ImportPlan.groupChoices(nodes, listOf("导入的节点-4"), Profile.names(base))
+        assertEquals(listOf("导入的节点-6", "导入的节点-4"), choices)
+        for (group in choices) {
+            val added = ImportPlan.addNodes(base, nodes, group, catalog, routes = false)
+            val names = listOf("Node", "Узел", "导入的节点-5", if (group == choices.first()) "导入的节点-7" else "导入的节点-6")
+            assertEquals(names, Profile.nodes(added).drop(1).map(Profile::name))
+            assertEquals((if (group == choices.first()) emptyList() else listOf("direct")) + names, Profile.members(Profile.group(group, added)!!))
+            assertEquals(base["final"], added["final"])
+            assertNull(added["rules"])
+        }
     }
 
     private val nothing = HistoryChanges(
@@ -600,7 +623,7 @@ class ConfigTest {
         assertEquals(listOf("导入为新配置", "把节点加进「日常」"), listOf(text.heading, links.heading))
         assertEquals(2, nodes.count)
         assertEquals(1, nodes.skipped.size)
-        assertEquals("节点", links.group)
+        assertEquals("导入的节点", links.group)
         assertTrue(links.keep())
         val written = sample.sent.last { it.first == Methods.configWrite.name }.second
         assertTrue(written, written.contains("HK") && written.contains("final"))
