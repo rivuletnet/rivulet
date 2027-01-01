@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // One connection as the insight shows it: what the kernel said of it, and the names of who
 // opened it, where it went and how it left. A row is replaced when something of it changes,
 // never written to, so that a list only touches the rows that differ.
@@ -5,7 +6,7 @@ import type { Role } from '../catalog';
 import { ruleFromSummary } from '../explain';
 import { splitHostPort } from '../format';
 import { reasonText } from '../reasons';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { bare, WORDS } from '../words';
 import type {
   Flow,
@@ -95,14 +96,14 @@ const word = (key: string): string => text.word[key] ?? key;
 const kindWord = (key: string): string => text.objectKind[key] ?? key;
 
 const PURPOSES: Record<string, string> = {
-  endpoints: '网络端点',
-  icons: '网站图标',
+  endpoints: tr('网络端点', 'Network endpoint', 'Сетевая точка'),
+  icons: tr('网站图标', 'Site icon', 'Значок сайта'),
   subscriptions: WORDS.subscription,
   rule_sets: WORDS.ruleSet,
-  diagnostics: '测速和诊断',
+  diagnostics: tr('测速和诊断', 'Latency tests and diagnostics', 'Проверки и диагностика'),
   dns: 'DNS',
-  nodes: '节点连接',
-  other: '其他',
+  nodes: tr('节点连接', 'Node connection', 'Подключение к узлу'),
+  other: tr('其他', 'Other', 'Другое'),
 };
 
 /** An origin in words: an app, a process, a device's address, what the kernel was doing. */
@@ -111,7 +112,7 @@ export function originName(o: Pick<FlowOrigin, 'kind' | 'key' | 'name'>): string
     case 'app':
       return o.name || o.key;
     case 'system':
-      return o.key === 'unknown' ? '未知进程' : o.key;
+      return o.key === 'unknown' ? tr('未知进程', 'Unknown process', 'Неизвестный процесс') : o.key;
     case 'local':
       return kindWord('device');
     case 'rivulet':
@@ -145,7 +146,11 @@ function targetPoint(t: FlowTarget): Point {
         : t.kind === 'lan'
           ? word('link_path.lan')
           : t.key;
-  return { axis: 'site', key: t.site?.key ?? t.key, title: title || '目标未知' };
+  return {
+    axis: 'site',
+    key: t.site?.key ?? t.key,
+    title: title || tr('目标未知', 'Unknown destination', 'Неизвестная цель'),
+  };
 }
 
 const originOf = (f: Flow): FlowOrigin =>
@@ -165,10 +170,11 @@ function ioFailure(kind: string | undefined): string | null {
   const k = kind?.toLowerCase();
   if (!k) return null;
   if (k.includes('timed out') || k.includes('timeout')) return word('io_kind.timed out');
-  if (k.includes('reset')) return '被重置';
-  if (k.includes('refused')) return '被拒';
+  if (k.includes('reset')) return tr('被重置', 'Reset', 'Сброс');
+  if (k.includes('refused')) return tr('被拒', 'Refused', 'Отказ');
   if (k.includes('unreachable')) return word('io_kind.host unreachable');
-  if (k.includes('broken pipe') || k.includes('aborted') || k.includes('end of file')) return '中断';
+  if (k.includes('broken pipe') || k.includes('aborted') || k.includes('end of file'))
+    return tr('中断', 'Interrupted', 'Обрыв');
   return null;
 }
 
@@ -182,11 +188,11 @@ export function failureOf(end: Pick<FlowEndInfo, 'reason' | 'error' | 'code' | '
     case 'outbound.timeout':
       return word('io_kind.timed out');
     case 'tailscale.peer_offline':
-      return '对方离线';
+      return tr('对方离线', 'Peer offline', 'Пир не в сети');
     case 'outbound.connect_refused':
     case 'outbound.rejected':
     case 'outbound.dropped':
-      return '被拒';
+      return tr('被拒', 'Refused', 'Отказ');
     case 'outbound.dns_failed':
       return bare('latency.resolve');
     case 'outbound.certificate':
@@ -198,13 +204,13 @@ export function failureOf(end: Pick<FlowEndInfo, 'reason' | 'error' | 'code' | '
     case 'outbound.io':
     case 'outbound.failed':
     case 'flow.failed':
-      return ioFailure(str(p.io_kind)) ?? '失败';
+      return ioFailure(str(p.io_kind)) ?? tr('失败', 'Failed', 'Сбой');
     case 'flow.relay_failed':
-      return p.peer === 'app' ? null : (ioFailure(str(p.io_kind)) ?? '中断');
+      return p.peer === 'app' ? null : (ioFailure(str(p.io_kind)) ?? tr('中断', 'Interrupted', 'Обрыв'));
     case undefined: {
       if (end.reason !== 'error') return null;
       const e = (end.error ?? '').toLowerCase();
-      return e.startsWith('app ') ? null : (ioFailure(e) ?? '失败');
+      return e.startsWith('app ') ? null : (ioFailure(e) ?? tr('失败', 'Failed', 'Сбой'));
     }
     default:
       return null;
@@ -216,7 +222,9 @@ function refusingRule(r: FlowRefusal): string {
   const p = r.params ?? {};
   if (r.code === 'route.rule_rejected') {
     if (typeof p.rule_name === 'string') return p.rule_name;
-    return typeof p.rule === 'number' ? `规则 ${p.rule + 1}` : '默认';
+    return typeof p.rule === 'number'
+      ? tr('规则 $1', 'Rule $1', 'Правило $1', p.rule + 1)
+      : tr('默认', 'Default', 'По умолчанию');
   }
   if (r.code === 'route.flow_limit' || r.code === 'route.no_route' || r.code === 'route.quic_unreachable')
     return '—';
@@ -252,14 +260,26 @@ function build(
   const source = sourcePoint(originOf(flow));
   const site = targetPoint(targetOf(flow, host));
   const exit: Point = refused
-    ? { axis: 'exit', key: kind === 'rejected' ? REFUSED : outbound, title: '拦截' }
-    : { axis: 'exit', key: outbound, title: outbound ? naming.outbound(outbound) : '未路由' };
+    ? {
+        axis: 'exit',
+        key: kind === 'rejected' ? REFUSED : outbound,
+        title: tr('拦截', 'Block', 'Блок'),
+      }
+    : {
+        axis: 'exit',
+        key: outbound,
+        title: outbound ? naming.outbound(outbound) : tr('未路由', 'No route', 'Нет маршрута'),
+      };
   const groups = (flow.route.selectors ?? []).map((s): Point => ({
     axis: 'group',
     key: s.group,
     title: s.group,
   }));
-  const inlet: Point = { axis: 'inlet', key: flow.inbound, title: flow.inbound || '入口未知' };
+  const inlet: Point = {
+    axis: 'inlet',
+    key: flow.inbound,
+    title: flow.inbound || tr('入口未知', 'Unknown inbound', 'Вход неизвестен'),
+  };
   return {
     key,
     id: flow.id,
@@ -274,9 +294,17 @@ function build(
     site,
     exit,
     // A rule's number is of one configuration: the same number in another is another rule.
-    rule: { axis: 'rule', key: `${flow.generation}/${rule}`, title: rule || '规则未知' },
+    rule: {
+      axis: 'rule',
+      key: `${flow.generation}/${rule}`,
+      title: rule || tr('规则未知', 'Unknown rule', 'Правило неизвестно'),
+    },
     inlet,
-    to: { axis: 'host', key: host.toLowerCase(), title: host || '目标未知' },
+    to: {
+      axis: 'host',
+      key: host.toLowerCase(),
+      title: host || tr('目标未知', 'Unknown destination', 'Неизвестная цель'),
+    },
     groups,
     direct: role === 'direct',
     fellBack,
@@ -409,13 +437,13 @@ const REFUSALS: Record<FlowRefusal['cause'], string> = {
   rule: bare('route.rule_rejected'),
   flow_limit: bare('route.flow_limit'),
   block: bare('latency.blocked'),
-  unsupported: '出站带不了',
-  observation: '路径不通',
+  unsupported: tr('出站带不了', 'Unsupported outbound', 'Не поддерживается выходом'),
+  observation: tr('路径不通', 'Path unreachable', 'Путь недоступен'),
 };
 
 const ENDINGS: Record<FlowEndInfo['reason'], string> = {
   completed: bare('flow.completed'),
-  error: '出错',
+  error: tr('出错', 'Error', 'Ошибка'),
   idle_timeout: bare('flow.idle_timeout'),
   closed: bare('flow.closed'),
   reload: bare('flow.reload'),
@@ -427,15 +455,21 @@ const ENDINGS: Record<FlowEndInfo['reason'], string> = {
 export function failureWords(row: Row): string {
   switch (row.flow.timing?.failed_stage) {
     case 'resolve':
-      return '解析时失败';
+      return tr('解析时失败', 'DNS resolution failed', 'Сбой разрешения имени');
     case 'connect':
-      return row.direct ? '连网站时失败' : '连节点时失败';
+      return row.direct
+        ? tr('连网站时失败', 'Failed to connect to site', 'Нет связи с сайтом')
+        : tr('连节点时失败', 'Failed to connect to node', 'Нет связи с узлом');
     case 'tls':
-      return '和节点握手时失败';
+      return tr('和节点握手时失败', 'Node handshake failed', 'Сбой рукопожатия с узлом');
     case 'confirm':
-      return '节点连网站时断开';
+      return tr(
+        '节点连网站时断开',
+        'Disconnected while node connected to site',
+        'Обрыв при подключении узла к сайту',
+      );
     case 'transfer':
-      return '传输中断开';
+      return tr('传输中断开', 'Disconnected during transfer', 'Обрыв при передаче');
   }
   const end = row.flow.end;
   const error = end?.error?.toLowerCase() ?? '';
@@ -444,10 +478,13 @@ export function failureWords(row: Row): string {
   const app = peer ? peer === 'app' : error.startsWith('app ');
   const remote = peer ? peer === 'remote' : error.startsWith('remote ');
   const reset = io ? io === 'connection reset' : error.includes('connection reset');
-  if (app) return reset ? '应用侧重置' : '应用侧中断';
-  if (remote && reset) return '远端重置';
-  if (row.failure && row.failure !== '失败') return row.failure;
-  return remote ? '远端中断' : '失败';
+  if (app)
+    return reset
+      ? tr('应用侧重置', 'Reset by app', 'Сброс приложением')
+      : tr('应用侧中断', 'Interrupted by app', 'Обрыв со стороны приложения');
+  if (remote && reset) return tr('远端重置', 'Remote reset', 'Удалённый сброс');
+  if (row.failure && row.failure !== tr('失败', 'Failed', 'Сбой')) return row.failure;
+  return remote ? tr('远端中断', 'Remote disconnect', 'Удалённый обрыв') : tr('失败', 'Failed', 'Сбой');
 }
 
 /** What the app was made to do instead of QUIC. */
@@ -468,15 +505,21 @@ export function disconnect(row: Row): string | undefined {
 export function statusWords(row: Row): string {
   switch (row.status) {
     case 'active':
-      return row.flow.state === 'connecting' ? '建连中' : row.flow.state === 'dropped' ? '已丢弃' : '活动中';
+      return row.flow.state === 'connecting'
+        ? tr('建连中', 'Connecting', 'Подключение')
+        : row.flow.state === 'dropped'
+          ? tr('已丢弃', 'Dropped', 'Отброшено')
+          : tr('活动中', 'Active', 'Активно');
     case 'failed':
       return failureWords(row);
     case 'rejected':
-      return row.flow.end ? refusalWords(row) : '已拦截';
+      return row.flow.end ? refusalWords(row) : tr('已拦截', 'Blocked', 'Заблокировано');
     case 'ended': {
       if (row.fellBack) return `${FELL_BACK}${row.tries ? ` ${timesOf(row)}` : ''}`;
       const end = row.flow.end;
-      return end ? reasonText(end.code, end.params, ENDINGS[end.reason] ?? end.reason) : '已结束';
+      return end
+        ? reasonText(end.code, end.params, ENDINGS[end.reason] ?? end.reason)
+        : tr('已结束', 'Ended', 'Завершено');
     }
   }
 }
@@ -491,12 +534,15 @@ export function slowWords(row: Row): string | null {
 /** Why it was refused, for its details. */
 export function refusalWords(row: Row): string {
   const r = row.flow.rejection;
-  if (!r) return row.flow.end ? reasonText(row.flow.end.code, row.flow.end.params, '已拦截') : '已拦截';
+  if (!r)
+    return row.flow.end
+      ? reasonText(row.flow.end.code, row.flow.end.params, tr('已拦截', 'Blocked', 'Заблокировано'))
+      : tr('已拦截', 'Blocked', 'Заблокировано');
   const why =
     r.code === 'route.rule_rejected'
       ? REFUSALS.rule
       : reasonText(r.code, r.params, REFUSALS[r.cause] ?? r.cause);
-  return r.method === 'drop' ? `${why}（丢弃）` : why;
+  return r.method === 'drop' ? tr('$1（丢弃）', '$1 (drop)', '$1 (отброшено)', why) : why;
 }
 
 /** Whether it is of an app, a site or an outbound. A site can be asked for by one of its domains. */

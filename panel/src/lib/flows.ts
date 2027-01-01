@@ -1,3 +1,4 @@
+import { tr } from './locale';
 import type { ProtocolObservation } from './api/schema.gen';
 // How a flow is named: by its host name when one is known, the address second.
 import type { DomainSource } from './api/schema.gen';
@@ -16,5 +17,11 @@ export function addressOf(f: Named): string | null {
 }
 
 export function sniffLabel(sniff: ProtocolObservation): string {
-  return `${sniff.protocol?.toUpperCase() ?? '未识别'} · ${sniff.elapsed_ms} 毫秒`;
+  return tr(
+    '$1 · $2 毫秒',
+    '$1 · $2 ms',
+    '$1 · $2 мс',
+    sniff.protocol?.toUpperCase() ?? tr('未识别', 'Unrecognized', 'Не распознано'),
+    sniff.elapsed_ms,
+  );
 }

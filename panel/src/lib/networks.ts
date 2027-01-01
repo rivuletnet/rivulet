@@ -1,11 +1,12 @@
+import { tr } from './locale';
 import type { NetworkIdentity } from './api/schema.gen';
 import type { IconName } from './components/Icon.svelte';
 
 export const KINDS: Record<NetworkIdentity['kind'], string> = {
   wifi: 'Wi-Fi',
-  wired: '有线',
-  cellular: '蜂窝',
-  other: '其他',
+  wired: tr('有线', 'Wired', 'Кабель'),
+  cellular: tr('蜂窝', 'Cellular', 'Мобильная сеть'),
+  other: tr('其他', 'Other', 'Другое'),
 };
 
 /**

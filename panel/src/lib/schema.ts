@@ -1,19 +1,47 @@
+import { language, tr } from './locale';
 // The configuration's JSON Schema, as `config.schema` returns it: which fields a place
 // takes, what they mean and whether a value fits. Only the keywords the kernel's schema
 // uses are understood; anything else is accepted.
 
 import type { Path } from './jsonc';
 
+type SchemaText = Record<string, { en: string; ru: string }>;
+let labels: SchemaText = {};
+
+/** Loaded along with config.schema. A missing translation never disables editing. */
+export async function loadSchemaText(): Promise<void> {
+  if (language === 'zh') return;
+  try {
+    labels = (await import('../../../apps/schema-text.json')).default;
+  } catch {
+    // Offline or older deployments can still show the schema's own labels.
+  }
+}
+
+export function schemaText(value: string): string {
+  return language === 'zh' ? value : (labels[value]?.[language] ?? value);
+}
+
 export type Schema = { [key: string]: unknown } | boolean;
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The keys are serialized protocol values. Only the schema's display names are localized. */
+export function addEnumTitles(schema: Obj, titles: Record<string, string>): void {
+  const names = schema['x-rivulet-enum-titles'];
+  if (!Array.isArray(schema.enum) || !Array.isArray(names)) return;
+  schema.enum.forEach((v, i) => {
+    if (typeof names[i] === 'string') titles[JSON.stringify(v)] = schemaText(names[i]);
+  });
+}
 
 export interface Issue {
   path: Path;
   message: string;
   /** The issue is about a property name rather than its value. */
   key?: boolean;
+  missing?: string;
 }
 
 export interface FieldInfo {
@@ -139,14 +167,17 @@ export class SchemaIndex {
   }
 
   /** Values the place at `path` takes from a fixed list: enum and const values, booleans. */
-  choices(path: Path, doc: unknown): unknown[] {
+  choices(path: Path, doc: unknown, titles?: Record<string, string>): unknown[] {
     const out: unknown[] = [];
     const add = (v: unknown) => !out.some((x) => x === v) && out.push(v);
     const visit = (s: Schema, depth: number) => {
       const r = this.resolve(s);
       if (!isObj(r) || depth > 4) return;
       if ('const' in r) add(r.const);
-      if (Array.isArray(r.enum)) r.enum.forEach(add);
+      if (Array.isArray(r.enum)) {
+        r.enum.forEach(add);
+        if (titles) addEnumTitles(r, titles);
+      }
       if (r.type === 'boolean') [true, false].forEach(add);
       for (const k of ['oneOf', 'anyOf'])
         if (Array.isArray(r[k])) for (const b of r[k] as Schema[]) visit(b, depth + 1);
@@ -200,17 +231,27 @@ export class SchemaIndex {
   private check(s: Schema, value: unknown, path: Path, quick: boolean): Issue[] {
     const r = this.resolve(s);
     if (r === true || r === undefined) return [];
-    if (r === false) return [{ path, message: '这里不允许有值' }];
+    if (r === false)
+      return [{ path, message: tr('这里不允许有值', 'No value allowed here', 'Значение здесь недопустимо') }];
     const issues: Issue[] = [];
-    const fail = (message: string, at = path, key = false) => issues.push({ path: at, message, key });
+    const fail = (message: string, at = path, key = false, missing?: string) =>
+      issues.push({ path: at, message, key, missing });
 
     if (!typeFits(r, value)) {
-      fail(`应该是${typeLabel(r)}`);
+      fail(tr('应该是$1', 'Expected $1', 'Ожидается: $1', typeLabel(r)));
       return issues;
     }
-    if ('const' in r && value !== r.const) fail(`应该是 ${JSON.stringify(r.const)}`);
+    if ('const' in r && value !== r.const)
+      fail(tr('应该是 $1', 'Expected $1', 'Ожидается: $1', JSON.stringify(r.const)));
     if (Array.isArray(r.enum) && !r.enum.includes(value))
-      fail(`只能是 ${r.enum.map((v) => JSON.stringify(v)).join('、')} 之一`);
+      fail(
+        tr(
+          '只能是 $1 之一',
+          'Choose one of: $1',
+          'Выберите одно из значений: $1',
+          r.enum.map((v) => JSON.stringify(v)).join(tr('、', ', ', ', ')),
+        ),
+      );
     if (typeof value === 'number') {
       if (typeof r.minimum === 'number' && value < r.minimum) fail(rangeText(r, value));
       else if (typeof r.maximum === 'number' && value > r.maximum) fail(rangeText(r, value));
@@ -218,11 +259,24 @@ export class SchemaIndex {
     if (typeof value === 'string') {
       const n = [...value].length;
       if (typeof r.minLength === 'number' && n < r.minLength)
-        fail(r.minLength === 1 ? '不能为空' : `至少 ${r.minLength} 个字符`);
-      if (typeof r.maxLength === 'number' && n > r.maxLength) fail(`最多 ${r.maxLength} 个字符`);
+        fail(
+          r.minLength === 1
+            ? tr('不能为空', 'Cannot be empty', 'Не может быть пустым')
+            : tr('至少 $1 个字符', 'Minimum length: $1', 'Минимальная длина: $1', r.minLength),
+        );
+      if (typeof r.maxLength === 'number' && n > r.maxLength)
+        fail(tr('最多 $1 个字符', 'Maximum length: $1', 'Максимальная длина: $1', r.maxLength));
       if (typeof r.pattern === 'string') {
         try {
-          if (!new RegExp(r.pattern, 'u').test(value)) fail(`格式不对（要符合 ${r.pattern}）`);
+          if (!new RegExp(r.pattern, 'u').test(value))
+            fail(
+              tr(
+                '格式不对（要符合 $1）',
+                'Invalid format (expected $1)',
+                'Неверный формат (ожидается $1)',
+                r.pattern,
+              ),
+            );
         } catch {
           // A pattern this browser cannot compile is left to the kernel.
         }
@@ -230,24 +284,36 @@ export class SchemaIndex {
     }
     if (Array.isArray(value)) {
       if (typeof r.minItems === 'number' && value.length < r.minItems)
-        fail(r.minItems === 1 ? '至少要有一项' : `至少要有 ${r.minItems} 项`);
-      if (typeof r.maxItems === 'number' && value.length > r.maxItems) fail(`最多 ${r.maxItems} 项`);
+        fail(
+          r.minItems === 1
+            ? tr('至少要有一项', 'At least one item required', 'Нужен хотя бы один элемент')
+            : tr('至少要有 $1 项', 'Minimum item count: $1', 'Минимум элементов: $1', r.minItems),
+        );
+      if (typeof r.maxItems === 'number' && value.length > r.maxItems)
+        fail(tr('最多 $1 项', 'Maximum item count: $1', 'Максимум элементов: $1', r.maxItems));
       if (r.items !== undefined)
         value.forEach((v, i) => issues.push(...this.check(r.items as Schema, v, [...path, i], quick)));
     }
     if (isObj(value)) {
       const props = isObj(r.properties) ? r.properties : {};
       for (const k of Array.isArray(r.required) ? (r.required as string[]) : [])
-        if (!(k in value)) fail(`缺少必填字段 ${k}`);
+        if (!(k in value))
+          fail(
+            tr('缺少必填字段 $1', 'Missing required field $1', 'Отсутствует обязательное поле $1', k),
+            path,
+            false,
+            k,
+          );
       const n = Object.keys(value).length;
       if (typeof r.minProperties === 'number' && n < r.minProperties)
-        fail(`至少要有 ${r.minProperties} 个字段`);
-      if (typeof r.maxProperties === 'number' && n > r.maxProperties) fail(`最多 ${r.maxProperties} 个字段`);
+        fail(tr('至少要有 $1 个字段', 'Minimum field count: $1', 'Минимум полей: $1', r.minProperties));
+      if (typeof r.maxProperties === 'number' && n > r.maxProperties)
+        fail(tr('最多 $1 个字段', 'Maximum field count: $1', 'Максимум полей: $1', r.maxProperties));
       for (const [k, v] of Object.entries(value)) {
         if (k in props) issues.push(...this.check(props[k] as Schema, v, [...path, k], quick));
         else if (r.additionalProperties === false) {
           // In a branch of oneOf, the branch decides; the message names the field.
-          fail(`不认识的字段 ${k}`, [...path, k], true);
+          fail(tr('不认识的字段 $1', 'Unknown field $1', 'Неизвестное поле $1', k), [...path, k], true);
         } else if (isObj(r.additionalProperties))
           issues.push(...this.check(r.additionalProperties, v, [...path, k], quick));
       }
@@ -260,7 +326,13 @@ export class SchemaIndex {
       const passing = results.filter((x) => !x.length).length;
       if (key === 'oneOf' ? passing === 1 : passing >= 1) continue;
       if (key === 'oneOf' && passing > 1) {
-        fail('同时符合多种写法，无法确定是哪一种');
+        fail(
+          tr(
+            '同时符合多种写法，无法确定是哪一种',
+            'Matches multiple formats. Cannot determine which to use',
+            'Подходит под несколько форматов. Нельзя выбрать однозначно',
+          ),
+        );
         continue;
       }
       // Report the branch the value meant: the one its discriminator picks, else the closest.
@@ -281,8 +353,18 @@ export class SchemaIndex {
           .filter((v) => v !== undefined)
           .map((v) => JSON.stringify(v));
         fail(
-          field in value ? `${field} 只能是 ${allowed.join('、')} 之一` : `缺少必填字段 ${field}`,
+          field in value
+            ? tr(
+                '$1 只能是 $2 之一',
+                'Allowed values for $1: $2',
+                'Допустимые значения для $1: $2',
+                field,
+                allowed.join(tr('、', ', ', ', ')),
+              )
+            : tr('缺少必填字段 $1', 'Missing required field $1', 'Отсутствует обязательное поле $1', field),
           field in value ? [...path, field] : path,
+          false,
+          field in value ? undefined : field,
         );
       } else issues.push(...fallback);
     }
@@ -371,35 +453,61 @@ function typeFits(s: Schema, value: unknown): boolean {
 }
 
 const TYPE_LABELS: Record<string, string> = {
-  object: '对象 { … }',
-  array: '数组 [ … ]',
-  string: '字符串',
-  integer: '整数',
-  number: '数字',
-  boolean: 'true 或 false',
+  object: tr('对象 { … }', 'object { … }', 'объект { … }'),
+  array: tr('数组 [ … ]', 'array [ … ]', 'массив [ … ]'),
+  string: tr('字符串', 'string', 'строка'),
+  integer: tr('整数', 'integer', 'целое число'),
+  number: tr('数字', 'number', 'число'),
+  boolean: tr('true 或 false', 'true or false', 'true или false'),
   null: 'null',
 };
 
 function typeLabel(s: Obj): string {
   const types = Array.isArray(s.type) ? (s.type as string[]) : [s.type as string];
-  return types.map((t) => TYPE_LABELS[t] ?? t).join('或');
+  return types.map((t) => TYPE_LABELS[t] ?? t).join(tr('或', ' or ', ' или '));
 }
 
 function rangeText(r: Obj, value: number): string {
   if (typeof r.minimum === 'number' && typeof r.maximum === 'number')
-    return `要在 ${r.minimum}–${r.maximum} 之间（现在是 ${value}）`;
-  if (typeof r.minimum === 'number') return `不能小于 ${r.minimum}（现在是 ${value}）`;
-  return `不能大于 ${String(r.maximum)}（现在是 ${value}）`;
+    return tr(
+      '要在 $1–$2 之间（现在是 $3）',
+      'Must be between $1 and $2 (currently $3)',
+      'Нужно значение от $1 до $2 (сейчас $3)',
+      r.minimum,
+      r.maximum,
+      value,
+    );
+  if (typeof r.minimum === 'number')
+    return tr(
+      '不能小于 $1（现在是 $2）',
+      'Minimum $1 (currently $2)',
+      'Минимум $1 (сейчас $2)',
+      r.minimum,
+      value,
+    );
+  return tr(
+    '不能大于 $1（现在是 $2）',
+    'Maximum $1 (currently $2)',
+    'Максимум $1 (сейчас $2)',
+    String(r.maximum),
+    value,
+  );
 }
 
 function notText(s: Schema): string {
-  if (isObj(s) && Array.isArray(s.required)) return `不能有字段 ${(s.required as string[]).join('、')}`;
-  return '这种写法不允许';
+  if (isObj(s) && Array.isArray(s.required))
+    return tr(
+      '不能有字段 $1',
+      'Fields not allowed: $1',
+      'Недопустимые поля: $1',
+      (s.required as string[]).join(tr('、', ', ', ', ')),
+    );
+  return tr('这种写法不允许', 'This format is not allowed', 'Недопустимый формат');
 }
 
 /** A schema's description, without the Markdown backticks. */
 export function describe(s: Schema): string {
-  return isObj(s) && typeof s.description === 'string' ? s.description : '';
+  return isObj(s) && typeof s.description === 'string' ? schemaText(s.description) : '';
 }
 
 /** Plain text for a description: Markdown code spans unwrapped. */
@@ -409,6 +517,6 @@ export function plain(text: string): string {
 
 /** Where an issue at `path` points in the document: the value, or its key. */
 export function issueText(issue: Issue): string {
-  const where = issue.path.length ? issue.path.join('.') : '配置';
-  return `${where}：${issue.message}`;
+  const where = issue.path.length ? issue.path.join('.') : tr('配置', 'Configuration', 'Конфигурация');
+  return tr('$1：$2', '$1: $2', '$1: $2', where, issue.message);
 }

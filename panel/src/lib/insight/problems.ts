@@ -1,6 +1,7 @@
+import { tr } from '../locale';
 // The problems the kernel found, in words, and where they stand on the chart of a day.
 import { ms as latency, timeOfDay } from '../format';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { WORDS } from '../words';
 import type {
   InsightBar,
@@ -21,7 +22,6 @@ export interface Names {
   outbound(name: string): string;
 }
 
-const SUBJECT = '{subject} ';
 const localNetwork = text.word['scope.local_network'] ?? text.objectKind.network ?? '';
 
 export const toneOf = (p: InsightProblem): Tone =>
@@ -64,12 +64,18 @@ export function title(p: InsightProblem, names: Names): string {
   return words ? text.fill(words, { subject }) : subject;
 }
 
-/** `变慢`: the title where the name stands already. */
-export const stateWords = (p: InsightProblem): string => (phrase(p) ?? '').replace(SUBJECT, '');
-
-/** A condition as the problem that makes it so is called. */
+// Compact labels are independent phrases. A full title may put the subject last.
 export function said(condition: InsightCondition, of: Axis): string {
-  return (phraseOf(condition, of === 'site' ? 'site' : 'node') ?? condition).replace(SUBJECT, '');
+  switch (condition) {
+    case 'fine':
+      return tr('正常', 'Normal', 'Норма');
+    case 'slow':
+      return tr('变慢', 'Slow', 'Медленно');
+    case 'failing':
+      return of === 'site'
+        ? tr('打不开', 'Unavailable', 'Недоступен')
+        : tr('连不上', 'Unreachable', 'Нет связи');
+  }
 }
 
 export const legName = (leg: InsightLeg): string => text.leg[leg] ?? leg;
@@ -94,32 +100,36 @@ const clock = (t: number): string => timeOfDay(t).slice(0, 5);
 const midnight = (t: number): number => new Date(t).setHours(0, 0, 0, 0);
 
 /** `今天`, `昨天`, `12月22日`. */
-export function dayOf(t: number, now: number): string {
+export function dayOf(t: number, now: number, omitToday = false): string {
   const days = Math.round((midnight(now) - midnight(t)) / 86_400_000);
-  if (days === 0) return '今天';
-  if (days === 1) return '昨天';
+  if (days === 0) return omitToday ? '' : tr('今天', 'Today', 'Сегодня');
+  if (days === 1) return tr('昨天', 'Yesterday', 'Вчера');
   const d = new Date(t);
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+  return tr('$1月$2日', '$1/$2', '$2.$1', d.getMonth() + 1, d.getDate());
 }
 
 export function lengthOf(span: number): string {
   const minutes = Math.floor(span / 60_000);
   const hours = Math.floor(minutes / 60);
-  if (minutes < 1) return '不到 1 分钟';
-  if (minutes < 60) return `${minutes} 分钟`;
+  if (minutes < 1) return tr('不到 1 分钟', 'Less than a minute', 'Меньше минуты');
+  if (minutes < 60) return tr('$1 分钟', '$1 min', '$1 мин', minutes);
   if (hours < 24)
-    return minutes % 60 === 0 || hours >= 10 ? `${hours} 小时` : `${hours} 小时 ${minutes % 60} 分`;
+    return minutes % 60 === 0 || hours >= 10
+      ? tr('$1 小时', '$1 h', '$1 ч', hours)
+      : tr('$1 小时 $2 分', '$1 h $2 min', '$1 ч $2 мин', hours, minutes % 60);
   const days = Math.floor(hours / 24);
-  return hours % 24 === 0 ? `${days} 天` : `${days} 天 ${hours % 24} 小时`;
+  return hours % 24 === 0
+    ? tr('$1 天', '$1 d', '$1 дн.', days)
+    : tr('$1 天 $2 小时', '$1 d $2 h', '$1 дн. $2 ч', days, hours % 24);
 }
 
 const lasted = (p: InsightProblem): string | null =>
   running(p) ? null : ` · ${lengthOf(Math.max(0, p.last_ms - p.started_ms))}`;
 
 /** `昨天 21:10 · 42 分钟`, `04:51 起`: with its day, for where no day stands above. */
-export function whenFull(p: InsightProblem, now: number): string {
-  const day = dayOf(p.started_ms, now);
-  return `${day === '今天' ? '' : `${day} `}${clock(p.started_ms)}${lasted(p) ?? ' 起'}`;
+export function whenFull(p: InsightProblem, now: number, markOngoing = true): string {
+  const day = dayOf(p.started_ms, now, true);
+  return `${day ? `${day} ` : ''}${clock(p.started_ms)}${lasted(p) ?? (markOngoing ? tr(' 起', ' onward', ' и далее') : '')}`;
 }
 
 /** The same under a heading that says the day. */
@@ -137,7 +147,7 @@ export interface Day {
 export function byDay(problems: readonly InsightProblem[], now: number): Day[] {
   const held = problems.filter(running);
   const days: { title: string; problems: InsightProblem[] }[] = held.length
-    ? [{ title: '现在', problems: held }]
+    ? [{ title: tr('现在', 'Now', 'Сейчас'), problems: held }]
     : [];
   for (const p of problems.filter((x) => !running(x)).sort((a, b) => b.started_ms - a.started_ms)) {
     const day = dayOf(p.started_ms, now);
@@ -189,34 +199,47 @@ export function problemFacts(p: InsightProblem, names: Names): Fact[] {
   const measured = (p.measures ?? []).length > 0;
   for (const way of p.outbounds ?? [])
     if (way.flows > 0)
-      add(names.outbound(way.outbound), `${way.failed} / ${way.flows} 条失败`, way.failed * 2 > way.flows);
+      add(
+        names.outbound(way.outbound),
+        tr('$1 / $2 条失败', '$1 / $2 failed', 'Сбоев: $1 из $2', way.failed, way.flows),
+        way.failed * 2 > way.flows,
+      );
   if (p.switch) {
-    add('原来', names.outbound(p.switch.from));
-    add('换到', names.outbound(p.switch.to));
-    add('原因', p.switch.reason ? text.reason[p.switch.reason] : null);
-    if (p.switch.failures) add('连续失败', `${p.switch.failures} 次`);
+    add(tr('原来', 'Previously', 'Ранее'), names.outbound(p.switch.from));
+    add(tr('换到', 'Switch to', 'Перейти на'), names.outbound(p.switch.to));
+    add(tr('原因', 'Reason', 'Причина'), p.switch.reason ? text.reason[p.switch.reason] : null);
+    if (p.switch.failures)
+      add(
+        tr('连续失败', 'Consecutive failures', 'Сбоев подряд'),
+        tr('$1 次', '×$1', '×$1', p.switch.failures),
+      );
   }
   if (!measured && p.object.kind !== 'network' && p.network_id)
     add(text.objectKind.network ?? '', names.network(p.network_id));
-  if (p.network_changed_ms) add('连上网络', clock(p.network_changed_ms));
-  if (!measured && p.sites_affected) add('影响的网站', `${p.sites_affected} 个`);
+  if (p.network_changed_ms)
+    add(tr('连上网络', 'Network connected', 'Подключение к сети'), clock(p.network_changed_ms));
+  if (!measured && p.sites_affected)
+    add(tr('影响的网站', 'Sites affected', 'Затронутые сайты'), tr('$1 个', '$1', '$1', p.sites_affected));
   if (p.action) add(text.level.handled ?? '', text.action[p.action]);
-  if (!measured && !running(p)) add('结束', endOf(p, names));
+  if (!measured && !running(p)) add(tr('结束', 'End', 'Конец'), endOf(p, names));
   // What had the same cause and is neither a problem of its own nor beside it as a site.
   const sites = new Set((p.sites ?? []).map((s) => s.site.key));
   const same = (p.parts ?? [])
     .filter((x) => x.object.kind !== 'site' || !sites.has(x.object.name))
     .map((x) => partName(x, names))
     .filter((name) => name !== objectName(p, names));
-  add('同一个原因', [...new Set(same)].join('、'));
+  add(tr('同一个原因', 'Same cause', 'Та же причина'), [...new Set(same)].join(tr('、', ', ', ', ')));
   return out;
 }
 
 export function sitesTitle(p: InsightProblem): string {
   const sites = (p.sites ?? []).filter((s) => s.condition !== 'fine');
-  if (!sites.length) return '当时在用的网站';
-  if (sites.every((s) => s.condition === 'slow')) return '变慢的网站';
-  return sites.every((s) => s.condition === 'failing') ? '打不开的网站' : '受影响的网站';
+  if (!sites.length) return tr('当时在用的网站', 'Sites in use at the time', 'Сайты в тот момент');
+  if (sites.every((s) => s.condition === 'slow'))
+    return tr('变慢的网站', 'Sites that slowed down', 'Замедлившиеся сайты');
+  return sites.every((s) => s.condition === 'failing')
+    ? tr('打不开的网站', 'Sites that failed to load', 'Не открывшиеся сайты')
+    : tr('受影响的网站', 'Affected sites', 'Затронутые сайты');
 }
 
 /** At most four, and the slow ones are never the ones left out. */
@@ -231,7 +254,7 @@ export const scaleOf = (times: readonly Pick<InsightMeasure, 'now_ms' | 'usual_m
   Math.max(1, ...times.flatMap((t) => [t.now_ms ?? 0, t.usual_ms ?? 0])) * 1.12;
 
 export const usually = (t: Pick<InsightMeasure, 'usual_ms'>): string | undefined =>
-  t.usual_ms == null ? undefined : `平时 ${latency(t.usual_ms)}`;
+  t.usual_ms == null ? undefined : tr('平时 $1', 'Usually $1', 'Обычно $1', latency(t.usual_ms));
 
 /** The problem's object, where the connections can be narrowed to it. */
 export function pointOf(p: InsightProblem): Pick<Point, 'axis' | 'key'> | null {
@@ -409,7 +432,11 @@ export function ticksOf(
   const at = new Date(midnight(since));
   while (at.getTime() < until) {
     const t = at.getTime();
-    if (t >= since) out.push({ at: t, label: days ? `${at.getMonth() + 1}月${at.getDate()}日` : clock(t) });
+    if (t >= since)
+      out.push({
+        at: t,
+        label: days ? tr('$1月$2日', '$1/$2', '$2.$1', at.getMonth() + 1, at.getDate()) : clock(t),
+      });
     if (days) at.setDate(at.getDate() + every);
     else at.setHours(at.getHours() + every);
   }

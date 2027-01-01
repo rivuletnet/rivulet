@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // Hash routes, so the kernel serves one page for every address: `#/insight/problems`.
 import { WORDS } from '../words';
 
@@ -25,13 +26,13 @@ export function tabFor(page: Page): Page {
 }
 
 export const PAGE_LABELS: Record<Page, string> = {
-  overview: '概览',
-  nodes: WORDS.node,
+  overview: tr('概览', 'Overview', 'Обзор'),
+  nodes: tr(WORDS.node, 'Nodes', 'Узлы'),
   tailscale: 'Tailscale',
-  insight: '洞察',
+  insight: tr('洞察', 'Insights', 'Аналитика'),
   rules: WORDS.rule,
-  config: '配置',
-  logs: '日志',
+  config: tr('配置', 'Configuration', 'Конфигурация'),
+  logs: tr('日志', 'Logs', 'Журнал'),
   device: WORDS.device,
 };
 

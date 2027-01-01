@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { useApp } from '../stores/context';
   import { WORDS } from '../words';
   import Dot from './Dot.svelte';
@@ -8,10 +10,15 @@
     app.status === 'open'
       ? WORDS.running
       : app.status === 'unauthorized'
-        ? '登录已失效'
+        ? tr('登录已失效', 'Session expired', 'Сеанс истёк')
         : app.ready
-          ? `连接断开，正在重连${app.attempts > 1 ? `（第 ${app.attempts} 次）` : ''}`
-          : '正在连接内核',
+          ? tr(
+              '连接断开，正在重连$1',
+              'Disconnected, reconnecting$1',
+              'Связь прервана, повторное подключение$1',
+              app.attempts > 1 ? tr('（第 $1 次）', ' (attempt $1)', ' (попытка $1)', app.attempts) : '',
+            )
+          : tr('正在连接内核', 'Connecting to the core', 'Подключение к ядру'),
   );
 </script>
 

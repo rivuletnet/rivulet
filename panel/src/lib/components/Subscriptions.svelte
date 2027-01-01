@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   // Node subscriptions: what each one brought and when, the provider's quota, updating it
   // now; a row opens its cleaning steps (`process`) with what each did, to edit, preview
@@ -112,14 +114,17 @@
   }
 
   function update(name: string) {
-    void app.run(() => app.updateSubscription(name), '更新订阅失败');
+    void app.run(
+      () => app.updateSubscription(name),
+      tr('更新订阅失败', 'Could not update subscription', 'Не удалось обновить подписку'),
+    );
   }
 </script>
 
 <Card flush label={WORDS.subscription}>
   {#snippet header()}
     <h2 class="card-title">{WORDS.subscription}</h2>
-    <span class="count num">{app.subscriptions.length} 个</span>
+    <span class="count num">{tr('$1 个', '$1', '$1', app.subscriptions.length)}</span>
   {/snippet}
   <ul class="subs">
     {#each app.subscriptions as s (s.name)}
@@ -150,7 +155,9 @@
             {/if}
           </span>
           <span class="state num">
-            <span class="result {v.tone}">{busy ? '正在更新…' : v.status}</span>
+            <span class="result {v.tone}">
+              {busy ? tr('正在更新…', 'Updating…', 'Обновление…') : v.status}
+            </span>
             {#if v.next && !busy}<span class="next" title={v.interval}>{v.next}</span>{/if}
           </span>
           <span class="quota num">
@@ -169,7 +176,7 @@
                 onclick={() => update(s.name)}
                 disabled={!app.can('subscription.update') || busy}
               >
-                更新
+                {tr('更新', 'Update', 'Обновить')}
               </Button>
             {/if}
           </span>
@@ -183,7 +190,7 @@
                   <div class="step">
                     <span class="idx num">{i + 1}</span>
                     <select
-                      aria-label="第 {i + 1} 步"
+                      aria-label={tr('第 $1 步', 'Step $1', 'Шаг $1', i + 1)}
                       value={r.kind}
                       onchange={(e) => {
                         const kind = e.currentTarget.value as StepKind;
@@ -196,8 +203,8 @@
                       {#if r.kind === 'include' || r.kind === 'exclude'}
                         <input
                           class="mono"
-                          aria-label="正则"
-                          placeholder="正则"
+                          aria-label={tr('正则', 'Regex', 'Регулярное выражение')}
+                          placeholder={tr('正则', 'Regex', 'Регулярное выражение')}
                           value={r.pattern}
                           oninput={(e) => (rows = rows.with(i, { ...r, pattern: e.currentTarget.value }))}
                         />
@@ -206,8 +213,8 @@
                           <span class="pair">
                             <input
                               class="mono"
-                              aria-label="正则"
-                              placeholder="正则"
+                              aria-label={tr('正则', 'Regex', 'Регулярное выражение')}
+                              placeholder={tr('正则', 'Regex', 'Регулярное выражение')}
                               value={x.pattern}
                               oninput={(e) =>
                                 (rows = rows.with(i, {
@@ -218,8 +225,8 @@
                             <Icon name="chevron-right" size={14} />
                             <input
                               class="mono"
-                              aria-label="替换为"
-                              placeholder="替换为"
+                              aria-label={tr('替换为', 'Replace with', 'Заменить на')}
+                              placeholder={tr('替换为', 'Replace with', 'Заменить на')}
                               value={x.replace}
                               oninput={(e) =>
                                 (rows = rows.with(i, {
@@ -230,7 +237,7 @@
                             <button
                               type="button"
                               class="icon"
-                              aria-label="删掉这条替换"
+                              aria-label={tr('删掉这条替换', 'Delete replacement', 'Удалить замену')}
                               disabled={r.renames.length < 2}
                               onclick={() =>
                                 (rows = rows.with(i, { ...r, renames: r.renames.filter((_, k) => k !== j) }))}
@@ -241,7 +248,7 @@
                               <button
                                 type="button"
                                 class="icon"
-                                aria-label="加一条替换"
+                                aria-label={tr('加一条替换', 'Add replacement', 'Добавить замену')}
                                 onclick={() =>
                                   (rows = rows.with(i, {
                                     ...r,
@@ -255,13 +262,15 @@
                         {/each}
                       {:else if r.kind === 'sort'}
                         <select
-                          aria-label="排序方式"
+                          aria-label={tr('排序方式', 'Sort order', 'Сортировка')}
                           value={r.order}
                           onchange={(e) =>
                             (rows = rows.with(i, { ...r, order: e.currentTarget.value as StepRow['order'] }))}
                         >
-                          <option value="name">按名字</option>
-                          <option value="original">按订阅里的顺序</option>
+                          <option value="name">{tr('按名字', 'By name', 'По имени')}</option>
+                          <option value="original">
+                            {tr('按订阅里的顺序', 'Subscription order', 'Как в подписке')}
+                          </option>
                         </select>
                       {/if}
                     </span>
@@ -289,7 +298,7 @@
                       <button
                         type="button"
                         class="icon"
-                        aria-label="上移第 {i + 1} 步"
+                        aria-label={tr('上移第 $1 步', 'Move step $1 up', 'Переместить шаг $1 вверх', i + 1)}
                         disabled={i === 0}
                         onclick={() => move(i, -1)}
                       >
@@ -298,7 +307,7 @@
                       <button
                         type="button"
                         class="icon"
-                        aria-label="删掉第 {i + 1} 步"
+                        aria-label={tr('删掉第 $1 步', 'Delete step $1', 'Удалить шаг $1', i + 1)}
                         onclick={() => (rows = rows.filter((_, k) => k !== i))}
                       >
                         <Icon name="close" size={14} />
@@ -317,20 +326,25 @@
                         </li>
                       {/each}
                       {#if renamed(effect).length > 20}<li class="more num">
-                          还有 {renamed(effect).length - 20} 个
+                          {tr('还有 $1 个', '$1 more', 'Ещё $1', renamed(effect).length - 20)}
                         </li>{/if}
                     </ul>
                   {/if}
                 </li>
               {:else}
-                <li class="none">没有清洗步骤</li>
+                <li class="none">{tr('没有清洗步骤', 'No cleanup steps', 'Нет этапов обработки')}</li>
               {/each}
             </ol>
             {#if writing}
               <PatchReview
                 {ops}
                 mode="write"
-                note="调整订阅 {open} 的清洗"
+                note={tr(
+                  '调整订阅 $1 的清洗',
+                  'Edit cleanup for subscription $1',
+                  'Настроить обработку подписки $1',
+                  open,
+                )}
                 ondone={() => (writing = false)}
                 oncancel={() => (writing = false)}
               />
@@ -338,14 +352,14 @@
               <div class="actions">
                 <select
                   class="add"
-                  aria-label="添加步骤"
+                  aria-label={tr('添加步骤', 'Add step', 'Добавить шаг')}
                   value=""
                   onchange={(e) => {
                     if (e.currentTarget.value) add(e.currentTarget.value as StepKind);
                     e.currentTarget.value = '';
                   }}
                 >
-                  <option value="">添加步骤…</option>
+                  <option value="">{tr('添加步骤…', 'Add step…', 'Добавить шаг…')}</option>
                   {#each STEP_KINDS as k (k.kind)}<option value={k.kind}>{k.label}</option>{/each}
                 </select>
                 <span class="grow"></span>
@@ -355,18 +369,28 @@
                   onclick={preview}
                   disabled={previewing || problems.some(Boolean) || previewed?.steps === stepsText}
                 >
-                  {previewing ? '正在预览…' : '预览'}
+                  {previewing
+                    ? tr('正在预览…', 'Previewing…', 'Подготовка…')
+                    : tr('预览', 'Preview', 'Предпросмотр')}
                 </Button>
                 {#if changed}
-                  <Button size="sm" variant="ghost" onclick={() => (rows = saved.map(stepRow))}>还原</Button>
+                  <Button size="sm" variant="ghost" onclick={() => (rows = saved.map(stepRow))}>
+                    {tr('还原', 'Reset', 'Сбросить')}
+                  </Button>
                   <Button
                     size="sm"
                     variant="primary"
                     onclick={() => (writing = true)}
                     disabled={!canWrite || problems.some(Boolean)}
-                    title={app.managed ? '跟着订阅更新，先改成自定义' : undefined}
+                    title={app.managed
+                      ? tr(
+                          '跟着订阅更新，先改成自定义',
+                          'Managed by subscription. Switch to custom first.',
+                          'Управляется подпиской. Сначала перейдите на ручную настройку.',
+                        )
+                      : undefined}
                   >
-                    写进配置
+                    {tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}
                   </Button>
                 {/if}
               </div>
@@ -375,7 +399,9 @@
         {/if}
       </li>
     {:else}
-      <li class="empty">配置里没有订阅</li>
+      <li class="empty">
+        {tr('配置里没有订阅', 'No subscriptions configured', 'Подписок в конфигурации нет')}
+      </li>
     {/each}
   </ul>
 </Card>

@@ -1,3 +1,4 @@
+import { plural, tr } from '../locale';
 // How an app, a site or an outbound is doing: the kernel's record of the last 24 hours, and
 // what the connections listed now say at once.
 import { WORDS } from '../words';
@@ -15,17 +16,7 @@ import type {
   SiteKey,
 } from '../api/schema.gen';
 import { overlaps, type Period } from './pool';
-import {
-  Marked,
-  stateWords,
-  title,
-  toneOf,
-  Troubles,
-  whenFull,
-  type Names,
-  type Tone,
-  type Trouble,
-} from './problems';
+import { Marked, title, toneOf, Troubles, whenFull, type Names, type Tone, type Trouble } from './problems';
 import { Reach, troubledWords, type Troubled } from './reach';
 import { belongs, sitePoint, type Point, type Row } from './rows';
 
@@ -205,8 +196,8 @@ export function statusOf(
       : null;
   // Quiet for one that is only recorded.
   const tone = (p: InsightProblem): Tone => (p.level === 'record_only' ? 'note' : toneOf(p));
-  const nothing: StatusLine = { text: '没有连接', tone: 'note' };
-  const fine: StatusLine = { text: '正常', tone: 'note' };
+  const nothing: StatusLine = { text: tr('没有连接', 'No connections', 'Нет подключений'), tone: 'note' };
+  const fine: StatusLine = { text: tr('正常', 'Normal', 'Норма'), tone: 'note' };
   switch (answer.kind) {
     case 'site': {
       if (fails) return troubled;
@@ -220,7 +211,11 @@ export function statusOf(
       const { use } = answer;
       const problem = find(use.problem);
       if (problem)
-        return { text: `${stateWords(problem)}，${whenFull(problem, now)}`, tone: tone(problem), problem };
+        return {
+          text: tr('$1，$2', '$1, $2', '$1, $2', title(problem, names), whenFull(problem, now)),
+          tone: tone(problem),
+          problem,
+        };
       if (fails) return troubled;
       if (use.flows === 0 && live.total === 0) return nothing;
       // Slower than usual, but not found to be a problem: the two numbers say it.
@@ -235,7 +230,9 @@ export function statusOf(
     case 'app': {
       if (troubled && (fails || trouble?.condition === 'failing')) return troubled;
       const slow = sitesOf(answer, live).filter((s) => s.condition === 'slow').length;
-      return slow > 0 ? { text: `${slow} 个网站变慢`, tone: 'slow' } : (troubled ?? fine);
+      return slow > 0
+        ? { text: tr('$1 个网站变慢', 'Sites slowed down: $1', 'Замедлилось сайтов: $1', slow), tone: 'slow' }
+        : (troubled ?? fine);
     }
   }
 }
@@ -252,18 +249,29 @@ export function subjectFacts(
   trouble: (outbound: string) => InsightProblem | null,
   names: Names,
 ): { name: string; value: FactValue }[] {
-  const rates = { name: '现在', value: { kind: 'rates' as const, down: live.down, up: live.up } };
+  const rates = {
+    name: tr('现在', 'Now', 'Сейчас'),
+    value: { kind: 'rates' as const, down: live.down, up: live.up },
+  };
   const day = (u: { downloaded_bytes: number; uploaded_bytes: number }) => ({
-    name: '24 小时',
+    name: tr('24 小时', '24 hours', '24 часа'),
     value: { kind: 'bytes' as const, down: u.downloaded_bytes, up: u.uploaded_bytes },
   });
   const words = (name: string, value: string) => ({ name, value: { kind: 'text' as const, text: value } });
-  const blocked = live.blocked > 0 ? [words('DNS 拦截', `${live.blocked} 个域名`)] : [];
+  const blocked =
+    live.blocked > 0
+      ? [
+          words(
+            tr('DNS 拦截', 'DNS block', 'Блокировка DNS'),
+            plural(live.blocked, '个域名', ['domain', 'domains'], ['домен', 'домена', 'доменов']),
+          ),
+        ]
+      : [];
   switch (answer?.kind) {
     case 'site': {
       const out = live.latest?.flow.route.outbound || answer.detail.usage.outbound;
       return [
-        ...(out ? [words('出口', names.outbound(out))] : []),
+        ...(out ? [words(tr('出口', 'Outbounds', 'Выходы'), names.outbound(out))] : []),
         ...(live.latest ? [words(WORDS.rule, live.latest.rule.title)] : []),
         ...blocked,
         day(answer.detail.usage),
@@ -273,7 +281,7 @@ export function subjectFacts(
       const { use } = answer;
       return [
         {
-          name: '延迟',
+          name: tr('延迟', 'Latency', 'Задержка'),
           value: {
             kind: 'latency',
             // What got through before it failed says nothing of now.
@@ -281,8 +289,25 @@ export function subjectFacts(
             usual: use.time.usual_ms ?? null,
           },
         },
-        words('没连上', live.troubled.hosts.length > 0 ? `${live.troubled.hosts.length} 个域名` : '无'),
-        ...(use.udp == null ? [] : [words('UDP', use.udp ? '可用' : '不可用')]),
+        words(
+          tr('没连上', 'Failed to connect', 'Нет связи'),
+          live.troubled.hosts.length > 0
+            ? plural(
+                live.troubled.hosts.length,
+                '个域名',
+                ['domain', 'domains'],
+                ['домен', 'домена', 'доменов'],
+              )
+            : tr('无', 'None', 'Нет'),
+        ),
+        ...(use.udp == null
+          ? []
+          : [
+              words(
+                'UDP',
+                use.udp ? tr('可用', 'Available', 'Доступно') : tr('不可用', 'Unavailable', 'Недоступно'),
+              ),
+            ]),
         day(use),
       ];
     }
@@ -328,7 +353,9 @@ export function sitesOf(answer: Answer, live: Live): SubjectSite[] {
 }
 
 export const sitesHeading = (answer: Answer): string =>
-  answer.kind === 'exit' ? `走它的网站 ${answer.use.sites}` : '连了哪些网站';
+  answer.kind === 'exit'
+    ? tr('走它的网站 $1', 'Sites using it: $1', 'Сайты через этот выход: $1', answer.use.sites)
+    : tr('连了哪些网站', 'Sites contacted', 'Посещённые сайты');
 
 /** Slower through this outbound than it usually is, where that was noticed. */
 export function isSlow(detail: InsightSiteDetail, way: InsightSiteOutbound): boolean {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // The parts of the way to a site, now above what they usually take.
   import type { InsightLeg, InsightSiteOutbound } from '../../api/schema.gen';
   import { ms, msParts } from '../../format';
@@ -27,7 +29,7 @@
 </script>
 
 <div class="times">
-  <span class="name">现在</span>
+  <span class="name">{tr('现在', 'Now', 'Сейчас')}</span>
   <span class="bars">
     {#each parts as p (p.leg)}
       {#if p.now_ms}
@@ -41,7 +43,7 @@
   </span>
   <span class="total"><Figure value={way.response.now_ms} weight={600} /></span>
   {#if usual > 0}
-    <span class="name">平时</span>
+    <span class="name">{tr('平时', 'Usual', 'Обычно')}</span>
     <span class="bars usual">
       {#each parts as p (p.leg)}
         {#if p.usual_ms}

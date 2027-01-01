@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // One problem: where it was slow or what failed, as far as that is known, and beside it
   // what it did to the sites.
   import type { InsightProblem } from '../../api/schema.gen';
@@ -85,12 +87,12 @@
     </div>
   </div>
   {#if phone}{@render actions()}{/if}
-  {#if curve}
+  {#each curve ? [curve] : [] as chart (chart.from)}
     <div class="curve">
-      <h3>{legName(curve.curve.leg)}</h3>
-      <Curve {...curve} />
+      <h3>{legName(chart.curve.leg)}</h3>
+      <Curve {...chart} />
     </div>
-  {/if}
+  {/each}
   {#if measures.length}
     {@const scale = scaleOf(measures)}
     <div class="measures">
@@ -144,7 +146,9 @@
             <SubjectIcon point={p} size={phone ? 28 : 24} />
             <span class="ellipsis">{p.title}</span>
             {#if s.condition === 'failing'}
-              <span class="end bad num">{s.failed} / {s.flows} 条失败</span>
+              <span class="end bad num">
+                {tr('$1 / $2 条失败', '$1 / $2 failed', 'Сбоев: $1 из $2', s.failed, s.flows)}
+              </span>
             {:else if s.condition !== 'fine'}
               <span class="end"><Figure value={s.response.now_ms} /></span>
               <span class="meter"><Meter time={s.response} scale={siteScale} slow /></span>
@@ -154,11 +158,13 @@
       {/each}
     </ul>
     {#if problem.sites_total > sites.length}
-      <p class="more num">还有 {problem.sites_total - sites.length} 个</p>
+      <p class="more num">{tr('还有 $1 个', '$1 more', 'Ещё $1', problem.sites_total - sites.length)}</p>
     {/if}
   {/if}
   {#if apps.length}
-    <h3>当时在用网的应用</h3>
+    <h3>
+      {tr('当时在用网的应用', 'Apps using the network then', 'Приложения, использовавшие сеть в тот момент')}
+    </h3>
     <ul>
       {#each apps as a (a.key)}
         {@const p = discovery.origin(a)}
@@ -172,13 +178,19 @@
       {/each}
     </ul>
   {/if}
-  {#if !sites.length && !apps.length}<p class="more">没有网站受影响</p>{/if}
+  {#if !sites.length && !apps.length}<p class="more">
+      {tr('没有网站受影响', 'No sites affected', 'Сайты не затронуты')}
+    </p>{/if}
 {/snippet}
 
 {#snippet connections()}
   {#if discovery.kept > 0}
     <button type="button" class="connections" onclick={() => go({ at: 'evidence', id: problem.id })}>
-      连接 <span class="num">{discovery.kept} 条</span><Icon name="chevron-right" size={phone ? 16 : 14} />
+      {tr('连接', 'Connections', 'Подключения')}
+      <span class="num">{tr('$1 条', '$1', '$1', discovery.kept)}</span><Icon
+        name="chevron-right"
+        size={phone ? 16 : 14}
+      />
     </button>
   {/if}
 {/snippet}
@@ -437,5 +449,17 @@
     margin-top: 22px;
     padding: 0;
     border-block: 1px solid var(--line);
+  }
+  @container insight (max-width: 600px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .cause {
+      padding: 12px;
+    }
+    .foot {
+      padding: 0 12px 8px;
+    }
   }
 </style>

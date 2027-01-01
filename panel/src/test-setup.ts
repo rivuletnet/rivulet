@@ -5,3 +5,6 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+
+// Existing fixtures assert the Chinese copy. Locale tests override the browser's preferences.
+Object.defineProperty(navigator, 'languages', { configurable: true, value: ['zh-CN'] });

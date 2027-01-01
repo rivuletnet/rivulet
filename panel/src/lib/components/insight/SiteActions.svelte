@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // What can be done about a site: a test, another way for it alone or for its whole group,
   // and the way back.
   import type { InsightSiteDetail } from '../../api/schema.gen';
@@ -50,7 +52,7 @@
   disabled={!app.can('diagnose.run')}
   onclick={() => void insight.examine(detail.test_target || site.key)}
 >
-  测一下
+  {tr('测一下', 'Test', 'Проверить')}
 </Button>
 {#if reroute}
   <Button
@@ -58,19 +60,19 @@
     disabled={!app.can('overlay.remove')}
     onclick={() => reroute && void report.takeBack(reroute.id)}
   >
-    {reroute.target} 换回去
+    {tr('$1 换回去', 'Switch $1 back', 'Вернуть $1', reroute.target)}
   </Button>
 {:else if change}
   <SwitchGroup group={change.group} from={change.to} to={change.from} back />
 {:else if way}
-  <span class="to">换到 {app.outbound(way.outbound)}</span>
+  <span class="to">{tr('换到 $1', 'Switch to $1', 'Перейти на $1', app.outbound(way.outbound))}</span>
   <Button
     size="sm"
     variant="primary"
     disabled={!live.latest || !app.can('overlay.add')}
     onclick={() => (asking = true)}
   >
-    只换 {site.name ?? site.key}…
+    {tr('只换 $1…', 'Switch only $1…', 'Переключить только $1…', site.name ?? site.key)}
   </Button>
   {#if whole && current}<SwitchGroup group={whole} from={current} to={way.outbound} />{/if}
 {:else if current}
@@ -78,11 +80,20 @@
 {/if}
 
 {#if asking && way}
-  <Dialog title="{site.name ?? site.key} 换到 {app.outbound(way.outbound)}" onclose={() => (asking = false)}>
+  <Dialog
+    title={tr(
+      '$1 换到 $2',
+      'Switch $1 to $2',
+      'Переключить $1 на $2',
+      site.name ?? site.key,
+      app.outbound(way.outbound),
+    )}
+    onclose={() => (asking = false)}
+  >
     <ExpirySelect bind:value={expires} />
     {#snippet actions()}
-      <Button onclick={() => (asking = false)}>取消</Button>
-      <Button variant="primary" disabled={busy} onclick={send}>添加</Button>
+      <Button onclick={() => (asking = false)}>{tr('取消', 'Cancel', 'Отмена')}</Button>
+      <Button variant="primary" disabled={busy} onclick={send}>{tr('添加', 'Add', 'Добавить')}</Button>
     {/snippet}
   </Dialog>
 {/if}

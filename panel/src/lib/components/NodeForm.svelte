@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   // Adding or editing a node, with fields generated from the configuration schema: the
   // type, the name, the type's primary fields, the rest under "更多", and which selector
@@ -63,6 +65,7 @@
   let more = $state(hasMore(original ?? template?.node ?? {}));
   let paste = $state('');
   let pasteNote = $state('');
+  let pastedOK = $state(false);
   let saving = $state<'write' | 'overlay' | null>(null);
 
   /** A shared name can mean different inputs, e.g. a switch or a nested password. */
@@ -122,6 +125,7 @@
 
   $effect(() => {
     const r = parsePaste(paste, catalog);
+    pastedOK = false;
     if ('error' in r) {
       pasteNote = r.error;
       return;
@@ -129,11 +133,30 @@
     // An existing node keeps its type.
     if (original && String(r.outbound.type) !== String(original.type)) {
       const pasted = catalog.label(String(r.outbound.type));
-      pasteNote = `粘贴的是 ${pasted} 节点，和这个节点的类型不同；要换类型，用"以此为模板新建"`;
+      pasteNote = tr(
+        '粘贴的是 $1 节点，和这个节点的类型不同；要换类型，用"以此为模板新建"',
+        'The pasted $1 node has a different type. Choose “Use as template” to change types.',
+        'У вставленного узла другой тип ($1). Для смены типа выберите «Использовать как шаблон».',
+        pasted,
+      );
       return;
     }
+    pastedOK = true;
     untrack(() => fill(r.outbound));
-    pasteNote = `已从${r.source}填好${r.dropped.length ? `；Rivulet 没有这些，没有带过来：${r.dropped.join('、')}` : ''}`;
+    pasteNote = tr(
+      '已从$1填好$2',
+      'Filled from $1$2',
+      'Заполнено из $1$2',
+      r.source,
+      r.dropped.length
+        ? tr(
+            '；Rivulet 没有这些，没有带过来：$1',
+            '. Skipped unsupported fields: $1',
+            '. Пропущены неподдерживаемые поля: $1',
+            r.dropped.join(tr('、', ', ', ', ')),
+          )
+        : '',
+    );
   });
 
   /** The node as it will be written: every field the original had and the form did not touch is kept. */
@@ -149,22 +172,31 @@
 
   let problem = $derived.by(() => {
     const name = String(value.name);
-    if (!name) return '起个名字';
+    if (!name) return tr('起个名字', 'Enter a name', 'Введите имя');
     if (name !== original?.name && app.outbounds.some((o) => o.name === name))
-      return `已经有一个叫「${name}」的出口`;
-    if (!spec) return `不认识的类型 ${String(node.type)}`;
-    if (spec.server && !value[spec.server]) return `填上${titleOf(spec.server, spec.fields)}`;
+      return tr(
+        '已经有一个叫「$1」的出口',
+        'An outbound named “$1” already exists',
+        'Выход с именем «$1» уже существует',
+        name,
+      );
+    if (!spec) return tr('不认识的类型 $1', 'Unknown type $1', 'Неизвестный тип $1', String(node.type));
+    if (spec.server && !value[spec.server])
+      return tr('填上$1', 'Enter $1', 'Заполните поле «$1»', titleOf(spec.server, spec.fields));
     const index = catalog.index;
     if (!index) return '';
     const issue = index.validateAs({ $ref: '#/$defs/node' }, value)[0];
     if (!issue) return '';
-    const missing = /^缺少必填字段 (.+)$/.exec(issue.message);
+    const missing = issue.missing;
     const [first, ...rest] = issue.path;
-    if (missing && !issue.path.length) return `填上${titleOf(missing[1], spec.fields)}`;
+    if (missing && !issue.path.length)
+      return tr('填上$1', 'Enter $1', 'Заполните поле «$1»', titleOf(missing, spec.fields));
     const field = spec.fields.get(String(first));
     const sub = rest.length && field ? new Map(catalog.subfields(field).map((f) => [f.name, f])) : undefined;
     const where = [titleOf(first, spec.fields), ...rest.map((r) => titleOf(r, sub))].join(' · ');
-    return missing ? `${where}：填上${titleOf(missing[1], sub)}` : `${where}：${issue.message}`;
+    return missing
+      ? tr('$1：填上$2', '$1: enter $2', '$1: заполните поле «$2»', where, titleOf(missing, sub))
+      : tr('$1：$2', '$1: $2', '$1: $2', where, issue.message);
   });
 
   let ops = $derived(saveNode(value, original, groups, memberOf));
@@ -192,10 +224,15 @@
   <div class="head">
     <h2>
       {original
-        ? `编辑 ${String(original.name)}`
+        ? tr('编辑 $1', 'Edit $1', 'Изменить $1', String(original.name))
         : template
-          ? `添加节点（以 ${template.from} 为模板）`
-          : '添加节点'}
+          ? tr(
+              '添加节点（以 $1 为模板）',
+              'Add node based on $1',
+              'Добавить узел на основе $1',
+              template.from,
+            )
+          : tr('添加节点', 'Add node', 'Добавить узел')}
     </h2>
     <span class="grow"></span>
     {#if original && ontemplate && !saving}
@@ -203,19 +240,25 @@
         size="sm"
         icon="copy"
         onclick={() => original && ontemplate($state.snapshot(original) as Obj)}
-        title="用这个节点的设置新建一个节点，可以换类型"
+        title={tr(
+          '用这个节点的设置新建一个节点，可以换类型',
+          'Create a node with these settings and optionally change its type',
+          'Создать узел с этими настройками и возможностью сменить тип',
+        )}
       >
-        以此为模板新建
+        {tr('以此为模板新建', 'Use as template', 'Использовать как шаблон')}
       </Button>
     {/if}
-    <Button variant="ghost" icon="close" label="关闭" onclick={onclose} />
+    <Button variant="ghost" icon="close" label={tr('关闭', 'Close', 'Закрыть')} onclick={onclose} />
   </div>
 
   {#if saving}
     <PatchReview
       {ops}
       mode={saving}
-      note={original ? `修改节点 ${String(value.name)}` : `添加节点 ${String(value.name)}`}
+      note={original
+        ? tr('修改节点 $1', 'Edit node $1', 'Изменить узел $1', String(value.name))
+        : tr('添加节点 $1', 'Add node $1', 'Добавить узел $1', String(value.name))}
       ondone={onclose}
       oncancel={() => (saving = null)}
     />
@@ -223,27 +266,44 @@
     <label class="paste">
       <Icon name="paste" size={18} />
       <span class="paste-text">
-        <b>粘贴分享链接、sing-box 或 Surge 的一段配置</b>
+        <b>
+          {tr(
+            '粘贴分享链接、sing-box 或 Surge 的一段配置',
+            'Paste a share link or a snippet from sing-box or Surge',
+            'Вставьте ссылку или фрагмент конфигурации sing-box или Surge',
+          )}
+        </b>
         <textarea
           bind:value={paste}
           rows="2"
-          placeholder="vless://…、hy2://…、ss://…、Clash 节点、sing-box JSON 或 Surge 配置"
+          placeholder={tr(
+            'vless://…、hy2://…、ss://…、Clash 节点、sing-box JSON 或 Surge 配置',
+            'vless://…, hy2://…, ss://…, Clash node, sing-box JSON or Surge configuration',
+            'vless://…, hy2://…, ss://…, узел Clash, JSON sing-box или конфигурация Surge',
+          )}
           spellcheck="false"></textarea>
-        {#if pasteNote}<span class="note" class:bad={!pasteNote.startsWith('已')}>{pasteNote}</span>{/if}
+        {#if pasteNote}<span class="note" class:bad={!pastedOK}>{pasteNote}</span>{/if}
       </span>
     </label>
 
     <div class="two even">
       {#if original}
         <div>
-          <span class="label">类型</span>
-          <span class="fixed" title="已有节点的类型不能改；要换类型，用「以此为模板新建」">
+          <span class="label">{tr('类型', 'Type', 'Тип')}</span>
+          <span
+            class="fixed"
+            title={tr(
+              '已有节点的类型不能改；要换类型，用「以此为模板新建」',
+              'To change the type of an existing node, use “Use as template” to create a new one.',
+              'Чтобы изменить тип существующего узла, выберите «Использовать как шаблон» и создайте новый.',
+            )}
+          >
             {catalog.label(String(node.type ?? ''))}
           </span>
         </div>
       {:else}
         <label>
-          <span class="label">类型</span>
+          <span class="label">{tr('类型', 'Type', 'Тип')}</span>
           <select value={String(node.type ?? '')} onchange={(e) => setType(e.currentTarget.value)}>
             {#if !spec}<option value={String(node.type ?? '')}>{String(node.type ?? '')}</option>{/if}
             {#each nodeTypes as t (t.type)}<option value={t.type}>{t.title}</option>{/each}
@@ -251,11 +311,11 @@
         </label>
       {/if}
       <label>
-        <span class="label">名字</span>
+        <span class="label">{tr('名字', 'Name', 'Имя')}</span>
         <input
           value={String(node.name ?? '')}
           oninput={(e) => (node.name = e.currentTarget.value)}
-          placeholder="东京 03"
+          placeholder={tr('东京 03', 'Tokyo 03', 'Токио 03')}
         />
       </label>
     </div>
@@ -268,7 +328,9 @@
     {#if spec?.more.length}
       <button type="button" class="adv" aria-expanded={more} onclick={() => (more = !more)}>
         <Icon name={more ? 'chevron-down' : 'chevron-right'} size={14} />
-        <span class="ellipsis">更多：{spec.more.map((f) => f.title).join('、')}</span>
+        <span class="ellipsis">
+          {tr('更多：$1', 'More: $1', 'Ещё: $1', spec.more.map((f) => f.title).join(tr('、', ', ', ', ')))}
+        </span>
       </button>
       {#if more}
         {#each spec.more as f (f.name)}{@render fieldFor(f)}{/each}
@@ -277,7 +339,7 @@
 
     {#if groups.length}
       <div>
-        <div class="label">加入组</div>
+        <div class="label">{tr('加入组', 'Join groups', 'Добавить в группы')}</div>
         <div class="checks">
           {#each groups as g (String(g.name))}
             <label class="check">
@@ -294,25 +356,35 @@
       {#if original}
         <Button
           icon="bolt"
-          onclick={() => void app.run(() => app.testLatency([String(original?.name)]), '测速失败')}
+          onclick={() =>
+            void app.run(
+              () => app.testLatency([String(original?.name)]),
+              tr('测速失败', 'Latency test failed', 'Сбой проверки задержки'),
+            )}
           disabled={!app.can('outbounds.test')}
         >
-          测一下延迟
+          {tr('测一下延迟', 'Test latency', 'Проверить задержку')}
         </Button>
       {/if}
       <span class="grow"></span>
       <Button onclick={() => (saving = 'overlay')} disabled={!!problem || !app.can('overlay.add')}>
-        {original ? WORDS.overlays : '临时添加'}
+        {original ? WORDS.overlays : tr('临时添加', 'Add temporarily', 'Добавить временно')}
       </Button>
       <Button
         variant="primary"
         onclick={() => (saving = 'write')}
         disabled={!!problem || !app.can('config.write')}
       >
-        写进配置
+        {tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}
       </Button>
     </div>
-    <span class="hint">保存前会显示差异和影响；写进配置文件时只改这一段，别处的注释和格式不动。</span>
+    <span class="hint">
+      {tr(
+        '保存前会显示差异和影响；写进配置文件时只改这一段，别处的注释和格式不动。',
+        'Review the diff and impact before saving. Only this section will change. Other comments and formatting are preserved.',
+        'Перед сохранением проверьте изменения и их последствия. Меняется только этот раздел. Остальные комментарии и форматирование сохраняются.',
+      )}
+    </span>
   {/if}
 </div>
 

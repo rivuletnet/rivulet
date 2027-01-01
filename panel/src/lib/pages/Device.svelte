@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   // This device's settings: the local proxy, TUN and the endpoints' identities here, edited
   // as forms from the configuration schema and saved with `device.set` against the
@@ -109,15 +111,22 @@
   function explain(e: unknown): string {
     if (e instanceof RpcError && e.code === ErrorCode.InvalidConfig) {
       const d = (e.data as { diagnostics?: ConfigDiagnostic[] } | undefined)?.diagnostics?.[0];
-      return d ? `${d.path ?? ''} ${said(d)}`.trim() : '内核检查没有通过';
+      return d
+        ? `${d.path ?? ''} ${said(d)}`.trim()
+        : tr('内核检查没有通过', 'The core rejected the changes', 'Ядро отклонило изменения');
     }
-    if (e instanceof RpcError && e.code === ErrorCode.Forbidden) return '这个账号的操作级别不够';
+    if (e instanceof RpcError && e.code === ErrorCode.Forbidden)
+      return tr(
+        '这个账号的操作级别不够',
+        'Your account lacks permission for this operation',
+        'У вашей учётной записи недостаточно прав',
+      );
     return e instanceof Error ? e.message : String(e);
   }
 
   async function send(generation: number) {
     await app.kernel.rpc.call('device.set', { base_generation: generation, changes });
-    app.toast('本机设置已保存');
+    app.toast(tr('本机设置已保存', 'Device settings saved', 'Настройки устройства сохранены'));
     await load();
   }
 
@@ -196,7 +205,9 @@
     {#if split.more.length}
       <button type="button" class="more" aria-expanded={!!open[key]} onclick={() => (open[key] = !open[key])}>
         <Icon name={open[key] ? 'chevron-down' : 'chevron-right'} size={14} />
-        <span class="ellipsis">更多：{split.more.map((f) => f.title).join('、')}</span>
+        <span class="ellipsis">
+          {tr('更多：$1', 'More: $1', 'Ещё: $1', split.more.map((f) => f.title).join(tr('、', ', ', ', ')))}
+        </span>
       </button>
       {#if open[key]}
         {#each split.more as f (f.name)}
@@ -211,14 +222,14 @@
   <PageHeader title={WORDS.device}>
     {#snippet actions()}
       {#if dirty}
-        <Button variant="ghost" onclick={revert} disabled={saving}>还原</Button>
+        <Button variant="ghost" onclick={revert} disabled={saving}>{tr('还原', 'Reset', 'Сбросить')}</Button>
         <Button
           variant="primary"
           onclick={save}
           disabled={!canEdit || saving || !!conflict || issues.length > 0}
           title={issues[0]?.message}
         >
-          {saving ? '正在保存…' : '保存'}
+          {saving ? tr('正在保存…', 'Saving…', 'Сохранение…') : tr('保存', 'Save', 'Сохранить')}
         </Button>
       {/if}
     {/snippet}
@@ -230,9 +241,15 @@
   {#if conflict}
     <div class="conflict" role="alert">
       <Icon name="warning" size={16} />
-      <span class="grow">本机设置在别处改过</span>
-      <Button size="sm" variant="ghost" onclick={load} disabled={saving}>载入最新的</Button>
-      <Button size="sm" variant="primary" onclick={saveOnLatest} disabled={saving}>只保存我改的</Button>
+      <span class="grow">
+        {tr('本机设置在别处改过', 'Device settings changed elsewhere', 'Настройки устройства изменены извне')}
+      </span>
+      <Button size="sm" variant="ghost" onclick={load} disabled={saving}>
+        {tr('载入最新的', 'Load latest', 'Обновить')}
+      </Button>
+      <Button size="sm" variant="primary" onclick={saveOnLatest} disabled={saving}>
+        {tr('只保存我改的', 'Save only my edits', 'Сохранить только мои изменения')}
+      </Button>
     </div>
   {/if}
   {#if problem}
@@ -241,7 +258,7 @@
 
   {#if base}
     <fieldset class="cards" disabled={!canEdit}>
-      <Card title="本机代理">
+      <Card title={tr('本机代理', 'Local proxy', 'Локальный прокси')}>
         {@render form(
           fields.proxy,
           (n) => part('proxy', n),
@@ -262,16 +279,18 @@
       {#each endpoints as e (e.name)}
         {@const id = isObj(draft.endpoints) ? draft.endpoints[e.name] : undefined}
         {@const port = bound.get(e.name)}
-        <Card label="端点 {e.name}">
+        <Card label={tr('端点 $1', 'Endpoint $1', 'Конечная точка $1', e.name)}>
           {#snippet header()}
             <h2 class="card-title">
               {e.name}
               {#if e.type}<Tag size="xs">{catalog.label(e.type)}</Tag>{:else}<Tag size="xs">
-                  不在当前配置里
+                  {tr('不在当前配置里', 'Not in current configuration', 'Нет в текущей конфигурации')}
                 </Tag>{/if}
             </h2>
             {#if port && !(isObj(id) && typeof id.listen_port === 'number' && id.listen_port > 0)}
-              <span class="bound num">实际端口 {port}</span>
+              <span class="bound num">
+                {tr('实际端口 $1', 'Actual port $1', 'Фактический порт $1', port)}
+              </span>
             {/if}
           {/snippet}
           {@render form(
@@ -284,22 +303,31 @@
       {/each}
     </fieldset>
 
-    <Card label="面板">
+    <Card label={tr('面板', 'Panel', 'Панель')}>
       {#snippet header()}
-        <h2 class="card-title">面板</h2>
-        <span class="lock" title="只能从配置文件或本机命令行修改"><Icon name="lock" size={14} /></span>
+        <h2 class="card-title">{tr('面板', 'Panel', 'Панель')}</h2>
+        <span
+          class="lock"
+          title={tr(
+            '只能从配置文件或本机命令行修改',
+            'Only editable in the file or from the local command line',
+            'Меняется только в файле или из локальной командной строки',
+          )}
+        >
+          <Icon name="lock" size={14} />
+        </span>
       {/snippet}
       <dl class="facts num">
-        <dt>监听</dt>
+        <dt>{tr('监听', 'Listen', 'Прослушивание')}</dt>
         <dd class="mono">{panel.listen ?? WORDS.off}</dd>
         {#if panel.listen}
           <dt>TLS</dt>
-          <dd>{panel.tls ? '开' : WORDS.off}</dd>
-          <dt>登录有效期</dt>
+          <dd>{panel.tls ? tr('开', 'On', 'Вкл.') : WORDS.off}</dd>
+          <dt>{tr('登录有效期', 'Session duration', 'Срок сеанса')}</dt>
           <dd>{panel.session}</dd>
         {/if}
-        <dt>账户</dt>
-        <dd>{panel.accounts} 个</dd>
+        <dt>{tr('账户', 'Account', 'Учётная запись')}</dt>
+        <dd>{tr('$1 个', '$1', '$1', panel.accounts)}</dd>
       </dl>
     </Card>
   {/if}
@@ -361,7 +389,7 @@
   }
   .facts {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
     margin: 0;
     padding: 4px 0 8px;
     font-size: var(--fs-13);

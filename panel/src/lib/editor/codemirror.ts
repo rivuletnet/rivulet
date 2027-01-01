@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // The configuration text editor: CodeMirror 6 with only the modules it uses, JSONC
 // highlighting from a small stream tokenizer, and completion, hover help and error marks
 // driven by the kernel's JSON Schema. Loaded on demand; the rest of the panel never
@@ -161,7 +162,11 @@ const placeholderMarks = new MatchDecorator({
   decoration: Decoration.mark({
     class: 'cm-hidden-value',
     attributes: {
-      title: '内核隐去的值：原样留着，写入时换回原来的值；改了用户名、规则集的 tag 或地址就要写真实的值',
+      title: tr(
+        '内核隐去的值：原样留着，写入时换回原来的值；改了用户名、规则集的 tag 或地址就要写真实的值',
+        'Redacted by the core. Leave unchanged to restore the original value when saving. If you change the username, rule set tag or address, enter the actual value.',
+        'Ядро скрыло значение. Оставьте как есть для восстановления при записи. При изменении имени пользователя, тега или адреса набора правил введите настоящее значение.',
+      ),
     },
   }),
 });
@@ -231,7 +236,7 @@ function completions(ctx: EditorContext) {
       const fields = schema.fields(at.path, doc).filter((f) => !present.has(f.name) || f.name === current);
       const options: Completion[] = fields.map((f) => ({
         label: f.name,
-        detail: f.required ? '必填' : undefined,
+        detail: f.required ? tr('必填', 'Required', 'Обязательно') : undefined,
         info: plain(f.description) || undefined,
         apply: applyKey(f.name),
         boost: f.required ? 1 : 0,
@@ -240,15 +245,21 @@ function completions(ctx: EditorContext) {
       return { from, to: closed ? at.to - 1 : typing ? at.to : context.pos, options, validFor: /^[\w-]*$/ };
     }
     // A value: fixed choices from the schema, then names the field refers to.
-    const values: Completion[] = schema
-      .choices(at.path, doc)
-      .map((v) => ({ label: JSON.stringify(v), info: plain(schema.description(at.path, doc)) || undefined }));
+    const titles: Record<string, string> = {};
+    const values: Completion[] = schema.choices(at.path, doc, titles).map((v) => {
+      const label = JSON.stringify(v);
+      return { label, detail: titles[label], info: plain(schema.description(at.path, doc)) || undefined };
+    });
     const ref = referenceKind(at.path);
     if (ref) {
       for (const t of ctx.tags()[ref])
         values.push({
           label: JSON.stringify(t),
-          detail: { outbounds: '出口', ruleSets: WORDS.ruleSet, inbounds: '入站' }[ref],
+          detail: {
+            outbounds: tr('出口', 'Outbounds', 'Выходы'),
+            ruleSets: WORDS.ruleSet,
+            inbounds: tr('入站', 'Inbound', 'Вход'),
+          }[ref],
         });
     }
     if (!values.length) return null;
@@ -329,6 +340,14 @@ export function createEditor(
     state: EditorState.create({
       doc: text,
       extensions: [
+        EditorState.phrases.of({
+          Completions: tr('补全建议', 'Completions', 'Варианты автодополнения'),
+          Diagnostics: tr('诊断', 'Diagnostics', 'Диагностика'),
+          'No diagnostics': tr('没有诊断信息', 'No diagnostics', 'Нет сообщений'),
+          'Selection deleted': tr('已删除选中内容', 'Selection deleted', 'Выделенный текст удалён'),
+          'Control character': tr('控制字符', 'Control character', 'Управляющий символ'),
+          close: tr('关闭', 'Close', 'Закрыть'),
+        }),
         lineNumbers(),
         highlightActiveLineGutter(),
         lintGutter(),

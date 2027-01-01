@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { plural, tr } from '../locale';
+
   import { tailscaleState, WORDS } from '../words';
   import type { TailscalePeer, TailscaleStatus } from '../api/schema.gen';
   import Button from '../components/Button.svelte';
@@ -38,16 +40,23 @@
 
   async function login(tag: string) {
     busy = tag;
-    await app.run(() => app.tailscaleLogin(tag), '登录失败');
+    await app.run(() => app.tailscaleLogin(tag), tr('登录失败', 'Sign-in failed', 'Не удалось войти'));
     busy = null;
   }
 
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      app.toast('已复制');
+      app.toast(tr('已复制', 'Copied', 'Скопировано'));
     } catch {
-      app.toast('浏览器不允许复制，请手动选中', 'danger');
+      app.toast(
+        tr(
+          '浏览器不允许复制，请手动选中',
+          'The browser blocked copying. Select the text manually.',
+          'Браузер заблокировал копирование. Выделите текст вручную.',
+        ),
+        'danger',
+      );
     }
   }
 
@@ -63,8 +72,8 @@
   }
 
   function expiry(ms: number | null | undefined): string {
-    if (!ms) return '不过期';
-    return ms > app.now ? `${span(ms - app.now)}后` : WORDS.expired;
+    if (!ms) return tr('不过期', 'Never expires', 'Бессрочно');
+    return ms > app.now ? tr('$1后', 'in $1', 'через $1', span(ms - app.now)) : WORDS.expired;
   }
 </script>
 
@@ -75,17 +84,36 @@
 <div class="page">
   <PageHeader
     title="Tailscale"
-    meta={app.tailscale.length > 1 ? `${app.tailscale.length} 个端点` : undefined}
+    meta={app.tailscale.length > 1
+      ? plural(
+          app.tailscale.length,
+          '个端点',
+          ['endpoint', 'endpoints'],
+          ['конечная точка', 'конечные точки', 'конечных точек'],
+        )
+      : undefined}
   />
 
   {#if app.ready && app.tailscale.length === 0}
-    <Card label="没有 Tailscale 端点">
+    <Card label={tr('没有 Tailscale 端点', 'No Tailscale endpoints', 'Нет конечных точек Tailscale')}>
       <div class="empty">
         <Icon name="tailnet" size={24} />
-        <p class="empty-title">配置里没有 Tailscale 端点</p>
+        <p class="empty-title">
+          {tr(
+            '配置里没有 Tailscale 端点',
+            'No Tailscale endpoints configured',
+            'Конечные точки Tailscale не настроены',
+          )}
+        </p>
         <p class="empty-text">
-          在配置的 <code>endpoints</code> 里加一个 <code>"type": "tailscale"</code> 的端点，这里就会显示它的 tailnet
-          状态和对端。写法见文档里的"Tailscale 端点"。
+          {tr('在配置的', 'In the configuration under', 'В конфигурации в разделе')} <code>endpoints</code>
+          {tr('里加一个', 'add an endpoint with', 'добавьте конечную точку с')}
+          <code>"type": "tailscale"</code>
+          {tr(
+            '的端点，这里就会显示它的 tailnet 状态和对端。写法见文档里的"Tailscale 端点"。',
+            'to see its tailnet status and peers here. See “Tailscale endpoints” in the manual.',
+            'для просмотра состояния сети tailnet и пиров. См. «Конечные точки Tailscale» в руководстве.',
+          )}
         </p>
       </div>
     </Card>
@@ -96,7 +124,7 @@
     {@const all = s.peers ?? []}
     {@const list = peers(s)}
     {@const online = all.filter((p) => p.online).length}
-    <Card flush label="端点 {s.name}">
+    <Card flush label={tr('端点 $1', 'Endpoint $1', 'Конечная точка $1', s.name)}>
       <div class="ep-head">
         <Dot tone={dotTone(stateTone(s))} />
         <span class="ep-tag">{s.name}</span>
@@ -105,31 +133,58 @@
           <Tag tone="danger" size="sm" title={s.error}>{errorLabel(s.error)}</Tag>
         {/if}
         {#if s.state === 'running'}
-          <span class="ep-count num">{online} / {all.length} 在线</span>
+          <span class="ep-count num">
+            {tr('$1 / $2 在线', '$1 / $2 online', 'В сети: $1 из $2', online, all.length)}
+          </span>
         {/if}
       </div>
 
       {#if s.error}
         <p class="ep-error num">
-          最近一次失败：<span class="mono">{s.error}</span>{#if errorCategory(s.error) === s.error}
-            （这个账号只能看到类别）{/if}
+          {tr('最近一次失败：', 'Last failure: ', 'Последний сбой: ')}<span class="mono">
+            {s.error}
+          </span>{#if errorCategory(s.error) === s.error}
+            {tr(
+              '（这个账号只能看到类别）',
+              ' (this account can only see the category)',
+              ' (этой учётной записи видна только категория)',
+            )}{/if}
         </p>
       {/if}
 
       {#if s.state === 'needs_login'}
         <div class="login">
           <div class="login-text">
-            <span class="login-title">这台设备还没有加入 tailnet</span>
+            <span class="login-title">
+              {tr(
+                '这台设备还没有加入 tailnet',
+                'This device has not joined the tailnet yet',
+                'Устройство ещё не в сети tailnet',
+              )}
+            </span>
             <span class="login-sub">
               {#if url}
-                打开登录链接，在控制服务器上批准它，批准后这里会自动变成「{tailscaleState(
-                  'running',
-                )}」。「{WORDS.login}」会马上重试，链接失效时换一个新的。
+                {tr(
+                  '打开登录链接，在控制服务器上批准它，批准后这里会自动变成「$1」。「$2」会马上重试，链接失效时换一个新的。',
+                  'Open the sign-in link and approve this device on the control server. The status will change to “$1”. Select “$2” to retry immediately and replace an expired link.',
+                  'Откройте ссылку для входа и одобрите устройство на сервере управления. Статус изменится на «$1». Нажмите «$2», чтобы повторить попытку и заменить просроченную ссылку.',
+                  tailscaleState('running'),
+                  WORDS.login,
+                )}
               {:else if canLogin}
-                点「{WORDS.login}」取得登录链接。配置了 auth key 的话，登录会直接完成。
+                {tr(
+                  '点「$1」取得登录链接。配置了 auth key 的话，登录会直接完成。',
+                  'Select “$1” for a sign-in link. With an auth key, sign-in completes automatically.',
+                  'Нажмите «$1», чтобы получить ссылку. Если задан ключ авторизации, вход произойдёт автоматически.',
+                  WORDS.login,
+                )}
               {:else}
-                这个账号看不到登录链接。请在运行内核的机器上执行
-                <code>rivulet tailscale login {s.name}</code>。
+                {tr(
+                  '这个账号看不到登录链接。请在运行内核的机器上执行',
+                  'This account cannot view the sign-in link. On the machine running the core, run',
+                  'Ссылка недоступна этой учётной записи. На устройстве с ядром выполните',
+                )}
+                <code>rivulet tailscale login {s.name}</code>{tr('。', '.', '.')}
               {/if}
             </span>
           </div>
@@ -142,8 +197,8 @@
               <Button
                 size="md"
                 icon="copy"
-                label="复制登录链接"
-                title="复制登录链接"
+                label={tr('复制登录链接', 'Copy sign-in link', 'Копировать ссылку для входа')}
+                title={tr('复制登录链接', 'Copy sign-in link', 'Копировать ссылку для входа')}
                 onclick={() => copy(url)}
               />
             </div>
@@ -151,7 +206,9 @@
           {#if canLogin}
             <div class="login-actions">
               {#if url}
-                <Button href={url} external variant="primary" size="lg" icon="external">打开登录链接</Button>
+                <Button href={url} external variant="primary" size="lg" icon="external">
+                  {tr('打开登录链接', 'Open sign-in link', 'Открыть ссылку для входа')}
+                </Button>
               {/if}
               <Button
                 variant={url ? 'secondary' : 'primary'}
@@ -159,7 +216,7 @@
                 onclick={() => login(s.name)}
                 disabled={busy === s.name}
               >
-                {busy === s.name ? '正在登录…' : WORDS.login}
+                {busy === s.name ? tr('正在登录…', 'Signing in…', 'Вход…') : WORDS.login}
               </Button>
             </div>
           {/if}
@@ -167,17 +224,23 @@
       {:else if s.state === 'needs_approval'}
         <div class="login">
           <div class="login-text">
-            <span class="login-title">等待管理员批准</span>
+            <span class="login-title">
+              {tr('等待管理员批准', 'Awaiting admin approval', 'Ожидается одобрение')}
+            </span>
             <span class="login-sub">
-              这台设备已经登录，但 tailnet
-              开了设备审批，需要管理员在控制服务器的管理后台批准它。批准后几秒内这里会自动变成「{tailscaleState(
-                'running',
-              )}」，不需要在这边做什么，也不用重启。
+              {tr(
+                '这台设备已经登录，但 tailnet 开了设备审批，需要管理员在控制服务器的管理后台批准它。批准后几秒内这里会自动变成「$1」，不需要在这边做什么，也不用重启。',
+                'Signed in. This tailnet requires an admin to approve the device in the control server console. The status will change to “$1” within seconds of approval. No restart is needed.',
+                'Вход выполнен. Администратор должен одобрить устройство в консоли сервера управления tailnet. Через несколько секунд статус изменится на «$1». Перезапуск не нужен.',
+                tailscaleState('running'),
+              )}
             </span>
           </div>
         </div>
       {:else if s.state === 'starting'}
-        <p class="starting">正在连接控制服务器…</p>
+        <p class="starting">
+          {tr('正在连接控制服务器…', 'Connecting to control server…', 'Подключение к серверу управления…')}
+        </p>
       {/if}
 
       {#if s.node}
@@ -190,36 +253,36 @@
             </dd>
           </div>
           <div>
-            <dt>tailnet 地址</dt>
+            <dt>{tr('tailnet 地址', 'Tailnet address', 'Адрес в tailnet')}</dt>
             <dd class="mono addrs">
               {#each s.node.addresses as a (a)}<span class="ellipsis">{a}</span>{/each}
             </dd>
           </div>
           <div>
-            <dt>MagicDNS 后缀</dt>
+            <dt>{tr('MagicDNS 后缀', 'MagicDNS suffix', 'Суффикс MagicDNS')}</dt>
             <dd class="ellipsis">{s.magic_dns_suffix ?? '—'}</dd>
           </div>
           <div>
-            <dt>主 DERP 区域</dt>
-            <dd>{s.home_relay ?? '还没选定'}</dd>
+            <dt>{tr('主 DERP 区域', 'Home DERP region', 'Основной регион DERP')}</dt>
+            <dd>{s.home_relay ?? tr('还没选定', 'Not selected yet', 'Пока не выбран')}</dd>
           </div>
           {#if s.wake_relay}
             <div>
-              <dt>唤醒后</dt>
+              <dt>{tr('唤醒后', 'After wake', 'После пробуждения')}</dt>
               <dd>{wakeRelayLabel(s.wake_relay)}</dd>
             </div>
           {/if}
           <div>
-            <dt>账号</dt>
+            <dt>{tr('账号', 'Account', 'Учётная запись')}</dt>
             <dd class="ellipsis">{s.node.user ?? '—'}</dd>
           </div>
           <div>
-            <dt>节点密钥</dt>
+            <dt>{tr('节点密钥', 'Node key', 'Ключ узла')}</dt>
             <dd>{expiry(s.node.key_expiry_ms)}</dd>
           </div>
           {#if s.taildrop}
             <div>
-              <dt>文件（Taildrop）</dt>
+              <dt>{tr('文件（Taildrop）', 'Files (Taildrop)', 'Файлы (Taildrop)')}</dt>
               <dd>{taildropLine(s.taildrop)}</dd>
             </div>
           {/if}
@@ -228,36 +291,44 @@
     </Card>
 
     {#if s.state === 'running' || all.length}
-      <Card flush label="{s.name} 的对端">
+      <Card flush label={tr('$1 的对端', 'Peers of $1', 'Пиры $1', s.name)}>
         <div class="peers-head">
-          <h2>对端</h2>
-          <span class="count num">{all.length} 个</span>
+          <h2>{tr('对端', 'Peers', 'Пиры')}</h2>
+          <span class="count num">{tr('$1 个', '$1', '$1', all.length)}</span>
           <span class="grow"></span>
           <Segmented
-            label="显示哪些对端"
+            label={tr('显示哪些对端', 'Peer filter', 'Фильтр пиров')}
             size="sm"
             bind:value={show}
             options={[
-              { value: 'all', label: '全部' },
-              { value: 'online', label: '在线' },
+              { value: 'all', label: tr('全部', 'All', 'Все') },
+              { value: 'online', label: tr('在线', 'Online', 'В сети') },
             ]}
           />
           <label class="filter">
             <Icon name="search" />
-            <span class="sr-only">搜索对端</span>
-            <input type="search" bind:value={query} placeholder="名字、地址、子网、标签" />
+            <span class="sr-only">{tr('搜索对端', 'Search peers', 'Поиск пиров')}</span>
+            <input
+              type="search"
+              bind:value={query}
+              placeholder={tr(
+                '名字、地址、子网、标签',
+                'Name, address, subnet or tag',
+                'Имя, адрес, подсеть или тег',
+              )}
+            />
           </label>
         </div>
 
         {#if !ui.phone}
           <div class="row cols" aria-hidden="true">
             <span></span>
-            <span>名字</span>
-            <span>地址</span>
-            <span>连接方式</span>
-            <span>子网</span>
-            <span>标签</span>
-            <span class="r">最近在线</span>
+            <span>{tr('名字', 'Name', 'Имя')}</span>
+            <span>{tr('地址', 'Address', 'Адрес')}</span>
+            <span>{tr('连接方式', 'Connection type', 'Тип связи')}</span>
+            <span>{tr('子网', 'Subnets', 'Подсети')}</span>
+            <span>{tr('标签', 'Tags', 'Теги')}</span>
+            <span class="r">{tr('最近在线', 'Last online', 'Последняя активность')}</span>
           </div>
         {/if}
         <ul class="peers">
@@ -269,15 +340,21 @@
               <button type="button" class="row" aria-expanded={!!open[key]} onclick={() => toggle(key)}>
                 <Dot
                   tone={peerTone(p)}
-                  label={p.online ? '在线' : p.online === false ? '离线' : '在线状态未知'}
+                  label={p.online
+                    ? tr('在线', 'Online', 'В сети')
+                    : p.online === false
+                      ? tr('离线', 'Offline', 'Не в сети')
+                      : tr('在线状态未知', 'Online status unknown', 'Статус неизвестен')}
                 />
                 <span class="name">
                   <span class="host ellipsis">
-                    {p.hostname}{#if p.exit_node}<Tag size="xs">出口</Tag>{/if}
+                    {p.hostname}{#if p.exit_node}<Tag size="xs">{tr('出口', 'Outbounds', 'Выходы')}</Tag>{/if}
                   </span>
                   <span class="sub ellipsis">
                     {#if ui.phone}
-                      {p.addresses[0] ?? ''}{subnets.length ? ` · ${subnets.length} 个子网` : ''}
+                      {p.addresses[0] ?? ''}{subnets.length
+                        ? tr(' · $1 个子网', ' · subnets: $1', ' · подсетей: $1', subnets.length)
+                        : ''}
                     {:else}
                       {[shortName(p.name, s.magic_dns_suffix), p.os]
                         .filter((x, i) => x && (i > 0 || x !== p.hostname))
@@ -300,7 +377,9 @@
                           +{subnets.length - 1}
                         </span>{/if}
                       <span class="accepted" class:no={!p.subnets_accepted}>
-                        {p.subnets_accepted ? '已接受' : '未接受'}
+                        {p.subnets_accepted
+                          ? tr('已接受', 'Accepted', 'Принято')
+                          : tr('未接受', 'Not accepted', 'Не принято')}
                       </span>
                     {:else}
                       <span class="none">—</span>
@@ -312,71 +391,102 @@
                     {#if !tags.length}<span class="none">—</span>{/if}
                   </span>
                   <span class="seen r num">
-                    {p.online ? '在线' : p.last_seen_ms ? ago(p.last_seen_ms, app.now) : '—'}
+                    {p.online
+                      ? tr('在线', 'Online', 'В сети')
+                      : p.last_seen_ms
+                        ? ago(p.last_seen_ms, app.now)
+                        : '—'}
                   </span>
                 {/if}
               </button>
               {#if open[key]}
                 <dl class="detail num">
                   <div>
-                    <dt>MagicDNS 名字</dt>
+                    <dt>{tr('MagicDNS 名字', 'MagicDNS name', 'Имя MagicDNS')}</dt>
                     <dd class="mono">{p.name}</dd>
                   </div>
                   <div>
-                    <dt>地址</dt>
-                    <dd class="mono">{p.addresses.join('、')}</dd>
+                    <dt>{tr('地址', 'Address', 'Адрес')}</dt>
+                    <dd class="mono">{p.addresses.join(tr('、', ', ', ', '))}</dd>
                   </div>
                   <div>
-                    <dt>系统</dt>
+                    <dt>{tr('系统', 'System', 'Система')}</dt>
                     <dd>{p.os || '—'}</dd>
                   </div>
                   <div>
-                    <dt>在线</dt>
+                    <dt>{tr('在线', 'Online', 'В сети')}</dt>
                     <dd>
                       {p.online
-                        ? '在线'
+                        ? tr('在线', 'Online', 'В сети')
                         : p.online === false
                           ? p.last_seen_ms
-                            ? `离线，最近在线 ${ago(p.last_seen_ms, app.now)}`
-                            : '离线'
-                          : '控制服务器没有说'}
+                            ? tr(
+                                '离线，最近在线 $1',
+                                'Offline, last online $1',
+                                'Не в сети, последняя активность $1',
+                                ago(p.last_seen_ms, app.now),
+                              )
+                            : tr('离线', 'Offline', 'Не в сети')
+                          : tr(
+                              '控制服务器没有说',
+                              'Not reported by control server',
+                              'Сервер управления не сообщил',
+                            )}
                     </dd>
                   </div>
                   <div>
-                    <dt>连接方式</dt>
+                    <dt>{tr('连接方式', 'Connection type', 'Тип связи')}</dt>
                     <dd>
                       {pathLabel(p)}{p.path === 'idle'
-                        ? '（最近没有往来）'
+                        ? tr('（最近没有往来）', ' (no recent traffic)', ' (недавнего трафика нет)')
                         : p.path === 'relay'
-                          ? '（经 DERP 中继）'
+                          ? tr('（经 DERP 中继）', ' (via DERP relay)', ' (через ретранслятор DERP)')
                           : ''}
                     </dd>
                   </div>
                   <div>
-                    <dt>发布的子网</dt>
+                    <dt>{tr('发布的子网', 'Advertised subnets', 'Объявленные подсети')}</dt>
                     <dd>
                       {#if subnets.length}
-                        <span class="mono">{subnets.join('、')}</span>
+                        <span class="mono">{subnets.join(tr('、', ', ', ', '))}</span>
                         <span class="accepted" class:no={!p.subnets_accepted}>
-                          {p.subnets_accepted ? '已接受' : '未接受（端点没开 accept_routes）'}
+                          {p.subnets_accepted
+                            ? tr('已接受', 'Accepted', 'Принято')
+                            : tr(
+                                '未接受（端点没开 accept_routes）',
+                                'Not accepted (accept_routes is off)',
+                                'Не принято (accept_routes выключен)',
+                              )}
                         </span>
                       {:else}—{/if}
                     </dd>
                   </div>
                   <div>
-                    <dt>标签</dt>
-                    <dd>{tags.length ? tags.join('、') : '—'}</dd>
+                    <dt>{tr('标签', 'Tags', 'Теги')}</dt>
+                    <dd>{tags.length ? tags.join(tr('、', ', ', ', ')) : '—'}</dd>
                   </div>
                   <div>
-                    <dt>出口节点</dt>
-                    <dd>{p.exit_node_in_use ? '正在用' : p.exit_node ? '可当出口节点' : '不提供'}</dd>
+                    <dt>{tr('出口节点', 'Exit node', 'Выходной узел')}</dt>
+                    <dd>
+                      {p.exit_node_in_use
+                        ? tr('正在用', 'In use', 'Используется')
+                        : p.exit_node
+                          ? tr('可当出口节点', 'Available as exit node', 'Может быть выходным узлом')
+                          : tr('不提供', 'Not offered', 'Недоступно')}
+                    </dd>
                   </div>
                 </dl>
               {/if}
             </li>
           {:else}
             <li class="no-peers">
-              {all.length ? '没有符合条件的对端' : 'tailnet 里还没有别的设备'}
+              {all.length
+                ? tr('没有符合条件的对端', 'No matching peers', 'Подходящих пиров нет')
+                : tr(
+                    'tailnet 里还没有别的设备',
+                    'No other devices in this tailnet yet',
+                    'В этой сети tailnet пока нет других устройств',
+                  )}
             </li>
           {/each}
         </ul>

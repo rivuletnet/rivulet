@@ -1,6 +1,7 @@
 // Which columns the connections' table has room for. Only the window's size and the question
 // change them. What a connection moves now stays longest; what the details also tell goes
 // first.
+import { language } from '../locale';
 import type { Order, Show } from './pool';
 
 export type Field =
@@ -71,16 +72,17 @@ export function columnsFor(
     assign('down', 72);
     assign('up', 72);
   }
+  const latency = language === 'ru' ? 86 : language === 'en' ? 68 : 60;
   if (order === 'bytes') assign('bytes', 66);
-  if (order === 'latency') assign('latency', 60);
+  if (order === 'latency') assign('latency', latency);
   fit('exit', 98);
   fit('time', precise ? 84 : 58);
-  if (!over) fit('latency', 60);
+  if (!over) fit('latency', latency);
   // In the order they matter: none shows before those ahead of it.
   const spare = ROOM - TARGET;
   let fits = true;
   for (const [field, size] of [
-    ['protocol', 44],
+    ['protocol', language === 'zh' ? 44 : 58],
     ['source', 96],
     ['rule', 82],
     ['bytes', 66],

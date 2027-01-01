@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import type { LogEntry, LogLevel } from '../api/schema.gen';
@@ -30,6 +32,13 @@
   const app = useApp();
 
   const LABELS = LEVELS;
+  const compact: Record<LogLevel, string> = {
+    error: LABELS.error,
+    warn: tr(LABELS.warn, 'Warn', 'Предупр.'),
+    info: tr(LABELS.info, 'Info', 'Инфо'),
+    debug: LABELS.debug,
+    trace: tr(LABELS.trace, 'Trace', 'Трасс.'),
+  };
   /** Kernel lines an opened row shows at most. */
   const RAW_SHOWN = 12;
   const LOG_LEVELS: LogLevel[] = ['error', 'warn', 'info', 'debug', 'trace'];
@@ -44,24 +53,35 @@
   let keepItems = $derived([
     ...LOG_LEVELS.map((l) => ({
       value: l,
-      label: `${LABELS[l]}及更严重的`,
-      detail: app.logDefault === l ? '启动时的级别' : l === 'debug' ? '每条连接一行' : undefined,
+      label: tr('$1及更严重的', '$1 and higher', '$1 и выше', LABELS[l]),
+      detail:
+        app.logDefault === l
+          ? tr('启动时的级别', 'Startup level', 'Исходный уровень')
+          : l === 'debug'
+            ? tr('每条连接一行', 'One line per connection', 'Строка на подключение')
+            : undefined,
       selected: app.logLevel === l,
     })),
     {
       value: 'default',
-      label: '回到启动时的级别',
+      label: tr('回到启动时的级别', 'Restore startup level', 'Вернуть исходный уровень'),
       detail: app.logDefault ? LABELS[app.logDefault] : undefined,
     },
   ]);
 
   async function changeKept(v: string) {
-    await app.run(() => app.setLogLevel(v === 'default' ? null : (v as LogLevel)), '改日志级别失败');
+    await app.run(
+      () => app.setLogLevel(v === 'default' ? null : (v as LogLevel)),
+      tr('改日志级别失败', 'Could not change log level', 'Не удалось изменить уровень журнала'),
+    );
   }
 
   async function older() {
     loadingOlder = true;
-    await app.run(() => app.loadOlderLogs(), '读取更早的日志失败');
+    await app.run(
+      () => app.loadOlderLogs(),
+      tr('读取更早的日志失败', 'Could not load earlier logs', 'Не удалось загрузить предыдущие записи'),
+    );
     loadingOlder = false;
   }
   let filter = $state('');
@@ -96,9 +116,16 @@
   async function copy(line: LogLine) {
     try {
       await navigator.clipboard.writeText(copyText(line));
-      app.toast('已复制');
+      app.toast(tr('已复制', 'Copied', 'Скопировано'));
     } catch {
-      app.toast('浏览器不允许复制，请手动选中', 'danger');
+      app.toast(
+        tr(
+          '浏览器不允许复制，请手动选中',
+          'The browser blocked copying. Select the text manually.',
+          'Браузер заблокировал копирование. Выделите текст вручную.',
+        ),
+        'danger',
+      );
     }
   }
   let newest = $derived(visible.at(-1)?.[0].seq ?? 0);
@@ -173,7 +200,16 @@
           {/if}
         {/each}
         {#if line.entries.length > 1}
-          <span class="times num" title="从 {timeOfDay(first.time_ms)} 起 {line.entries.length} 次">
+          <span
+            class="times num"
+            title={tr(
+              '从 $1 起 $2 次',
+              '$2 occurrences since $1',
+              'С $1, повторов: $2',
+              timeOfDay(first.time_ms),
+              line.entries.length,
+            )}
+          >
             ×{line.entries.length}
           </span>
         {/if}
@@ -184,7 +220,14 @@
       <div class="detail">
         <div class="raw mono">
           {#if line.entries.length > RAW_SHOWN}
-            <div class="earlier">还有 {line.entries.length - RAW_SHOWN} 条更早的</div>
+            <div class="earlier">
+              {tr(
+                '还有 $1 条更早的',
+                'Earlier entries: $1',
+                'Предыдущих записей: $1',
+                line.entries.length - RAW_SHOWN,
+              )}
+            </div>
           {/if}
           {#each line.entries.slice(-RAW_SHOWN) as e (e.seq)}<div>{rawLine(e)}</div>{/each}
         </div>
@@ -194,40 +237,68 @@
             <dd>{x.value}</dd>
           {/each}
         </dl>
-        <Button size="sm" variant="ghost" icon="copy" onclick={() => void copy(line)}>拷贝</Button>
+        <Button size="sm" variant="ghost" icon="copy" onclick={() => void copy(line)}>
+          {tr('拷贝', 'Copy', 'Копировать')}
+        </Button>
       </div>
     {/if}
   </div>
 {/snippet}
 
 <div class="page">
-  <PageHeader title="日志">
+  <PageHeader title={tr('日志', 'Logs', 'Журнал')}>
     {#snippet actions()}
       {#if kept.length > 1}
         <Segmented
-          label="最低级别"
+          label={tr('最低级别', 'Minimum level', 'Мин. уровень')}
           value={level}
           full={ui.phone}
-          options={kept.map((l) => ({ value: l, label: LABELS[l] }))}
+          options={kept.map((l) => ({
+            value: l,
+            label: ui.phone ? compact[l] : LABELS[l],
+            accessible: LABELS[l],
+          }))}
           onchange={(l) => (chosen = l)}
         />
       {/if}
       <label class="filter">
         <Icon name="search" />
-        <span class="sr-only">筛选日志</span>
-        <input type="search" bind:value={filter} placeholder="筛选内容" />
+        <span class="sr-only">{tr('筛选日志', 'Filter logs', 'Фильтр журнала')}</span>
+        <input
+          type="search"
+          bind:value={filter}
+          placeholder={tr('筛选内容', 'Filter text', 'Текст фильтра')}
+        />
       </label>
-      <button type="button" class="raw-toggle" aria-pressed={raw} onclick={() => (raw = !raw)}>原始</button>
-      <Button icon={paused ? 'play' : 'pause'} onclick={togglePause}>{paused ? '继续' : '暂停'}</Button>
+      <button type="button" class="raw-toggle" aria-pressed={raw} onclick={() => (raw = !raw)}>
+        {tr('原始', 'Raw', 'Исходный')}
+      </button>
+      <Button icon={paused ? 'play' : 'pause'} onclick={togglePause}>
+        {paused ? tr('继续', 'Resume', 'Продолжить') : tr('暂停', 'Pause', 'Пауза')}
+      </Button>
     {/snippet}
   </PageHeader>
 
-  <section class="log-card" aria-label="日志">
+  <section class="log-card" aria-label={tr('日志', 'Logs', 'Журнал')}>
     <div class="log-head num">
-      <span>{count(visible.length)} 条{visible.length >= SHOWN ? `（最近 ${count(SHOWN)} 条）` : ''}</span>
+      <span>
+        {tr(
+          '$1 条$2',
+          '$1$2',
+          '$1$2',
+          count(visible.length),
+          visible.length >= SHOWN
+            ? tr('（最近 $1 条）', ' (latest $1)', ' (последние $1)', count(SHOWN))
+            : '',
+        )}
+      </span>
       <Menu
-        label="内核保留的日志级别"
-        heading="内核保留哪些日志（重启后回到启动时的级别）"
+        label={tr('内核保留的日志级别', 'Log level retained by the core', 'Уровень записей в ядре')}
+        heading={tr(
+          '内核保留哪些日志（重启后回到启动时的级别）',
+          'Logs retained by the core (resets to startup level on restart)',
+          'Уровень записей в ядре (сбрасывается при перезапуске)',
+        )}
         items={keepItems}
         onselect={(v) => void changeKept(v)}
       >
@@ -240,9 +311,17 @@
             aria-expanded={open}
             aria-controls={id}
             disabled={!app.can('logs.set_level')}
-            title={app.can('logs.set_level') ? undefined : '这个账号不能改日志级别'}
+            title={app.can('logs.set_level')
+              ? undefined
+              : tr(
+                  '这个账号不能改日志级别',
+                  'This account cannot change the log level',
+                  'Нет прав на смену уровня журнала',
+                )}
           >
-            内核保留：{LABELS[app.logLevel]}<Icon name="chevron-up-down" />
+            {tr('内核保留：$1', 'Core retains: $1', 'Хранить: $1', LABELS[app.logLevel])}<Icon
+              name="chevron-up-down"
+            />
           </button>
         {/snippet}
       </Menu>
@@ -258,7 +337,9 @@
       {#if app.olderLogs && !paused && visible.length}
         <div class="older">
           <Button size="sm" variant="ghost" onclick={older} disabled={loadingOlder}>
-            {loadingOlder ? '正在读取…' : '读取更早的'}
+            {loadingOlder
+              ? tr('正在读取…', 'Loading…', 'Загрузка…')
+              : tr('读取更早的', 'Load earlier', 'Загрузить ещё')}
           </Button>
         </div>
       {/if}
@@ -280,12 +361,16 @@
         {/each}
       {/if}
       {#if !visible.length}
-        <p class="none">{q ? '没有符合筛选的日志' : '还没有日志'}</p>
+        <p class="none">
+          {q
+            ? tr('没有符合筛选的日志', 'No matching logs', 'Нет записей по фильтру')
+            : tr('还没有日志', 'No logs yet', 'Записей пока нет')}
+        </p>
       {/if}
     </div>
     {#if !follow && unseen > 0}
       <button type="button" class="jump num" onclick={jump}>
-        <Icon name="arrow-down" />{unseen} 条新日志
+        <Icon name="arrow-down" />{tr('$1 条新日志', 'New entries: $1', 'Новых записей: $1', unseen)}
       </button>
     {/if}
   </section>
@@ -355,7 +440,7 @@
   }
   .line {
     display: grid;
-    grid-template-columns: 96px 36px minmax(0, 1fr);
+    grid-template-columns: 96px max-content minmax(0, 1fr);
     column-gap: 12px;
     align-items: start;
     min-height: 24px;

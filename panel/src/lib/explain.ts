@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // Turns a `route.explain` record (an opaque JSON object in the schema) into rows a person
 // can read: each rule consulted, whether it matched and why, and where the flow goes.
 import { modeLabel, rules as configRules, type RuleView } from './config-model';
@@ -46,8 +47,14 @@ function protocols(v: unknown): string[] {
 }
 
 function short(list: string[], max = 2): string {
-  if (list.length <= max) return list.join('、');
-  return `${list.slice(0, max).join('、')} 等 ${list.length} 个`;
+  if (list.length <= max) return list.join(tr('、', ', ', ', '));
+  return tr(
+    '$1 等 $2 个',
+    '$1 ($2 total)',
+    '$1 (всего $2)',
+    list.slice(0, max).join(tr('、', ', ', ', ')),
+    list.length,
+  );
 }
 
 const suffixMatches = (host: string, suffix: string) => {
@@ -57,105 +64,203 @@ const suffixMatches = (host: string, suffix: string) => {
 
 /** Why a rule that matched did so, from its conditions and the destination. */
 export function matchedWhy(rule: Obj | undefined, destination: string, mode: string | null): string {
-  if (!rule) return '没有规则命中，使用 final';
+  if (!rule)
+    return tr(
+      '没有规则命中，使用 final',
+      'No rule matched. Using final',
+      'Совпадений нет. Применяется final',
+    );
   const { host, port } = splitHostPort(destination);
   const suffix = strings(rule.domain_suffix).find((s) => suffixMatches(host, s));
-  if (suffix) return `域名后缀 ${suffix.replace(/^\./, '')} 命中`;
-  if (strings(rule.domain).includes(host)) return `域名 ${host} 命中`;
+  if (suffix)
+    return tr(
+      '域名后缀 $1 命中',
+      'Matched domain suffix $1',
+      'Совпал суффикс домена $1',
+      suffix.replace(/^\./, ''),
+    );
+  if (strings(rule.domain).includes(host))
+    return tr('域名 $1 命中', 'Matched domain $1', 'Совпал домен $1', host);
   const keyword = strings(rule.domain_keyword).find((k) => host.includes(k));
-  if (keyword) return `域名包含 ${keyword}`;
-  if (rule.rule_set !== undefined) return `在规则集 ${short(strings(rule.rule_set))} 里`;
-  if (rule.ip_is_private === true) return '目标是私有地址';
-  if (rule.ip_cidr !== undefined) return `目标在 ${short(strings(rule.ip_cidr))} 里`;
-  if (rule.mode !== undefined) return `当前模式是${modeLabel(mode ?? strings(rule.mode)[0] ?? '')}`;
-  if (rule.network !== undefined) return `网络是 ${short(strings(rule.network).map((n) => n.toUpperCase()))}`;
-  if (rule.ip_protocol !== undefined) return `IP 协议是 ${short(protocols(rule.ip_protocol))}`;
-  if (rule.inbound !== undefined) return `来自入站 ${short(strings(rule.inbound))}`;
-  if (rule.port !== undefined && port) return `端口 ${port}`;
-  return '条件全部满足';
+  if (keyword) return tr('域名包含 $1', 'Domain contains $1', 'Домен содержит $1', keyword);
+  if (rule.rule_set !== undefined)
+    return tr('在规则集 $1 里', 'In rule set $1', 'В наборе правил $1', short(strings(rule.rule_set)));
+  if (rule.ip_is_private === true)
+    return tr('目标是私有地址', 'Destination is a private address', 'Цель — частный адрес');
+  if (rule.ip_cidr !== undefined)
+    return tr('目标在 $1 里', 'Destination in $1', 'Цель входит в $1', short(strings(rule.ip_cidr)));
+  if (rule.mode !== undefined)
+    return tr('当前模式是$1', 'Mode is $1', 'Режим: $1', modeLabel(mode ?? strings(rule.mode)[0] ?? ''));
+  if (rule.network !== undefined)
+    return tr(
+      '网络是 $1',
+      'Network is $1',
+      'Сеть: $1',
+      short(strings(rule.network).map((n) => n.toUpperCase())),
+    );
+  if (rule.ip_protocol !== undefined)
+    return tr('IP 协议是 $1', 'IP protocol is $1', 'Протокол IP: $1', short(protocols(rule.ip_protocol)));
+  if (rule.inbound !== undefined)
+    return tr('来自入站 $1', 'From inbound $1', 'Через вход $1', short(strings(rule.inbound)));
+  if (rule.port !== undefined && port) return tr('端口 $1', 'Port $1', 'Порт $1', port);
+  return tr('条件全部满足', 'All conditions met', 'Все условия выполнены');
 }
 
 /** Why a rule did not match, from the failed condition the kernel reports. */
 export function missedWhy(reason: string | null, rule: Obj | undefined): string {
   const r = rule ?? {};
-  if (reason === 'LAN target not specified') return '没有写明这个局域网目标';
-  if (reason === 'Tailscale target not specified') return '没有写明这个 Tailscale 目标';
+  if (reason === 'LAN target not specified')
+    return tr(
+      '没有写明这个局域网目标',
+      'This LAN destination is not specified',
+      'Эта цель в локальной сети не указана',
+    );
+  if (reason === 'Tailscale target not specified')
+    return tr(
+      '没有写明这个 Tailscale 目标',
+      'This Tailscale destination is not specified',
+      'Эта цель Tailscale не указана',
+    );
   // A condition the rule does not have itself failed inside one of its rule sets.
   const own = reason === null || reason in r || reason === 'resolve_disabled' || reason === 'disabled';
   if (!own && r.rule_set !== undefined && !['any', 'all', 'not', 'candidates_disagree'].includes(reason)) {
-    return `不在规则集 ${short(strings(r.rule_set))} 里`;
+    return tr('不在规则集 $1 里', 'Not in rule set $1', 'Нет в наборе правил $1', short(strings(r.rule_set)));
   }
   switch (reason) {
     case 'mode':
-      return `当前模式不是${short(strings(r.mode).map(modeLabel))}`;
+      return tr(
+        '当前模式不是$1',
+        'Mode is not $1',
+        'Режим отличается от «$1»',
+        short(strings(r.mode).map(modeLabel)),
+      );
     case 'network':
-      return `网络不是 ${short(strings(r.network).map((n) => n.toUpperCase()))}`;
+      return tr(
+        '网络不是 $1',
+        'Network is not $1',
+        'Сеть отличается от «$1»',
+        short(strings(r.network).map((n) => n.toUpperCase())),
+      );
     case 'ip_protocol':
-      return `IP 协议不是 ${short(protocols(r.ip_protocol))}`;
+      return tr(
+        'IP 协议不是 $1',
+        'IP protocol is not $1',
+        'Протокол IP отличается от $1',
+        short(protocols(r.ip_protocol)),
+      );
     case 'inbound':
-      return `不是从入站 ${short(strings(r.inbound))} 进来的`;
+      return tr(
+        '不是从入站 $1 进来的',
+        'Not from inbound $1',
+        'Вход отличается от $1',
+        short(strings(r.inbound)),
+      );
     case 'port':
     case 'port_range':
-      return '端口不符';
+      return tr('端口不符', 'Port mismatch', 'Порт не совпал');
     case 'source_port':
     case 'source_port_range':
-      return '来源端口不符';
+      return tr('来源端口不符', 'Source port mismatch', 'Порт источника не совпал');
     case 'domain':
-      return `域名不是 ${short(strings(r.domain))}`;
+      return tr('域名不是 $1', 'Domain is not $1', 'Домен отличается от $1', short(strings(r.domain)));
     case 'domain_suffix':
-      return `域名后缀不是 ${short(strings(r.domain_suffix))}`;
+      return tr(
+        '域名后缀不是 $1',
+        'Domain suffix is not $1',
+        'Суффикс домена отличается от $1',
+        short(strings(r.domain_suffix)),
+      );
     case 'domain_keyword':
-      return `域名不包含 ${short(strings(r.domain_keyword))}`;
+      return tr(
+        '域名不包含 $1',
+        'Domain does not contain $1',
+        'Домен не содержит $1',
+        short(strings(r.domain_keyword)),
+      );
     case 'domain_wildcard':
     case 'domain_regex':
-      return '域名不符合规则里的模式';
+      return tr(
+        '域名不符合规则里的模式',
+        'Domain does not match the rule pattern',
+        'Домен не соответствует шаблону правила',
+      );
     case 'rule_set':
-      return `不在规则集 ${short(strings(r.rule_set))} 里`;
+      return tr(
+        '不在规则集 $1 里',
+        'Not in rule set $1',
+        'Нет в наборе правил $1',
+        short(strings(r.rule_set)),
+      );
     case 'ip_is_private':
-      return '目标不是私有地址';
+      return tr(
+        '目标不是私有地址',
+        'Destination is not a private address',
+        'Цель не является частным адресом',
+      );
     case 'ip_cidr':
-      return `目标不在 ${short(strings(r.ip_cidr))} 里`;
+      return tr('目标不在 $1 里', 'Destination outside $1', 'Цель вне $1', short(strings(r.ip_cidr)));
     case 'source_ip_cidr':
     case 'source_ip_is_private':
-      return '来源地址不符';
+      return tr('来源地址不符', 'Source address mismatch', 'Адрес источника не совпал');
     case 'resolve_disabled':
-      return '目标是域名且规则不解析，IP 条件不成立';
+      return tr(
+        '目标是域名且规则不解析，IP 条件不成立',
+        'The rule does not resolve this domain, so the IP condition fails',
+        'Правило не разрешает домен, поэтому условие по IP не выполнено',
+      );
     case 'auth_user':
-      return '认证用户不符';
+      return tr('认证用户不符', 'Authenticated user mismatch', 'Пользователь не совпал');
     case 'any':
     case 'all':
     case 'not':
-      return '组合条件不成立';
+      return tr('组合条件不成立', 'Combined condition not met', 'Составное условие не выполнено');
     case 'candidates_disagree':
-      return '同一地址对应的几个域名结论不一致';
+      return tr(
+        '同一地址对应的几个域名结论不一致',
+        'Domains sharing an address gave conflicting results',
+        'Результаты для доменов с одним адресом расходятся',
+      );
     case 'disabled':
-      return '已停用';
+      return tr('已停用', 'Disabled', 'Отключено');
     case null:
-      return '条件不成立';
+      return tr('条件不成立', 'Condition not met', 'Условие не выполнено');
     default:
-      return `条件 ${reason} 不成立`;
+      return tr('条件 $1 不成立', 'Condition $1 not met', 'Условие $1 не выполнено', reason);
   }
 }
 
 /** `api.example.com 解析为 203.0.113.7（remote-dns，24 ms）`. */
 export function describeResolution(r: Obj): string {
   const servers = strings(r.servers);
-  const how = [servers.join('、'), typeof r.elapsed_ms === 'number' ? `${r.elapsed_ms} ms` : '']
+  const how = [
+    servers.join(tr('、', ', ', ', ')),
+    typeof r.elapsed_ms === 'number' ? `${r.elapsed_ms} ${tr('ms', 'ms', 'мс')}` : '',
+  ]
     .filter(Boolean)
-    .join('，');
+    .join(tr('，', ', ', ', '));
   const result = r.result;
   const what =
     isObj(result) && Array.isArray(result.addresses)
-      ? `解析为 ${result.addresses.map(String).join('、')}`
+      ? tr(
+          '解析为 $1',
+          'Resolved to $1',
+          'Получен адрес $1',
+          result.addresses.map(String).join(tr('、', ', ', ', ')),
+        )
       : isObj(result) && 'failed' in result
-        ? `解析失败（${String(result.failed)}）`
-        : '解析后没有地址';
-  return `${String(r.name ?? '')} ${what}${how ? `（${how}）` : ''}`;
+        ? tr(
+            '解析失败（$1）',
+            'Resolution failed ($1)',
+            'Ошибка разрешения имени ($1)',
+            String(result.failed),
+          )
+        : tr('解析后没有地址', 'No addresses returned', 'Запрос не вернул адресов');
+  return `${String(r.name ?? '')} ${what}${how ? tr('（$1）', ' ($1)', ' ($1)', how) : ''}`;
 }
 
 function ruleName(index: number, name: unknown, config: RuleView[]): string {
   if (typeof name === 'string' && name) return name;
-  return config[index]?.name ?? `规则 ${index + 1}`;
+  return config[index]?.name ?? tr('规则 $1', 'Rule $1', 'Правило $1', index + 1);
 }
 
 export function explain(record: unknown, config: unknown): Explanation {
@@ -170,7 +275,20 @@ export function explain(record: unknown, config: unknown): Explanation {
   const owner = identity.package ?? identity.path ?? identity.name;
   const process =
     lookup && typeof lookup.elapsed_ms === 'number'
-      ? `应用查询 · ${typeof owner === 'string' ? owner : `未识别（${lookup.reason ?? '未知原因'}）`} · ${lookup.elapsed_ms} 毫秒`
+      ? tr(
+          '应用查询 · $1 · $2 毫秒',
+          'App query · $1 · $2 ms',
+          'Запрос приложения · $1 · $2 мс',
+          typeof owner === 'string'
+            ? owner
+            : tr(
+                '未识别（$1）',
+                'Unrecognized ($1)',
+                'Не распознано ($1)',
+                lookup.reason ?? tr('未知原因', 'Unknown reason', 'Причина неизвестна'),
+              ),
+          lookup.elapsed_ms,
+        )
       : undefined;
   const rows: TraceRow[] = [];
   let matched: TraceRow | null = null;
@@ -195,7 +313,18 @@ export function explain(record: unknown, config: unknown): Explanation {
         index: e.rule,
         name: ruleName(e.rule, null, configured),
         result: 'pending',
-        why: e.need === 'resolve' ? '要解析域名才能判断，解释到这里为止' : '要识别连接里的域名才能判断',
+        why:
+          e.need === 'resolve'
+            ? tr(
+                '要解析域名才能判断，解释到这里为止',
+                'DNS resolution required to continue',
+                'Для продолжения нужно разрешить домен',
+              )
+            : tr(
+                '要识别连接里的域名才能判断',
+                'Need to identify the domain in the connection',
+                'Нужно определить домен в подключении',
+              ),
       });
     }
   }
@@ -207,11 +336,25 @@ export function explain(record: unknown, config: unknown): Explanation {
         ? {
             index: null,
             inferred: key,
-            name: '推导规则',
+            name: tr('推导规则', 'Inferred rule', 'Вычисленное правило'),
             result: 'matched',
-            why: `使用目标的默认去向 ${key}`,
+            why: tr(
+              '使用目标的默认去向 $1',
+              'Using default route for destination: $1',
+              'Маршрут цели по умолчанию: $1',
+              key,
+            ),
           }
-        : { index: null, name: '最终', result: 'matched', why: '没有规则命中，使用 final' };
+        : {
+            index: null,
+            name: tr('最终', 'Final', 'Итог'),
+            result: 'matched',
+            why: tr(
+              '没有规则命中，使用 final',
+              'No rule matched. Using final',
+              'Совпадений нет. Применяется final',
+            ),
+          };
     rows.push(matched);
   }
 
@@ -248,10 +391,11 @@ export function explain(record: unknown, config: unknown): Explanation {
  * numbers rules from 1 here); `final` → `最终`.
  */
 export function ruleFromSummary(reason: string): string {
-  if (reason.startsWith('inferred route.lan_direct ')) return '局域网直连';
-  if (reason.startsWith('final')) return '最终';
+  if (reason.startsWith('inferred route.lan_direct '))
+    return tr('局域网直连', 'Direct LAN access', 'Напрямую по локальной сети');
+  if (reason.startsWith('final')) return tr('最终', 'Final', 'Итог');
   const m = /^rule (\d+)(?: \(([^)]*)\))?/.exec(reason);
-  if (m) return m[2] ?? `规则 ${m[1]}`;
+  if (m) return m[2] ?? tr('规则 $1', 'Rule $1', 'Правило $1', m[1]);
   return reason;
 }
 

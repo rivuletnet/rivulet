@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // Labels and summaries for Tailscale endpoints and their peers.
 import type {
   Reason,
@@ -13,7 +14,7 @@ import { bare, tailscaleState, WORDS } from './words';
 export const STATE_LABELS: Record<TailscaleState, string> = {
   starting: tailscaleState('starting'),
   needs_login: tailscaleState('needs_login'),
-  needs_approval: '等待管理员批准',
+  needs_approval: tr('等待管理员批准', 'Awaiting admin approval', 'Ожидается одобрение'),
   running: tailscaleState('running'),
 };
 
@@ -38,10 +39,10 @@ export function errorCategory(error: string): string {
 }
 
 const ERROR_LABELS: Record<string, string> = {
-  control: '连不上控制服务器',
-  relay: 'DERP 中继出错',
-  state: '状态目录出错',
-  config: '配置有误',
+  control: tr('连不上控制服务器', 'Cannot reach control server', 'Нет связи с сервером управления'),
+  relay: tr('DERP 中继出错', 'DERP relay error', 'Ошибка ретранслятора DERP'),
+  state: tr('状态目录出错', 'State directory error', 'Ошибка каталога состояния'),
+  config: tr('配置有误', 'Invalid configuration', 'Ошибка конфигурации'),
 };
 
 export function errorLabel(error: string): string {
@@ -53,7 +54,7 @@ export function wakeRelayLabel(reason: Reason): string {
   return [
     bare(reason.code),
     typeof region === 'number' && `DERP ${region}`,
-    typeof elapsed_ms === 'number' && `${elapsed_ms} ms`,
+    typeof elapsed_ms === 'number' && `${elapsed_ms} ${tr('ms', 'ms', 'мс')}`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -62,8 +63,11 @@ export function wakeRelayLabel(reason: Reason): string {
 /** `中继 · tyo`, `直连`, `空闲`. */
 export function pathLabel(p: TailscalePeer): string {
   if (p.path === 'direct') return WORDS.direct;
-  if (p.path === 'relay') return p.relay ? `中继 · ${p.relay}` : '中继';
-  return '空闲';
+  if (p.path === 'relay')
+    return p.relay
+      ? tr('中继 · $1', 'Relay · $1', 'Ретранслятор · $1', p.relay)
+      : tr('中继', 'Relay', 'Ретранслятор');
+  return tr('空闲', 'Idle', 'Простой');
 }
 
 export function peerTone(p: TailscalePeer): DotTone {
@@ -139,9 +143,24 @@ export function applyUpdate(
 /** The endpoint's Taildrop state in one line. The panel does not move files: files
  * waiting in the inbox are taken by the macOS app or `rivulet tailscale file get`. */
 export function taildropLine(t: TaildropStatus): string {
-  if (!t.enabled) return 'tailnet 没有为这台设备开启文件共享';
-  if (t.to_directory) return '收到的文件直接放进 taildrop_directory';
+  if (!t.enabled)
+    return tr(
+      'tailnet 没有为这台设备开启文件共享',
+      'File sharing is disabled for this device on the tailnet',
+      'Обмен файлами в сети tailnet для этого устройства выключен',
+    );
+  if (t.to_directory)
+    return tr(
+      '收到的文件直接放进 taildrop_directory',
+      'Incoming files are saved directly to taildrop_directory',
+      'Входящие файлы сохраняются в taildrop_directory',
+    );
   if (t.waiting > 0)
-    return `收件箱里有 ${t.waiting} 个文件，用 App 或 rivulet tailscale file get <目录> 取走`;
-  return '收件箱是空的';
+    return tr(
+      '收件箱里有 $1 个文件，用 App 或 rivulet tailscale file get <目录> 取走',
+      'Inbox files: $1. Retrieve them in the app or run rivulet tailscale file get <directory>',
+      'Файлов во входящих: $1. Заберите их в приложении или выполните rivulet tailscale file get <каталог>',
+      t.waiting,
+    );
+  return tr('收件箱是空的', 'Inbox empty', 'Входящих файлов нет');
 }

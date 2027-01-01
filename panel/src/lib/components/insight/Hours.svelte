@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // An app's day by the hour.
   import type { InsightAppPoint } from '../../api/schema.gen';
   import { timeOfDay } from '../../format';
@@ -24,7 +26,7 @@
 </script>
 
 <h3>
-  24 小时流量
+  {tr('24 小时流量', 'Traffic over 24 hours', 'Трафик за 24 часа')}
   {#if read}
     <span class="num">{clock(read.start_ms)}</span>
     <Flow value={read.counts.downloaded_bytes} />
@@ -51,7 +53,9 @@
       </span>
     {/each}
   </div>
-  <div class="when num"><span>{clock(hours[0]?.start_ms ?? 0)}</span><span>现在</span></div>
+  <div class="when num">
+    <span>{clock(hours[0]?.start_ms ?? 0)}</span><span>{tr('现在', 'Now', 'Сейчас')}</span>
+  </div>
 {/if}
 
 <style>

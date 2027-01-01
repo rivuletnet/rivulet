@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { ruleNumber, WORDS } from '../words';
   import { onMount, tick } from 'svelte';
   import Dialog from '../components/Dialog.svelte';
-  import { fill, message } from '../text.gen';
+  import { fill, message } from '../text';
   import { groups, ruleLines, type Group } from '../rule-layout';
   import type { ConfigView, HitCount, RouteHits, RuleFinding, RuleSetMatch } from '../api/schema.gen';
   import Button from '../components/Button.svelte';
@@ -312,7 +314,10 @@
   async function saved(generation: number) {
     busy = true;
     if (app.config?.generation !== generation) {
-      const current = await app.run(() => app.kernel.rpc.config(), '刷新配置失败');
+      const current = await app.run(
+        () => app.kernel.rpc.config(),
+        tr('刷新配置失败', 'Could not refresh configuration', 'Не удалось обновить конфигурацию'),
+      );
       if (current && current.generation >= (app.config?.generation ?? 0)) app.config = current;
     }
     busy = false;
@@ -362,21 +367,33 @@
           ],
         },
         what: message['rule.edit_note'] ?? '',
-        note: '修改规则注释',
+        note: tr('修改规则注释', 'Edit rule comments', 'Изменить комментарии к правилу'),
       };
     }
     if (move) {
       const c = moveChange(list, fileRules, move.from, move.to);
       const name = String(list[move.from]?.rule.name ?? ruleNumber(move.from + 1));
-      return c && { c, what: `把「${name}」移到第 ${move.to + 1} 条后`, note: `规则「${name}」调整顺序` };
+      return (
+        c && {
+          c,
+          what: tr(
+            '把「$1」移到第 $2 条后',
+            'After moving “$1” to position $2',
+            'После перемещения «$1» на позицию $2',
+            name,
+            move.to + 1,
+          ),
+          note: tr('规则「$1」调整顺序', 'Reorder rule “$1”', 'Переместить правило «$1»', name),
+        }
+      );
     }
     if (selected === null || !draft) return null;
     const name = draft.name.trim() || describeConditions(fromDraft(draft));
     if (removing && typeof selected === 'number') {
       return {
         c: removeChange(list, fileRules, selected),
-        what: '删掉这条规则后',
-        note: `删除规则「${name}」`,
+        what: tr('删掉这条规则后', 'After deleting this rule', 'После удаления правила'),
+        note: tr('删除规则「$1」', 'Delete rule “$1”', 'Удалить правило «$1»', name),
       };
     }
     const value = fromDraft(draft);
@@ -385,16 +402,16 @@
     if (selected === 'new')
       return {
         c: insertChange(list, fileRules, newAt, value, comment),
-        what: '加上这条规则后',
-        note: `新增规则「${name}」`,
+        what: tr('加上这条规则后', 'With this rule', 'С этим правилом'),
+        note: tr('新增规则「$1」', 'Add rule “$1”', 'Добавить правило «$1»', name),
       };
     const was = list[selected]?.rule;
     const what =
       was && was.disabled !== value.disabled
         ? value.disabled
-          ? '停用这条规则后'
-          : '启用这条规则后'
-        : '改动后';
+          ? tr('停用这条规则后', 'After disabling this rule', 'После отключения правила')
+          : tr('启用这条规则后', 'After enabling this rule', 'После включения правила')
+        : tr('改动后', 'After the change', 'После изменения');
     return {
       c: replaceChange(
         list,
@@ -404,17 +421,31 @@
         noteChanged ? comment : undefined,
       ),
       what,
-      note: `规则「${name}」${what.replace('后', '')}`,
+      note:
+        was && was.disabled !== value.disabled
+          ? value.disabled
+            ? tr('规则「$1」停用这条规则', 'Disable rule “$1”', 'Отключить правило «$1»', name)
+            : tr('规则「$1」启用这条规则', 'Enable rule “$1”', 'Включить правило «$1»', name)
+          : tr('规则「$1」改动', 'Edit rule “$1”', 'Изменить правило «$1»', name),
     };
   });
 
   let editing = $derived(typeof selected === 'number' ? list[selected] : null);
   let problem = $derived.by(() => {
     if (base && (base.generation !== app.config?.generation || base.file.path !== app.config?.file.path))
-      return '配置已更改，请重新打开这条规则';
+      return tr(
+        '配置已更改，请重新打开这条规则',
+        'Configuration changed. Reopen this rule.',
+        'Конфигурация изменилась. Снова откройте правило.',
+      );
     if (!draft || removing || move || !change) return '';
     const empty = draft.rows.find((r) => !r.values.length);
-    if (empty) return '请填写' + fieldOf(empty.field).label + '，或去掉这个条件';
+    if (empty)
+      return (
+        tr('请填写', 'Enter ', 'Заполните поле ') +
+        fieldOf(empty.field).label +
+        tr('，或去掉这个条件', ' or remove this condition', ' или уберите условие')
+      );
     const others = list
       .filter((o) => o.index !== selected)
       .map((o) => (typeof o.rule.name === 'string' ? o.rule.name : ''))
@@ -435,14 +466,18 @@
           base_generation: before,
           connection_policy: 'disconnect',
         }),
-      '临时应用失败',
+      tr('临时应用失败', 'Could not apply temporary change', 'Не удалось применить временное изменение'),
     );
     busy = false;
     if (r) {
-      app.toast(`已临时应用${expiryLabel(expires)}`, 'info', {
-        remove: r.id,
-        made: r.generation,
-      });
+      app.toast(
+        tr('已临时应用$1', 'Applied temporarily: $1', 'Применено временно: $1', expiryLabel(expires)),
+        'info',
+        {
+          remove: r.id,
+          made: r.generation,
+        },
+      );
       await saved(r.generation);
     }
   }
@@ -451,13 +486,25 @@
     if (!o.overlay || hold(() => void revoke(o))) return;
     busy = true;
     const id = o.overlay.id;
-    const r = await app.run(() => app.kernel.rpc.call('overlay.remove', { id }), '撤销失败');
+    const r = await app.run(
+      () => app.kernel.rpc.call('overlay.remove', { id }),
+      tr('撤销失败', 'Could not undo', 'Не удалось отменить'),
+    );
     busy = false;
     if (r) {
-      app.toast(`已撤销临时修改：${overlayTitle(o.overlay)}`, 'info', {
-        made: r.generation,
-        restore: o.overlay,
-      });
+      app.toast(
+        tr(
+          '已撤销临时修改：$1',
+          'Undid temporary change: $1',
+          'Отменено временное изменение: $1',
+          overlayTitle(o.overlay),
+        ),
+        'info',
+        {
+          made: r.generation,
+          restore: o.overlay,
+        },
+      );
       await saved(r.generation);
     }
   }
@@ -489,7 +536,14 @@
   function kept(generation: number) {
     const stays = !!keeping?.overlay && replaced.length === 0;
     keeping = null;
-    if (stays) app.toast('这条临时修改还改了别的，留着没撤销');
+    if (stays)
+      app.toast(
+        tr(
+          '这条临时修改还改了别的，留着没撤销',
+          'This change also affects other settings, so it was kept',
+          'Изменение затрагивает и другие настройки, поэтому сохранено',
+        ),
+      );
     return saved(generation);
   }
 
@@ -597,7 +651,7 @@
 
   function expiry(o: RuleOrigin): string {
     const e = o.overlay?.expires_at_ms;
-    return e ? span(e - app.now) : '直到撤销';
+    return e ? span(e - app.now) : tr('直到撤销', 'Until undone', 'До отмены');
   }
 
   // A review belongs to the generation it was opened on. A clean inspector
@@ -637,9 +691,12 @@
     {#if problem}
       <p class="warn" role="alert">{problem}</p>
       <div class="actions">
-        <Button onclick={leave}>不保存</Button><Button variant="primary" onclick={continueEditing}>
-          继续编辑
-        </Button><Button disabled>保存</Button>
+        <Button onclick={leave}>{tr('不保存', 'Don’t save', 'Не сохранять')}</Button><Button
+          variant="primary"
+          onclick={continueEditing}
+        >
+          {tr('继续编辑', 'Keep editing', 'Продолжить правку')}
+        </Button><Button disabled>{tr('保存', 'Save', 'Сохранить')}</Button>
       </div>
     {:else}
       {@const file = canWrite && change.c.write}
@@ -678,13 +735,20 @@
 {/snippet}
 
 {#snippet hitCount(h: HitCount | null, disabled = false)}
-  <span class="hits num" title="命中次数从内核启动算起">
+  <span
+    class="hits num"
+    title={tr(
+      '命中次数从内核启动算起',
+      'Matches counted since the core started',
+      'Совпадения с момента запуска ядра',
+    )}
+  >
     {#if disabled}
-      <small>已停用</small>
+      <small>{tr('已停用', 'Disabled', 'Отключено')}</small>
     {:else if !h}
       <b>—</b>
     {:else if !h.hits}
-      <small>没命中过</small>
+      <small>{tr('没命中过', 'No hits', 'Нет совп.')}</small>
     {:else}
       <b>{count(h.hits)}</b>
       {#if h.last_hit_ms}<small>{ago(h.last_hit_ms, app.now)}</small>{/if}
@@ -700,7 +764,9 @@
   {/if}
   <div class="actions">
     {#if change && !noteChanged && app.can('overlay.add')}
-      <Button onclick={applyTemporarily} disabled={busy || !!problem}>临时应用</Button>
+      <Button onclick={applyTemporarily} disabled={busy || !!problem}>
+        {tr('临时应用', 'Apply temporarily', 'Применить временно')}
+      </Button>
       <ExpirySelect bind:value={expires} disabled={busy || !!problem} />
     {/if}
     {#if change?.c.write && canWrite}
@@ -712,16 +778,23 @@
         }}
         disabled={busy || !!problem}
       >
-        写进配置
+        {tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}
       </Button>
     {/if}
-    {#if draft && !change}<a class="small link" href={href('config', 'edit')}>在配置文本里打开</a>{/if}
+    {#if draft && !change}<a class="small link" href={href('config', 'edit')}>
+        {tr('在配置文本里打开', 'Open in configuration text', 'Открыть в тексте конфигурации')}
+      </a>{/if}
     <span class="grow"></span>
     {#if typeof selected === 'number' && !change && canChange}
-      <Button variant="ghost" icon="trash" label="删除这条规则" onclick={() => (removing = true)} />
+      <Button
+        variant="ghost"
+        icon="trash"
+        label={tr('删除这条规则', 'Delete this rule', 'Удалить это правило')}
+        onclick={() => (removing = true)}
+      />
     {/if}
     {#if change || !draft}<Button variant="ghost" disabled={busy} onclick={() => discard()}>
-        {change ? '不保存' : '关闭'}
+        {change ? tr('不保存', 'Don’t save', 'Не сохранять') : tr('关闭', 'Close', 'Закрыть')}
       </Button>{/if}
   </div>
 {/snippet}
@@ -741,36 +814,53 @@
 {/snippet}
 
 <div class="page" inert={app.undoing}>
-  <PageHeader title={WORDS.rule} meta="{list.length} 条{temporary ? ` · ${temporary} 条临时` : ''}">
+  <PageHeader
+    title={WORDS.rule}
+    meta={tr(
+      '$1 条$2',
+      '$1$2',
+      '$1$2',
+      list.length,
+      temporary ? tr(' · $1 条临时', ' · temporary: $1', ' · временных: $1', temporary) : '',
+    )}
+  >
     {#snippet actions()}
       <label class="search">
         <Icon name="search" size={14} />
-        <span class="sr-only">搜索规则或试一个域名</span>
+        <span class="sr-only">
+          {tr('搜索规则或试一个域名', 'Search rules or test a domain', 'Поиск правил или проверка домена')}
+        </span>
         <input
           bind:value={query}
-          placeholder="搜索规则或试一个域名…"
+          placeholder={tr(
+            '搜索规则或试一个域名…',
+            'Search rules or test a domain…',
+            'Поиск правил или проверка домена…',
+          )}
           autocapitalize="off"
           spellcheck="false"
         />
       </label>
       {#if !ui.phone}
         <Segmented
-          label="筛选"
+          label={tr('筛选', 'Filter', 'Фильтр')}
           size="sm"
           bind:value={filter}
           options={[
-            { value: 'all', label: '全部' },
-            { value: 'hit', label: '命中过' },
-            { value: 'off', label: '停用' },
+            { value: 'all', label: tr('全部', 'All', 'Все') },
+            { value: 'hit', label: tr('命中过', 'Matched', 'С совпадениями') },
+            { value: 'off', label: tr('停用', 'Disabled', 'Отключённые') },
           ]}
         />
       {/if}
-      {#if canChange}<Button variant="primary" icon="plus" onclick={create}>新建规则</Button>{/if}
+      {#if canChange}<Button variant="primary" icon="plus" onclick={create}>
+          {tr('新建规则', 'New rule', 'Новое правило')}
+        </Button>{/if}
     {/snippet}
   </PageHeader>
 
   <div class="split" class:active={!!base || !!destination} class:viewer={!canChange}>
-    <Card flush label="路由规则">
+    <Card flush label={tr('路由规则', 'Routing rules', 'Правила маршрутизации')}>
       <ol class="rules" class:dragging={!!drag}>
         {#each shown as o, i (canonical(o.rule) + o.index)}
           {@const h = hitOf(o)}
@@ -793,10 +883,19 @@
               {#if canChange}<button
                   type="button"
                   class="grip"
-                  aria-label="调整「{String(
-                    o.rule.name ?? ruleNumber(pos + 1),
-                  )}」的顺序：拖动，或按上下方向键"
-                  title={o.overlay ? '临时规则的位置由临时修改决定' : '拖动调整顺序'}
+                  aria-label={tr(
+                    '调整「$1」的顺序：拖动，或按上下方向键',
+                    'Reorder “$1” by dragging or using the up and down arrows',
+                    'Переместите «$1» мышью или стрелками вверх и вниз',
+                    String(o.rule.name ?? ruleNumber(pos + 1)),
+                  )}
+                  title={o.overlay
+                    ? tr(
+                        '临时规则的位置由临时修改决定',
+                        'Temporary changes determine rule order',
+                        'Порядок временных правил задаётся временными изменениями',
+                      )
+                    : tr('拖动调整顺序', 'Drag to reorder', 'Перетащите для смены порядка')}
                   disabled={!!o.overlay ||
                     o.fileIndex === null ||
                     (move !== null && move.from !== o.index) ||
@@ -822,7 +921,9 @@
                 <span class="rname">
                   <span class="ellipsis">{line?.title}</span>
                   {#if o.overlay}<span class="expiry" title={expiry(o)}>
-                      <Icon name="clock" size={13} /><span class="sr-only">临时规则，</span>{expiry(o)}
+                      <Icon name="clock" size={13} /><span class="sr-only">
+                        {tr('临时规则，', 'Temporary rule, ', 'Временное правило, ')}
+                      </span>{expiry(o)}
                     </span>{/if}
                 </span>
                 {#if line?.beside}
@@ -842,11 +943,17 @@
                 <Switch
                   controlled
                   checked={selected === o.index && draft ? !draft.disabled : o.rule.disabled !== true}
-                  label="{o.overlay
-                    ? '撤销临时规则'
-                    : (selected === o.index && draft ? draft.disabled : o.rule.disabled === true)
-                      ? '启用'
-                      : '停用'}「{line?.title}」"
+                  label={tr(
+                    '$1「$2」',
+                    '$1“$2”',
+                    '$1«$2»',
+                    o.overlay
+                      ? tr('撤销临时规则', 'Undo temporary rule', 'Отменить временное правило')
+                      : (selected === o.index && draft ? draft.disabled : o.rule.disabled === true)
+                        ? tr('启用', 'Enable', 'Включить')
+                        : tr('停用', 'Disable', 'Отключить'),
+                    line?.title,
+                  )}
                   disabled={busy ||
                     (!!o.overlay && !(Array.isArray(o.overlay.ops) && o.overlay.ops.length === 1))}
                   onchange={(on) => (o.overlay ? void revoke(o) : select(o, on))}
@@ -858,14 +965,20 @@
             {/if}
           </li>
         {:else}
-          <li class="empty">{query ? '没有符合的规则' : '还没有用户规则'}</li>
+          <li class="empty">
+            {query
+              ? tr('没有符合的规则', 'No matching rules', 'Подходящих правил нет')
+              : tr('还没有用户规则', 'No user rules yet', 'Пользовательских правил пока нет')}
+          </li>
         {/each}
         <li class="entry">
           <div class="final">
             <span class="arrow" aria-hidden="true">↳</span>
             <span class="main">
-              <span class="rname">默认</span>
-              <span class="rcond">未命中的连接</span>
+              <span class="rname">{tr('默认', 'Default', 'По умолчанию')}</span>
+              <span class="rcond">
+                {tr('未命中的连接', 'Unmatched connections', 'Подключения без совпадений')}
+              </span>
             </span>
             <span class="rout"><OutboundTag tag={finalTag ?? ''} /></span>
             {@render hitCount(hits?.final ?? null)}
@@ -876,7 +989,7 @@
 
     <div class="side" bind:this={side}>
       {#if destination}
-        <Card label="试一个域名">
+        <Card label={tr('试一个域名', 'Test a domain', 'Проверить домен')}>
           <div class="pane">
             <div class="pane-head">
               <h2 class="ellipsis">{destination}</h2>
@@ -891,17 +1004,30 @@
               {explanation}
               outbounds={app.outbounds}
               compact
-              placeholder={trying || '正在看会命中哪条规则…'}
+              placeholder={trying ||
+                tr('正在看会命中哪条规则…', 'Checking which rule matches…', 'Проверка совпадений…')}
             />
             <div>
-              <div class="label">在哪些规则集里</div>
+              <div class="label">
+                {tr('在哪些规则集里', 'Matching rule sets', 'Подходящие наборы правил')}
+              </div>
               {#if !inSets}
-                <p class="muted small">正在查…</p>
+                <p class="muted small">{tr('正在查…', 'Looking up…', 'Поиск…')}</p>
               {:else if !inSets.matches.length}
                 <p class="muted small">
-                  不在任何规则集里{inSets.unavailable?.length
-                    ? `（${inSets.unavailable.map((u) => u.name).join('、')} 暂时查不了）`
-                    : ''}
+                  {tr(
+                    '不在任何规则集里$1',
+                    'Not in any rule set$1',
+                    'Нет ни в одном наборе правил$1',
+                    inSets.unavailable?.length
+                      ? tr(
+                          '（$1 暂时查不了）',
+                          ' ($1 unavailable)',
+                          ' ($1 недоступно)',
+                          inSets.unavailable.map((u) => u.name).join(tr('、', ', ', ', ')),
+                        )
+                      : '',
+                  )}
                 </p>
               {:else}
                 <ul class="sets">
@@ -910,7 +1036,15 @@
                       <Tag size="xs">{m.name}</Tag>
                       <span class="small">{fieldOf(m.field).label} <code class="mono">{m.value}</code></span>
                       <span class="muted small num">
-                        第 {m.entry + 1} 项{m.other_conditions ? '，另有其他条件' : ''}
+                        {tr(
+                          '第 $1 项$2',
+                          'Item $1$2',
+                          'Элемент $1$2',
+                          m.entry + 1,
+                          m.other_conditions
+                            ? tr('，另有其他条件', ', with other conditions', ', есть другие условия')
+                            : '',
+                        )}
                       </span>
                     </li>
                   {/each}
@@ -922,28 +1056,61 @@
       {/if}
 
       {#if block || move}
-        <Card highlight={!!change} label={move ? '调整顺序' : message['rule.edit_note']}>
+        <Card
+          highlight={!!change}
+          label={move ? tr('调整顺序', 'Reorder', 'Изменить порядок') : message['rule.edit_note']}
+        >
           <div class="pane edit">
             <div class="pane-head">
-              <h2 tabindex="-1">{move ? '调整顺序' : block?.side === 'above' ? '上方注释' : '下方注释'}</h2>
+              <h2 tabindex="-1">
+                {move
+                  ? tr('调整顺序', 'Reorder', 'Изменить порядок')
+                  : block?.side === 'above'
+                    ? tr('上方注释', 'Comments above', 'Комментарии выше')
+                    : tr('下方注释', 'Comments below', 'Комментарии ниже')}
+              </h2>
             </div>
             {#if move}<p class="small">
-                把「{movingName}」从第 {move.from + 1} 条移到第 {move.to + 1} 条。
+                {tr(
+                  '把「$1」从第 $2 条移到第 $3 条。',
+                  'Move “$1” from position $2 to $3.',
+                  'Переместить «$1» с позиции $2 на $3.',
+                  movingName,
+                  move.from + 1,
+                  move.to + 1,
+                )}
               </p>{/if}
             {#if review && change?.c.write}
               {@render reviewFile(change.c.write)}
             {:else}
-              {#if block}<textarea aria-label="注释" bind:value={comment} rows="4" disabled={busy}
-                ></textarea>{/if}
+              {#if block}<textarea
+                  aria-label={tr('注释', 'Comment', 'Комментарий')}
+                  bind:value={comment}
+                  rows="4"
+                  disabled={busy}></textarea>{/if}
               {@render controls()}
             {/if}
           </div>
         </Card>
       {:else if keeping && keepOps}
-        <Card highlight label="写进配置">
+        <Card highlight label={tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}>
           <div class="pane">
-            <div class="pane-head"><h2 tabindex="-1">把临时规则写进配置</h2></div>
-            <p class="small">在配置文件同样的位置加上这条规则，代替那条临时修改。</p>
+            <div class="pane-head">
+              <h2 tabindex="-1">
+                {tr(
+                  '把临时规则写进配置',
+                  'Save temporary rule to configuration',
+                  'Записать временное правило в конфигурацию',
+                )}
+              </h2>
+            </div>
+            <p class="small">
+              {tr(
+                '在配置文件同样的位置加上这条规则，代替那条临时修改。',
+                'Add this rule at the same position in the file, replacing the temporary change.',
+                'Добавить правило на ту же позицию в файле вместо временного изменения.',
+              )}
+            </p>
             <PatchReview
               ops={keepOps}
               mode="write"
@@ -956,25 +1123,36 @@
           </div>
         </Card>
       {:else if draft && selected !== null}
-        <Card highlight={!!change} label={canChange ? '编辑规则' : '规则详情'}>
+        <Card
+          highlight={!!change}
+          label={canChange
+            ? tr('编辑规则', 'Edit rule', 'Изменить правило')
+            : tr('规则详情', 'Rule details', 'Сведения о правиле')}
+        >
           <div class="pane edit">
             <div class="pane-head">
               <h2 tabindex="-1" class="ellipsis">
                 {selected === 'new'
-                  ? '新规则'
+                  ? tr('新规则', 'New rule', 'Новое правило')
                   : String(editing?.rule.name ?? ruleNumber((editing?.index ?? 0) + 1))}
               </h2>
               <span class="grow"></span>
               {#if selected === 'new'}
                 <label class="pos">
-                  <span>放在</span>
+                  <span>{tr('放在', 'Position', 'Позиция')}</span>
                   <select bind:value={newAt}>
                     {#each list as o (o.index)}
                       <option value={o.index}>
-                        第 {o.index + 1} 条「{String(o.rule.name ?? o.index + 1)}」之前
+                        {tr(
+                          '第 $1 条「$2」之前',
+                          'Before #$1 “$2”',
+                          'Перед №$1 «$2»',
+                          o.index + 1,
+                          String(o.rule.name ?? o.index + 1),
+                        )}
                       </option>
                     {/each}
-                    <option value={list.length}>最后</option>
+                    <option value={list.length}>{tr('最后', 'Last', 'В конце')}</option>
                   </select>
                 </label>
               {:else}
@@ -984,7 +1162,7 @@
                 size="sm"
                 variant="ghost"
                 icon="close"
-                label="关闭详情"
+                label={tr('关闭详情', 'Close details', 'Закрыть сведения')}
                 disabled={busy}
                 onclick={closeEditor}
               />
@@ -993,20 +1171,31 @@
             {#if editing?.overlay}
               <div class="temp">
                 <p>
-                  这条规则来自临时修改「{overlayTitle(editing.overlay)}」，{editing.overlay.expires_at_ms
-                    ? `${span(editing.overlay.expires_at_ms - app.now)}后到期`
-                    : '直到撤销'}。
+                  {tr(
+                    '这条规则来自临时修改「$1」，$2。',
+                    'This rule comes from the temporary change “$1”, $2.',
+                    'Источник правила — временное изменение «$1», $2.',
+                    overlayTitle(editing.overlay),
+                    editing.overlay.expires_at_ms
+                      ? tr(
+                          '$1后到期',
+                          'expires in $1',
+                          'истекает через $1',
+                          span(editing.overlay.expires_at_ms - app.now),
+                        )
+                      : tr('直到撤销', 'Until undone', 'До отмены'),
+                  )}
                 </p>
                 {#if canChange}<div class="actions">
                     <Button onclick={() => editing && revoke(editing)} disabled={!app.can('overlay.remove')}>
-                      撤销
+                      {tr('撤销', 'Undo', 'Отменить')}
                     </Button>
                     <Button
                       variant="primary"
                       onclick={() => (keeping = editing)}
                       disabled={!canWrite || !keepOps || busy}
                     >
-                      写进配置
+                      {tr('写进配置', 'Save to configuration', 'Записать в конфигурацию')}
                     </Button>
                   </div>{/if}
               </div>
@@ -1023,19 +1212,33 @@
               <p class="small">{describeConditions(editing?.rule)}</p>
               {#if draft.action === 'reject'}<div>
                   <OutboundTag reject />
-                  {draft.method === 'drop' ? '丢弃' : '明确拒绝'}
+                  {draft.method === 'drop'
+                    ? tr('丢弃', 'Drop', 'Отбросить')
+                    : tr('明确拒绝', 'Reject explicitly', 'Явно отклонить')}
                 </div>
               {:else}<div><OutboundTag tag={draft.outbound} /></div>{/if}
-              {#if draft.resolve}<p class="small">先解析成 IP 再比较 IP 条件</p>{/if}
+              {#if draft.resolve}<p class="small">
+                  {tr(
+                    '先解析成 IP 再比较 IP 条件',
+                    'Resolve to IP before checking IP conditions',
+                    'Разрешать домен перед проверкой условий по IP',
+                  )}
+                </p>{/if}
               {#if Object.keys(draft.extra).length}<pre>{JSON.stringify(draft.extra, null, 2)}</pre>{/if}
               {#if comment}<p class="annotation">{@render noteText(comment)}</p>{/if}
             {:else}
               {#key selected}<RuleEditor bind:draft bind:pending disabled={removing || busy} />{/key}
               {#if removing}
-                <p class="warn">删掉之后，原来命中它的连接会往下找别的规则。</p>
+                <p class="warn">
+                  {tr(
+                    '删掉之后，原来命中它的连接会往下找别的规则。',
+                    'After deletion, connections that used this rule will be checked against subsequent rules.',
+                    'После удаления к подходившим подключениям будут применяться следующие правила.',
+                  )}
+                </p>
               {:else if canWrite && (selected === 'new' || editing?.fileIndex != null)}
                 <label>
-                  <span class="label">注释</span>
+                  <span class="label">{tr('注释', 'Comment', 'Комментарий')}</span>
                   <textarea bind:value={comment} rows="2" disabled={busy}></textarea>
                 </label>
                 {#if editing && editing.fileIndex !== null && currentGroup}
@@ -1059,22 +1262,40 @@
                     </Button>
                     {#if blocks[editing.index + 1] !== group}
                       <Button variant="link" size="sm" onclick={() => editBlock(group, 'below')}>
-                        {group.below ? '改下面的注释' : '在下面加注释'}
+                        {group.below
+                          ? tr('改下面的注释', 'Edit comment below', 'Изменить комментарий ниже')
+                          : tr('在下面加注释', 'Add comment below', 'Добавить комментарий ниже')}
                       </Button>
                     {/if}
                   </div>
                 {/if}
               {:else if comment}<p class="annotation">{@render noteText(comment)}</p>{/if}
               {@render controls()}
-              {#if change}<a class="small link" href={href('config', 'edit')}>在配置文本里打开</a>{/if}
+              {#if change}<a class="small link" href={href('config', 'edit')}>
+                  {tr('在配置文本里打开', 'Open in configuration text', 'Открыть в тексте конфигурации')}
+                </a>{/if}
             {/if}
           </div>
         </Card>
       {:else if !destination}
         <Card label={WORDS.rule}>
           <div class="pane hint-pane">
-            <p>{canChange ? '选一条规则查看和修改' : '选一条规则查看详情'}</p>
-            <p class="muted">输入域名或 IP，查看命中的规则和规则集。</p>
+            <p>
+              {canChange
+                ? tr(
+                    '选一条规则查看和修改',
+                    'Select a rule to view and edit',
+                    'Выберите правило для просмотра и правки',
+                  )
+                : tr('选一条规则查看详情', 'Select a rule for details', 'Выберите правило для просмотра')}
+            </p>
+            <p class="muted">
+              {tr(
+                '输入域名或 IP，查看命中的规则和规则集。',
+                'Enter a domain or IP to see matching rules and rule sets.',
+                'Введите домен или IP для проверки правил и наборов.',
+              )}
+            </p>
           </div>
         </Card>
       {/if}

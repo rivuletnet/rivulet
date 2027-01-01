@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // JSON-RPC 2.0 over a WebSocket: requests with timeouts, the event subscription and
 // reconnection. The daemon speaks the same protocol on its Unix socket; the method
 // catalogue and types come from crates/control/schema/control.json.
@@ -151,7 +152,7 @@ export class RpcClient {
       s.onclose = null;
       s.close(1000);
     }
-    this.failAll('连接已关闭');
+    this.failAll(tr('连接已关闭', 'Connection closed', 'Подключение закрыто'));
   }
 
   /** Calls a method. Calls made while disconnected wait for the connection, within the timeout. */
@@ -162,7 +163,12 @@ export class RpcClient {
     return new Promise<Result<M>>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new RpcError({ code: ErrorCode.Timeout, message: `${method} 超时` }));
+        reject(
+          new RpcError({
+            code: ErrorCode.Timeout,
+            message: tr('$1 超时', '$1 timed out', 'Истекло время ожидания: $1', method),
+          }),
+        );
       }, PATIENT[method] ?? this.opts.timeoutMs);
       const p: Pending = {
         method,
@@ -267,7 +273,12 @@ export class RpcClient {
         if (p.sent) {
           clearTimeout(p.timer);
           this.pending.delete(id);
-          p.reject(new RpcError({ code: ErrorCode.Disconnected, message: '与内核的连接断开了' }));
+          p.reject(
+            new RpcError({
+              code: ErrorCode.Disconnected,
+              message: tr('与内核的连接断开了', 'Disconnected from the core', 'Соединение с ядром потеряно'),
+            }),
+          );
         }
       }
       // 1008 (policy): the daemon ended the connection because the session did.
@@ -292,7 +303,7 @@ export class RpcClient {
           if (ok) go();
           else {
             this.setStatus('unauthorized');
-            this.failAll('登录已失效');
+            this.failAll(tr('登录已失效', 'Session expired', 'Сеанс истёк'));
           }
         },
         () => go(),

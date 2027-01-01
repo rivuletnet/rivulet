@@ -1,9 +1,10 @@
+import { tr } from './locale';
 // The words for the kernel's reason codes (`crates/core/src/reason.rs`), from the text
 // table (`apps/text.toml`): a code's phrase with its params filled in, as the table's
 // header says the client works them out. A code the table does not have, or none at all,
 // shows the kernel's English instead.
-import { ago, size, timeOfDay } from './format';
-import * as text from './text.gen';
+import { decimal, ago, size, timeOfDay } from './format';
+import * as text from './text';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -14,7 +15,7 @@ function plain(v: unknown): string | undefined {
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   if (Array.isArray(v)) {
     const items = v.filter((x) => typeof x === 'string' || typeof x === 'number').map(String);
-    return items.length ? items.join('、') : undefined;
+    return items.length ? items.join(tr('、', ', ', ', ')) : undefined;
   }
   return undefined;
 }
@@ -26,16 +27,16 @@ const int = (p: Obj, key: string): number | undefined => {
 
 /** `5 s`, `1.5 s`, `800 ms`. */
 export function timeout(ms: number): string {
-  if (ms < 1000) return `${ms} ms`;
-  if (ms % 1000 === 0) return `${ms / 1000} s`;
-  return `${(ms / 1000).toFixed(1)} s`;
+  if (ms < 1000) return `${ms} ${tr('ms', 'ms', 'мс')}`;
+  if (ms % 1000 === 0) return `${ms / 1000} ${tr('s', 's', 'с')}`;
+  return `${decimal((ms / 1000).toFixed(1))} ${tr('s', 's', 'с')}`;
 }
 
 /** `#4 ads`, `#4`, or the rule's name, or `默认` for the fallback. */
 function rule(p: Obj): string {
   const i = int(p, 'rule');
   const name = plain(p.rule_name);
-  if (i === undefined) return name ?? '默认';
+  if (i === undefined) return name ?? tr('默认', 'Default', 'По умолчанию');
   return `#${i + 1}${name ? ` ${name}` : ''}`;
 }
 
@@ -50,8 +51,11 @@ function scopes(v: unknown): string | undefined {
   if (!isObj(v)) return undefined;
   const rows = Object.keys(v)
     .sort()
-    .map((domain) => `${domain === '.' ? '默认域' : domain} → ${plain(v[domain]) ?? ''}`);
-  return rows.length ? rows.join('，') : undefined;
+    .map(
+      (domain) =>
+        `${domain === '.' ? tr('默认域', 'Default domain', 'Домен по умолчанию') : domain} → ${plain(v[domain]) ?? ''}`,
+    );
+  return rows.length ? rows.join(tr('，', ', ', ', ')) : undefined;
 }
 
 /** The key's variant the params ask for (`dns.rejected/drop`), if the table has it. */
@@ -75,11 +79,18 @@ function args(code: string, p: Obj): Record<string, string | undefined> {
   const ms = int(p, 'timeout_ms');
   out.timeout = ms === undefined ? undefined : timeout(ms);
   const elapsed = int(p, 'elapsed_ms');
-  out.elapsed = elapsed === undefined ? undefined : `${elapsed} ms`;
+  out.elapsed = elapsed === undefined ? undefined : `${elapsed} ${tr('ms', 'ms', 'мс')}`;
   const seen = int(p, 'last_seen_ms');
   if (seen !== undefined) {
     const d = new Date(seen);
-    out.seen = `${d.getMonth() + 1}月${d.getDate()}日 ${timeOfDay(seen).slice(0, 5)}`;
+    out.seen = tr(
+      '$1月$2日 $3',
+      '$3, $1/$2',
+      '$3, $2.$1',
+      d.getMonth() + 1,
+      d.getDate(),
+      timeOfDay(seen).slice(0, 5),
+    );
     out.ago = ago(seen);
   }
   const limit = int(p, 'limit_bytes');

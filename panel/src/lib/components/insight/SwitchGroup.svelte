@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // Changes all that goes through a group, or takes that back.
   import { useApp } from '../../stores/context';
   import Button from '../Button.svelte';
@@ -16,9 +18,13 @@
 
 <Button
   size="sm"
-  title="{group} {back ? '换回' : '换到'} {app.outbound(to)}"
+  title="{group} {back
+    ? tr('换回', 'Switch back', 'Вернуть')
+    : tr('换到', 'Switch to', 'Перейти на')} {app.outbound(to)}"
   disabled={!app.can('selector.select')}
   onclick={() => void app.insight.report.switchGroup(group, from, to)}
 >
-  {back ? `${group} 换回 ${app.outbound(to)}` : `换整个${name}`}
+  {back
+    ? tr('$1 换回 $2', 'Switch $1 back to $2', 'Вернуть $1 на $2', group, app.outbound(to))
+    : tr('换整个$1', 'Switch all of $1', 'Переключить всю группу $1', name)}
 </Button>

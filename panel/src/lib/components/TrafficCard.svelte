@@ -1,11 +1,13 @@
 <script lang="ts" module>
+  import { readLocal, writeLocal, tr } from '../locale';
+
   import type { TrafficRange } from '../api/traffic';
 
   /** Where the chosen range is kept: the page or the panel left and opened again shows it. */
   export const RANGE_KEY = 'rivulet.traffic.range';
 
   function savedRange(): TrafficRange {
-    const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(RANGE_KEY);
+    const saved = readLocal(RANGE_KEY);
     return saved === 'hour' || saved === 'day' ? saved : 'minute';
   }
 </script>
@@ -24,7 +26,7 @@
 
   let range = $state<TrafficRange>(savedRange());
   $effect(() => {
-    localStorage.setItem(RANGE_KEY, range);
+    writeLocal(RANGE_KEY, range);
   });
   let points = $derived(app.trafficFor(range));
   // The numbers are the speed now whatever the range.
@@ -37,13 +39,13 @@
     <div class="row-head">
       <h2>{WORDS.traffic}</h2>
       <Segmented
-        label="时间范围"
+        label={tr('时间范围', 'Time range', 'Период')}
         size="sm"
         bind:value={range}
         options={[
-          { value: 'minute', label: '1 分钟' },
-          { value: 'hour', label: '1 小时' },
-          { value: 'day', label: '今天' },
+          { value: 'minute', label: tr('1 分钟', '1 min', '1 мин') },
+          { value: 'hour', label: tr('1 小时', '1 hr', '1 ч') },
+          { value: 'day', label: tr('今天', 'Today', 'Сегодня') },
         ]}
       />
     </div>
@@ -52,9 +54,9 @@
       <SpeedStat direction="up" current={latest.up} peak={peak.up} compact={ui.phone} />
       {#if !ui.phone}
         <dl class="today num">
-          <dt>今天下载</dt>
+          <dt>{tr('今天下载', 'Downloaded today', 'Загружено сегодня')}</dt>
           <dd>{size(app.today.down)}</dd>
-          <dt>今天上传</dt>
+          <dt>{tr('今天上传', 'Uploaded today', 'Отправлено сегодня')}</dt>
           <dd>{size(app.today.up)}</dd>
         </dl>
       {/if}
@@ -62,7 +64,15 @@
     <TrafficChart {points} {range} now={app.now} compact={ui.phone} />
     {#if ui.phone}
       <div class="phone-foot num">
-        <span>今天 ↓ {size(app.today.down)} · ↑ {size(app.today.up)}</span>
+        <span>
+          {tr(
+            '今天 ↓ $1 · ↑ $2',
+            'Today ↓ $1 · ↑ $2',
+            'Сегодня ↓ $1 · ↑ $2',
+            size(app.today.down),
+            size(app.today.up),
+          )}
+        </span>
       </div>
     {/if}
   </div>

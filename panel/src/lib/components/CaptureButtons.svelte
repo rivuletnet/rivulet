@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   // The device capture switches as two buttons that light up on their own, like the macOS
   // App's top bar: the system proxy and TUN. A dot marks the one the system disagrees
@@ -24,12 +26,17 @@
 
   function toggle(way: CaptureWay) {
     const next = !on(way);
-    void app.run(() => app.setCapture(way, next), next ? '打开接管失败' : '关闭接管失败');
+    void app.run(
+      () => app.setCapture(way, next),
+      next
+        ? tr('打开接管失败', 'Could not enable traffic capture', 'Не удалось включить перехват')
+        : tr('关闭接管失败', 'Could not disable traffic capture', 'Не удалось отключить перехват'),
+    );
   }
 </script>
 
 {#if look}
-  <div class="caps {size}" role="group" aria-label="接管">
+  <div class="caps {size}" role="group" aria-label={tr('接管', 'Traffic capture', 'Перехват трафика')}>
     {#each WAYS as w (w.way)}
       {@const drift = look.mismatched === w.way ? look.tag : null}
       <button
