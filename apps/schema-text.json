@@ -1,0 +1,2138 @@
+{
+  "TLS 设置，固定使用 Chrome 的 TLS 指纹，默认校验证书": {
+    "en": "TLS settings. Rivulet always uses Chrome’s TLS fingerprint. Certificates are verified by default.",
+    "ru": "Настройки TLS. Всегда используется отпечаток TLS браузера Chrome. По умолчанию сертификаты проверяются."
+  },
+  "额外信任的 CA 证书，内容为 PEM，可以是一个字符串或按行拆分的数组。用于自签证书或自建 CA": {
+    "en": "Additional trusted CA certificates in PEM format, as a single string or an array of lines. Use for self-signed certificates or a private CA.",
+    "ru": "Дополнительные доверенные сертификаты центров сертификации (CA) в формате PEM. Укажите одну строку или массив строк. Подходит для самоподписанных сертификатов и собственных CA."
+  },
+  "额外信任的证书": {
+    "en": "Additional trusted certificates",
+    "ru": "Дополнительные доверенные сертификаты"
+  },
+  "额外信任的 CA 证书文件，格式为 PEM。相对路径以配置文件所在目录为基准。文件改动后自动重新加载": {
+    "en": "File of additional trusted CA certificates in PEM format. Relative paths start in the configuration file’s directory. Changes are reloaded automatically.",
+    "ru": "Файл дополнительных доверенных сертификатов CA в формате PEM. Относительные пути отсчитываются от каталога файла конфигурации. При изменениях файл перечитывается автоматически."
+  },
+  "额外信任的证书文件": {
+    "en": "Additional trusted certificate file",
+    "ru": "Файл дополнительных доверенных сертификатов"
+  },
+  "该协议始终使用 TLS，可以省略，填写时只能是 `true`": {
+    "en": "This protocol always uses TLS. Omit this field or set it to `true`.",
+    "ru": "Этот протокол всегда использует TLS. Поле можно пропустить или указать `true`."
+  },
+  "启用": {
+    "en": "Enable",
+    "ru": "Включить"
+  },
+  "不校验服务器证书。启用后无法识别冒充的服务器": {
+    "en": "Skip server certificate verification. If enabled, Rivulet cannot detect a server impersonating the intended one.",
+    "ru": "Пропустить проверку сертификата сервера. При этом невозможно обнаружить подмену сервера."
+  },
+  "跳过证书校验": {
+    "en": "Skip certificate verification",
+    "ru": "Пропустить проверку сертификата"
+  },
+  "TLS 的服务器名，用于 SNI 和校验证书，默认取 `server` 的主机名": {
+    "en": "TLS server name for SNI and certificate verification. Defaults to the hostname in `server`.",
+    "ru": "Имя сервера TLS для SNI и проверки сертификата. По умолчанию берётся имя хоста из `server`."
+  },
+  "TLS 服务器名": {
+    "en": "TLS server name",
+    "ru": "Имя сервера TLS"
+  },
+  "控制接口的设置，包括允许的系统用户、HTTP 端口和账号。只能在本机修改": {
+    "en": "Control interface settings, including allowed system users, the HTTP port and accounts. Can only be changed locally.",
+    "ru": "Настройки интерфейса управления, включая допущенных пользователей системы, порт HTTP и учётные записи. Изменить их можно только на этом устройстве."
+  },
+  "可以登录网页面板和远程控制的账号": {
+    "en": "Accounts for signing in to the web panel and using remote control.",
+    "ru": "Учётные записи для входа в веб-панель и удалённого управления."
+  },
+  "一个账号": {
+    "en": "Account",
+    "ru": "Учётная запись"
+  },
+  "允许的操作，后一级包含前一级。`read_only` 只能查看，`test_traffic` 可以测速和诊断，`modify_state` 可以切换节点和修改配置，`destructive` 还可以断开连接": {
+    "en": "Each permission level includes the previous one. `read_only` allows viewing only. `test_traffic` adds latency tests and diagnostics. `modify_state` adds switching nodes and editing the configuration. `destructive` also allows closing connections.",
+    "ru": "Каждый уровень доступа включает права предыдущего. `read_only` разрешает только просмотр. `test_traffic` добавляет проверку задержки и диагностику. `modify_state` позволяет также переключать узлы и менять конфигурацию. `destructive` даёт ещё и право разрывать подключения."
+  },
+  "密码的哈希，用 `rivulet passwd` 生成": {
+    "en": "Password hash generated with `rivulet passwd`.",
+    "ru": "Хеш пароля, созданный командой `rivulet passwd`."
+  },
+  "用户名，1 到 64 个字符，只能包含英文字母、数字、`.`、`_`、`-` 和 `@`": {
+    "en": "Username, 1 to 64 characters. Only English letters, digits, `.`, `_`, `-` and `@` are allowed.",
+    "ru": "Имя пользователя длиной от 1 до 64 символов. Допустимы только буквы английского алфавита, цифры, `.`, `_`, `-` и `@`."
+  },
+  "HTTP 端口，供网页面板和远程控制使用，省略时不开启": {
+    "en": "HTTP port for the web panel and remote control. Disabled if omitted.",
+    "ru": "Порт HTTP для веб-панели и удалённого управления. Если не указан, доступ по HTTP отключён."
+  },
+  "是否启用网页面板和远程控制": {
+    "en": "Enable the web panel and remote control.",
+    "ru": "Включить веб-панель и удалённое управление."
+  },
+  "监听的 IP 地址，默认只允许本机访问。允许其他设备访问时，建议同时设置 `tls`": {
+    "en": "IP address to listen on. By default, only local access is allowed. If you allow other devices to connect, we recommend configuring `tls` too.",
+    "ru": "IP-адрес для прослушивания. По умолчанию доступ разрешён только с этого устройства. Для доступа с других устройств рекомендуем также настроить `tls`."
+  },
+  "监听的端口": {
+    "en": "Port to listen on.",
+    "ru": "Порт для прослушивания."
+  },
+  "登录的有效期，必须是大于零的整秒": {
+    "en": "Login session lifetime in whole seconds. Must be greater than zero.",
+    "ru": "Срок действия сеанса в целых секундах. Должен быть больше нуля."
+  },
+  "HTTPS 的证书和私钥，文件改动后自动更新": {
+    "en": "HTTPS certificate and private key. Changes to the files take effect automatically.",
+    "ru": "Сертификат и закрытый ключ для HTTPS. Изменения файлов применяются автоматически."
+  },
+  "证书文件，格式为 PEM。相对路径以配置文件所在目录为基准": {
+    "en": "Certificate file in PEM format. Relative paths start in the configuration file’s directory.",
+    "ru": "Файл сертификата в формате PEM. Относительные пути отсчитываются от каталога файла конфигурации."
+  },
+  "私钥文件，格式为 PEM。相对路径以配置文件所在目录为基准": {
+    "en": "Private key file in PEM format. Relative paths start in the configuration file’s directory.",
+    "ru": "Файл закрытого ключа в формате PEM. Относительные пути отсчитываются от каталога файла конфигурации."
+  },
+  "除运行内核的用户外，允许控制内核的系统用户，填写用户名或 UID": {
+    "en": "System users who can control the core in addition to the user running it. Specify usernames or UIDs.",
+    "ru": "Пользователи системы, которым разрешено управлять ядром помимо пользователя, запустившего его. Укажите имена пользователей или UID."
+  },
+  "本机设置，保存在状态目录的 `device.jsonc` 中": {
+    "en": "Local device settings stored in `device.jsonc` in the state directory.",
+    "ru": "Настройки этого устройства хранятся в файле `device.jsonc` в каталоге состояния."
+  },
+  "JSON Schema 的地址或路径，供编辑器使用": {
+    "en": "JSON Schema URL or path for editors.",
+    "ru": "URL или путь к JSON Schema для редакторов."
+  },
+  "接管方式，系统代理和 TUN 可以同时启用": {
+    "en": "Traffic capture methods. System proxy and TUN can be enabled together.",
+    "ru": "Способы перехвата трафика. Системный прокси и TUN можно включить одновременно."
+  },
+  "系统代理使用的监听的名字，需要同时启用 `system_proxy`。有多个 mixed 或 HTTP 监听时必填": {
+    "en": "Name of the listener for the system proxy. Requires `system_proxy`. Required if there are multiple mixed or HTTP listeners.",
+    "ru": "Имя слушателя для системного прокси. Требует включения `system_proxy`. Обязательно при наличии нескольких слушателей mixed или HTTP."
+  },
+  "将系统代理设为本机的 mixed 或 HTTP 监听": {
+    "en": "Use a local mixed or HTTP listener as the system proxy.",
+    "ru": "Использовать локальный слушатель mixed или HTTP в качестве системного прокси."
+  },
+  "通过 TUN 接管流量。电脑上只填写 `tun` 中的参数不会启用接管": {
+    "en": "Capture traffic via TUN. On desktop systems, setting parameters in `tun` alone does not enable capture.",
+    "ru": "Перехватывать трафик через TUN. На компьютере для включения перехвата недостаточно задать параметры в `tun`."
+  },
+  "本机在隧道中的地址，可以填写多个": {
+    "en": "Addresses of this device in the tunnel. You can specify more than one.",
+    "ru": "Адреса этого устройства в туннеле. Можно указать несколько."
+  },
+  "隧道地址，例如 `10.0.0.2/32`。省略前缀长度时表示单个地址": {
+    "en": "Tunnel address, for example `10.0.0.2/32`. Omitting the prefix length specifies a single address.",
+    "ru": "Адрес в туннеле, например `10.0.0.2/32`. Без длины префикса обозначает один адрес."
+  },
+  "地址": {
+    "en": "Address",
+    "ru": "Адрес"
+  },
+  "是否作为出口节点供其他设备使用，经管理员批准后生效": {
+    "en": "Offer this device as an exit node for other devices. Takes effect after administrator approval.",
+    "ru": "Предлагать это устройство другим в качестве выходного узла. Вступает в силу после одобрения администратором."
+  },
+  "提供出口节点": {
+    "en": "Advertise as an exit node",
+    "ru": "Объявить устройство выходным узлом"
+  },
+  "向 tailnet 发布的子网，经管理员批准后生效。其他设备发往这些子网的连接按规则处理": {
+    "en": "Subnets to advertise to the tailnet after administrator approval. Rules apply to connections from other devices to these subnets.",
+    "ru": "Подсети, объявляемые в сети tailnet после одобрения администратором. Подключения других устройств к этим подсетям обрабатываются по правилам."
+  },
+  "地址段，例如 `192.168.1.0/24`": {
+    "en": "Address range, for example `192.168.1.0/24`.",
+    "ru": "Диапазон адресов, например `192.168.1.0/24`."
+  },
+  "发布的子网": {
+    "en": "Advertised subnets",
+    "ru": "Объявляемые подсети"
+  },
+  "申请使用的标签，用于访问控制，例如 `[\"tag:server\"]`": {
+    "en": "Tags to request for access control, for example `[\"tag:server\"]`.",
+    "ru": "Запрашиваемые теги для управления доступом, например `[\"tag:server\"]`."
+  },
+  "标签，以 `tag:` 开头": {
+    "en": "Tag starting with `tag:`.",
+    "ru": "Тег с префиксом `tag:`."
+  },
+  "ACL 标签": {
+    "en": "ACL tags",
+    "ru": "Теги ACL"
+  },
+  "预授权密钥，在首次登录或登录过期时使用。省略时用 `rivulet tailscale login` 取得登录链接": {
+    "en": "Pre-authentication key for the first login or when a login expires. If omitted, use `rivulet tailscale login` to get a login link.",
+    "ru": "Ключ предварительной авторизации для первого входа или повторного входа по истечении срока авторизации. Если ключ не указан, получите ссылку для входа командой `rivulet tailscale login`."
+  },
+  "预授权 key": {
+    "en": "Pre-authentication key",
+    "ru": "Ключ предварительной авторизации"
+  },
+  "注册为临时设备，离线后由控制服务器删除": {
+    "en": "Register as an ephemeral device. The control server removes the device when it goes offline.",
+    "ru": "Зарегистрировать устройство как временное. Когда оно уйдёт из сети, сервер управления удалит его."
+  },
+  "临时节点": {
+    "en": "Ephemeral node",
+    "ru": "Временный узел"
+  },
+  "使用的出口节点，填写该设备的 MagicDNS 名字、设备名或 tailnet 地址。交给端点的流量中，目标不在 tailnet 内的部分经它发出": {
+    "en": "Exit node to use. Specify its MagicDNS name, device name or tailnet address. Traffic sent to this endpoint for destinations outside the tailnet goes through the exit node.",
+    "ru": "Укажите имя MagicDNS, имя устройства или адрес выходного узла в сети tailnet. Через этот узел проходит та часть трафика конечной точки, которая предназначена адресатам за пределами tailnet."
+  },
+  "出口节点": {
+    "en": "Exit node",
+    "ru": "Выходной узел"
+  },
+  "在 tailnet 中显示的设备名，也用于生成 MagicDNS 名字，最多 63 字节。电脑默认使用主机名，iPhone 使用机型，Android 使用系统中的设备名称或机型": {
+    "en": "Device name displayed in the tailnet and used to generate the MagicDNS name. Up to 63 bytes. Defaults to the hostname on desktops, the model on iPhone and the system device name or model on Android.",
+    "ru": "Имя устройства в сети tailnet, из которого также формируется имя MagicDNS. Не более 63 байт. По умолчанию на компьютере используется имя хоста, на iPhone — модель, а на Android — системное имя устройства или модель."
+  },
+  "设备名": {
+    "en": "Device name",
+    "ru": "Имя устройства"
+  },
+  "使用的 UDP 端口，`0` 表示每次启动时随机选择。需要其他设备主动连接本机时，应填写固定端口": {
+    "en": "UDP port. `0` selects a random port on each startup. Use a fixed port if other devices need to initiate connections to this device.",
+    "ru": "Порт UDP. При значении `0` порт выбирается случайно при каждом запуске. Укажите постоянный порт, если другие устройства должны сами подключаться к этому устройству."
+  },
+  "监听端口": {
+    "en": "Listen port",
+    "ru": "Порт прослушивания"
+  },
+  "对端的本机设置": {
+    "en": "Local settings for this peer.",
+    "ru": "Локальные настройки этого пира."
+  },
+  "预共享密钥，使用 base64 编码，两端必须一致，可以用 `wg genpsk` 生成": {
+    "en": "Base64-encoded pre-shared key. Must match on both sides. Generate one with `wg genpsk`.",
+    "ru": "Предварительно согласованный ключ в кодировке base64. Должен совпадать на обеих сторонах. Создать его можно командой `wg genpsk`."
+  },
+  "预共享密钥": {
+    "en": "Pre-shared key",
+    "ru": "Предварительно согласованный ключ"
+  },
+  "各对端的本机设置，以对端的公钥为键": {
+    "en": "Local settings for each peer, keyed by the peer’s public key.",
+    "ru": "Локальные настройки пиров. Ключ каждой записи — открытый ключ пира."
+  },
+  "对端": {
+    "en": "Peers",
+    "ru": "Пиры"
+  },
+  "本机的私钥，使用 base64 编码，可以用 `wg genkey` 生成": {
+    "en": "Base64-encoded private key of this device. Generate one with `wg genkey`.",
+    "ru": "Закрытый ключ этого устройства в кодировке base64. Создать его можно командой `wg genkey`."
+  },
+  "私钥": {
+    "en": "Private key",
+    "ru": "Закрытый ключ"
+  },
+  "保存登录密钥的目录，相对路径以配置文件所在目录为基准。省略时，第一个端点使用 `tailscale`，其余依次使用 `tailscale-2`、`tailscale-3`": {
+    "en": "Directory for login keys. Relative paths start in the configuration file’s directory. If omitted, the first endpoint uses `tailscale`, followed by `tailscale-2`, `tailscale-3` and so on.",
+    "ru": "Каталог ключей для входа. Относительные пути отсчитываются от каталога файла конфигурации. По умолчанию первая конечная точка использует `tailscale`, следующие — `tailscale-2`, `tailscale-3` и так далее."
+  },
+  "状态目录": {
+    "en": "State directory",
+    "ru": "Каталог состояния"
+  },
+  "保存 Taildrop 收到的文件的目录，相对路径以配置文件所在目录为基准。省略时存入收件箱，在 App 中或用 `rivulet tailscale file get` 取出": {
+    "en": "Directory for files received via Taildrop. Relative paths start in the configuration file’s directory. If omitted, files go to the inbox. Retrieve them in the app or with `rivulet tailscale file get`.",
+    "ru": "Каталог для файлов, полученных через Taildrop. Относительные пути отсчитываются от каталога файла конфигурации. По умолчанию файлы попадают во входящие. Забрать их можно в приложении или командой `rivulet tailscale file get`."
+  },
+  "Taildrop 目录": {
+    "en": "Taildrop directory",
+    "ru": "Каталог Taildrop"
+  },
+  "各端点的本机身份和地址，以端点的名字为键": {
+    "en": "Local identity and addresses for each endpoint, keyed by endpoint name.",
+    "ru": "Локальные идентификационные данные и адреса конечных точек. Ключ каждой записи — имя конечной точки."
+  },
+  "其他监听": {
+    "en": "Other listeners",
+    "ru": "Другие слушатели"
+  },
+  "本机的代理端口，同时支持 SOCKS5 和 HTTP": {
+    "en": "Local proxy port for both SOCKS5 and HTTP.",
+    "ru": "Порт локального прокси с поддержкой SOCKS5 и HTTP."
+  },
+  "是否启用本机代理": {
+    "en": "Enable the local proxy.",
+    "ru": "Включить локальный прокси."
+  },
+  "监听的名字": {
+    "en": "Listener name.",
+    "ru": "Имя слушателя."
+  },
+  "名字": {
+    "en": "Name",
+    "ru": "Имя"
+  },
+  "端口": {
+    "en": "Port",
+    "ru": "Порт"
+  },
+  "待机，停止全部监听、端点和接管，只保留控制接口。用 `rivulet standby on` 和 `rivulet standby off` 切换": {
+    "en": "Standby stops all listeners, endpoints and traffic capture. Only the control interface stays active. Switch with `rivulet standby on` and `rivulet standby off`.",
+    "ru": "В режиме ожидания все слушатели, конечные точки и перехват трафика отключены. Работает только интерфейс управления. Для переключения используйте `rivulet standby on` и `rivulet standby off`."
+  },
+  "虚拟网卡，接管整台设备的流量。电脑上需要管理员权限，同时只能有一个": {
+    "en": "Virtual network interface that captures traffic for the entire device. On desktops, administrator privileges are required and only one such interface can be active at a time.",
+    "ru": "Виртуальный сетевой интерфейс для перехвата трафика всего устройства. На компьютере нужны права администратора, и одновременно может работать только один такой интерфейс."
+  },
+  "虚拟网卡的地址和前缀长度，省略时自动选择空闲的 IPv4 和 IPv6 地址段。启用 `system_dns` 时，地址段中还需要有一个可用的地址，例如使用 `/30`": {
+    "en": "Virtual interface address and prefix length. If omitted, unused IPv4 and IPv6 ranges are selected automatically. With `system_dns` enabled, the range needs a spare address, for example with a `/30` prefix.",
+    "ru": "Адрес виртуального интерфейса и длина префикса. По умолчанию автоматически выбираются свободные диапазоны IPv4 и IPv6. При включённом `system_dns` в диапазоне нужен ещё один свободный адрес. Подойдёт, например, префикс `/30`."
+  },
+  "地址和前缀长度，例如 `172.19.0.1/30`": {
+    "en": "Address and prefix length, for example `172.19.0.1/30`.",
+    "ru": "Адрес и длина префикса, например `172.19.0.1/30`."
+  },
+  "自动添加路由，将流量导入虚拟网卡，不替换系统的默认路由。只处理网卡拥有地址的地址族。自行管理路由时关闭": {
+    "en": "Automatically add routes to direct traffic through the virtual interface without replacing the system default route. Only address families configured on the interface are handled. Disable to manage routes manually.",
+    "ru": "Автоматически добавлять маршруты через виртуальный интерфейс, сохраняя системный маршрут по умолчанию. Обрабатываются только семейства адресов, назначенных интерфейсу. Отключите для ручного управления маршрутами."
+  },
+  "自动路由": {
+    "en": "Automatic routing",
+    "ru": "Автоматическая маршрутизация"
+  },
+  "内核意外停止或无法启动时，拒绝原本进入虚拟网卡的流量，局域网不受影响。需要启用 `auto_route`，只对 Linux 和 macOS 的系统服务有效": {
+    "en": "If the core stops unexpectedly or fails to start, block traffic that would go through the virtual interface. LAN traffic is unaffected. Requires `auto_route` and only works for system services on Linux and macOS.",
+    "ru": "Если ядро аварийно завершится или не запустится, блокировать трафик, который должен был идти через виртуальный интерфейс. Локальная сеть остаётся доступной. Требуется `auto_route`. Работает только для системных служб Linux и macOS."
+  },
+  "崩溃时断网": {
+    "en": "Block traffic on crash",
+    "ru": "Блокировать трафик при сбое"
+  },
+  "由 Rivulet 回答进入虚拟网卡的 DNS 查询，包括发往任意地址 53 端口的 UDP 和 TCP": {
+    "en": "Let Rivulet answer DNS queries entering the virtual interface, including UDP and TCP queries to port 53 at any address.",
+    "ru": "Поручить Rivulet отвечать на DNS-запросы, поступающие на виртуальный интерфейс, включая запросы по UDP и TCP на порт 53 любого адреса."
+  },
+  "接管 DNS": {
+    "en": "Capture DNS queries",
+    "ru": "Перехватывать DNS-запросы"
+  },
+  "不接管这些应用的流量。只对 Android 有效": {
+    "en": "Exclude these apps from traffic capture. Android only.",
+    "ru": "Не перехватывать трафик этих приложений. Только для Android."
+  },
+  "Android 应用的包名": {
+    "en": "Android app package name.",
+    "ru": "Имя пакета приложения Android."
+  },
+  "不导入这些应用": {
+    "en": "Exclude these apps",
+    "ru": "Исключить эти приложения"
+  },
+  "只接管这些应用的流量。只对 Android 有效，不能与 `exclude_package` 同时使用": {
+    "en": "Capture traffic only from these apps. Android only. Cannot be used with `exclude_package`.",
+    "ru": "Перехватывать трафик только этих приложений. Только для Android. Несовместимо с `exclude_package`."
+  },
+  "只导入这些应用": {
+    "en": "Include only these apps",
+    "ru": "Включить только эти приложения"
+  },
+  "虚拟网卡的名字，省略时由系统分配。macOS 上只能是 `utun` 加数字，Linux 上可以用 `%d` 表示自动编号": {
+    "en": "Virtual interface name. The system assigns one if omitted. On macOS, use `utun` followed by digits. On Linux, use `%d` for automatic numbering.",
+    "ru": "Имя виртуального интерфейса. Если его не указать, имя назначит система. В macOS допустимо только `utun` с цифрами в конце. В Linux для автоматической нумерации можно использовать `%d`."
+  },
+  "网卡名": {
+    "en": "Interface name",
+    "ru": "Имя интерфейса"
+  },
+  "虚拟网卡的 MTU。iOS 上超过系统允许的值时自动降低": {
+    "en": "Virtual interface MTU. On iOS, values above the system limit are reduced automatically.",
+    "ru": "MTU виртуального интерфейса. В iOS значения выше системного ограничения автоматически снижаются."
+  },
+  "名字，供规则、`detour`、组和命令行等引用": {
+    "en": "Name used in rules, `detour`, groups, the command line and other references.",
+    "ru": "Имя для ссылок в правилах, `detour`, группах, командной строке и других настройках."
+  },
+  "导入虚拟网卡的地址段，默认为全部。网卡没有对应地址族的地址时报错": {
+    "en": "Address ranges to route through the virtual interface. Defaults to all ranges. A range causes an error if the interface has no address in that family.",
+    "ru": "Диапазоны адресов для маршрутизации через виртуальный интерфейс. По умолчанию включены все диапазоны. Если у интерфейса нет адреса соответствующего семейства, возникает ошибка."
+  },
+  "地址段，例如 `10.0.0.0/8`": {
+    "en": "Address range, for example `10.0.0.0/8`.",
+    "ru": "Диапазон адресов, например `10.0.0.0/8`."
+  },
+  "导入网卡的范围": {
+    "en": "Ranges routed through the interface",
+    "ru": "Диапазоны для маршрутизации через интерфейс"
+  },
+  "不导入虚拟网卡的地址段，从 `route_address` 中排除": {
+    "en": "Address ranges to exclude from `route_address` so they bypass the virtual interface.",
+    "ru": "Диапазоны адресов, исключаемые из `route_address`. Трафик к ним идёт в обход виртуального интерфейса."
+  },
+  "地址段": {
+    "en": "Address range",
+    "ru": "Диапазон адресов"
+  },
+  "不导入网卡的范围": {
+    "en": "Ranges excluded from the interface",
+    "ru": "Диапазоны для обхода интерфейса"
+  },
+  "阻止流量绕过虚拟网卡：未导入的地址族无法访问，不经过网卡的 DNS 查询被拒绝。需要启用 `auto_route`": {
+    "en": "Prevent traffic from bypassing the virtual interface. Block access to address families outside the tunnel and reject DNS queries that bypass the interface. Requires `auto_route`.",
+    "ru": "Запретить обход виртуального интерфейса. Семейства адресов вне туннеля становятся недоступны, а DNS-запросы в обход интерфейса отклоняются. Требуется `auto_route`."
+  },
+  "严格路由": {
+    "en": "Strict routing",
+    "ru": "Строгая маршрутизация"
+  },
+  "将系统 DNS 设为虚拟网卡中的地址，默认与 `auto_route` 相同。需要启用 `dns_hijack`": {
+    "en": "Set the system DNS server to an address on the virtual interface. Defaults to the value of `auto_route`. Requires `dns_hijack`.",
+    "ru": "Использовать адрес виртуального интерфейса в качестве системного DNS-сервера. По умолчанию совпадает со значением `auto_route`. Требуется `dns_hijack`."
+  },
+  "系统 DNS": {
+    "en": "System DNS",
+    "ru": "Системный DNS"
+  },
+  "DNS 设置，指定域名查询由谁回答": {
+    "en": "DNS settings that determine who answers domain name queries.",
+    "ru": "Настройки DNS определяют, кто отвечает на запросы доменных имён."
+  },
+  "没有规则命中时使用的服务器。填写了 `servers` 时必填": {
+    "en": "Server to use when no rule matches. Required if `servers` is set.",
+    "ru": "Сервер, который используется, если ни одно правило не подошло. Обязателен, если задано `servers`."
+  },
+  "域名对应的固定地址，域名需要完全一致。优先于系统 hosts 文件和 DNS 规则": {
+    "en": "Fixed addresses for exact domain name matches. Take precedence over the system hosts file and DNS rules.",
+    "ru": "Статические адреса для точных совпадений доменных имён. Имеют приоритет над системным файлом hosts и правилами DNS."
+  },
+  "DNS 规则，按顺序匹配，第一条命中的规则生效": {
+    "en": "DNS rules are checked in order. The first match applies.",
+    "ru": "Правила DNS проверяются по порядку. Применяется первое подходящее правило."
+  },
+  "DNS 服务器": {
+    "en": "DNS servers",
+    "ru": "DNS-серверы"
+  },
+  "连接使用的地址类型，对全部连接有效": {
+    "en": "Address family to use for all connections.",
+    "ru": "Семейство адресов для всех подключений."
+  },
+  "对应用的 HTTPS 记录查询返回空应答，避免应用使用其中的地址绕过分流": {
+    "en": "Return empty responses to HTTPS record queries from apps so they cannot use the addresses in those records to bypass routing rules.",
+    "ru": "Возвращать пустой ответ на запросы приложений о записях HTTPS, чтобы приложения не могли использовать адреса из этих записей для обхода правил маршрутизации."
+  },
+  "使用系统的 hosts 文件，文件改动后自动更新。在 Android 和 iOS 上无效": {
+    "en": "Use the system hosts file and reload it automatically when it changes. Has no effect on Android or iOS.",
+    "ru": "Использовать системный файл hosts и автоматически перечитывать его при изменениях. Не действует на Android и iOS."
+  },
+  "该服务器的缓存设置，各服务器的缓存相互独立": {
+    "en": "Cache settings for this server. Each server has its own cache.",
+    "ru": "Настройки кеша этого сервера. У каждого сервера свой кеш."
+  },
+  "是否缓存回答": {
+    "en": "Cache responses.",
+    "ru": "Кешировать ответы."
+  },
+  "过期超过该时长的结果不再使用": {
+    "en": "Stop using expired results once this much time has passed since expiration.",
+    "ru": "Не использовать результаты, если с момента истечения их срока действия прошло больше указанного времени."
+  },
+  "最长的缓存时间，单位为秒，不能小于 `min_ttl`": {
+    "en": "Maximum cache lifetime in seconds. Must be at least `min_ttl`.",
+    "ru": "Максимальное время хранения в кеше в секундах. Не может быть меньше `min_ttl`."
+  },
+  "最短的缓存时间，单位为秒": {
+    "en": "Minimum cache lifetime in seconds.",
+    "ru": "Минимальное время хранения в кеше в секундах."
+  },
+  "缓存过期后，先返回原有结果，同时在后台更新": {
+    "en": "After a cache entry expires, return the existing result immediately and refresh it in the background.",
+    "ru": "После истечения срока действия записи сразу возвращать прежний результат и обновлять его в фоновом режиме."
+  },
+  "条件，可以嵌套，不能包含名字、动作等规则设置": {
+    "en": "Conditions can be nested. Rule settings such as names and actions are not allowed here.",
+    "ru": "Условия можно вкладывать друг в друга. Указывать настройки правил, в том числе имя и действие, нельзя."
+  },
+  "一组条件，需要全部成立": {
+    "en": "All of these conditions must match.",
+    "ru": "Должны выполняться все эти условия."
+  },
+  "一组条件，任意一个成立即可": {
+    "en": "At least one of these conditions must match.",
+    "ru": "Должно выполняться хотя бы одно из этих условий."
+  },
+  "客户端在监听端口认证时使用的用户名": {
+    "en": "Username the client used to authenticate with the listener.",
+    "ru": "Имя пользователя, с которым клиент прошёл аутентификацию на порту слушателя."
+  },
+  "与该域名完全相同": {
+    "en": "Exact domain name match.",
+    "ru": "Точное совпадение доменного имени."
+  },
+  "域名中包含该文字": {
+    "en": "The domain name contains this text.",
+    "ru": "Доменное имя содержит этот текст."
+  },
+  "域名匹配该正则表达式，只接受 Go 和 Rust 共同支持的写法": {
+    "en": "The domain name matches this regular expression. Only syntax supported by both Go and Rust is accepted.",
+    "ru": "Доменное имя соответствует этому регулярному выражению. Допустим только синтаксис, который поддерживают и Go, и Rust."
+  },
+  "该域名及其子域名。`example.com` 匹配自身和 `a.example.com`，不匹配 `badexample.com`。写成 `.example.com` 时含义相同": {
+    "en": "This domain and its subdomains. `example.com` matches itself and `a.example.com`, but excludes `badexample.com`. Writing `.example.com` has the same effect.",
+    "ru": "Этот домен и его поддомены. Для `example.com` совпадут сам домен и `a.example.com`, но не `badexample.com`. Запись `.example.com` равнозначна."
+  },
+  "域名匹配该通配符。`*` 匹配任意数量的字符，包括点，`?` 匹配一个字符": {
+    "en": "The domain name matches this pattern. `*` matches any number of characters, including dots, and `?` matches one character.",
+    "ru": "Доменное имя соответствует этому шаблону. `*` обозначает любое количество символов, включая точки, а `?` — один символ."
+  },
+  "连接进入的监听或端点的名字": {
+    "en": "Name of the listener or endpoint that received the connection.",
+    "ru": "Имя слушателя или конечной точки, принявших подключение."
+  },
+  "目标 IP 属于该地址段，也可以填写单个 IP。目标是域名时，结果取决于规则的 `resolve`": {
+    "en": "The destination IP falls within this range. A single IP is also accepted. For domain names, the result depends on the rule’s `resolve` setting.",
+    "ru": "IP-адрес назначения входит в этот диапазон. Можно указать и один IP-адрес. Для доменных имён результат зависит от параметра `resolve` в правиле."
+  },
+  "目标是否为私有地址": {
+    "en": "Whether the destination address is private.",
+    "ru": "Является ли адрес назначения частным."
+  },
+  "IP 协议，填写名称或协议号，例如 `tcp`、`udp`、`icmp`、`icmpv6`、`gre`、`esp` 或 `sctp`。IPv6 的 ping 属于 `icmpv6`": {
+    "en": "IP protocol name or number, for example `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `esp` or `sctp`. IPv6 ping uses `icmpv6`.",
+    "ru": "Имя или номер протокола IP, например `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `esp` или `sctp`. Для ping по IPv6 используется `icmpv6`."
+  },
+  "当前的模式，默认为 `rule`，用 `rivulet mode <模式>` 切换": {
+    "en": "Current mode. Defaults to `rule`. Switch with `rivulet mode <mode>`.",
+    "ru": "Текущий режим. По умолчанию `rule`. Для переключения используйте `rivulet mode <режим>`."
+  },
+  "传输协议": {
+    "en": "Transport protocol",
+    "ru": "Транспортный протокол"
+  },
+  "设备当前所在网络的类型：Wi-Fi、有线、移动数据或其他": {
+    "en": "Current network type on this device (Wi-Fi, wired, mobile data or other).",
+    "ru": "Тип текущей сети устройства (Wi-Fi, проводная сеть, мобильная сеть или другая)."
+  },
+  "一个条件，不成立时匹配": {
+    "en": "Matches when this condition is false.",
+    "ru": "Совпадение, если это условие не выполняется."
+  },
+  "查询的来源。`hijack` 是应用的查询，`route` 是路由规则需要的解析，`outbound` 是连接节点或直连目标时的解析": {
+    "en": "Query source. `hijack` covers app queries, `route` covers lookups for routing rules and `outbound` covers lookups for connecting to nodes or directly to destinations.",
+    "ru": "Источник запроса. `hijack` — запросы приложений, `route` — разрешение имён для правил маршрутизации, `outbound` — разрешение имён при подключении к узлам или напрямую к адресатам."
+  },
+  "目标端口": {
+    "en": "Destination port",
+    "ru": "Порт назначения"
+  },
+  "目标端口的范围，包含两端，格式为 `\"起:止\"`。可以省略其中一端，例如 `\":1024\"` 或 `\"8000:\"`": {
+    "en": "Inclusive destination port range in the format `\"start:end\"`. Either bound can be omitted, as in `\":1024\"` or `\"8000:\"`.",
+    "ru": "Диапазон портов назначения с обеими границами включительно в формате `\"начало:конец\"`. Одну из границ можно опустить, например `\":1024\"` или `\"8000:\"`."
+  },
+  "DNS 服务器或 Tailscale 端点的名字，查询的域名属于其负责的范围时成立，包括 MagicDNS 名字和拆分 DNS 的后缀": {
+    "en": "Name of a DNS server or Tailscale endpoint. Matches queries for names it handles, including MagicDNS names and split DNS suffixes.",
+    "ru": "Имя DNS-сервера или конечной точки Tailscale. Условие выполняется для обслуживаемых ими доменов, включая имена MagicDNS и суффиксы раздельного DNS."
+  },
+  "查询的记录类型，填写名称或编号，例如 `A`、`AAAA` 或 `HTTPS`": {
+    "en": "Record type to query, by name or number, for example `A`, `AAAA` or `HTTPS`.",
+    "ru": "Имя или номер запрашиваемого типа записи, например `A`, `AAAA` или `HTTPS`."
+  },
+  "规则集的名字，匹配其中的内容即成立": {
+    "en": "Rule set name. Matches if an entry in the set matches.",
+    "ru": "Имя набора правил. Достаточно совпадения с одной записью из набора."
+  },
+  "来源 IP 属于该地址段": {
+    "en": "The source IP falls within this range.",
+    "ru": "Исходный IP-адрес входит в этот диапазон."
+  },
+  "来源是否为私有地址": {
+    "en": "Whether the source address is private.",
+    "ru": "Является ли исходный адрес частным."
+  },
+  "来源端口": {
+    "en": "Source port",
+    "ru": "Исходный порт"
+  },
+  "来源端口的范围，写法与 `port_range` 相同": {
+    "en": "Source port range in the same format as `port_range`.",
+    "ru": "Диапазон исходных портов в том же формате, что и `port_range`."
+  },
+  "设备当前所在 Wi-Fi 的名称，需要完全相同，区分大小写": {
+    "en": "Exact, case-sensitive name of the Wi-Fi network this device is connected to.",
+    "ru": "Точное имя сети Wi-Fi, к которой подключено устройство, с учётом регистра."
+  },
+  "DNS 规则。不同的条件需要全部成立，同一条件的多个值匹配任意一个即可。按顺序匹配，第一条命中的规则生效": {
+    "en": "DNS rule. All conditions must match. For a condition with multiple values, any one value is enough. Rules are checked in order and the first match applies.",
+    "ru": "Правило DNS. Должны выполняться все условия. Если у условия несколько значений, достаточно совпадения с одним из них. Правила проверяются по порядку, применяется первое подходящее."
+  },
+  "命中后的处理。`route` 交给 `server`，`reject` 拦截查询": {
+    "en": "Action on match. `route` sends the query to `server` and `reject` blocks it.",
+    "ru": "Действие при совпадении. `route` отправляет запрос на `server`, а `reject` блокирует его."
+  },
+  "停用该规则，但保留在配置中": {
+    "en": "Disable this rule but keep it in the configuration.",
+    "ru": "Отключить правило, сохранив его в конфигурации."
+  },
+  "拦截方式，只能用于 `reject`。`refused` 返回 REFUSED，`drop` 不作应答": {
+    "en": "How to block queries when using `reject`. `refused` returns REFUSED and `drop` sends no response.",
+    "ru": "Способ блокировки запросов только для `reject`. При `refused` возвращается REFUSED, при `drop` ответ не отправляется."
+  },
+  "规则的名字，显示在诊断和统计中。用名字修改规则时，名字不能重复": {
+    "en": "Rule name shown in diagnostics and statistics. Names must be unique to edit rules by name.",
+    "ru": "Имя правила в диагностике и статистике. Для изменения правил по имени нужны уникальные имена."
+  },
+  "DNS 规则不解析正在查询的域名。无论是否启用，目标 IP 条件始终不成立": {
+    "en": "DNS rules never resolve the name being queried. Destination IP conditions never match, regardless of this setting.",
+    "ru": "Правила DNS не разрешают запрашиваемое доменное имя. Условия по IP-адресу назначения не выполняются независимо от этой настройки."
+  },
+  "回答查询的 DNS 服务器的名字，`action` 为 `route` 时必填": {
+    "en": "Name of the DNS server that answers the query. Required when `action` is `route`.",
+    "ru": "Имя DNS-сервера, который отвечает на запрос. Обязательно, если для `action` задано `route`."
+  },
+  "使用 UDP 的普通 DNS": {
+    "en": "Plain DNS over UDP",
+    "ru": "Обычный DNS по UDP"
+  },
+  "服务器域名对应的 IP 列表，或用来解析该域名的另一个 DNS 服务器。`server` 为 IP 或填写了 `detour` 时不能使用": {
+    "en": "List of IP addresses for the server’s hostname or another DNS server to resolve it. Cannot be used if `server` is an IP address or `detour` is set.",
+    "ru": "Список IP-адресов для доменного имени сервера или другой DNS-сервер для разрешения этого имени. Нельзя использовать, если в `server` указан IP-адрес или задан `detour`."
+  },
+  "随查询发送的客户端地址段（ECS），可以是 IP 或地址段": {
+    "en": "Client subnet (ECS) sent with the query. Specify an IP address or address range.",
+    "ru": "Подсеть клиента (ECS), передаваемая с запросом. Укажите IP-адрес или диапазон адресов."
+  },
+  "连接服务器时使用的去向。省略时按规则选择，解析节点域名时直连": {
+    "en": "Outbound for connecting to the server. If omitted, routing rules apply, except that node hostnames are resolved over a direct connection.",
+    "ru": "Исходящий маршрут для подключения к серверу. Если не указан, маршрут выбирается по правилам, а доменные имена узлов разрешаются напрямую."
+  },
+  "服务器端口": {
+    "en": "Server port",
+    "ru": "Порт сервера"
+  },
+  "服务器地址，IP 或域名。填写域名时，默认由当前网络的 DNS 解析，经过代理时由代理解析": {
+    "en": "Server IP address or hostname. By default, the current network’s DNS resolves the hostname. When using a proxy, the proxy resolves it.",
+    "ru": "IP-адрес или доменное имя сервера. По умолчанию имя разрешается через DNS текущей сети, а при использовании прокси — самим прокси."
+  },
+  "单次查询的期限，例如 `500ms` 或 `5s`": {
+    "en": "Timeout for a single query, for example `500ms` or `5s`.",
+    "ru": "Время ожидания одного запроса, например `500ms` или `5s`."
+  },
+  "类型：`udp`": {
+    "en": "Type `udp`",
+    "ru": "Тип `udp`"
+  },
+  "使用 TCP 的普通 DNS": {
+    "en": "Plain DNS over TCP",
+    "ru": "Обычный DNS по TCP"
+  },
+  "类型：`tcp`": {
+    "en": "Type `tcp`",
+    "ru": "Тип `tcp`"
+  },
+  "TLS 设置，固定使用 Chrome 的 TLS 指纹": {
+    "en": "TLS settings. Rivulet always uses Chrome’s TLS fingerprint.",
+    "ru": "Настройки TLS. Всегда используется отпечаток TLS браузера Chrome."
+  },
+  "额外信任的 CA 证书，内容为 PEM，用于自建的服务器": {
+    "en": "Additional trusted CA certificates in PEM format for self-hosted servers.",
+    "ru": "Дополнительные доверенные сертификаты CA в формате PEM для собственных серверов."
+  },
+  "TLS 的服务器名，默认取 `server`": {
+    "en": "TLS server name. Defaults to `server`.",
+    "ru": "Имя сервера TLS. По умолчанию берётся из `server`."
+  },
+  "类型：`dot`": {
+    "en": "Type `dot`",
+    "ru": "Тип `dot`"
+  },
+  "请求路径": {
+    "en": "Request path",
+    "ru": "Путь запроса"
+  },
+  "类型：`doh`": {
+    "en": "Type `doh`",
+    "ru": "Тип `doh`"
+  },
+  "当前网络的 DNS 服务器": {
+    "en": "DNS server for the current network",
+    "ru": "DNS-сервер текущей сети"
+  },
+  "发送查询时使用的去向，默认直连": {
+    "en": "Outbound for sending queries. Defaults to a direct connection.",
+    "ru": "Исходящий маршрут для отправки запросов. По умолчанию запросы отправляются напрямую."
+  },
+  "类型：`system`": {
+    "en": "Type `system`",
+    "ru": "Тип `system`"
+  },
+  "系统": {
+    "en": "System",
+    "ru": "Система"
+  },
+  "服务器组，同时询问全部成员，使用最先通过检查的回答": {
+    "en": "Server group. Queries all members simultaneously and uses the first response that passes the checks.",
+    "ru": "Группа серверов. Запрос отправляется всем участникам одновременно. Используется первый ответ, прошедший проверку."
+  },
+  "回答需要满足的条件，只能填写 `all_ips` 或 `any_ip` 中的一项。不含地址的回答视为通过": {
+    "en": "Response criteria. Specify only one of `all_ips` and `any_ip`. Responses without addresses always pass.",
+    "ru": "Условия проверки ответа. Укажите только один параметр из двух — `all_ips` или `any_ip`. Ответы без адресов всегда проходят проверку."
+  },
+  "全部地址都需要满足的条件": {
+    "en": "Conditions that all addresses must meet.",
+    "ru": "Условия, которым должны соответствовать все адреса."
+  },
+  "至少一个地址需要满足的条件": {
+    "en": "Conditions that at least one address must meet.",
+    "ru": "Условия, которым должен соответствовать хотя бы один адрес."
+  },
+  "将域名不存在（NXDOMAIN）视为失败，默认视为有效的回答": {
+    "en": "Treat a nonexistent domain (NXDOMAIN) as a failure. By default, it counts as a valid response.",
+    "ru": "Считать отсутствие домена (NXDOMAIN) ошибкой. По умолчанию такой ответ считается допустимым."
+  },
+  "没有回答通过检查时改用的服务器，也可以是另一个组": {
+    "en": "Server to use if no response passes the checks. Can also be another group.",
+    "ru": "Сервер на случай, если ни один ответ не пройдёт проверку. Можно указать другую группу."
+  },
+  "同时询问的服务器": {
+    "en": "Servers to query simultaneously.",
+    "ru": "Серверы для одновременного опроса."
+  },
+  "DNS 服务器的名字": {
+    "en": "DNS server name",
+    "ru": "Имя DNS-сервера"
+  },
+  "提前询问 `otherwise` 指定的服务器，以减少改用时的等待": {
+    "en": "Query the server specified in `otherwise` in advance to reduce the wait if it is needed.",
+    "ru": "Заранее отправлять запрос на сервер из `otherwise`, чтобы сократить ожидание при переходе на него."
+  },
+  "类型：`group`": {
+    "en": "Type `group`",
+    "ru": "Тип `group`"
+  },
+  "服务器组": {
+    "en": "Server group",
+    "ru": "Группа серверов"
+  },
+  "为域名分配虚拟地址，只用于回答应用的查询": {
+    "en": "Assign virtual addresses to domain names. Used only to answer app queries.",
+    "ru": "Назначать доменным именам виртуальные адреса. Используется только для ответов на запросы приложений."
+  },
+  "IPv4 虚拟地址段，至少包含 8 个地址。`null` 表示不使用 IPv4，不能与 `inet6_range` 同时为 `null`": {
+    "en": "Virtual IPv4 range with at least 8 addresses. Set to `null` to disable IPv4. This range and `inet6_range` cannot both be `null`.",
+    "ru": "Диапазон виртуальных адресов IPv4, не менее 8 адресов. Значение `null` отключает IPv4. Нельзя одновременно задать `null` здесь и в `inet6_range`."
+  },
+  "IPv6 虚拟地址段，至少包含 8 个地址。`null` 表示不使用 IPv6，不能与 `inet4_range` 同时为 `null`": {
+    "en": "Virtual IPv6 range with at least 8 addresses. Set to `null` to disable IPv6. This range and `inet4_range` cannot both be `null`.",
+    "ru": "Диапазон виртуальных адресов IPv6, не менее 8 адресов. Значение `null` отключает IPv6. Нельзя одновременно задать `null` здесь и в `inet4_range`."
+  },
+  "回答的有效期（TTL），单位为秒，必须大于零": {
+    "en": "Response lifetime (TTL) in seconds. Must be greater than zero.",
+    "ru": "Время жизни ответа (TTL) в секундах. Должно быть больше нуля."
+  },
+  "类型：`fakeip`": {
+    "en": "Type `fakeip`",
+    "ru": "Тип `fakeip`"
+  },
+  "Tailscale 的 MagicDNS，回答 tailnet 中的设备名和拆分 DNS 的域名": {
+    "en": "Tailscale MagicDNS. Resolves device names in the tailnet and domains handled by split DNS.",
+    "ru": "MagicDNS от Tailscale. Разрешает имена устройств в сети tailnet и доменные имена раздельного DNS."
+  },
+  "将 tailnet 以外的域名转发给 tailnet 的默认 DNS 服务器。关闭时，这些域名回答 NXDOMAIN": {
+    "en": "Forward queries for domains outside the tailnet to the tailnet’s default DNS server. When disabled, these queries return NXDOMAIN.",
+    "ru": "Перенаправлять запросы для доменов вне сети tailnet на её DNS-сервер по умолчанию. Если отключено, на такие запросы возвращается NXDOMAIN."
+  },
+  "允许使用不带域名后缀的短名字，按控制服务器下发的搜索域补全": {
+    "en": "Allow short names without a domain suffix. Complete them using the search domains supplied by the control server.",
+    "ru": "Разрешить короткие имена без доменного суффикса. Для их дополнения используются домены поиска, полученные от сервера управления."
+  },
+  "上游服务器不在 tailnet 中时，发送查询使用的去向": {
+    "en": "Outbound for queries when the upstream server is outside the tailnet.",
+    "ru": "Исходящий маршрут для запросов к вышестоящему серверу за пределами сети tailnet."
+  },
+  "Tailscale 端点的名字": {
+    "en": "Tailscale endpoint name",
+    "ru": "Имя конечной точки Tailscale"
+  },
+  "类型：`tailscale`": {
+    "en": "Type `tailscale`",
+    "ru": "Тип `tailscale`"
+  },
+  "端点，使本机作为一台设备加入隧道网络": {
+    "en": "An endpoint joins this device to a tunnel network.",
+    "ru": "Конечная точка подключает это устройство к туннельной сети."
+  },
+  "作为一台设备加入 tailnet，可以访问其他设备、子网和出口节点，也可以发布子网或作为出口节点": {
+    "en": "Join the tailnet as a device to access other devices, subnets and exit nodes. This device can also advertise subnets or act as an exit node.",
+    "ru": "Подключить устройство к сети tailnet для доступа к другим устройствам, подсетям и выходным узлам. Оно также может объявлять подсети или служить выходным узлом."
+  },
+  "是否接受其他设备发布的子网。关闭时只能访问 tailnet 地址": {
+    "en": "Accept subnets advertised by other devices. When disabled, only tailnet addresses are reachable.",
+    "ru": "Принимать маршруты к подсетям, объявленным другими устройствами. Если отключено, доступны только адреса сети tailnet."
+  },
+  "接受子网路由": {
+    "en": "Accept subnet routes",
+    "ru": "Принимать маршруты к подсетям"
+  },
+  "控制服务器的地址，使用 Headscale 时填写。格式为 `https://主机名`，可以附带端口，不能包含路径": {
+    "en": "Control server address for Headscale. Use `https://hostname` with an optional port and no path.",
+    "ru": "Адрес сервера управления для Headscale. Укажите `https://хост`. Можно добавить порт, путь указывать нельзя."
+  },
+  "控制服务器": {
+    "en": "Control server",
+    "ru": "Сервер управления"
+  },
+  "连接控制服务器和 DERP 中继时使用的上一跳。设备之间的直连不经过它": {
+    "en": "Previous hop for connections to the control server and DERP relays. Direct connections between devices bypass it.",
+    "ru": "Промежуточный узел для подключения к серверу управления и ретрансляторам DERP. Прямые подключения между устройствами идут в обход него."
+  },
+  "经过的出站": {
+    "en": "Outbound to use",
+    "ru": "Исходящий маршрут"
+  },
+  "是否尝试与其他设备直连。关闭时全部流量经 DERP 中继": {
+    "en": "Try to connect directly to other devices. When disabled, all traffic goes through DERP relays.",
+    "ru": "Пытаться подключаться к другим устройствам напрямую. Если отключено, весь трафик идёт через ретрансляторы DERP."
+  },
+  "打洞直连": {
+    "en": "Direct connections via hole punching",
+    "ru": "Прямые подключения через NAT (hole punching)"
+  },
+  "使用出口节点时，局域网地址仍从本机直接连接": {
+    "en": "Connect directly from this device to LAN addresses even when using an exit node.",
+    "ru": "Подключаться к адресам локальной сети напрямую с этого устройства даже при использовании выходного узла."
+  },
+  "局域网不经出口节点": {
+    "en": "Bypass exit node for LAN traffic",
+    "ru": "Обходить выходной узел для локальной сети"
+  },
+  "连接控制服务器和 DERP 中继时额外信任的 CA 证书，用于自建的服务器": {
+    "en": "Additional trusted CA certificates for connecting to a self-hosted control server and DERP relays.",
+    "ru": "Дополнительные доверенные сертификаты CA для подключения к собственному серверу управления и ретрансляторам DERP."
+  },
+  "额外信任的 CA 证书文件，格式为 PEM。相对路径以配置文件所在目录为基准": {
+    "en": "File of additional trusted CA certificates in PEM format. Relative paths start in the configuration file’s directory.",
+    "ru": "Файл дополнительных доверенных сертификатов CA в формате PEM. Относительные пути отсчитываются от каталога файла конфигурации."
+  },
+  "类型": {
+    "en": "Type",
+    "ru": "Тип"
+  },
+  "经过端点的 UDP 会话没有数据超过该时长后结束": {
+    "en": "Close UDP sessions through this endpoint after this much time without data.",
+    "ru": "Завершать UDP-сеансы через эту конечную точку, если в течение указанного времени данные не передаются."
+  },
+  "UDP 超时": {
+    "en": "UDP timeout",
+    "ru": "Тайм-аут UDP"
+  },
+  "系统唤醒后，在首次通信时检查中继连接是否仍然有效。只在 `direct` 为 `false` 时起作用": {
+    "en": "On the first communication after wake, check that the relay connection still works. Applies only when `direct` is `false`.",
+    "ru": "При первом обмене данными после выхода из сна проверять, работает ли ещё подключение к ретранслятору. Действует, только если для `direct` задано `false`."
+  },
+  "作为 WireGuard 网络的一端，可以访问对端及其后方的网络，也接受对端发起的连接": {
+    "en": "Join a WireGuard network to reach peers and the networks behind them, and accept connections initiated by peers.",
+    "ru": "Подключить устройство к сети WireGuard для доступа к пирам и сетям за ними, а также для приёма входящих подключений от пиров."
+  },
+  "连接对端时使用的上一跳，必须支持 UDP。省略时直接连接": {
+    "en": "Previous hop for connecting to the peer. Must support UDP. If omitted, the connection is direct.",
+    "ru": "Промежуточный узел для подключения к пиру. Должен поддерживать UDP. Если не указан, подключение устанавливается напрямую."
+  },
+  "隧道的 MTU": {
+    "en": "Tunnel MTU",
+    "ru": "MTU туннеля"
+  },
+  "对端列表，至少填写一个": {
+    "en": "List of peers. Specify at least one.",
+    "ru": "Список пиров. Укажите хотя бы одного."
+  },
+  "一个对端": {
+    "en": "Peer",
+    "ru": "Пир"
+  },
+  "对端的地址，IP 或域名。省略时等待对端主动连接": {
+    "en": "Peer IP address or hostname. If omitted, wait for the peer to initiate the connection.",
+    "ru": "IP-адрес или доменное имя пира. Если адрес не указан, устройство ждёт, пока пир сам установит подключение."
+  },
+  "允许经过该对端的地址段。发往这些地址的数据交给该对端，也只接受它以这些地址发来的数据": {
+    "en": "Address ranges allowed through this peer. Packets to these addresses go to this peer. Only packets from these source addresses are accepted from it.",
+    "ru": "Диапазоны адресов, разрешённые для этого пира. Пакеты с такими адресами назначения направляются пиру. От него принимаются только пакеты с исходными адресами из этих диапазонов."
+  },
+  "地址段，例如 `0.0.0.0/0`": {
+    "en": "Address range, for example `0.0.0.0/0`.",
+    "ru": "Диапазон адресов, например `0.0.0.0/0`."
+  },
+  "允许的 IP": {
+    "en": "Allowed IPs",
+    "ru": "Разрешённые IP-адреса"
+  },
+  "发送保活数据的间隔，必须是整秒，常用 `25s`。`0s` 表示关闭": {
+    "en": "Interval between keepalive packets in whole seconds. A common value is `25s`. Set to `0s` to disable.",
+    "ru": "Интервал отправки пакетов для поддержания связи в целых секундах. Обычно указывают `25s`. Значение `0s` отключает отправку."
+  },
+  "保活间隔": {
+    "en": "Keepalive interval",
+    "ru": "Интервал поддержания связи"
+  },
+  "对端的 UDP 端口，必须与 `address` 同时填写": {
+    "en": "Peer UDP port. Specify it together with `address`.",
+    "ru": "Порт UDP пира. Указывается вместе с `address`."
+  },
+  "对端的公钥，使用 base64 编码": {
+    "en": "Peer’s base64-encoded public key.",
+    "ru": "Открытый ключ пира в кодировке base64."
+  },
+  "公钥": {
+    "en": "Public key",
+    "ru": "Открытый ключ"
+  },
+  "消息头中三个保留字节的值，用于 Cloudflare WARP。可以是三个 0 到 255 的整数，或对应的 base64 编码": {
+    "en": "Values of the three reserved bytes in the message header for Cloudflare WARP. Specify three integers from 0 to 255 or their base64 encoding.",
+    "ru": "Значения трёх зарезервированных байтов в заголовке сообщения для Cloudflare WARP. Укажите три целых числа от 0 до 255 или их представление в кодировке base64."
+  },
+  "保留字节": {
+    "en": "Reserved bytes",
+    "ru": "Зарезервированные байты"
+  },
+  "类型：`wireguard`": {
+    "en": "Type `wireguard`",
+    "ru": "Тип `wireguard`"
+  },
+  "跟随另一台已配对设备的配置，由 `rivulet follow start` 写入": {
+    "en": "Follow the configuration of another paired device. Written by `rivulet follow start`.",
+    "ru": "Отслеживать изменения конфигурации на другом сопряжённом устройстве. Настройку записывает команда `rivulet follow start`."
+  },
+  "来源设备的标识": {
+    "en": "Source device ID",
+    "ru": "Идентификатор устройства-источника"
+  },
+  "来源设备上的配置的名字": {
+    "en": "Configuration name on the source device",
+    "ru": "Имя конфигурации на устройстве-источнике"
+  },
+  "由使用者选择成员的组。用 `rivulet groups select <组> <成员>` 切换，选择保存在本机，不写入配置文件": {
+    "en": "Group with manual member selection. Switch with `rivulet groups select <group> <member>`. The selection is saved locally, outside the configuration file.",
+    "ru": "Группа с ручным выбором участника. Для переключения используйте `rivulet groups select <группа> <участник>`. Выбор сохраняется на устройстве отдельно от файла конфигурации."
+  },
+  "更换成员时如何处理已有连接：立即断开、保留，或等待其自然结束": {
+    "en": "When switching members, close existing connections immediately, keep them open or wait for them to finish naturally.",
+    "ru": "При смене участника можно сразу разорвать текущие подключения, сохранить их или дождаться их естественного завершения."
+  },
+  "换节点时已有的连接": {
+    "en": "Existing connections on node switch",
+    "ru": "Текущие подключения при смене узла"
+  },
+  "首次使用时选择的成员，省略时为第一个成员": {
+    "en": "Member selected on first use. Defaults to the first member.",
+    "ru": "Участник, выбранный при первом использовании. По умолчанию выбирается первый участник."
+  },
+  "默认成员": {
+    "en": "Default member",
+    "ru": "Участник по умолчанию"
+  },
+  "组的成员，按声明的顺序排列。可以是节点、组或端点的名字，也可以是一个订阅中的节点": {
+    "en": "Group members in the order listed. Specify node, group or endpoint names, or include nodes from a subscription.",
+    "ru": "Участники группы в порядке перечисления. Можно указать имена узлов, групп и конечных точек или включить узлы из подписки."
+  },
+  "节点、组或端点的名字": {
+    "en": "Node, group or endpoint name",
+    "ru": "Имя узла, группы или конечной точки"
+  },
+  "一个订阅中的节点，排列在此处。没有符合条件的节点时，此处拒绝连接，不会改用后面的成员": {
+    "en": "Insert nodes from a subscription here. If none match, connections at this position are rejected without trying later members.",
+    "ru": "Вставить в это место узлы из подписки. Если подходящих узлов нет, подключение на этой позиции отклоняется без перехода к следующим участникам."
+  },
+  "排除原始名字匹配该正则表达式的节点": {
+    "en": "Exclude nodes whose original names match this regular expression.",
+    "ru": "Исключить узлы, исходные имена которых соответствуют этому регулярному выражению."
+  },
+  "只包含原始名字匹配该正则表达式的节点": {
+    "en": "Include only nodes whose original names match this regular expression.",
+    "ru": "Включить только узлы, исходные имена которых соответствуют этому регулярному выражению."
+  },
+  "这些节点的排列顺序": {
+    "en": "Sort order for these nodes",
+    "ru": "Порядок сортировки этих узлов"
+  },
+  "订阅名": {
+    "en": "Subscription name",
+    "ru": "Имя подписки"
+  },
+  "成员": {
+    "en": "Members",
+    "ru": "Участники"
+  },
+  "组的名字，供规则、最终去向、其他组和命令行引用": {
+    "en": "Group name used by rules, the default route, other groups and the command line.",
+    "ru": "Имя группы для использования в правилах, маршруте по умолчанию, других группах и командной строке."
+  },
+  "类型：`selector`": {
+    "en": "Type `selector`",
+    "ru": "Тип `selector`"
+  },
+  "选择组": {
+    "en": "Manual selection group",
+    "ru": "Группа с ручным выбором"
+  },
+  "自动选择统一延迟最低的可用成员": {
+    "en": "Automatically select the available member with the lowest unified latency (excluding the handshake).",
+    "ru": "Автоматически выбирать доступного участника с наименьшей задержкой, измеренной без учёта рукопожатия."
+  },
+  "没有连接使用超过该时长后，停止定期测速": {
+    "en": "Stop periodic latency tests when no connection has used the group for this long.",
+    "ru": "Прекратить периодические проверки задержки, если в течение указанного времени ни одно подключение не использовало группу."
+  },
+  "空闲超时": {
+    "en": "Idle timeout",
+    "ru": "Тайм-аут простоя"
+  },
+  "使用期间的测速间隔，最短 30 秒，实际间隔随机浮动 10%": {
+    "en": "Interval between latency tests while in use. The minimum is 30 seconds. The actual interval varies randomly by up to 10%.",
+    "ru": "Интервал между проверками задержки во время использования. Минимум 30 секунд. Фактический интервал случайным образом отклоняется от заданного в пределах 10%."
+  },
+  "探测间隔": {
+    "en": "Probe interval",
+    "ru": "Интервал проверок"
+  },
+  "更换成员所需的延迟差，新成员的延迟低于当前成员超过该值时才更换": {
+    "en": "Switch only if the new member’s latency is lower than the current member’s by more than this threshold.",
+    "ru": "Переключаться, только если задержка нового участника меньше задержки текущего на величину, превышающую этот порог."
+  },
+  "切换阈值": {
+    "en": "Switching threshold",
+    "ru": "Порог переключения"
+  },
+  "类型：`urltest`": {
+    "en": "Type `urltest`",
+    "ru": "Тип `urltest`"
+  },
+  "延迟优选组": {
+    "en": "Lowest latency group",
+    "ru": "Группа с выбором по задержке"
+  },
+  "按顺序选择第一个可用的成员": {
+    "en": "Select the first available member in the listed order.",
+    "ru": "Выбирать первого доступного участника по порядку списка."
+  },
+  "类型：`fallback`": {
+    "en": "Type `fallback`",
+    "ru": "Тип `fallback`"
+  },
+  "故障转移组": {
+    "en": "Failover group",
+    "ru": "Группа с резервированием"
+  },
+  "供应用和其他设备连接的监听端口": {
+    "en": "Listening port for connections from apps and other devices.",
+    "ru": "Порт для входящих подключений от приложений и других устройств."
+  },
+  "SOCKS5 代理，支持 TCP 和 UDP": {
+    "en": "SOCKS5 proxy with TCP and UDP support.",
+    "ru": "Прокси SOCKS5 с поддержкой TCP и UDP."
+  },
+  "客户端完成认证并发出请求的期限，必须大于零": {
+    "en": "Time allowed for the client to authenticate and send a request. Must be greater than zero.",
+    "ru": "Время, за которое клиент должен пройти аутентификацию и отправить запрос. Должно быть больше нуля."
+  },
+  "握手超时": {
+    "en": "Handshake timeout",
+    "ru": "Тайм-аут рукопожатия"
+  },
+  "监听的 IP 地址。`127.0.0.1` 只允许本机使用，`0.0.0.0` 允许局域网中的设备使用": {
+    "en": "IP address to listen on. `127.0.0.1` allows only local access. `0.0.0.0` allows access from devices on the LAN.",
+    "ru": "IP-адрес для прослушивания. `127.0.0.1` разрешает доступ только с этого устройства, а `0.0.0.0` — и с устройств локальной сети."
+  },
+  "监听地址": {
+    "en": "Listen address",
+    "ru": "Адрес прослушивания"
+  },
+  "监听的端口。`0` 表示由系统分配，实际端口用 `rivulet status` 查看": {
+    "en": "Port to listen on. Set to `0` to let the system assign a port. Check the actual port with `rivulet status`.",
+    "ru": "Порт для прослушивания. При значении `0` порт назначает система. Узнать фактический порт можно командой `rivulet status`."
+  },
+  "类型：`socks`": {
+    "en": "Type `socks`",
+    "ru": "Тип `socks`"
+  },
+  "允许使用的账号。填写后客户端必须认证，规则可以用 `auth_user` 匹配用户名": {
+    "en": "Allowed accounts. If specified, clients must authenticate and rules can match usernames with `auth_user`.",
+    "ru": "Разрешённые учётные записи. Если они указаны, клиентам нужно пройти аутентификацию, а в правилах можно проверять имя пользователя через `auth_user`."
+  },
+  "一个用户": {
+    "en": "User",
+    "ru": "Пользователь"
+  },
+  "密码，1 到 255 字节": {
+    "en": "Password, 1 to 255 bytes.",
+    "ru": "Пароль длиной от 1 до 255 байт."
+  },
+  "用户名，1 到 255 字节。用于 HTTP 时不能包含 `:`": {
+    "en": "Username, 1 to 255 bytes. For HTTP, it cannot contain `:`.",
+    "ru": "Имя пользователя длиной от 1 до 255 байт. Для HTTP нельзя использовать символ `:`."
+  },
+  "用户": {
+    "en": "Users",
+    "ru": "Пользователи"
+  },
+  "HTTP 代理，支持 `CONNECT` 和普通的 HTTP 转发": {
+    "en": "HTTP proxy with support for `CONNECT` and standard HTTP forwarding.",
+    "ru": "HTTP-прокси с поддержкой `CONNECT` и обычной пересылки запросов HTTP."
+  },
+  "类型：`http`": {
+    "en": "Type `http`",
+    "ru": "Тип `http`"
+  },
+  "在同一个端口同时提供 SOCKS5 和 HTTP 代理": {
+    "en": "Serve both SOCKS5 and HTTP proxy requests on the same port.",
+    "ru": "Обслуживать запросы к прокси SOCKS5 и HTTP на одном порту."
+  },
+  "类型：`mixed`": {
+    "en": "Type `mixed`",
+    "ru": "Тип `mixed`"
+  },
+  "混合（SOCKS5 和 HTTP）": {
+    "en": "Mixed (SOCKS5 and HTTP)",
+    "ru": "Смешанный режим (SOCKS5 и HTTP)"
+  },
+  "在同一个端口接受 UDP 和 TCP 的 DNS 查询": {
+    "en": "Accept DNS queries over UDP and TCP on the same port.",
+    "ru": "Принимать DNS-запросы по UDP и TCP на одном порту."
+  },
+  "类型：`dns`": {
+    "en": "Type `dns`",
+    "ru": "Тип `dns`"
+  },
+  "类型：`tun`": {
+    "en": "Type `tun`",
+    "ru": "Тип `tun`"
+  },
+  "对回答中的地址的要求，只能使用与 IP 有关的条件": {
+    "en": "Criteria for addresses in the response. Only IP-based conditions are allowed.",
+    "ru": "Требования к адресам в ответе. Разрешены только условия по IP-адресам."
+  },
+  "地址属于该地址段": {
+    "en": "The address falls within this range.",
+    "ru": "Адрес входит в этот диапазон."
+  },
+  "地址是否为私有地址": {
+    "en": "Whether the address is private.",
+    "ru": "Является ли адрес частным."
+  },
+  "规则集的名字，只使用其中的 IP 条目": {
+    "en": "Rule set name. Only IP entries are used.",
+    "ru": "Имя набора правил. Используются только записи с IP-адресами."
+  },
+  "测速设置，用于手动测速和自动组": {
+    "en": "Latency test settings for manual tests and automatic groups.",
+    "ru": "Настройки проверки задержки для ручных проверок и автоматических групп."
+  },
+  "单次测速的期限，包括建立连接，最长 `1m`": {
+    "en": "Timeout for a single latency test, including connection setup. Maximum `1m`.",
+    "ru": "Время ожидания одной проверки задержки, включая установку подключения. Максимум `1m`."
+  },
+  "测速访问的地址，以 `http://` 或 `https://` 开头": {
+    "en": "Latency test URL starting with `http://` or `https://`.",
+    "ru": "URL для проверки задержки. Должен начинаться с `http://` или `https://`."
+  },
+  "托管配置，由提供方维护节点、组、订阅、规则和 DNS": {
+    "en": "Managed configuration. The provider maintains nodes, groups, subscriptions, rules and DNS.",
+    "ru": "Управляемая конфигурация. Поставщик поддерживает узлы, группы, подписки, правила и настройки DNS."
+  },
+  "下载时使用的去向，省略时按规则选择": {
+    "en": "Outbound for downloads. If omitted, routing rules apply.",
+    "ru": "Исходящий маршрут для скачивания. Если не указан, выбирается по правилам маршрутизации."
+  },
+  "自动更新的间隔。省略时使用提供方给出的间隔，提供方没有给出时使用默认值": {
+    "en": "Automatic update interval. If omitted, use the provider’s interval or the default if the provider specifies none.",
+    "ru": "Интервал автоматического обновления. Если не указан, используется интервал поставщика. Если поставщик его не задал, используется значение по умолчанию."
+  },
+  "提供方的配置地址，以 `http://` 或 `https://` 开头": {
+    "en": "Provider’s configuration URL starting with `http://` or `https://`.",
+    "ru": "URL конфигурации поставщика. Должен начинаться с `http://` или `https://`."
+  },
+  "下载时使用的 User-Agent，默认为 `rivulet/版本 (mihomo compatible)`": {
+    "en": "User-Agent for downloads. Defaults to `rivulet/version (mihomo compatible)`.",
+    "ru": "User-Agent для скачивания. По умолчанию `rivulet/версия (mihomo compatible)`."
+  },
+  "多路复用，使多条连接共用到节点的会话，需要服务端是 sing-box 并启用多路复用": {
+    "en": "Multiplexing lets multiple connections share a session to the node. Requires a sing-box server with multiplexing enabled.",
+    "ru": "Мультиплексирование позволяет нескольким подключениям использовать один сеанс связи с узлом. Требуется сервер sing-box с включённым мультиплексированием."
+  },
+  "是否启用": {
+    "en": "Enable this feature.",
+    "ru": "Включить эту функцию."
+  },
+  "会话数量的上限，`0` 表示不限制。填写后 `max_streams` 不起作用": {
+    "en": "Maximum number of sessions. `0` means unlimited. If set, `max_streams` is ignored.",
+    "ru": "Максимальное число сеансов. Значение `0` снимает ограничение. Если задано, параметр `max_streams` игнорируется."
+  },
+  "最多几条连接": {
+    "en": "Maximum connections",
+    "ru": "Максимум подключений"
+  },
+  "每个会话承载的连接数上限，达到后新建会话。填写 `max_connections` 时不起作用，填写后 `min_streams` 不起作用": {
+    "en": "Maximum number of connections per session. A new session opens at the limit. Ignored if `max_connections` is set. If set, overrides `min_streams`.",
+    "ru": "Максимальное число подключений на сеанс. При достижении предела открывается новый сеанс. Игнорируется, если задано `max_connections`. Если указано, параметр `min_streams` не действует."
+  },
+  "每条连接最多几个流": {
+    "en": "Maximum streams per connection",
+    "ru": "Максимум потоков на подключение"
+  },
+  "每个会话至少承载的连接数，全部会话达到后才新建会话。只填写 `max_connections` 时，在达到上限前每条连接都新建会话。两个上限都省略时为 8": {
+    "en": "Minimum number of connections per session. A new session opens only when all sessions reach this count. If only `max_connections` is set, each connection opens a new session until the limit is reached. Defaults to 8 if both limits are omitted.",
+    "ru": "Минимальное число подключений на сеанс. Новый сеанс открывается, когда все сеансы достигнут этого числа. Если задано только `max_connections`, до достижения предела каждое подключение открывает новый сеанс. Если оба ограничения опущены, используется 8."
+  },
+  "开新连接前的流数": {
+    "en": "Streams before opening a new connection",
+    "ru": "Число потоков до открытия нового подключения"
+  },
+  "在会话开头加入随机填充，必须与服务端一致": {
+    "en": "Add random padding at the start of a session. Must match the server setting.",
+    "ru": "Добавлять случайное заполнение в начале сеанса. Настройка должна совпадать с серверной."
+  },
+  "填充": {
+    "en": "Padding",
+    "ru": "Заполнение"
+  },
+  "多路复用协议，必须与服务端一致": {
+    "en": "Multiplexing protocol. Must match the server setting.",
+    "ru": "Протокол мультиплексирования. Должен совпадать с протоколом на сервере."
+  },
+  "协议": {
+    "en": "Protocol",
+    "ru": "Протокол"
+  },
+  "不经过代理，直接连接目标": {
+    "en": "Connect directly to the destination without a proxy.",
+    "ru": "Подключаться к адресату напрямую без прокси."
+  },
+  "类型：`direct`": {
+    "en": "Type `direct`",
+    "ru": "Тип `direct`"
+  },
+  "直连": {
+    "en": "Direct",
+    "ru": "Напрямую"
+  },
+  "拦截所有连接": {
+    "en": "Block all connections.",
+    "ru": "Блокировать все подключения."
+  },
+  "类型：`block`": {
+    "en": "Type `block`",
+    "ru": "Тип `block`"
+  },
+  "拦截": {
+    "en": "Block",
+    "ru": "Блокировать"
+  },
+  "Naive 代理，支持 HTTP/2 和 HTTP/3。转发 UDP 需要启用 `udp_over_tcp`": {
+    "en": "Naive proxy with HTTP/2 and HTTP/3 support. UDP forwarding requires `udp_over_tcp`.",
+    "ru": "Прокси Naive с поддержкой HTTP/2 и HTTP/3. Для пересылки UDP требуется `udp_over_tcp`."
+  },
+  "连接节点时使用的上一跳": {
+    "en": "Previous hop for connecting to the node.",
+    "ru": "Промежуточный узел для подключения к этому узлу."
+  },
+  "HTTP 版本，`h2` 为 HTTP/2，`h3` 为 HTTP/3。HTTP/3 不支持 `detour`": {
+    "en": "HTTP version. Use `h2` for HTTP/2 or `h3` for HTTP/3. HTTP/3 does not support `detour`.",
+    "ru": "Версия HTTP. Значение `h2` соответствует HTTP/2, а `h3` — HTTP/3. HTTP/3 не поддерживает `detour`."
+  },
+  "HTTP 版本": {
+    "en": "HTTP version",
+    "ru": "Версия HTTP"
+  },
+  "密码，需要同时填写 `username`": {
+    "en": "Password. Also specify `username`.",
+    "ru": "Пароль. Также укажите `username`."
+  },
+  "密码": {
+    "en": "Password",
+    "ru": "Пароль"
+  },
+  "服务器地址，格式为 `主机:端口` 或 `[IPv6]:端口`。有默认端口的协议可以省略端口": {
+    "en": "Server address in the format `host:port` or `[IPv6]:port`. The port can be omitted for protocols with a default port.",
+    "ru": "Адрес сервера в формате `хост:порт` или `[IPv6]:порт`. Порт можно опустить, если у протокола есть порт по умолчанию."
+  },
+  "服务器": {
+    "en": "Server",
+    "ru": "Сервер"
+  },
+  "TLS 设置，始终启用": {
+    "en": "TLS settings. TLS is always enabled.",
+    "ru": "Настройки TLS. TLS всегда включён."
+  },
+  "类型：`naive`": {
+    "en": "Type `naive`",
+    "ru": "Тип `naive`"
+  },
+  "通过 TCP 隧道传送 UDP。只有 sing-box 服务端支持，官方服务端不支持": {
+    "en": "Send UDP through a TCP tunnel. Only sing-box servers support this. The official server does not.",
+    "ru": "Передавать UDP через туннель TCP. Поддерживается только серверами sing-box. На официальном сервере эта функция недоступна."
+  },
+  "用户名，不能包含 `:`": {
+    "en": "Username. Cannot contain `:`.",
+    "ru": "Имя пользователя. Не может содержать `:`."
+  },
+  "用户名": {
+    "en": "Username",
+    "ru": "Имя пользователя"
+  },
+  "MASQUE（CONNECT-IP）代理，使用用户名和密码认证，支持 TCP、UDP 和 ping": {
+    "en": "MASQUE (CONNECT-IP) proxy with username and password authentication. Supports TCP, UDP and ping.",
+    "ru": "Прокси MASQUE (CONNECT-IP) с аутентификацией по имени пользователя и паролю. Поддерживает TCP, UDP и ping."
+  },
+  "连接节点时使用的上一跳，只能用于 HTTP/2": {
+    "en": "Previous hop for connecting to the node. HTTP/2 only.",
+    "ru": "Промежуточный узел для подключения к этому узлу. Только для HTTP/2."
+  },
+  "请求的主机名，默认使用 TLS 服务器名或节点地址": {
+    "en": "Request hostname. Defaults to the TLS server name or the node address.",
+    "ru": "Имя хоста в запросе. По умолчанию используется имя сервера TLS или адрес узла."
+  },
+  "请求主机": {
+    "en": "Request host",
+    "ru": "Хост запроса"
+  },
+  "隧道中 IP 数据包的大小上限，单位为字节": {
+    "en": "Maximum size of an IP packet in the tunnel, in bytes.",
+    "ru": "Максимальный размер IP-пакета в туннеле в байтах."
+  },
+  "请求路径，需要与服务端一致": {
+    "en": "Request path. Must match the server setting.",
+    "ru": "Путь запроса. Должен совпадать с путём на сервере."
+  },
+  "类型：`masque`": {
+    "en": "Type `masque`",
+    "ru": "Тип `masque`"
+  },
+  "TrustTunnel 代理，使用 HTTP/2 或 HTTP/3，支持 TCP、UDP 和 ping": {
+    "en": "TrustTunnel proxy over HTTP/2 or HTTP/3. Supports TCP, UDP and ping.",
+    "ru": "Прокси TrustTunnel поверх HTTP/2 или HTTP/3. Поддерживает TCP, UDP и ping."
+  },
+  "类型：`trusttunnel`": {
+    "en": "Type `trusttunnel`",
+    "ru": "Тип `trusttunnel`"
+  },
+  "VLESS 代理，支持 TCP 和 UDP，可以使用 REALITY、Vision、VLESS Encryption 和多种传输方式": {
+    "en": "VLESS proxy with TCP and UDP support. Can use REALITY, Vision, VLESS Encryption and various transports.",
+    "ru": "Прокси VLESS с поддержкой TCP и UDP. Можно использовать REALITY, Vision, VLESS Encryption и разные способы передачи данных."
+  },
+  "服务端提供的 VLESS Encryption 客户端参数，`none` 表示不使用。不能与 Vision 同时使用": {
+    "en": "VLESS Encryption client parameters supplied by the server. Set to `none` to disable. Cannot be used with Vision.",
+    "ru": "Клиентские параметры VLESS Encryption, полученные от сервера. Значение `none` отключает шифрование. Несовместимо с Vision."
+  },
+  "VLESS 加密": {
+    "en": "VLESS Encryption",
+    "ru": "Шифрование VLESS"
+  },
+  "流控方式。Vision 需要使用 TLS 1.3 或 REALITY，不能与 `transport`、`multiplex` 同时使用，`packet_encoding` 只能是 `xudp`": {
+    "en": "Flow control. Vision requires TLS 1.3 or REALITY, cannot be used with `transport` or `multiplex`, and only accepts `xudp` for `packet_encoding`.",
+    "ru": "Управление потоком. Vision требует TLS 1.3 или REALITY и несовместим с `transport` и `multiplex`. Для `packet_encoding` допустимо только `xudp`."
+  },
+  "流控": {
+    "en": "Flow control",
+    "ru": "Управление потоком"
+  },
+  "多路复用，同时用于 TCP 和 UDP，需要 sing-box 服务端": {
+    "en": "Multiplexing for both TCP and UDP. Requires a sing-box server.",
+    "ru": "Мультиплексирование TCP и UDP. Требуется сервер sing-box."
+  },
+  "多路复用": {
+    "en": "Multiplexing",
+    "ru": "Мультиплексирование"
+  },
+  "UDP 的编码方式。`xudp` 可以访问多个目标，空字符串表示每个会话只能访问一个目标。启用 `multiplex` 后不起作用": {
+    "en": "UDP encoding. `xudp` supports multiple destinations per session. An empty string limits each session to one destination. Ignored when `multiplex` is enabled.",
+    "ru": "Кодирование UDP. `xudp` позволяет обращаться к нескольким адресатам за один сеанс. Пустая строка ограничивает сеанс одним адресатом. При включённом `multiplex` настройка игнорируется."
+  },
+  "UDP 编码": {
+    "en": "UDP encoding",
+    "ru": "Кодирование UDP"
+  },
+  "TLS 和 REALITY 设置，省略时不使用 TLS": {
+    "en": "TLS and REALITY settings. If omitted, TLS is disabled.",
+    "ru": "Настройки TLS и REALITY. Если не указаны, TLS отключён."
+  },
+  "传输方式，省略时使用 TCP": {
+    "en": "Transport. Defaults to TCP.",
+    "ru": "Способ передачи данных. По умолчанию используется TCP."
+  },
+  "传输层": {
+    "en": "Transport",
+    "ru": "Транспорт"
+  },
+  "类型：`vless`": {
+    "en": "Type `vless`",
+    "ru": "Тип `vless`"
+  },
+  "用户 UUID": {
+    "en": "User UUID",
+    "ru": "UUID пользователя"
+  },
+  "Trojan 代理，始终使用 TLS，支持 TCP 和 UDP": {
+    "en": "Trojan proxy. Always uses TLS and supports TCP and UDP.",
+    "ru": "Прокси Trojan. Всегда использует TLS и поддерживает TCP и UDP."
+  },
+  "类型：`trojan`": {
+    "en": "Type `trojan`",
+    "ru": "Тип `trojan`"
+  },
+  "VMess 代理，使用 AEAD 认证，支持 TCP 和 UDP": {
+    "en": "VMess proxy with AEAD authentication and support for TCP and UDP.",
+    "ru": "Прокси VMess с аутентификацией AEAD и поддержкой TCP и UDP."
+  },
+  "加入随机填充。`security` 为 `none` 或 `zero` 时不能启用": {
+    "en": "Add random padding. Cannot be enabled when `security` is `none` or `zero`.",
+    "ru": "Добавлять случайное заполнение. Нельзя включить, если для `security` задано `none` или `zero`."
+  },
+  "随机填充": {
+    "en": "Random padding",
+    "ru": "Случайное заполнение"
+  },
+  "UDP 的编码方式。`xudp` 可以访问多个目标，空字符串表示每个会话只能访问一个目标": {
+    "en": "UDP encoding. `xudp` supports multiple destinations per session. An empty string limits each session to one destination.",
+    "ru": "Кодирование UDP. `xudp` позволяет обращаться к нескольким адресатам за один сеанс. Пустая строка ограничивает сеанс одним адресатом."
+  },
+  "数据的加密方式。`none` 和 `zero` 不加密，只应在启用 TLS 时使用": {
+    "en": "Data encryption method. `none` and `zero` disable encryption and should only be used with TLS enabled.",
+    "ru": "Способ шифрования данных. Значения `none` и `zero` отключают шифрование. Их следует использовать только при включённом TLS."
+  },
+  "载荷加密": {
+    "en": "Payload encryption",
+    "ru": "Шифрование полезной нагрузки"
+  },
+  "TLS 设置，省略时不使用 TLS": {
+    "en": "TLS settings. If omitted, TLS is disabled.",
+    "ru": "Настройки TLS. Если не указаны, TLS отключён."
+  },
+  "类型：`vmess`": {
+    "en": "Type `vmess`",
+    "ru": "Тип `vmess`"
+  },
+  "TUIC v5 代理，使用 QUIC，支持 TCP 和 UDP": {
+    "en": "TUIC v5 proxy over QUIC with TCP and UDP support.",
+    "ru": "Прокси TUIC v5 поверх QUIC с поддержкой TCP и UDP."
+  },
+  "QUIC 的拥塞控制算法": {
+    "en": "QUIC congestion control algorithm",
+    "ru": "Алгоритм управления перегрузкой QUIC"
+  },
+  "拥塞控制": {
+    "en": "Congestion control",
+    "ru": "Управление перегрузкой"
+  },
+  "发送心跳的间隔": {
+    "en": "Interval between heartbeat messages.",
+    "ru": "Интервал отправки сигналов активности."
+  },
+  "心跳间隔": {
+    "en": "Heartbeat interval",
+    "ru": "Интервал сигналов активности"
+  },
+  "QUIC 的 TLS 设置，始终启用": {
+    "en": "TLS settings for QUIC. TLS is always enabled.",
+    "ru": "Настройки TLS для QUIC. TLS всегда включён."
+  },
+  "类型：`tuic`": {
+    "en": "Type `tuic`",
+    "ru": "Тип `tuic`"
+  },
+  "UDP 的传送方式。`native` 使用 QUIC 数据报，丢失的数据不重传；`quic` 可靠传送每个数据报，开销较高": {
+    "en": "UDP transport mode. `native` uses QUIC datagrams without retransmitting lost data. `quic` delivers each datagram reliably with higher overhead.",
+    "ru": "Способ передачи UDP. `native` использует датаграммы QUIC без повторной отправки потерянных данных. `quic` обеспечивает надёжную доставку каждой датаграммы с большими накладными расходами."
+  },
+  "UDP 转发模式": {
+    "en": "UDP relay mode",
+    "ru": "Режим пересылки UDP"
+  },
+  "Hysteria2 代理，使用 QUIC，支持 TCP 和 UDP": {
+    "en": "Hysteria2 proxy over QUIC with TCP and UDP support.",
+    "ru": "Прокси Hysteria2 поверх QUIC с поддержкой TCP и UDP."
+  },
+  "上传的拥塞控制算法。填写 `up_mbps` 后，只在服务端要求自动调速时使用": {
+    "en": "Congestion control algorithm for uploads. If `up_mbps` is set, this algorithm is used only when the server requests automatic rate control.",
+    "ru": "Алгоритм управления перегрузкой при отправке. Если задано `up_mbps`, алгоритм используется только по запросу сервера на автоматическую регулировку скорости."
+  },
+  "向服务端声明的下载速率，单位为 Mbps。省略或为 `0` 表示未知": {
+    "en": "Download rate reported to the server in Mbps. Omit or set to `0` for an unknown rate.",
+    "ru": "Скорость приёма в Мбит/с, сообщаемая серверу. Если скорость неизвестна, пропустите поле или укажите `0`."
+  },
+  "接收速率（Mbps）": {
+    "en": "Receive rate (Mbps)",
+    "ru": "Скорость приёма (Мбит/с)"
+  },
+  "端口跳跃的切换间隔": {
+    "en": "Interval between port changes when port hopping is enabled.",
+    "ru": "Интервал между сменами портов при включённом чередовании портов."
+  },
+  "端口切换间隔": {
+    "en": "Port hopping interval",
+    "ru": "Интервал смены портов"
+  },
+  "UDP 混淆，支持 Salamander": {
+    "en": "UDP obfuscation. Supports Salamander.",
+    "ru": "Обфускация UDP. Поддерживается Salamander."
+  },
+  "混淆密码，需要与服务端一致": {
+    "en": "Obfuscation password. Must match the server setting.",
+    "ru": "Пароль обфускации. Должен совпадать с паролем обфускации на сервере."
+  },
+  "混淆类型": {
+    "en": "Obfuscation type",
+    "ru": "Тип обфускации"
+  },
+  "混淆": {
+    "en": "Obfuscation",
+    "ru": "Обфускация"
+  },
+  "密码。服务端使用 userpass 认证时填写 `用户名:密码`": {
+    "en": "Password. For servers using userpass authentication, enter `username:password`.",
+    "ru": "Пароль. Если сервер использует аутентификацию userpass, укажите `пользователь:пароль`."
+  },
+  "端口跳跃使用的端口，填写后不使用 `server` 中的端口": {
+    "en": "Ports to use for port hopping. If specified, the port in `server` is ignored.",
+    "ru": "Порты для чередования. Если указаны, порт из `server` игнорируется."
+  },
+  "端口或端口范围，例如 `443` 或 `2000:3000`": {
+    "en": "Port or port range, for example `443` or `2000:3000`.",
+    "ru": "Порт или диапазон портов, например `443` или `2000:3000`."
+  },
+  "跳跃端口": {
+    "en": "Ports for hopping",
+    "ru": "Порты для чередования"
+  },
+  "类型：`hysteria2`": {
+    "en": "Type `hysteria2`",
+    "ru": "Тип `hysteria2`"
+  },
+  "上传速率上限，单位为 Mbps。省略或为 `0` 时，由 `congestion` 控制速率": {
+    "en": "Upload rate limit in Mbps. If omitted or set to `0`, `congestion` controls the rate.",
+    "ru": "Ограничение скорости отправки в Мбит/с. Если поле пропущено или задано `0`, скоростью управляет алгоритм из `congestion`."
+  },
+  "上传速率（Mbps）": {
+    "en": "Upload rate (Mbps)",
+    "ru": "Скорость отправки (Мбит/с)"
+  },
+  "Tsubasa v2 的 IP 隧道，转发 IPv4 和 IPv6 的 TCP 和 UDP": {
+    "en": "Tsubasa v2 IP tunnel for TCP and UDP over IPv4 and IPv6.",
+    "ru": "IP-туннель Tsubasa v2 для передачи TCP и UDP по IPv4 и IPv6."
+  },
+  "本机的隧道地址和前缀长度。先填 IPv4，双栈时用逗号追加 IPv6，例如 `10.9.0.2/24,fd09::2/64`。填写网络地址时，在对应子网内随机选择可用地址": {
+    "en": "Local tunnel address and prefix length. Specify IPv4 first. For dual stack, append IPv6 after a comma, for example `10.9.0.2/24,fd09::2/64`. A network address selects a random available address in that subnet.",
+    "ru": "Локальный адрес в туннеле и длина префикса. Сначала укажите IPv4. Для двойного стека добавьте IPv6 через запятую, например `10.9.0.2/24,fd09::2/64`. Если указан адрес сети, из этой подсети случайным образом выбирается свободный адрес."
+  },
+  "隧道地址": {
+    "en": "Tunnel address",
+    "ru": "Адрес в туннеле"
+  },
+  "同一服务器的其他入口，每个地址增加一条路径，和 `paths` 合计最多 16 条。只用于未设置 `look` 和 `relay_password` 的 UDP 连接": {
+    "en": "Additional entry points for the same server. Each address adds one path, with a maximum of 16 including `paths`. Only for UDP connections with both `look` and `relay_password` omitted.",
+    "ru": "Дополнительные точки входа на тот же сервер. Каждый адрес добавляет один путь. Вместе с `paths` допускается до 16 путей. Только для подключений по UDP без `look` и `relay_password`."
+  },
+  "其他入口": {
+    "en": "Additional entry points",
+    "ru": "Дополнительные точки входа"
+  },
+  "为 IP 包添加纠错帧。Rivulet 根据服务端报告的收包情况调整数量，丢包少时少发，丢包多时多发。没有报告时，每 8 个数据帧配 2 个纠错帧": {
+    "en": "Add error correction frames for IP packets. Rivulet adjusts the count based on the server’s reception reports, sending more frames as loss rises and fewer as it falls. Without reports, it sends 2 correction frames per 8 data frames.",
+    "ru": "Добавлять кадры коррекции ошибок для IP-пакетов. По отчётам сервера о приёме пакетов Rivulet увеличивает число таких кадров при росте потерь и уменьшает при их снижении. Без отчётов на каждые 8 кадров данных отправляется 2 кадра коррекции."
+  },
+  "前向纠错": {
+    "en": "Forward error correction",
+    "ru": "Упреждающая коррекция ошибок"
+  },
+  "握手外观。省略时不启用。`quic` 只用于 UDP，`tls` 只用于模拟 TCP。启用时需要 `pq`，不能同时开启 `obfs`，且 `paths` 必须为 1": {
+    "en": "Handshake disguise. Disabled if omitted. `quic` is for UDP only and `tls` is for simulated TCP only. Requires `pq`, cannot be used with `obfs` and requires `paths` to be 1.",
+    "ru": "Маскировка рукопожатия. По умолчанию отключена. `quic` доступен только для UDP, а `tls` — только для имитации TCP. Нужно включить `pq`, отключить `obfs` и задать для `paths` значение 1."
+  },
+  "握手外观": {
+    "en": "Handshake disguise",
+    "ru": "Маскировка рукопожатия"
+  },
+  "启用 Tsubasa v2 的 UDP 混淆，对应分享链接中的 `obfs=tls`": {
+    "en": "Enable Tsubasa v2 UDP obfuscation. Corresponds to `obfs=tls` in a share link.",
+    "ru": "Включить обфускацию UDP в Tsubasa v2. В ссылке для обмена этому соответствует `obfs=tls`."
+  },
+  "最终服务端的密码，不能为空": {
+    "en": "Final server password. Cannot be empty.",
+    "ru": "Пароль конечного сервера. Не может быть пустым."
+  },
+  "连接 `server` 的路径数，取值为 1 到 16。多路径使用多个 UDP 套接字": {
+    "en": "Number of paths to `server`, from 1 to 16. Multiple paths use multiple UDP sockets.",
+    "ru": "Число путей к `server` от 1 до 16. Для нескольких путей используется несколько сокетов UDP."
+  },
+  "路径数": {
+    "en": "Number of paths",
+    "ru": "Число путей"
+  },
+  "要求服务端支持后量子密钥交换。不支持时连接失败。只有显式设为 `false` 才关闭": {
+    "en": "Require post-quantum key exchange on the server. The connection fails if the server lacks support. Only an explicit `false` disables this requirement.",
+    "ru": "Требовать от сервера поддержки постквантового обмена ключами. Без неё подключение завершается ошибкой. Только явное значение `false` отключает это требование."
+  },
+  "后量子密钥交换": {
+    "en": "Post-quantum key exchange",
+    "ru": "Постквантовый обмен ключами"
+  },
+  "入口中继的密码，不能为空。填写时 `server` 指向入口中继，`paths` 必须为 1": {
+    "en": "Entry relay password. Cannot be empty. If specified, `server` points to the entry relay and `paths` must be 1.",
+    "ru": "Пароль входного ретранслятора. Не может быть пустым. Если задан, `server` указывает на входной ретранслятор, а `paths` должен быть равен 1."
+  },
+  "入口中继密码": {
+    "en": "Entry relay password",
+    "ru": "Пароль входного ретранслятора"
+  },
+  "握手使用的单个 DNS 名称，只能在指定 `look` 时填写，省略时使用 `www.example.com`": {
+    "en": "Single DNS name used in the handshake. Only allowed when `look` is set. Defaults to `www.example.com`.",
+    "ru": "Одно DNS-имя для рукопожатия. Можно указать, только если задано `look`. По умолчанию используется `www.example.com`."
+  },
+  "外观域名": {
+    "en": "Disguise domain",
+    "ru": "Домен для маскировки"
+  },
+  "省略时，服务端支持可靠流就用它转发 TCP，否则用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包": {
+    "en": "By default, TCP uses reliable streams if the server supports them and IP packets otherwise. `true` requires reliable stream support and `false` forces IP packets. UDP always uses IP packets.",
+    "ru": "По умолчанию TCP передаётся по надёжным потокам, если сервер их поддерживает, иначе — в IP-пакетах. Значение `true` требует поддержки надёжных потоков, а `false` разрешает только IP-пакеты. Для UDP всегда используются IP-пакеты."
+  },
+  "连接服务器或入口中继的方式。`faketcp` 必须配合 `look: tls` 使用": {
+    "en": "How to connect to the server or entry relay. `faketcp` requires `look: tls`.",
+    "ru": "Способ подключения к серверу или входному ретранслятору. Для `faketcp` требуется `look: tls`."
+  },
+  "类型：`tsubasa`": {
+    "en": "Type `tsubasa`",
+    "ru": "Тип `tsubasa`"
+  },
+  "Shadowsocks 代理，支持 2022 版和 AEAD 加密方式，支持 TCP 和 UDP，内置 simple-obfs 和 v2ray-plugin": {
+    "en": "Shadowsocks proxy with 2022 and AEAD ciphers, TCP and UDP support, and built-in simple-obfs and v2ray-plugin.",
+    "ru": "Прокси Shadowsocks с поддержкой шифров версии 2022 и AEAD, протоколов TCP и UDP и встроенными плагинами simple-obfs и v2ray-plugin."
+  },
+  "加密方式。不支持旧式的流加密": {
+    "en": "Cipher. Legacy stream ciphers are unsupported.",
+    "ru": "Шифр. Устаревшие потоковые шифры не поддерживаются."
+  },
+  "加密方式": {
+    "en": "Cipher",
+    "ru": "Шифр"
+  },
+  "多路复用，同时用于 TCP 和 UDP，需要 sing-box 服务端。不能与 `udp_over_tcp` 同时启用": {
+    "en": "Multiplexing for both TCP and UDP. Requires a sing-box server. Cannot be enabled with `udp_over_tcp`.",
+    "ru": "Мультиплексирование TCP и UDP. Требуется сервер sing-box. Нельзя включать одновременно с `udp_over_tcp`."
+  },
+  "密码。2022 版填写 base64 编码的密钥，`2022-blake3-aes-128-gcm` 为 16 字节，另外两种为 32 字节。多用户节点填写 `服务端密钥:用户密钥`，只有两种 AES 加密方式支持": {
+    "en": "Password. For the 2022 edition, enter a base64-encoded key of 16 bytes for `2022-blake3-aes-128-gcm` or 32 bytes for the other two ciphers. For multi-user nodes, enter `server_key:user_key`. Only the two AES ciphers support multiple users.",
+    "ru": "Пароль. Для версии 2022 укажите ключ в кодировке base64. Длина ключа для `2022-blake3-aes-128-gcm` — 16 байт, для двух других шифров — 32 байта. Для многопользовательских узлов укажите `ключ_сервера:ключ_пользователя`. Такой режим поддерживают только два шифра AES."
+  },
+  "内置插件。`obfs-local` 和 `simple-obfs` 相同，`v2ray-plugin` 只支持 WebSocket 模式": {
+    "en": "Built-in plugin. `obfs-local` is equivalent to `simple-obfs`. `v2ray-plugin` supports only WebSocket mode.",
+    "ru": "Встроенный плагин. `obfs-local` равнозначен `simple-obfs`. Для `v2ray-plugin` поддерживается только режим WebSocket."
+  },
+  "插件": {
+    "en": "Plugin",
+    "ru": "Плагин"
+  },
+  "插件参数，用分号分隔，特殊字符用 `\\` 转义。simple-obfs 必须填写 `obfs=http` 或 `obfs=tls`，可选 `obfs-host=域名` 和 `obfs-uri=/路径`。v2ray-plugin 可选 `tls`、`host=域名`、`path=/路径`、`mux=0`，以及启用 `tls` 后的 `cert=文件` 或 `certRaw=内容`": {
+    "en": "Separate plugin options with semicolons and escape special characters with `\\`. For simple-obfs, specify `obfs=http` or `obfs=tls` and optionally `obfs-host=domain` and `obfs-uri=/path`. For v2ray-plugin, optional settings include `tls`, `host=domain`, `path=/path`, `mux=0` and, with `tls` enabled, `cert=file` or `certRaw=content`.",
+    "ru": "Разделяйте параметры плагина точкой с запятой, а специальные символы экранируйте с помощью `\\`. Для simple-obfs укажите `obfs=http` или `obfs=tls`. Дополнительно можно задать `obfs-host=домен` и `obfs-uri=/путь`. Для v2ray-plugin можно задать `tls`, `host=домен`, `path=/путь`, `mux=0`, а при включённом `tls` — `cert=файл` или `certRaw=содержимое`."
+  },
+  "插件参数": {
+    "en": "Plugin options",
+    "ru": "Параметры плагина"
+  },
+  "类型：`shadowsocks`": {
+    "en": "Type `shadowsocks`",
+    "ru": "Тип `shadowsocks`"
+  },
+  "通过 TCP 连接传送 UDP，只有 sing-box 服务端支持。不能与 `multiplex` 同时启用": {
+    "en": "Send UDP over a TCP connection. Only sing-box servers support this. Cannot be enabled with `multiplex`.",
+    "ru": "Передавать UDP через подключение TCP. Поддерживается только серверами sing-box. Нельзя включать одновременно с `multiplex`."
+  },
+  "AnyTLS 代理，重复使用空闲的会话，支持 TCP 和 UDP": {
+    "en": "AnyTLS proxy. Reuses idle sessions and supports TCP and UDP.",
+    "ru": "Прокси AnyTLS. Повторно использует простаивающие сеансы и поддерживает TCP и UDP."
+  },
+  "向服务端报告的客户端名称和版本，默认为空": {
+    "en": "Client name and version reported to the server. Empty by default.",
+    "ru": "Имя и версия клиента, сообщаемые серверу. По умолчанию поле пустое."
+  },
+  "客户端标识": {
+    "en": "Client identifier",
+    "ru": "Идентификатор клиента"
+  },
+  "检查空闲会话的间隔。不超过 5 秒时按 30 秒处理": {
+    "en": "Interval between checks for idle sessions. Values of 5 seconds or less are treated as 30 seconds.",
+    "ru": "Интервал проверки простаивающих сеансов. При значении не более 5 секунд используется интервал 30 секунд."
+  },
+  "检查空闲会话的间隔": {
+    "en": "Idle session check interval",
+    "ru": "Интервал проверки простаивающих сеансов"
+  },
+  "关闭空闲超过该时长的会话。不超过 5 秒时按 30 秒处理": {
+    "en": "Close sessions idle for longer than this. Values of 5 seconds or less are treated as 30 seconds.",
+    "ru": "Закрывать сеансы, которые простаивают дольше указанного времени. При значении не более 5 секунд используется тайм-аут 30 секунд."
+  },
+  "空闲会话超时": {
+    "en": "Idle session timeout",
+    "ru": "Тайм-аут простоя сеанса"
+  },
+  "至少保留的空闲会话数量，优先保留最新建立的会话": {
+    "en": "Minimum number of idle sessions to keep. The most recently opened sessions are kept first.",
+    "ru": "Минимальное число сохраняемых простаивающих сеансов. В первую очередь сохраняются самые новые сеансы."
+  },
+  "至少保留的空闲会话": {
+    "en": "Minimum idle sessions",
+    "ru": "Минимум простаивающих сеансов"
+  },
+  "类型：`anytls`": {
+    "en": "Type `anytls`",
+    "ru": "Тип `anytls`"
+  },
+  "Snell 代理，支持 v4、v5 和 v6，支持 TCP 和 UDP。不支持 `obfs` 和 v5 的 QUIC 代理模式": {
+    "en": "Snell proxy supporting v4, v5 and v6, with TCP and UDP support. Does not support `obfs` or the v5 QUIC proxy mode.",
+    "ru": "Прокси Snell с поддержкой v4, v5, v6 и протоколов TCP и UDP. Не поддерживает `obfs` и режим QUIC-прокси в v5."
+  },
+  "v6 的模式，必须与服务端一致，其他版本不能填写。`default` 进行流量整形，`unshaped` 不整形，`unsafe-raw` 不加密，只用于调试": {
+    "en": "Mode for v6 only. Must match the server setting. `default` enables traffic shaping, `unshaped` disables it and `unsafe-raw` disables encryption for debugging only.",
+    "ru": "Режим только для v6. Должен совпадать с режимом на сервере. `default` включает шейпинг трафика, `unshaped` его отключает, а `unsafe-raw` отключает шифрование и предназначен только для отладки."
+  },
+  "模式": {
+    "en": "Mode",
+    "ru": "Режим"
+  },
+  "预共享密钥。v6 至少为 12 字节，超过 193 字节时官方服务端会出错": {
+    "en": "Pre-shared key. For v6, use at least 12 bytes. Keys longer than 193 bytes cause an error on the official server.",
+    "ru": "Предварительно согласованный ключ. Для v6 нужно не менее 12 байт. Ключ длиннее 193 байт вызывает ошибку на официальном сервере."
+  },
+  "是否重复使用空闲的连接": {
+    "en": "Reuse idle connections.",
+    "ru": "Повторно использовать простаивающие подключения."
+  },
+  "复用连接": {
+    "en": "Reuse connections",
+    "ru": "Повторно использовать подключения"
+  },
+  "类型：`snell`": {
+    "en": "Type `snell`",
+    "ru": "Тип `snell`"
+  },
+  "协议版本，必须与服务端一致。`4` 和 `5` 相同": {
+    "en": "Protocol version. Must match the server version. `4` and `5` are equivalent.",
+    "ru": "Версия протокола. Должна совпадать с версией на сервере. Значения `4` и `5` равнозначны."
+  },
+  "版本": {
+    "en": "Version",
+    "ru": "Версия"
+  },
+  "SOCKS5 代理，支持 TCP 和 UDP。不支持 SOCKS4 和 SOCKS4a": {
+    "en": "SOCKS5 proxy with TCP and UDP support. SOCKS4 and SOCKS4a are unsupported.",
+    "ru": "Прокси SOCKS5 с поддержкой TCP и UDP. SOCKS4 и SOCKS4a не поддерживаются."
+  },
+  "连接代理时使用的上一跳": {
+    "en": "Previous hop for connecting to the proxy.",
+    "ru": "Промежуточный узел для подключения к прокси."
+  },
+  "密码，最多 255 字节，需要同时填写 `username`": {
+    "en": "Password, up to 255 bytes. Also specify `username`.",
+    "ru": "Пароль длиной до 255 байт. Также укажите `username`."
+  },
+  "通过 TCP 连接传送 UDP，不使用 `UDP ASSOCIATE`。只有 sing-box 服务端支持": {
+    "en": "Send UDP over a TCP connection without using `UDP ASSOCIATE`. Only sing-box servers support this.",
+    "ru": "Передавать UDP через подключение TCP без `UDP ASSOCIATE`. Поддерживается только серверами sing-box."
+  },
+  "用户名，1 到 255 字节": {
+    "en": "Username, 1 to 255 bytes.",
+    "ru": "Имя пользователя длиной от 1 до 255 байт."
+  },
+  "HTTP 代理，通过 `CONNECT` 转发 TCP，可以启用 TLS。不支持 UDP": {
+    "en": "HTTP proxy. Forwards TCP via `CONNECT` with optional TLS. UDP is unsupported.",
+    "ru": "HTTP-прокси. Пересылает TCP через `CONNECT`. Можно включить TLS. UDP не поддерживается."
+  },
+  "TLS 设置，启用后使用 TLS 连接代理，即 HTTPS 代理": {
+    "en": "TLS settings. Enable TLS to connect to the proxy over HTTPS.",
+    "ru": "Настройки TLS. Включите TLS для подключения к прокси по HTTPS."
+  },
+  "用户名，不能为空，不能包含 `:`": {
+    "en": "Username. Cannot be empty or contain `:`.",
+    "ru": "Имя пользователя. Не может быть пустым или содержать `:`."
+  },
+  "是否启用 TLS": {
+    "en": "Enable TLS.",
+    "ru": "Включить TLS."
+  },
+  "REALITY 客户端设置，启用时必须填写 `public_key`": {
+    "en": "REALITY client settings. When enabled, `public_key` is required.",
+    "ru": "Настройки клиента REALITY. При включении нужно указать `public_key`."
+  },
+  "是否启用 REALITY": {
+    "en": "Enable REALITY.",
+    "ru": "Включить REALITY."
+  },
+  "ML-DSA-65 验证公钥，使用不带填充的 base64url 编码": {
+    "en": "ML-DSA-65 public verification key encoded in base64url without padding.",
+    "ru": "Открытый ключ проверки подписи ML-DSA-65 в кодировке base64url без дополнения."
+  },
+  "ML-DSA-65 验证公钥": {
+    "en": "ML-DSA-65 public verification key",
+    "ru": "Открытый ключ проверки подписи ML-DSA-65"
+  },
+  "服务端的 X25519 公钥，使用不带填充的 base64url 编码": {
+    "en": "Server’s X25519 public key encoded in base64url without padding.",
+    "ru": "Открытый ключ X25519 сервера в кодировке base64url без дополнения."
+  },
+  "服务端允许的短 ID，最多 16 个十六进制字符，长度必须为偶数": {
+    "en": "Short ID allowed by the server. Must contain an even number of hexadecimal characters, at most 16.",
+    "ru": "Короткий идентификатор, разрешённый сервером. Должен содержать чётное число шестнадцатеричных символов, не более 16."
+  },
+  "短 ID": {
+    "en": "Short ID",
+    "ru": "Короткий идентификатор"
+  },
+  "发起连接的应用的标识，区分大小写。Android 上是包名，macOS 上是 Bundle ID，其他系统不支持": {
+    "en": "Case-sensitive identifier of the app that initiated the connection. Use the package name on Android and the Bundle ID on macOS. Unsupported on other systems.",
+    "ru": "Идентификатор приложения, открывшего подключение, с учётом регистра. В Android используется имя пакета, в macOS — Bundle ID. На других системах не поддерживается."
+  },
+  "端点的名字，目标属于其负责的范围时成立。Tailscale 端点负责其他设备的地址和 MagicDNS 名字，以及已接受的子网": {
+    "en": "Endpoint name. Matches destinations handled by that endpoint. Tailscale endpoints cover the addresses and MagicDNS names of other devices, as well as accepted subnets.",
+    "ru": "Имя конечной точки. Условие выполняется для адресатов, обслуживаемых этой точкой. У Tailscale это адреса и имена MagicDNS других устройств, а также принятые подсети."
+  },
+  "发起连接的程序的文件名，区分大小写，Windows 除外。只对电脑有效": {
+    "en": "File name of the program that initiated the connection. Case-sensitive except on Windows. Desktop only.",
+    "ru": "Имя файла программы, открывшей подключение. Регистр учитывается везде, кроме Windows. Только для компьютеров."
+  },
+  "发起连接的程序的完整路径，区分大小写，Windows 除外。只对电脑有效": {
+    "en": "Full path to the program that initiated the connection. Case-sensitive except on Windows. Desktop only.",
+    "ru": "Полный путь к программе, открывшей подключение. Регистр учитывается везде, кроме Windows. Только для компьютеров."
+  },
+  "从连接的第一段数据中识别的应用协议": {
+    "en": "Application protocol identified from the first data sent over the connection.",
+    "ru": "Прикладной протокол, определённый по первым данным подключения."
+  },
+  "路由规则。不同的条件需要全部成立，同一条件的多个值匹配任意一个即可。按顺序匹配，第一条命中的规则生效": {
+    "en": "Routing rule. All conditions must match. For a condition with multiple values, any one value is enough. Rules are checked in order and the first match applies.",
+    "ru": "Правило маршрутизации. Должны выполняться все условия. Если у условия несколько значений, достаточно совпадения с одним из них. Правила проверяются по порядку, применяется первое подходящее."
+  },
+  "命中后的处理。`route` 交给 `to`，`reject` 拦截连接": {
+    "en": "Action on match. `route` uses the outbound specified in `to` and `reject` blocks the connection.",
+    "ru": "Действие при совпадении. `route` направляет подключение по маршруту из `to`, а `reject` блокирует его."
+  },
+  "拦截方式，只能用于 `reject`。`default` 使应用立即收到错误，`drop` 不作应答": {
+    "en": "How to block connections when using `reject`. `default` immediately returns an error to the app and `drop` sends no response.",
+    "ru": "Способ блокировки подключений только для `reject`. При `default` приложение сразу получает ошибку, при `drop` ответ не отправляется."
+  },
+  "目标是域名时，是否先解析再判断 IP 条件。启用时，任意一个地址匹配即成立。关闭时，IP 条件不成立": {
+    "en": "Resolve destination domain names before checking IP conditions. When enabled, a match on any resolved address is enough. When disabled, IP conditions never match domain names.",
+    "ru": "Разрешать доменное имя назначения перед проверкой условий по IP-адресу. Если включено, достаточно совпадения с одним из полученных адресов. Если отключено, условия по IP-адресу для доменных имён не выполняются."
+  },
+  "连接的去向，`action` 为 `route` 时必填。可以是节点、组、端点或订阅的名字，也可以是 `direct` 或 `block`": {
+    "en": "Outbound for the connection. Required when `action` is `route`. Specify a node, group, endpoint or subscription name, or use `direct` or `block`.",
+    "ru": "Исходящий маршрут подключения. Обязателен, если для `action` задано `route`. Укажите имя узла, группы, конечной точки или подписки либо значение `direct` или `block`."
+  },
+  "规则集，由规则的 `rule_set` 条件引用": {
+    "en": "Rule set referenced by the `rule_set` condition in rules.",
+    "ru": "Набор правил, на который ссылается условие `rule_set` в правилах."
+  },
+  "本地规则集，文件改动后自动重新加载": {
+    "en": "Local rule set. The file is reloaded automatically when it changes.",
+    "ru": "Локальный набор правил. Файл автоматически перечитывается при изменениях."
+  },
+  "mihomo 规则集的内容类型。`mihomo-yaml` 和 `mihomo-text` 必填。`mihomo-mrs` 可以省略，填写时必须与文件一致，且不能是 `classical`。其他格式不能填写": {
+    "en": "Content type of a mihomo rule set. Required for `mihomo-yaml` and `mihomo-text`. Optional for `mihomo-mrs`, where it must match the file and cannot be `classical`. Omit for all other formats.",
+    "ru": "Тип содержимого набора правил mihomo. Обязателен для `mihomo-yaml` и `mihomo-text`. Для `mihomo-mrs` необязателен, но должен соответствовать файлу и не может быть `classical`. Для других форматов указывать нельзя."
+  },
+  "文件格式，必须与文件一致。`source` 是 sing-box 的 JSON 源文件（第 1 至 5 版），`binary` 是 sing-box 的 `.srs`，`json` 和 `srs` 是两者的旧写法。`mihomo-yaml`、`mihomo-text` 和 `mihomo-mrs` 是 mihomo 的规则集，`surge-domain` 是 Surge 的域名列表": {
+    "en": "Format must match the file. `source` is a sing-box JSON source file (versions 1 to 5) and `binary` is a sing-box `.srs` file. `json` and `srs` are their respective legacy names. `mihomo-yaml`, `mihomo-text` and `mihomo-mrs` are mihomo rule sets. `surge-domain` is a Surge domain list.",
+    "ru": "Формат должен соответствовать файлу. `source` — исходный файл JSON для sing-box (версии с 1 по 5), `binary` — файл `.srs` для sing-box. Устаревшие названия этих форматов — `json` и `srs` соответственно. `mihomo-yaml`, `mihomo-text` и `mihomo-mrs` — наборы правил mihomo, `surge-domain` — список доменов Surge."
+  },
+  "名字，供规则的 `rule_set` 引用": {
+    "en": "Name referenced by `rule_set` in rules.",
+    "ru": "Имя для ссылок через `rule_set` в правилах."
+  },
+  "文件路径，相对路径以配置文件所在目录为基准": {
+    "en": "File path. Relative paths start in the configuration file’s directory.",
+    "ru": "Путь к файлу. Относительные пути отсчитываются от каталога файла конфигурации."
+  },
+  "本地文件，可以省略": {
+    "en": "For local files, the type field can be omitted.",
+    "ru": "Для локальных файлов поле типа можно не указывать."
+  },
+  "远程规则集，下载后保存在本机，并定期更新": {
+    "en": "Remote rule set. Downloaded, saved locally and updated periodically.",
+    "ru": "Удалённый набор правил. Скачивается, сохраняется на устройстве и периодически обновляется."
+  },
+  "从网址下载": {
+    "en": "Download from a URL",
+    "ru": "Скачать по URL"
+  },
+  "检查更新的间隔，例如 `12h` 或 `1d`": {
+    "en": "Interval between update checks, for example `12h` or `1d`.",
+    "ru": "Интервал проверки обновлений, например `12h` или `1d`."
+  },
+  "下载地址，以 `http://` 或 `https://` 开头，不能包含用户名和密码": {
+    "en": "Download URL starting with `http://` or `https://`. Cannot contain a username or password.",
+    "ru": "URL для скачивания. Должен начинаться с `http://` или `https://`. Нельзя включать имя пользователя или пароль."
+  },
+  "订阅，默认建立同名的手选组": {
+    "en": "Subscription. By default, a manual selection group with the same name is created.",
+    "ru": "Подписка. По умолчанию создаётся одноимённая группа с ручным выбором."
+  },
+  "从文件读取节点，文件改动后自动重新加载": {
+    "en": "Read nodes from a file and reload it automatically when it changes.",
+    "ru": "Читать узлы из файла и автоматически перечитывать его при изменениях."
+  },
+  "建立同名的手选组。关闭后，节点只能通过其他组使用": {
+    "en": "Create a manual selection group with the same name. When disabled, nodes can only be used through other groups.",
+    "ru": "Создать одноимённую группу с ручным выбором. Если отключено, узлы можно использовать только через другие группы."
+  },
+  "订阅文件的路径，相对路径以配置文件所在目录为基准": {
+    "en": "Subscription file path. Relative paths start in the configuration file’s directory.",
+    "ru": "Путь к файлу подписки. Относительные пути отсчитываются от каталога файла конфигурации."
+  },
+  "在节点名前加上订阅名。关闭后，与其他名字重复的节点添加编号": {
+    "en": "Prefix node names with the subscription name. When disabled, nodes with conflicting names are numbered.",
+    "ru": "Добавлять имя подписки в начало имён узлов. Если отключено, к совпадающим именам узлов добавляются номера."
+  },
+  "对节点依次执行的处理，省略时保留全部节点及其顺序": {
+    "en": "Operations to apply to nodes in order. If omitted, all nodes are kept in their original order.",
+    "ru": "Операции, последовательно применяемые к узлам. Если не указаны, сохраняются все узлы в исходном порядке."
+  },
+  "类型：`local`": {
+    "en": "Type `local`",
+    "ru": "Тип `local`"
+  },
+  "本地订阅": {
+    "en": "Local subscription",
+    "ru": "Локальная подписка"
+  },
+  "从网址下载节点，并定期更新": {
+    "en": "Download nodes from a URL and update them periodically.",
+    "ru": "Скачивать узлы по URL и периодически обновлять их."
+  },
+  "类型：`remote`": {
+    "en": "Type `remote`",
+    "ru": "Тип `remote`"
+  },
+  "订阅地址，以 `http://` 或 `https://` 开头。地址通常包含访问凭据，不应公开": {
+    "en": "Subscription URL starting with `http://` or `https://`. It usually contains credentials. Keep it private.",
+    "ru": "URL подписки. Должен начинаться с `http://` или `https://`. Обычно содержит данные для доступа. Не публикуйте его."
+  },
+  "远程订阅": {
+    "en": "Remote subscription",
+    "ru": "Удалённая подписка"
+  },
+  "只保留原始名字匹配的节点": {
+    "en": "Keep only nodes whose original names match.",
+    "ru": "Оставить только узлы с подходящими исходными именами."
+  },
+  "保留原始名字匹配该正则表达式的节点，使用 Rust 的语法": {
+    "en": "Keep nodes whose original names match this regular expression. Use Rust syntax.",
+    "ru": "Оставить узлы, исходные имена которых соответствуют этому регулярному выражению. Используйте синтаксис Rust."
+  },
+  "排除原始名字匹配的节点": {
+    "en": "Exclude nodes whose original names match.",
+    "ru": "Исключить узлы с подходящими исходными именами."
+  },
+  "排除原始名字匹配该正则表达式的节点，使用 Rust 的语法": {
+    "en": "Exclude nodes whose original names match this regular expression. Use Rust syntax.",
+    "ru": "Исключить узлы, исходные имена которых соответствуют этому регулярному выражению. Используйте синтаксис Rust."
+  },
+  "替换节点的名字": {
+    "en": "Rename nodes",
+    "ru": "Переименовать узлы"
+  },
+  "按顺序执行的替换": {
+    "en": "Replacements to apply in order.",
+    "ru": "Замены, выполняемые по порядку."
+  },
+  "一次替换": {
+    "en": "Single replacement",
+    "ru": "Одна замена"
+  },
+  "匹配当前名字的正则表达式，使用 Rust 的语法": {
+    "en": "Regular expression to match the current name. Use Rust syntax.",
+    "ru": "Регулярное выражение для сопоставления с текущим именем. Используйте синтаксис Rust."
+  },
+  "替换后的文字，可以用 `$1` 等引用捕获组": {
+    "en": "Replacement text. Use references such as `$1` for capture groups.",
+    "ru": "Текст замены. Для ссылок на группы захвата используйте обозначения вроде `$1`."
+  },
+  "去除重复的节点": {
+    "en": "Remove duplicate nodes",
+    "ru": "Удалить дубликаты узлов"
+  },
+  "去除重复的节点，保留第一个": {
+    "en": "Remove duplicate nodes, keeping the first occurrence.",
+    "ru": "Удалить дубликаты узлов, сохранив первое вхождение каждого узла."
+  },
+  "排列节点的顺序": {
+    "en": "Sort nodes",
+    "ru": "Сортировать узлы"
+  },
+  "排序方式。`name` 按当前显示的名字，`original` 按订阅中的顺序": {
+    "en": "Sort order. `name` sorts by current display name and `original` uses the subscription order.",
+    "ru": "Порядок сортировки. `name` сортирует по текущему отображаемому имени, `original` сохраняет порядок из подписки."
+  },
+  "传输方式，决定代理协议的数据如何传送，需要与服务端一致": {
+    "en": "Transport determines how proxy protocol data is carried. Must match the server setting.",
+    "ru": "Транспорт определяет способ передачи данных прокси-протокола. Должен совпадать с настройкой сервера."
+  },
+  "携带 early data 的请求头，省略时附加在路径之后。连接 Xray 服务端时填写 `Sec-WebSocket-Protocol`": {
+    "en": "Request header for early data. If omitted, early data is appended to the path. Use `Sec-WebSocket-Protocol` for Xray servers.",
+    "ru": "Заголовок запроса для ранних данных (early data). Если не указан, данные добавляются в конец пути. Для серверов Xray укажите `Sec-WebSocket-Protocol`."
+  },
+  "额外的请求头，值是字符串或字符串数组，与默认请求头同名时替换默认值。`ws` 和 `httpupgrade` 忽略 `Connection`、`Upgrade`、`Sec-WebSocket-Key`、`Sec-WebSocket-Version` 和 `Sec-WebSocket-Extensions`，`xhttp` 和 `http` 的主机名应填写在 `host` 中": {
+    "en": "Additional request headers. Each value is a string or an array of strings and replaces any default value for the same header. `ws` and `httpupgrade` ignore `Connection`, `Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version` and `Sec-WebSocket-Extensions`. For `xhttp` and `http`, set the hostname in `host`.",
+    "ru": "Дополнительные заголовки запроса. Значение заголовка задаётся строкой или массивом строк и заменяет значение одноимённого заголовка по умолчанию. `ws` и `httpupgrade` игнорируют `Connection`, `Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version` и `Sec-WebSocket-Extensions`. Для `xhttp` и `http` укажите имя хоста в `host`."
+  },
+  "随握手请求发送的数据上限（early data），单位为字节。`0` 表示不使用": {
+    "en": "Maximum number of bytes of early data sent with the handshake request. Set to `0` to disable.",
+    "ru": "Максимальный объём ранних данных (early data) в байтах, отправляемых с запросом на рукопожатие. Значение `0` отключает отправку."
+  },
+  "请求路径，默认为 `/`。不以 `/` 开头时自动补上": {
+    "en": "Request path. Defaults to `/`. A leading `/` is added automatically if missing.",
+    "ru": "Путь запроса. По умолчанию `/`. Если в начале нет `/`, этот символ добавляется автоматически."
+  },
+  "类型：`ws`": {
+    "en": "Type `ws`",
+    "ru": "Тип `ws`"
+  },
+  "HTTP Upgrade，握手后直接传送数据": {
+    "en": "HTTP Upgrade. Data is sent directly after the handshake.",
+    "ru": "HTTP Upgrade. После рукопожатия данные передаются напрямую."
+  },
+  "请求的主机名，默认依次取 `headers` 中的 `Host`、TLS 的 `server_name` 和 `server`": {
+    "en": "Request hostname. Defaults to `Host` in `headers`, then the TLS `server_name`, then `server`, in order of availability.",
+    "ru": "Имя хоста в запросе. Сначала используется `Host` из `headers`, при его отсутствии — параметр TLS `server_name`, затем `server`."
+  },
+  "类型：`httpupgrade`": {
+    "en": "Type `httpupgrade`",
+    "ru": "Тип `httpupgrade`"
+  },
+  "在请求中加入 `Sec-WebSocket-Key` 和 `Sec-WebSocket-Version`。Xray 服务端支持，sing-box 服务端会拒绝": {
+    "en": "Add `Sec-WebSocket-Key` and `Sec-WebSocket-Version` to the request. Xray servers support this, but sing-box servers reject the request.",
+    "ru": "Добавлять в запрос `Sec-WebSocket-Key` и `Sec-WebSocket-Version`. Серверы Xray поддерживают такие запросы, а серверы sing-box отклоняют их."
+  },
+  "XHTTP，使用 HTTP/2": {
+    "en": "XHTTP over HTTP/2",
+    "ru": "XHTTP поверх HTTP/2"
+  },
+  "传送方式：自动选择、单个双向流、上下行分开，或分包上传": {
+    "en": "Transport mode. Choose automatically, use one bidirectional stream, separate uploads and downloads, or upload in packets.",
+    "ru": "Режим передачи. Доступны автоматический выбор, один двунаправленный поток, раздельные потоки приёма и отправки или отправка по пакетам."
+  },
+  "流式上传时不发送 gRPC 的内容类型": {
+    "en": "Omit the gRPC content type when streaming uploads.",
+    "ru": "Не указывать тип содержимого gRPC при потоковой отправке данных."
+  },
+  "类型：`xhttp`": {
+    "en": "Type `xhttp`",
+    "ru": "Тип `xhttp`"
+  },
+  "空闲超过该时长后发送 PING，省略时不发送": {
+    "en": "Send a PING after this much idle time. If omitted, no PING is sent.",
+    "ru": "Отправлять PING после указанного времени простоя. Если время не задано, PING не отправляется."
+  },
+  "使用 Xray 的多路模式（TunMulti），只有 Xray 服务端支持": {
+    "en": "Use Xray’s multi-stream mode (TunMulti). Only Xray servers support this.",
+    "ru": "Использовать многопоточный режим Xray (TunMulti). Поддерживается только серверами Xray."
+  },
+  "没有连接使用时也发送 PING": {
+    "en": "Send PING even when there are no active connections.",
+    "ru": "Отправлять PING даже при отсутствии активных подключений."
+  },
+  "等待 PING 响应的期限": {
+    "en": "Timeout for a PING response.",
+    "ru": "Время ожидания ответа на PING."
+  },
+  "服务名称，需要与服务端一致。以 `/` 开头时作为完整的请求路径": {
+    "en": "Service name. Must match the server setting. A name starting with `/` is treated as the full request path.",
+    "ru": "Имя службы. Должно совпадать с именем на сервере. Если начинается с `/`, используется как полный путь запроса."
+  },
+  "类型：`grpc`": {
+    "en": "Type `grpc`",
+    "ru": "Тип `grpc`"
+  },
+  "请求的 User-Agent，默认与 Chrome 一致": {
+    "en": "Request User-Agent. Defaults to the same value as Chrome.",
+    "ru": "User-Agent запроса. По умолчанию используется то же значение, что и в Chrome."
+  },
+  "HTTP/2，需要启用 TLS": {
+    "en": "HTTP/2 requires TLS to be enabled.",
+    "ru": "Для HTTP/2 нужно включить TLS."
+  },
+  "主机名": {
+    "en": "Hostname",
+    "ru": "Имя хоста"
+  },
+  "请求的主机名，每次随机选择一个，默认使用节点地址": {
+    "en": "Request hostnames. One is chosen at random for each request. Defaults to the node address.",
+    "ru": "Имена хостов для запросов. Для каждого запроса случайно выбирается одно имя. По умолчанию используется адрес узла."
+  },
+  "请求方法": {
+    "en": "Request method",
+    "ru": "Метод запроса"
+  },
+  "UDP over TCP 设置": {
+    "en": "UDP over TCP settings",
+    "ru": "Настройки UDP поверх TCP"
+  },
+  "协议版本": {
+    "en": "Protocol version",
+    "ru": "Версия протокола"
+  },
+  "通过节点的 TCP 连接传送 UDP，只有 sing-box 服务端支持。填写 `true` 等同于 `{\"enabled\": true}`": {
+    "en": "Send UDP over a TCP connection to the node. Only sing-box servers support this. `true` is equivalent to `{\"enabled\": true}`.",
+    "ru": "Передавать UDP через подключение TCP к узлу. Поддерживается только серверами sing-box. Значение `true` равнозначно `{\"enabled\": true}`."
+  },
+  "TLS 设置，固定使用 Chrome 的 TLS 指纹，始终校验证书": {
+    "en": "TLS settings. Rivulet always uses Chrome’s TLS fingerprint and verifies certificates.",
+    "ru": "Настройки TLS. Всегда используется отпечаток TLS браузера Chrome и выполняется проверка сертификатов."
+  },
+  "REALITY 设置。需要同时启用 TLS，并填写 `server_name`": {
+    "en": "REALITY settings. Also enable TLS and specify `server_name`.",
+    "ru": "Настройки REALITY. Нужно также включить TLS и указать `server_name`."
+  },
+  "Rivulet 的共享配置，格式为 JSONC，允许注释和末尾逗号。不认识的字段会报错": {
+    "en": "Shared Rivulet configuration in JSONC format. Comments and trailing commas are allowed. Unknown fields cause an error.",
+    "ru": "Общая конфигурация Rivulet в формате JSONC. Допускаются комментарии и завершающие запятые. Неизвестные поля вызывают ошибку."
+  },
+  "JSON Schema 的地址或路径，供编辑器使用，内核不读取": {
+    "en": "JSON Schema URL or path for editors. The core ignores this field.",
+    "ru": "URL или путь к JSON Schema для редакторов. Ядро игнорирует это поле."
+  },
+  "端点，包括 Tailscale 和 WireGuard": {
+    "en": "Endpoints, including Tailscale and WireGuard",
+    "ru": "Конечные точки, включая Tailscale и WireGuard"
+  },
+  "没有规则命中时使用的去向": {
+    "en": "Outbound to use when no rule matches.",
+    "ru": "Исходящий маршрут на случай, если ни одно правило не подошло."
+  },
+  "手选组和自动组": {
+    "en": "Manual and automatic groups",
+    "ru": "Группы с ручным и автоматическим выбором"
+  },
+  "节点": {
+    "en": "Node",
+    "ru": "Узел"
+  },
+  "规则集": {
+    "en": "Rule sets",
+    "ru": "Наборы правил"
+  },
+  "路由规则，按顺序匹配": {
+    "en": "Routing rules, checked in order.",
+    "ru": "Правила маршрутизации, проверяемые по порядку."
+  },
+  "订阅，从文件或网址取得节点": {
+    "en": "Subscriptions that load nodes from files or URLs.",
+    "ru": "Подписки для загрузки узлов из файлов или по URL."
+  },
+  "Rivulet 配置": {
+    "en": "Rivulet configuration",
+    "ru": "Конфигурация Rivulet"
+  }
+}
