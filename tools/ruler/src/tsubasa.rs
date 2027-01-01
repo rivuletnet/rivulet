@@ -16,6 +16,8 @@ use std::{
 };
 
 const VERSION: &str = "314.03";
+const SERVER_AMD64: &str = "231b2512a50da41e0e3c6f26368c56453a38921fe8f68f9568b92ade9218e4a0";
+const SERVER_ARM64: &str = "5d8a8c819e7cb91ed290dddc67f0c2467b49c99c3f8c47595374fd7d4e92a57d";
 const MEOW: &str = "443cc8c51efb";
 pub const TARGET: Ipv4Addr = Ipv4Addr::new(10, 9, 0, 1);
 
@@ -23,14 +25,14 @@ pub fn fetch(root: &Path) -> Result<(), String> {
     let (arch, server, client, musl, meow) = match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") => (
             "amd64",
-            "231b2512a50da41e0e3c6f26368c56453a38921fe8f68f9568b92ade9218e4a0",
+            SERVER_AMD64,
             "2fbc73aad1d7bb85efabe25da6b4504ea4a0bff6a40b83d64b22e0862373dc87",
             "x86_64",
             "1ca55f2a1acd9869d8b3ff907a302854f42d6e3adba66ed4432dd8b2db789456",
         ),
         ("linux", "aarch64") => (
             "arm64",
-            "5d8a8c819e7cb91ed290dddc67f0c2467b49c99c3f8c47595374fd7d4e92a57d",
+            SERVER_ARM64,
             "2f2631095cfe536e4b6a94c9a385b922a6e45377116946a150a374336010f045",
             "aarch64",
             "28cb95ebf27d7b041fe49f853d9e475990efa0b307711ce195b764eabb2a0788",
@@ -253,6 +255,9 @@ udp = false
         Ok(cmd)
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod interop;
 
 #[cfg(test)]
 mod tests {
