@@ -335,6 +335,14 @@ impl Peer {
         }
     }
 
+    fn reset_path_estimates(&mut self, index: usize) {
+        let first = self.session.sent(index);
+        self.feedback.replaced(index, first);
+        if let Some(probe) = self.probes.get_mut(index) {
+            probe.replaced(first);
+        }
+    }
+
     fn apply_sizes(&mut self, link: &mut Link) {
         let limit = self.control.mtu.frame_limit();
         self.frames.set_limit(limit);

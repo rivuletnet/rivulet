@@ -219,6 +219,24 @@ async fn peer_release_during_recovery_terminates_without_sending_an_open() {
 }
 
 #[tokio::test]
+async fn wake_keeps_the_short_stream_alias_and_acknowledges_on_the_new_path() {
+    let mut p = Pair::start(CAP | SLEEP | crate::crypto::SHORT, false).await;
+    let alias = p.token[3];
+    p.reply(&p.frame(&[0, 5, 13, 1, 0, 0, 0])).await;
+    p.packet().await;
+    p.wake(180).await;
+    assert_eq!(p.packet().await, [0x43]);
+    p.reply(&[0x13, alias, 1, 0, 0x18, 1, 0, b'c', 0, 0, 0])
+        .await;
+    assert_eq!(p.read().await.unwrap(), b"c");
+    let receipt = p.packet().await;
+    assert_eq!(receipt[0] & 0x3f, 0x13);
+    assert_eq!(receipt[1], alias);
+    p.task.abort();
+    assert!(p.task.await.unwrap_err().is_cancelled());
+}
+
+#[tokio::test]
 async fn wake_notification_starts_a_probe_without_outgoing_data_or_a_timer() {
     let mut p = Pair::start(CAP, false).await;
     p.reply(&p.frame(&[0, 5, 13, 1, 0, 0, 0])).await;

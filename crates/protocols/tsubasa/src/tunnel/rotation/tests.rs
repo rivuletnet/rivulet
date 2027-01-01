@@ -109,7 +109,7 @@ fn only_downloads_arm_the_timer_and_control_packets_fill_counter_gaps() {
     assert!(r.next.is_none());
     for n in (512..1024).rev() {
         let mut frame = [0; 1024];
-        frame[0] = [1, 2, 7, 15, 0, 3, 8, 0][n as usize % 8];
+        frame[0] = [1, 2, 7, 15, 0, 3, 8, 0, 0x13, 0x14, 0x15, 0x16, 0, 3, 8, 15][n as usize % 16];
         r.record(0, n, &frame, now);
     }
     assert_eq!(r.next, Some(now + WINDOW));

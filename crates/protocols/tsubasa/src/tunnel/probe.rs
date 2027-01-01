@@ -5,6 +5,7 @@ use crate::{control::Report, mtu::Sizes};
 const HISTORY: usize = 512;
 
 pub(super) struct Probe {
+    first: u64,
     sizes: [u16; HISTORY],
     last: Option<(u64, u64, u32)>,
     suspect: Option<(u16, u8)>,
@@ -13,10 +14,18 @@ pub(super) struct Probe {
 impl Probe {
     pub(super) fn new() -> Self {
         Self {
+            first: 0,
             sizes: [0; HISTORY],
             last: None,
             suspect: None,
         }
+    }
+
+    pub(super) fn replaced(&mut self, first: u64) {
+        // Older packets can still be reported, but their sizes belong to the old route.
+        self.first = first;
+        self.last = None;
+        self.suspect = None;
     }
 
     pub(super) fn sent(&mut self, number: u64, length: usize) {
@@ -25,7 +34,8 @@ impl Probe {
 
     pub(super) fn observe(&mut self, report: Report, sent: u64) -> Option<u16> {
         let (number, count) = report.counts(sent, self.last.map(|(n, c, _)| (n, c)))?;
-        if number >= sent
+        if number < self.first
+            || number >= sent
             || count == 0
             || count > number + 1
             || self.last.is_some_and(|(n, c, _)| number <= n || count <= c)
@@ -109,6 +119,32 @@ pub(super) fn answer(body: &[u8], mtu: &Sizes) -> Vec<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_new_route_needs_its_own_loss_samples() {
+        let mut probe = Probe::new();
+        let report = |i: u64| Report {
+            path: 0,
+            short: true,
+            counter: i * 2,
+            packets: i + 1,
+            bytes: (i as u32 + 1) * 64,
+            held: Default::default(),
+        };
+        for i in 0..=6 {
+            if i == 3 {
+                probe.replaced(i * 2);
+                // A delayed old receipt must not seed the new baseline.
+                assert_eq!(probe.observe(report(2), 7), None);
+            }
+            probe.sent(i * 2, 64);
+            probe.sent(i * 2 + 1, 1100);
+            assert_eq!(
+                probe.observe(report(i), i * 2 + 1),
+                (i == 6).then_some(1100)
+            );
+        }
+    }
+
     #[test]
     fn repeated_size_specific_loss_and_bounded_requests() {
         let mut probe = Probe::new();

@@ -101,7 +101,7 @@ impl Rotation {
         };
         // Every authenticated packet fills a counter gap. Ignore small frames,
         // standalone path reports, keepalives and IP repairs as demand.
-        let data = if matches!(body[0], 1 | 2 | 7 | 15) && body.len() >= 256 {
+        let data = if matches!(body[0], 1 | 2 | 7 | 15 | 0x13..=0x15) && body.len() >= 256 {
             body.len() as u64
         } else {
             0
@@ -249,7 +249,7 @@ impl Peer {
     fn replace(&mut self, index: usize, wire: Wire) -> Wire {
         // Preserve §5.3 cumulative receipts and session counters/replay
         // windows. Only the estimates belong to the old address pair.
-        self.feedback.replaced(index, self.session.sent(index));
+        self.reset_path_estimates(index);
         std::mem::replace(&mut self.paths[index].wire, wire)
     }
 

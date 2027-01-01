@@ -136,8 +136,8 @@ impl Peer {
             }
             path.fail();
         }
-        self.feedback = Feedback::new(self.paths.len());
         for index in 0..self.paths.len() {
+            self.reset_path_estimates(index);
             let Wire::Offline(addr) = self.paths[index].wire else {
                 continue;
             };
