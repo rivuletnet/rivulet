@@ -1,4 +1,4 @@
-import { tr } from './locale';
+import { tr } from './locale.ts';
 // A JSONC parser that keeps positions: the configuration editor needs to know what is under
 // the cursor, where an error is, and how to change one value without touching the comments
 // and formatting around it. It recovers from errors, so a half-typed document still has a

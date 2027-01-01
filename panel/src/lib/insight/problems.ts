@@ -70,11 +70,11 @@ export function said(condition: InsightCondition, of: Axis): string {
     case 'fine':
       return tr('正常', 'Normal', 'Норма');
     case 'slow':
-      return tr('变慢', 'Slow', 'Медленно');
+      return tr(text.word['insight_state.slower'] ?? condition, 'Slow', 'Медленно');
     case 'failing':
       return of === 'site'
-        ? tr('打不开', 'Unavailable', 'Недоступен')
-        : tr('连不上', 'Unreachable', 'Нет связи');
+        ? tr(text.word['probe.fails'] ?? condition, 'Unavailable', 'Недоступен')
+        : tr(text.reason['latency.connect'] ?? condition, 'Unreachable', 'Нет связи');
   }
 }
 

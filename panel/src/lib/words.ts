@@ -1,6 +1,7 @@
 // The words the panel shows for the concepts the text table names (`apps/text.toml`): one
 // name per concept, from the generated table, so labels, titles and sentences agree.
-import * as text from './text';
+import { tr } from './locale.ts';
+import * as text from './text.ts';
 
 const w = (family: Readonly<Record<string, string>>, key: string): string => family[key] ?? key;
 
@@ -66,7 +67,10 @@ export const WORDS = {
     return w(text.word, 'state_store.attention');
   },
   get latencyTest() {
-    return w(text.word, 'group_switch_reason.probe');
+    return tr(w(text.word, 'group_switch_reason.probe'), 'Latency test', 'Проверка задержки');
+  },
+  get customize() {
+    return tr(w(text.message, 'customize'), 'Switch to custom…', 'Настроить вручную…');
   },
   get traffic() {
     return text.fill(w(text.event, 'traffic'), {});

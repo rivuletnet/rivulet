@@ -1,10 +1,10 @@
-import { tr } from './locale';
+import { tr } from './locale.ts';
 // Read-only views over the configuration document, which the protocol carries as plain
 // JSON. Only the fields the panel shows are read; everything else is left alone. What a
 // type is called and how it is treated comes from the schema's catalog.
 
-import { typeOf, type Catalog, type Kind, type Role } from './catalog';
-import { WORDS } from './words';
+import { typeOf, type Catalog, type Kind, type Role } from './catalog.ts';
+import { WORDS } from './words.ts';
 
 /** A node, group or built-in target (`direct`, `block`) that rules and groups can name. */
 export interface OutboundView {

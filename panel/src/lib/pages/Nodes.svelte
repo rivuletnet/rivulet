@@ -28,6 +28,7 @@
   import { autoLine, groupNames, isAuto, membersOf as runtimeMembers } from '../groups';
 
   const app = useApp();
+  const testLabel = tr(WORDS.latencyTest, 'Test', 'Проверить');
 
   let groups = $derived(app.groups);
   let statuses = $derived(app.runtime?.groups ?? {});
@@ -387,7 +388,7 @@
                       'Нет прав на создание тестового трафика',
                     )}
               >
-                {tr('测速', 'Test', 'Проверить')}
+                {testLabel}
               </Button>
               {#if !auto}
                 <div class="policy">
@@ -754,7 +755,7 @@
       '累计流量从内核启动算起。延迟是经这个出口访问测试地址、到收到响应头为止的时间，只在点「$1」时测； 绿点快于 200 ms，橙点 200–500 ms，红点更慢或失败。切换时旧连接的处理默认是各选择组配置里的 connection_policy，可以在组的右上角按这一次改。',
       'Traffic totals start when the core starts. Latency measures time to response headers from the test URL via this outbound when you select “$1”. Green is under 200 ms, orange is 200–500 ms, red is slower or failed. The group’s connection_policy controls existing connections by default. Override it for one switch in the upper right.',
       'Трафик считается с запуска ядра. По кнопке «$1» измеряется время до получения заголовков ответа от тестового адреса через этот выход. Зелёный — до 200 мс, оранжевый — 200–500 мс, красный — дольше или сбой. Действие с подключениями задаёт connection_policy группы. Для одного переключения его можно изменить справа вверху.',
-      WORDS.latencyTest,
+      testLabel,
     )}
   </p>
 </div>

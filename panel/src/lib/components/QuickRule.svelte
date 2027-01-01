@@ -164,7 +164,7 @@
       onclick={() => pick('direct')}
       disabled={!direct}
     >
-      {tr('直连', 'Direct', 'Напрямую')}
+      {WORDS.direct}
     </Button>
     <Button
       size="sm"

@@ -121,7 +121,7 @@
           onclick={() => (confirming = true)}
           disabled={!app.can('config.takeover') || app.managedBusy || !!m.pending}
         >
-          {tr('改成自定义…', 'Switch to custom…', 'Настроить вручную…')}
+          {WORDS.customize}
         </Button>
       {/if}
     </div>

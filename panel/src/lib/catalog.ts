@@ -2,7 +2,7 @@
 // server and port fields, secrets, which fields come first in a form. The panel has no
 // code of its own per protocol; a type the kernel adds shows up here.
 
-import { SchemaIndex, addEnumTitles, describe, schemaText, type Schema } from './schema';
+import { SchemaIndex, addEnumTitles, describe, schemaText, type Schema } from './schema.ts';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -1,9 +1,9 @@
-import { tr } from './locale';
+import { tr } from './locale.ts';
 // This device's settings (`device.get`): the local proxy, TUN, the endpoints' identities on
 // this machine, and the control section the panel may only read. Forms come from the
 // configuration schema's `$defs/device`; an endpoint setting says which types it applies to
 // (`x-rivulet-types`).
-import type { FieldSpec } from './catalog';
+import type { FieldSpec } from './catalog.ts';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);

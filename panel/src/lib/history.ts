@@ -81,8 +81,8 @@ function list(items: string[], count = items.length): string {
 
 /** What a diff changes, such as `新增出站 香港 03、修改路由规则`. */
 export function describePlan(plan: Plan): string {
-  const items = plan.components.map(
-    (c) => `${CHANGE_LABELS[c.change]}${tr('', ' ', ' ')}${kindLabel(c.kind)} ${c.name}`,
+  const items = plan.components.map((c) =>
+    tr('$1$2 $3', '$1 $2 $3', '$1 $2 $3', CHANGE_LABELS[c.change], kindLabel(c.kind), c.name),
   );
   if (plan.route_rules_changed)
     items.push(tr('修改路由规则', 'Edit routing rules', 'Изменить правила маршрутизации'));
@@ -248,7 +248,7 @@ function describeItem(c: HistoryChange): string[] {
   const what = HISTORY_NOUNS[c.kind];
   return [
     c.count === 1
-      ? `${change}${tr('', ' ', ' ')}${what} ${c.names[0] ?? ''}`
+      ? tr('$1$2 $3', '$1 $2 $3', '$1 $2 $3', change, what, c.names[0] ?? '')
       : tr('$1 $2 个$3', '$1 $3 × $2', '$1: $3 × $2', change, c.count, what),
   ];
 }

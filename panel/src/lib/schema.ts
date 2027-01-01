@@ -1,4 +1,4 @@
-import { language, tr } from './locale';
+import { language, tr } from './locale.ts';
 // The configuration's JSON Schema, as `config.schema` returns it: which fields a place
 // takes, what they mean and whether a value fits. Only the keywords the kernel's schema
 // uses are understood; anything else is accepted.
@@ -12,7 +12,7 @@ let labels: SchemaText = {};
 export async function loadSchemaText(): Promise<void> {
   if (language === 'zh') return;
   try {
-    labels = (await import('../../../apps/schema-text.json')).default;
+    labels = (await import('../../../apps/schema-text.json', { with: { type: 'json' } })).default;
   } catch {
     // Offline or older deployments can still show the schema's own labels.
   }
