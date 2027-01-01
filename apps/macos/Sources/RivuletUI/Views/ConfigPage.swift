@@ -44,30 +44,30 @@ struct ConfigPage: View {
         .onChange(of: model.viewing) { _, selection in
             if selection != nil && !model.keepDraft { tab = .overview }
         }
-        .confirmationDialog("放弃未保存的草稿？", isPresented: $model.confirmDiscard, titleVisibility: .visible) {
-            Button("放弃草稿并继续", role: .destructive) { model.discardAndContinue() }
-            Button("取消", role: .cancel) { tab = .text }
+        .confirmationDialog(L("放弃未保存的草稿？"), isPresented: $model.confirmDiscard, titleVisibility: .visible) {
+            Button(L("放弃草稿并继续"), role: .destructive) { model.discardAndContinue() }
+            Button(L("取消"), role: .cancel) { tab = .text }
         }
         .sheet(item: $giving) { SharePage(model: $0) }
         .sheet(item: $naming) { n in ProfileNameSheet(model: model, naming: n) { naming = nil } }
         .confirmationDialog(
-            "删除配置「\(deleting ?? "")」？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            L("删除配置「%@」？", deleting ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { name in
-            Button("删除", role: .destructive) {
+            Button(L("删除"), role: .destructive) {
                 model.deleteProfile(name)
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         } message: { name in
             let followed = DeviceLinks.followed(by: DeviceLinks.followers(of: name, in: model.store.links))
-            Text(["这份配置的文件会被删除。", followed].compactMap { $0 }.joined(separator: "\n"))
+            Text([L("这份配置的文件会被删除。"), followed].compactMap { $0 }.joined(separator: "\n"))
         }
         .confirmationDialog(
-            "停止跟随，留下「\(stopping ?? "")」？", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+            L("停止跟随，留下「%@」？", stopping ?? ""), isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
             titleVisibility: .visible, presenting: stopping
         ) { name in
-            Button("停止跟随") { model.store.stopFollowing(name) }
-            Button("取消", role: .cancel) {}
+            Button(L("停止跟随")) { model.store.stopFollowing(name) }
+            Button(L("取消"), role: .cancel) {}
         }
         .overlay(alignment: .bottom) {
             if let e = model.actionError ?? model.other?.actionError, model.requested == nil {
@@ -118,8 +118,8 @@ private struct ProfileHeader: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 if !named {
-                    Text(name ?? "当前配置").font(.system(size: 18, weight: .semibold))
-                        .lineLimit(1).truncationMode(.middle).help(name ?? "本机配置")
+                    Text(name ?? L("当前配置")).font(.system(size: 18, weight: .semibold))
+                        .lineLimit(1).truncationMode(.middle).help(name ?? L("本机配置"))
                 }
                 HStack(spacing: 6) {
                     // The one fades into the other when it is put to use.
@@ -127,7 +127,7 @@ private struct ProfileHeader: View {
                         if inUse {
                             HStack(spacing: 6) {
                                 if model.store.status.isOpen && !model.refreshFailed { Dot(color: Theme.ok) }
-                                if model.generation != nil { Text("使用中") }
+                                if model.generation != nil { Text(L("使用中")) }
                             }.transition(.opacity)
                         } else {
                             Text(TextTable.text(.message, "profile_unused")).transition(.opacity)
@@ -147,43 +147,43 @@ private struct ProfileHeader: View {
                     .transition(.opacity)
             }
             if model.kept == nil {
-                WorkspaceSegments(title: "显示", options: [.overview, .text], selection: $tab) { item, _ in
-                    Text(item == .text ? "原文" : "概览").frame(width: 54, height: 28)
+                WorkspaceSegments(title: L("显示"), options: [.overview, .text], selection: $tab) { item, _ in
+                    Text(item == .text ? L("原文") : L("概览")).frame(width: 54, height: 28)
                 }
             }
             HStack(spacing: 2) {
                 // It tells of the one in use only, and keeps its place: nothing beside it moves.
                 Button { locating.toggle() } label: { symbol("info.circle") }
                     .buttonStyle(OverviewButtonStyle(presented: locating, horizontalInset: 0))
-                    .help("配置文件与控制连接").accessibilityLabel("配置文件与控制连接")
+                    .help(L("配置文件与控制连接")).accessibilityLabel(L("配置文件与控制连接"))
                     .popover(isPresented: $locating, arrowEdge: .bottom) {
                         ProfileLocation(model: model, settings: settings).frame(width: 404).padding(18)
                     }
                     .disabled(!inUse)
                 Menu {
-                    Button("导入…", action: beginImport)
+                    Button(L("导入…"), action: beginImport)
                     Button(TextTable.text(.message, "guide_follow") + "…") { model.store.window?.join(follows: true) }
-                    Button("空白配置…") { naming = .blank }
+                    Button(L("空白配置…")) { naming = .blank }
                 } label: { symbol("plus") }
                 .menuStyle(.button).buttonStyle(OverviewButtonStyle(horizontalInset: 0)).menuIndicator(.hidden)
                 .disabled(model.profiles.isEmpty || model.works || offline)
-                .help(model.profiles.isEmpty ? "更新后可以保存多份配置" : "新建配置")
-                .accessibilityLabel("新建配置")
+                .help(model.profiles.isEmpty ? L("更新后可以保存多份配置") : L("新建配置"))
+                .accessibilityLabel(L("新建配置"))
                 if let name, let profile = model.profiles.first(where: { $0.name == name }) {
                     Menu {
-                        Button("分享…", action: share).disabled(model.given == nil)
-                        Button("复制…") { naming = .copy(name) }
-                        Button("改名…") { naming = .rename(name) }
-                        if profile.follows != nil { Button("停止跟随…") { stopping = name }.disabled(model.store.followBusy) }
+                        Button(L("分享…"), action: share).disabled(model.given == nil)
+                        Button(L("复制…")) { naming = .copy(name) }
+                        Button(L("改名…")) { naming = .rename(name) }
+                        if profile.follows != nil { Button(L("停止跟随…")) { stopping = name }.disabled(model.store.followBusy) }
                         Divider()
                         Button(role: .destructive) { deleting = name } label: {
-                            Text("删除…")
-                            if inUse { Text("正在使用") }
+                            Text(L("删除…"))
+                            if inUse { Text(L("正在使用")) }
                         }.disabled(inUse)
                     } label: { symbol("ellipsis.circle") }
                     .menuStyle(.button).buttonStyle(OverviewButtonStyle(horizontalInset: 0)).menuIndicator(.hidden)
                     .disabled(model.works || offline)
-                    .help("配置操作").accessibilityLabel("配置操作")
+                    .help(L("配置操作")).accessibilityLabel(L("配置操作"))
                 }
             }
             .workspaceControlBar()
@@ -232,7 +232,7 @@ private struct ProfileStrip: View {
                 }
                 Spacer(minLength: 6)
                 if profile.current {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).help("使用中").accessibilityLabel("使用中")
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).help(L("使用中")).accessibilityLabel(L("使用中"))
                         .transition(.opacity)
                 }
             }
@@ -259,28 +259,28 @@ private struct ProfileLocation: View {
         Group {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
                 GridRow {
-                    Text("配置文件").foregroundStyle(Theme.t3)
+                    Text(L("配置文件")).foregroundStyle(Theme.t3)
                     HStack(spacing: 8) {
                         Text(model.path ?? "—").textSelection(.enabled).lineLimit(1).truncationMode(.middle).help(model.path ?? "—")
                         if model.path != nil {
                             Button { model.revealInFinder() } label: { Image(systemName: "folder") }
                                 .buttonStyle(.borderless)
-                                .help("在访达中显示")
+                                .help(L("在访达中显示"))
                         }
                     }
                 }
                 if let settings {
                     GridRow {
-                        Text("控制 socket").foregroundStyle(Theme.t3)
+                        Text(L("控制 socket")).foregroundStyle(Theme.t3)
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 8) {
-                                TextField("控制 socket", text: $socket, prompt: Text("自动"))
+                                TextField(L("控制 socket"), text: $socket, prompt: Text(L("自动")))
                                     .labelsHidden()
                                     .textFieldStyle(.roundedBorder)
                                     .frame(maxWidth: 360)
                                     .onSubmit { apply(settings) }
                                     .help(settings.socketPath.isEmpty ? AppSettings.socketCandidates().joined(separator: "\n") : settings.socketPath)
-                                if socket != settings.socketPath { Button("应用设置") { apply(settings) } }
+                                if socket != settings.socketPath { Button(L("应用设置")) { apply(settings) } }
                             }
                             HStack(spacing: 6) {
                                 Dot(color: StatusText.color(store.status))
@@ -320,25 +320,25 @@ public struct EditorPane: View {
             HStack(spacing: 12) {
                 Label("JSONC", systemImage: "curlybraces").fontWeight(.medium)
                 if model.readOnly || model.followedText != nil {
-                    Label("只读", systemImage: "lock")
+                    Label(L("只读"), systemImage: "lock")
                 } else if model.dirty {
-                    Label("未保存", systemImage: "circle.fill").foregroundStyle(Theme.temporary)
+                    Label(L("未保存"), systemImage: "circle.fill").foregroundStyle(Theme.temporary)
                 }
-                if model.draft.utf8.count > 512 * 1024 { Text("大文件 · 纯文本") }
+                if model.draft.utf8.count > 512 * 1024 { Text(L("大文件 · 纯文本")) }
                 Spacer()
                 Button { locating = true; line = "" } label: {
-                    Label("跳到行…", systemImage: "number")
+                    Label(L("跳到行…"), systemImage: "number")
                 }
                 .keyboardShortcut("l", modifiers: .command)
                 .popover(isPresented: $locating) {
                     HStack {
-                        TextField("行号", text: $line).focused($lineFocused).frame(width: 92)
+                        TextField(L("行号"), text: $line).focused($lineFocused).frame(width: 92)
                             .onSubmit { go() }
-                        Button("前往", action: go).disabled((Int(line) ?? 0) < 1)
+                        Button(L("前往"), action: go).disabled((Int(line) ?? 0) < 1)
                     }.padding(14).onAppear { lineFocused = true }
                 }
                 Button { findRequest += 1 } label: {
-                    Label("查找", systemImage: "magnifyingglass")
+                    Label(L("查找"), systemImage: "magnifyingglass")
                 }.keyboardShortcut("f", modifiers: .command)
             }
             .buttonStyle(.borderless).font(.callout).foregroundStyle(Theme.t2)
@@ -372,14 +372,14 @@ struct ProfileNameSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.headline)
             Form {
-                TextField("名字", text: $name, prompt: Text("比如 日常、机场A"))
+                TextField(L("名字"), text: $name, prompt: Text(L("比如 日常、机场A")))
             }
             .formStyle(.columns)
             HStack {
-                Text("名字不能含 / \\ :，不能以点开头").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(L("名字不能含 / \\ :，不能以点开头")).font(.system(size: 11)).foregroundStyle(.secondary)
                 Spacer()
-                Button("取消", action: close).keyboardShortcut(.cancelAction)
-                Button("好", action: done).keyboardShortcut(.defaultAction).disabled(!valid)
+                Button(L("取消"), action: close).keyboardShortcut(.cancelAction)
+                Button(L("好"), action: done).keyboardShortcut(.defaultAction).disabled(!valid)
             }
         }
         .padding(20)
@@ -387,7 +387,7 @@ struct ProfileNameSheet: View {
         .onAppear {
             switch naming {
             case .rename(let old): name = old
-            case .copy(let from): name = ImportPlan.profileName(from + " 副本", taken: Set(model.profiles.map(\.name)))
+            case .copy(let from): name = ImportPlan.profileName(from + L(" 副本"), taken: Set(model.profiles.map(\.name)))
             default: break
             }
         }
@@ -395,9 +395,9 @@ struct ProfileNameSheet: View {
 
     private var title: String {
         switch naming {
-        case .blank: "新建空白配置"
-        case .copy(let from): "复制「\(from)」"
-        case .rename(let old): "给「\(old)」改名"
+        case .blank: L("新建空白配置")
+        case .copy(let from): L("复制「%@」", from)
+        case .rename(let old): L("给「%@」改名", old)
         }
     }
 

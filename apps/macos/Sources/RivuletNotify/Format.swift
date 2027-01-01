@@ -5,8 +5,9 @@ import Foundation
 /// `KB`, `MB`, `GB`; latency in milliseconds with one decimal below 10; three
 /// significant digits. Views set them in tabular figures.
 public enum Format {
-    static let byteUnits = ["B", "KB", "MB", "GB", "TB", "PB"]
-    static let rateUnits = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s", "PB/s"]
+    static let byteUnits = [L("B"), L("KB"), L("MB"), L("GB"), L("TB"), L("PB")]
+    package static let rateUnits = byteUnits.map { $0 + L("/s") }
+    package static let msUnit = L("ms")
 
     /// `18.4 GB`, `512 B`.
     public static func bytes(_ value: Double) -> String {
@@ -52,21 +53,26 @@ public enum Format {
     /// `8.4 ms`, `42 ms`, `<0.1 ms`: one decimal below 10, whole above.
     public static func ms(_ value: Double) -> String {
         guard value.isFinite, value >= 0 else { return "—" }
-        if value < 0.05 { return "<0.1 ms" }
-        if value < 9.95 { return String(format: "%.1f ms", value) }
-        return "\(Int(value.rounded())) ms"
+        return msFigure(value) + " " + msUnit
+    }
+
+    package static func msFigure(_ value: Double) -> String {
+        guard value.isFinite, value >= 0 else { return "—" }
+        if value < 0.05 { return L("<0.1") }
+        if value < 9.95 { return String(format: "%.1f", locale: RivuletLanguage.current.locale, value) }
+        return "\(Int(value.rounded()))"
     }
 
     /// Whole milliseconds as the kernel reports most of them: `42 ms`, `<1 ms` (they are
     /// rounded down, so 0 is a real result). No decimal is made up for them.
     public static func ms(_ value: UInt64) -> String {
-        value < 1 ? "<1 ms" : "\(value) ms"
+        (value < 1 ? "<1" : "\(value)") + " " + msUnit
     }
 
     /// A duration the kernel reports twice: in microseconds when it can (`8.4 ms`, `42 ms`),
     /// else in whole milliseconds as they are (`8 ms`, `<1 ms`).
     public static func ms(us: UInt64?, ms: UInt64) -> String {
-        msFigure(us: us, ms: ms) + " ms"
+        msFigure(us: us, ms: ms) + " " + msUnit
     }
 
     /// The same without the unit, for a list that writes it once: `8.4`, `42`, `<1`.
@@ -74,17 +80,14 @@ public enum Format {
         guard let us else { return ms < 1 ? "<1" : "\(ms)" }
         // A stage that did not happen (no TLS to shake hands for) took no time at all.
         if us == 0 { return "0" }
-        let value = Double(us) / 1000
-        if value < 0.05 { return "<0.1" }
-        if value < 9.95 { return String(format: "%.1f", value) }
-        return "\(Int(value.rounded()))"
+        return msFigure(Double(us) / 1000)
     }
 
     static func significant(_ v: Double, whole: Bool) -> String {
         if whole { return String(Int(v.rounded())) }
-        if v >= 99.95 { return String(format: "%.0f", v) }
-        if v >= 9.995 { return String(format: "%.1f", v) }
-        return String(format: "%.2f", v)
+        if v >= 99.95 { return String(format: "%.0f", locale: RivuletLanguage.current.locale, v) }
+        if v >= 9.995 { return String(format: "%.1f", locale: RivuletLanguage.current.locale, v) }
+        return String(format: "%.2f", locale: RivuletLanguage.current.locale, v)
     }
 
     /// `8 分钟前`, `刚刚`.
@@ -127,12 +130,14 @@ public enum Format {
     /// `2026-11-28`.
     public static func date(_ ms: UInt64) -> String {
         let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
+        f.locale = RivuletLanguage.current.locale
+        f.dateFormat = L("yyyy-MM-dd")
         return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
     }
 
     public static func clock(_ ms: UInt64) -> String {
         let f = DateFormatter()
+        f.locale = RivuletLanguage.current.locale
         f.dateFormat = "HH:mm:ss"
         return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
     }

@@ -56,7 +56,7 @@ public struct CommandIntro: View {
             Image(systemName: "pencil.circle.fill").foregroundStyle(Theme.t3)
             Text("\(TextTable.text(.word, "agent.claude-code")) \(words("change"))").lineLimit(1)
             Spacer(minLength: 4)
-            Text("撤销").foregroundStyle(Theme.accentText)
+            Text(L("撤销")).foregroundStyle(Theme.accentText)
         }
         .font(.system(size: 12))
         .padding(.horizontal, 11).frame(height: 32)
@@ -78,6 +78,6 @@ public struct CommandIntro: View {
             .padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
         }
         .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
-        .help("拷贝")
+        .help(L("拷贝"))
     }
 }

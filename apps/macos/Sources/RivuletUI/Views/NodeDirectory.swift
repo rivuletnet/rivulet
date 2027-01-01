@@ -49,13 +49,13 @@ struct MemberCard: View {
                         if members.isEmpty, store.status.isOpen, !store.configurationRead {
                             EmptyView()
                         } else if members.isEmpty {
-                            ContentUnavailableView(store.status.isOpen ? (scope == .all ? "没有节点" : "没有成员") :
+                            ContentUnavailableView(store.status.isOpen ? (scope == .all ? L("没有节点") : L("没有成员")) :
                                 TextTable.text(.word, "io_kind.not connected"), object: .node)
                         } else if shown.isEmpty {
                             ContentUnavailableView {
-                                Label("没有匹配的节点", systemImage: "magnifyingglass")
+                                Label(L("没有匹配的节点"), systemImage: "magnifyingglass")
                             } actions: {
-                                Button("清除筛选") { search = ""; origin = .any }
+                                Button(L("清除筛选")) { search = ""; origin = .any }
                             }
                         }
                     }
@@ -82,7 +82,7 @@ struct MemberCard: View {
             heading(title, count: count)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 3) {
-                SearchField(text: $search, prompt: "搜索节点", findShortcut: model.source == nil, inGlassBar: true)
+                SearchField(text: $search, prompt: L("搜索节点"), findShortcut: model.source == nil, inGlassBar: true)
                     .frame(minWidth: compact ? 76 : fieldWidth, maxWidth: compact ? .infinity : fieldWidth)
                 displayMenu
                 if model.store.runs {
@@ -92,14 +92,14 @@ struct MemberCard: View {
                 if groupOrAll && model.source == nil && model.editing == nil {
                     Divider().frame(height: 15).padding(.horizontal, 3)
                     if case .group(let tag) = scope, !model.store.followed {
-                        editButton("编辑组") { model.selection = tag }
+                        editButton(L("编辑组")) { model.selection = tag }
                     }
                     Button { model.beginNewNode(in: scope) } label: {
                         Image(systemName: "plus").font(.system(size: 14, weight: .medium))
                             .frame(width: 28, height: 28).contentShape(Rectangle())
                     }
                     .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
-                    .accessibilityLabel("添加节点").help("添加节点")
+                    .accessibilityLabel(L("添加节点")).help(L("添加节点"))
                     .disabled(!model.store.status.isOpen || model.nodeTypes.isEmpty)
                 }
             }
@@ -141,7 +141,7 @@ struct MemberCard: View {
                     Text(count).font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
                     if let source, let failing = model.failing[source] {
                         Button { model.cleanFailing(of: source) } label: {
-                            Text("\(failing.nodes.count) 个一周不通").font(.system(size: 11.5)).monospacedDigit()
+                            Text(L("%@ 个一周不通", failing.nodes.count)).font(.system(size: 11.5)).monospacedDigit()
                                 .foregroundStyle(Theme.t3).contentShape(Rectangle())
                         }
                         .buttonStyle(OverviewButtonStyle()).fixedSize()
@@ -151,7 +151,7 @@ struct MemberCard: View {
             }
             if scope == .all && !model.store.summary.subscriptions.isEmpty {
                 Menu {
-                    Picker("来源", selection: $origin) {
+                    Picker(L("来源"), selection: $origin) {
                         ForEach(NodeDirectory.Origin.allCases, id: \.self) { item in
                             Text(item.rawValue).tag(item)
                         }
@@ -166,7 +166,7 @@ struct MemberCard: View {
                     .foregroundStyle(origin == .any ? Theme.t3 : Theme.accentText)
                 }
                 .menuStyle(.button).menuIndicator(.hidden).buttonStyle(OverviewButtonStyle())
-                .accessibilityLabel("筛选来源").accessibilityValue(origin.rawValue)
+                .accessibilityLabel(L("筛选来源")).accessibilityValue(origin.rawValue)
             } else if groupOrAll || model.source != nil {
                 Text(caption).font(.system(size: 11.5)).monospacedDigit()
                     .foregroundStyle(.secondary).lineLimit(1)
@@ -186,16 +186,16 @@ struct MemberCard: View {
 
     private var displayMenu: some View {
         Menu {
-            Toggle("显示协议", isOn: $details)
+            Toggle(L("显示协议"), isOn: $details)
             Divider()
-            Picker("排序", selection: $order) {
+            Picker(L("排序"), selection: $order) {
                 ForEach(NodeMarks.Order.allCases.filter { model.store.runs || $0 != .latency }, id: \.self) { Text($0.label).tag($0) }
             }.pickerStyle(.inline)
             if case .source(let tag) = scope {
                 Divider()
-                Button("订阅详情…", systemImage: "info.circle") { model.selection = tag; model.sourceTab = .nodes }
+                Button(L("订阅详情…"), systemImage: "info.circle") { model.selection = tag; model.sourceTab = .nodes }
                 if model.store.editable(tag) {
-                    Button("清洗…", systemImage: "line.3.horizontal.decrease.circle") { model.selection = tag; model.sourceTab = .cleaning }
+                    Button(L("清洗…"), systemImage: "line.3.horizontal.decrease.circle") { model.selection = tag; model.sourceTab = .cleaning }
                 }
             }
         } label: {
@@ -204,11 +204,11 @@ struct MemberCard: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.button).buttonStyle(OverviewButtonStyle(horizontalInset: 0)).menuIndicator(.hidden)
-        .help("显示与排序 · " + order.label).accessibilityLabel("显示与排序").accessibilityValue(order.label)
+        .help(L("显示与排序 · ") + order.label).accessibilityLabel(L("显示与排序")).accessibilityValue(order.label)
     }
 
     private func testButton(_ targets: [String]?, filtered: Bool, iconOnly: Bool) -> some View {
-        let label = filtered ? "测 \(targets?.count ?? 0) 个" : TextTable.text(.word, "group_switch_reason.probe")
+        let label = filtered ? L("测 %@ 个", targets?.count ?? 0) : TextTable.text(.word, "group_switch_reason.probe")
         return Button {
             if let targets { model.store.test(targets) }
         } label: {
@@ -223,7 +223,7 @@ struct MemberCard: View {
         .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
         .fixedSize().accessibilityLabel(label)
         .disabled(!model.store.status.isOpen || targets == nil)
-        .help(filtered ? "只测匹配的 \(targets?.count ?? 0) 个节点" : "对当前范围的所有节点测速")
+        .help(filtered ? L("只测匹配的 %@ 个节点", targets?.count ?? 0) : L("对当前范围的所有节点测速"))
     }
 
     /// Title, member tags, and the group a click switches in.
@@ -238,7 +238,7 @@ struct MemberCard: View {
         case .provider:
             return (TextTable.text(.objectKind, "node"), store.providerNodes, nil)
         case .all:
-            return ("全部节点", inventory.all, nil)
+            return (L("全部节点"), inventory.all, nil)
         }
     }
 
@@ -248,11 +248,11 @@ struct MemberCard: View {
         guard !count.isEmpty else { return "" }
         switch scope {
         case .group(let g):
-            var parts = ["\(store.typeLabel(g) ?? TextTable.text(.objectKind, "group")) · \(count) 个"]
+            var parts = [L("%@ · %@ 个", store.typeLabel(g) ?? TextTable.text(.objectKind, "group"), count)]
             if let auto = store.autoState(g, now: Date()) { parts.append(auto) }
             return parts.joined(separator: " · ")
         case .source, .provider, .all:
-            return "\(count) 个"
+            return L("%@ 个", count)
         }
     }
 }

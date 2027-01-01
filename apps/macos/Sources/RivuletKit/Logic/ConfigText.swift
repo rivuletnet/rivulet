@@ -6,21 +6,21 @@ public enum ConfigText {
     /// Where a generation came from: `启动`, `写进配置文件`, `临时修改`.
     public static func source(_ s: HistorySource?) -> String {
         switch s {
-        case .startup?: "启动"
-        case .startupChanged?: "启动时配置变了"
-        case .apply?: "重新读取配置文件"
-        case .write?: "改了配置文件"
-        case .rollback?: "回到以前的版本"
+        case .startup?: L("启动")
+        case .startupChanged?: L("启动时配置变了")
+        case .apply?: L("重新读取配置文件")
+        case .write?: L("改了配置文件")
+        case .rollback?: L("回到以前的版本")
         case .overlayAdded?: TextTable.text(.word, "state_store.overlays")
-        case .overlayRemoved?: "撤销临时修改"
-        case .overlayExpired?: "临时修改到期"
-        case .managedUpdate?: "订阅更新"
-        case .takeover?: "改成自定义"
-        case .handBack?: "改回跟随机场"
-        case .followUpdate?: "跟随更新"
-        case .conversion?: "转换旧格式"
-        case .device?: "本机设置"
-        case .profileSwitch?: "切换配置"
+        case .overlayRemoved?: L("撤销临时修改")
+        case .overlayExpired?: L("临时修改到期")
+        case .managedUpdate?: L("订阅更新")
+        case .takeover?: L("改成自定义")
+        case .handBack?: L("改回跟随机场")
+        case .followUpdate?: L("跟随更新")
+        case .conversion?: L("转换旧格式")
+        case .device?: L("本机设置")
+        case .profileSwitch?: L("切换配置")
         case let source?: source.rawValue
         case nil: TextTable.text(.event, "config_applied")
         }
@@ -86,7 +86,7 @@ public enum ConfigText {
         guard let parts = URLComponents(string: address),
               ["http", "https"].contains(parts.scheme?.lowercased() ?? ""),
               let host = parts.host, !host.isEmpty, !host.contains(where: { "/?#@".contains($0) || $0.isWhitespace }) else {
-            return "订阅地址"
+            return L("订阅地址")
         }
         return host
     }
@@ -195,7 +195,7 @@ public enum ConfigText {
         let changes = changes(e), source = source(e.source), temporary = TextTable.text(.word, "state_store.overlays")
         func ended(_ key: String) -> String? {
             let notes = (e.ended ?? []).compactMap(\.note)
-            return notes.isEmpty ? nil : notes.map { TextTable.text(.message, key, ["note": $0]) }.joined(separator: "，")
+            return notes.isEmpty ? nil : notes.map { TextTable.text(.message, key, ["note": $0]) }.joined(separator: L("，"))
         }
         if e.switched == true, e.profile != nil { return (changes, e.source == .profileSwitch ? nil : source) }
         if handsOver(e) { return (source, changes == unchanged ? nil : changes) }
@@ -222,17 +222,17 @@ public enum ConfigText {
         let text = changes(e.changes)
         guard !layers.isEmpty else { return text }
         // Device settings changed alone: what follows from them is not the configuration's.
-        if e.source == .device, e.changed == [.device], text != unchanged { return "本机设置：\(text)" }
-        return ((text == unchanged ? [] : [text]) + layers).joined(separator: "，")
+        if e.source == .device, e.changed == [.device], text != unchanged { return L("本机设置：%@", text) }
+        return ((text == unchanged ? [] : [text]) + layers).joined(separator: L("，"))
     }
 
     static func layer(_ l: HistoryLayer) -> String {
         switch l {
-        case .device: "本机设置变了"
-        case .overlays: "临时修改变了"
-        case .baseDir: "规则集目录变了"
-        case .managed: "订阅地址变了"
-        case .config: "配置变了"
+        case .device: L("本机设置变了")
+        case .overlays: L("临时修改变了")
+        case .baseDir: L("规则集目录变了")
+        case .managed: L("订阅地址变了")
+        case .config: L("配置变了")
         case .unknown(let raw): raw
         }
     }
@@ -275,7 +275,7 @@ public enum ConfigText {
         let counted = c.nodes != nil || c.change == .modified
         return TextTable.text(
             .message, "history_source_\(c.change.rawValue)\(counted ? "" : "/unknown")",
-            ["name": c.names.joined(separator: "」「"), "count": String(c.nodes ?? 0)])
+            ["name": c.names.joined(separator: L("」「")), "count": String(c.nodes ?? 0)])
     }
 
     /// What became of rules: of a few each, of more how many.
@@ -295,23 +295,23 @@ public enum ConfigText {
         return TextTable.text(.message, "history_rule_to", what.merging(["outbound": Labels.outbound(to)]) { $1 })
     }
 
-    static let unchanged = "没有实质变化"
+    static let unchanged = L("没有实质变化")
 
     private static func changes(
         sources: [String] = [], added: (names: [String], count: Int), modified: (names: [String], count: Int), removed: (names: [String], count: Int),
         rules: [String] = [], routeRules: Bool, routeSettings: Bool, dns: Bool, subscriptions: Bool, latencyTest: Bool, control: Bool
     ) -> String {
-        var parts = sources + [(TextTable.text(.reason, "component.added"), added), ("修改", modified), ("去掉", removed)].compactMap { verb, what in
-            what.count == 0 ? nil : "\(verb) \(what.names.prefix(3).joined(separator: "、"))\(what.count > 3 ? " 等 \(what.count) 个" : "")"
+        var parts = sources + [(TextTable.text(.reason, "component.added"), added), (L("修改"), modified), (L("去掉"), removed)].compactMap { verb, what in
+            what.count == 0 ? nil : "\(verb) \(what.names.prefix(3).joined(separator: L("、")))\(what.count > 3 ? L(" 等 %@ 个", what.count) : "")"
         }
         parts += rules
-        if routeRules { parts.append("路由规则变了") }
-        if routeSettings { parts.append("路由设置变了") }
-        if dns { parts.append("DNS 变了") }
-        if subscriptions { parts.append("节点来源变了") }
-        if latencyTest { parts.append("测速设置变了") }
-        if control { parts.append("控制接口的设置变了") }
-        return parts.isEmpty ? unchanged : parts.joined(separator: "，")
+        if routeRules { parts.append(L("路由规则变了")) }
+        if routeSettings { parts.append(L("路由设置变了")) }
+        if dns { parts.append(L("DNS 变了")) }
+        if subscriptions { parts.append(L("节点来源变了")) }
+        if latencyTest { parts.append(L("测速设置变了")) }
+        if control { parts.append(L("控制接口的设置变了")) }
+        return parts.isEmpty ? unchanged : parts.joined(separator: L("，"))
     }
 
     /// Whether the text on disk differs from what the kernel loaded: ignoring only a final

@@ -23,7 +23,7 @@ package struct ProblemLine: View {
     }
 
     /// The system does not let the app at devices nearby.
-    package static var localNetwork: Self { Self(text: "不能访问本地网络", settings: .localNetwork) }
+    package static var localNetwork: Self { Self(text: L("不能访问本地网络"), settings: .localNetwork) }
 
     package var body: some View {
         HStack {
@@ -39,7 +39,7 @@ package struct ProblemLine: View {
             }
             if let settings {
                 Spacer(minLength: 8)
-                Button("去设置") { Self.url(settings).map { openURL($0) } }.buttonStyle(.borderless).fixedSize()
+                Button(L("去设置")) { Self.url(settings).map { openURL($0) } }.buttonStyle(.borderless).fixedSize()
             }
         }
     }
@@ -71,7 +71,7 @@ package struct NearbyLine: View {
             // At the foot of the Mac's sheet the button stays by the words, not by the sheet's own.
             ProblemLine.localNetwork.font(.footnote).fixedSize(horizontal: !HomeMetrics.compact, vertical: false)
         } else if sharing.visible {
-            Text("附近的人可以分享给这台设备").font(.footnote).foregroundStyle(.secondary)
+            Text(L("附近的人可以分享给这台设备")).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }
@@ -109,7 +109,7 @@ package struct PassphraseField: View {
     package var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock").foregroundStyle(Theme.t2).accessibilityHidden(true)
-            TextField("口令", text: $passphrase, prompt: Text("口令"))
+            TextField(L("口令"), text: $passphrase, prompt: Text(L("口令")))
                 .labelsHidden().font(.body.monospaced()).autocorrectionDisabled().focused($typing)
                 #if os(iOS)
                 .textInputAutocapitalization(.never).keyboardType(.asciiCapable).submitLabel(.go)
@@ -117,7 +117,7 @@ package struct PassphraseField: View {
                 .textFieldStyle(.plain)
                 #endif
                 .onSubmit(open).accessibilityIdentifier("passphrase")
-            Button("清除", systemImage: "xmark.circle.fill", action: clear)
+            Button(L("清除"), systemImage: "xmark.circle.fill", action: clear)
                 .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Theme.t3)
         }
         .onAppear { typing = true }

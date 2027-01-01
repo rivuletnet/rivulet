@@ -30,14 +30,14 @@ public struct FileTally: Equatable, Sendable {
 
     /// `收到来自 mac 的 3 个文件`, and once saved `来自 mac 的 3 个文件已存好`.
     public func title(saved: Bool) -> String {
-        let files = count == 1 ? "文件" : " \(count) 个文件"
+        let files = count == 1 ? L("文件") : RivuletLanguage.current.count(.files, count)
         var all = files
-        if senders.count == 1, let sender = senders.first, !sender.isEmpty { all = "来自 \(sender) 的\(files)" }
-        return saved ? "\(all)已存好".trimmingCharacters(in: .whitespaces) : "收到\(all)"
+        if senders.count == 1, let sender = senders.first, !sender.isEmpty { all = L("来自 %@ 的%@", sender, files) }
+        return saved ? L("%@已存好", all).trimmingCharacters(in: .whitespaces) : L("收到%@", all)
     }
 
     /// `photo.jpg`, `photo.jpg 等`.
-    var names: String { count == 1 ? name : "\(name) 等" }
+    var names: String { count == 1 ? name : L("%@ 等", name) }
 
     /// `photo.jpg · 2.40 MB`, `photo.jpg 等 · 12.1 MB`.
     public var body: String { "\(names) · \(Format.bytes(Double(bytes)))" }

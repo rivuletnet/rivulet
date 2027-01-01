@@ -43,8 +43,8 @@ private struct Movers: View {
         let apps = report.movers(.source) { AppIdentities.shared.identity($0)?.name }, sites = report.movers(.site) { _ in nil }
         let most = max(1, report.mostMoved)
         HStack(spacing: 12) {
-            card("流量最多的应用", apps, most)
-            card("流量最多的网站", sites, most)
+            card(L("流量最多的应用"), apps, most)
+            card(L("流量最多的网站"), sites, most)
         }
     }
 
@@ -57,7 +57,7 @@ private struct Movers: View {
                     .accessibilityAddTraits(.isHeader)
                 if rows.isEmpty {
                     if report.overview != nil {
-                        Text(query.isEmpty ? "没有记录" : "没有匹配的结果").font(.callout).foregroundStyle(Theme.t3).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Text(query.isEmpty ? L("没有记录") : L("没有匹配的结果")).font(.callout).foregroundStyle(Theme.t3).frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else {
                     ScrollView {

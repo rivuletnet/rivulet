@@ -331,6 +331,7 @@ func show(_ window: NSWindow, appearance: NSAppearance.Name) {
 
 @MainActor
 func main() throws {
+    RivuletLanguage.configure()
     GlassStandIns.renderingOffscreen = true
     let args = CommandLine.arguments
     func value(_ flag: String) -> String? {
@@ -2364,15 +2365,15 @@ func importAndManaged(sample: SampleKernel, store: KernelStore, appearances: [(S
 func menuBar(store: KernelStore, out: URL) throws {
     typealias Look = MenuBarLook
     let rows: [(String, MenuBarDisplay, Look, String, String, CGFloat)] = [
-        ("规则模式", .iconAndSpeed, Look(connected: true, attention: false, mark: .none), "2.64MB/s", "259KB/s", 24),
-        ("全局模式", .iconAndSpeed, Look(connected: true, attention: false, mark: .global), "123MB/s", "12.3MB/s", 24),
-        ("直连模式", .iconAndSpeed, Look(connected: true, attention: false, mark: .direct), "4.21MB/s", "96KB/s", 24),
-        ("需要处理", .iconAndSpeed, Look(connected: true, attention: true, mark: .none), "0KB/s", "0KB/s", 24),
-        (TextTable.text(.word, "io_kind.not connected"), .iconAndSpeed, Look(connected: false, attention: false, mark: .none), "0KB/s", "0KB/s", 24),
-        ("只显示图标", .icon, Look(connected: true, attention: false, mark: .none), "", "", 24),
-        ("只显示图标 · 全局 · 需要处理", .icon, Look(connected: true, attention: true, mark: .global), "", "", 24),
-        ("只显示网速", .speed, Look(connected: true, attention: false, mark: .none), "1.02MB/s", "33KB/s", 24),
-        ("刘海屏的菜单栏", .iconAndSpeed, Look(connected: true, attention: false, mark: .none), "2.64MB/s", "259KB/s", 37),
+        (L("规则模式"), .iconAndSpeed, Look(connected: true, attention: false, mark: .none), MenuBarSpeed.format(2.64e6), MenuBarSpeed.format(259e3), 24),
+        (L("全局模式"), .iconAndSpeed, Look(connected: true, attention: false, mark: .global), MenuBarSpeed.format(123e6), MenuBarSpeed.format(12.3e6), 24),
+        (L("直连模式"), .iconAndSpeed, Look(connected: true, attention: false, mark: .direct), MenuBarSpeed.format(4.21e6), MenuBarSpeed.format(96e3), 24),
+        (L("需要处理"), .iconAndSpeed, Look(connected: true, attention: true, mark: .none), MenuBarSpeed.format(0), MenuBarSpeed.format(0), 24),
+        (TextTable.text(.word, "io_kind.not connected"), .iconAndSpeed, Look(connected: false, attention: false, mark: .none), MenuBarSpeed.format(0), MenuBarSpeed.format(0), 24),
+        (L("只显示图标"), .icon, Look(connected: true, attention: false, mark: .none), "", "", 24),
+        (L("只显示图标 · 全局 · 需要处理"), .icon, Look(connected: true, attention: true, mark: .global), "", "", 24),
+        (L("只显示网速"), .speed, Look(connected: true, attention: false, mark: .none), MenuBarSpeed.format(1.02e6), MenuBarSpeed.format(33e3), 24),
+        (L("刘海屏的菜单栏"), .iconAndSpeed, Look(connected: true, attention: false, mark: .none), MenuBarSpeed.format(2.64e6), MenuBarSpeed.format(259e3), 37),
     ]
     for (name, appearance, wallpaper) in [
         ("light", NSAppearance.Name.aqua, [NSColor(Theme.wallpaperStart), NSColor(Theme.wallpaperEnd)]),

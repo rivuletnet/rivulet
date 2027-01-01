@@ -7,7 +7,7 @@ struct OverviewFooter: View {
     let narrow: Bool
     @State private var showingNetwork = false
 
-    private var name: String { network.name ?? "未知网络" }
+    private var name: String { network.name ?? L("未知网络") }
     private var problem: Bool { notes.contains { $0.tone == .problem } }
     private var directLimit: Double {
         let highest = max(network.direct?.median ?? 0, network.direct?.reference ?? 0)
@@ -31,7 +31,7 @@ struct OverviewFooter: View {
                 .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
             }
             .buttonStyle(OverviewButtonStyle(presented: showingNetwork))
-            .help(networkHint).accessibilityHint("显示完整名称与网络详情")
+            .help(networkHint).accessibilityHint(L("显示完整名称与网络详情"))
             .modifier(NetworkContextMenu(store: model.store, network: network.identity))
             .popover(isPresented: $showingNetwork) {
                 OverviewNetworkDetails(model: model, network: network, notes: notes)
@@ -69,7 +69,7 @@ struct OverviewFooter: View {
                 OverviewLatencyBar(measure: measure, limit: directLimit, color: network.connectSlower ? Theme.reject : Theme.legLocal)
                     .frame(width: narrow ? 64 : 88, height: 12)
                 if !narrow, let reference = measure.reference {
-                    Text("平时 " + Format.ms(reference)).font(.system(size: 11.5)).foregroundStyle(OverviewCaption())
+                    Text(L("平时 ") + Format.ms(reference)).font(.system(size: 11.5)).foregroundStyle(OverviewCaption())
                 }
             }
         }
@@ -77,7 +77,7 @@ struct OverviewFooter: View {
 
     private var networkHint: String {
         guard let direct = network.direct else { return name }
-        return [name, direct.words("直连延迟"), "直连刻度 0–\(Int(directLimit)) ms"].joined(separator: "\n")
+        return [name, direct.words(L("直连延迟")), L("直连刻度 0–%@ ms", Int(directLimit))].joined(separator: "\n")
     }
 }
 
@@ -91,10 +91,10 @@ private struct RuntimeButton: View {
         let uptime = model.store.activeSinceMs.map { HomeData.uptime(since: $0, now: Date()) }
         Button { presented.toggle() } label: {
             HStack(spacing: 11) {
-                if resident > 0 || uptime == nil { Text("内存 " + usage) }
+                if resident > 0 || uptime == nil { Text(L("内存 ") + usage) }
                 if let uptime {
                     if resident > 0 { Divider().frame(height: 11) }
-                    Text("已运行 " + uptime)
+                    Text(L("已运行 ") + uptime)
                 }
             }
             .fixedSize().frame(minHeight: 30)
@@ -102,7 +102,7 @@ private struct RuntimeButton: View {
         }
         .buttonStyle(OverviewButtonStyle(presented: presented))
         .fixedSize()
-        .help("内存和运行时间")
+        .help(L("内存和运行时间"))
         .popover(isPresented: $presented) {
             RuntimeDetails(model: model)
         }

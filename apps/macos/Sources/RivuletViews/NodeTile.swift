@@ -8,7 +8,7 @@ package enum NodePresentation {
 
     @MainActor package static func subtitle(_ tag: String, in store: KernelStore) -> String {
         if store.group(tag) != nil || store.role(tag) == .group {
-            let kind = store.typeLabel(tag) ?? "节点组"
+            let kind = store.typeLabel(tag) ?? L("节点组")
             guard let selected = store.selected(tag) else { return kind }
             return kind + " · " + NodeName.short(selected, sources: store.summary.subscriptions)
         }
@@ -28,7 +28,7 @@ package enum NodePresentation {
         }
         guard let name = store.typeLabel(tag), !name.isEmpty, name != "unspecified" else {
             // What a subscription downloaded is only looked into when it is used.
-            return store.runs ? "协议未知" : ""
+            return store.runs ? L("协议未知") : ""
         }
         return name
     }
@@ -59,7 +59,7 @@ package struct NodeLatency: View {
             } else if let value = result.flatMap(LatencyText.figure) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(value).monospacedDigit()
-                    Text("ms").font(.overview(10.5, .caption2))
+                    Text(Format.msUnit).font(.overview(10.5, .caption2))
                 }
                 .foregroundStyle(ink)
             } else if result?.error != nil {
@@ -70,7 +70,7 @@ package struct NodeLatency: View {
             }
         }
         .font(.overview(12, .footnote))
-        .accessibilityLabel(testing ? "测速中" : LatencyText.short(result))
+        .accessibilityLabel(testing ? L("测速中") : LatencyText.short(result))
     }
 }
 
@@ -171,13 +171,13 @@ private struct NodeTileContent: View, Equatable {
         let height: CGFloat = details ? 60 : 44
         #endif
         let description = [tag, subtitle, origin, delivery, probe ? LatencyText.short(result) : nil]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "，")
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: L("，"))
 
         ZStack {
             Group {
                 if let group {
                     Button { model.use(tag, in: group) } label: { Color.clear.contentShape(Rectangle()) }
-                        .accessibilityHint(picks ? "切换节点" : "")
+                        .accessibilityHint(picks ? L("切换节点") : "")
                 } else {
                     Menu { NodeActions(model: model, tag: tag, scope: scope, delete: delete) } label: {
                         Color.clear.contentShape(Rectangle())
@@ -276,10 +276,10 @@ private struct NodeTileContent: View, Equatable {
                     SubscriptionNodeActions(model: model, tag: tag)
                 } label: { icon("ellipsis.circle") }
                 .menuStyle(.button).menuIndicator(.hidden)
-                .help("管理订阅节点").accessibilityLabel("管理订阅节点")
+                .help(L("管理订阅节点")).accessibilityLabel(L("管理订阅节点"))
             } else {
                 Button(action: edit) { icon("info.circle") }
-                    .help("查看详情").accessibilityLabel("查看详情")
+                    .help(L("查看详情")).accessibilityLabel(L("查看详情"))
             }
         }
         .buttonStyle(.plain)
@@ -310,9 +310,9 @@ private struct NodeTileContent: View, Equatable {
         }
         .buttonStyle(.plain)
         .layoutPriority(1)
-        .help("单独测速 · " + LatencyText.short(result))
-        .accessibilityLabel(tag + "，" + (testing ? "测速中" : LatencyText.short(result)))
-        .accessibilityHint("单独测速")
+        .help(L("单独测速 · ") + LatencyText.short(result))
+        .accessibilityLabel(tag + L("，") + (testing ? L("测速中") : LatencyText.short(result)))
+        .accessibilityHint(L("单独测速"))
         .disabled(testing || !store.status.isOpen)
     }
 
@@ -369,8 +369,8 @@ package struct SubscriptionNodeActions: View {
     }
 
     package var body: some View {
-        Button("重命名…", systemImage: "pencil") { model.cleanNode(tag, rename: true) }
-        Button("从订阅中排除…", systemImage: "minus.circle") { model.cleanNode(tag, rename: false) }
+        Button(L("重命名…"), systemImage: "pencil") { model.cleanNode(tag, rename: true) }
+        Button(L("从订阅中排除…"), systemImage: "minus.circle") { model.cleanNode(tag, rename: false) }
     }
 }
 
@@ -399,12 +399,12 @@ package struct NodeActions: View {
         // The rest is the other device's in a followed configuration.
         let editable = store.editable(model.source(of: tag) ?? tag)
         if editing && model.withoutEffect(tag) {
-            Button("拷贝名称", systemImage: "doc.on.doc") { copy([tag]) }
-            Button("删除…", systemImage: "trash", role: .destructive) { delete(tag) }
+            Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([tag]) }
+            Button(L("删除…"), systemImage: "trash", role: .destructive) { delete(tag) }
         } else if subscription {
-            Button("更新订阅", systemImage: "arrow.clockwise") { model.updateSource(tag) }
+            Button(L("更新订阅"), systemImage: "arrow.clockwise") { model.updateSource(tag) }
             if editable {
-                Button("清洗…", systemImage: "line.3.horizontal.decrease.circle") {
+                Button(L("清洗…"), systemImage: "line.3.horizontal.decrease.circle") {
                     model.selection = tag
                     model.sourceTab = .cleaning
                 }
@@ -412,26 +412,26 @@ package struct NodeActions: View {
         } else if imported {
             if editable { SubscriptionNodeActions(model: model, tag: tag) }
         } else {
-            if !editing && editable { Button("编辑…", systemImage: "slider.horizontal.3") { model.selection = tag } }
+            if !editing && editable { Button(L("编辑…"), systemImage: "slider.horizontal.3") { model.selection = tag } }
             if role == .node {
-                Button("以此为模板新建…", systemImage: "plus.square.on.square") {
+                Button(L("以此为模板新建…"), systemImage: "plus.square.on.square") {
                     model.beginNewNode(template: tag, in: scope)
                 }
             }
         }
         let groups = store.profile != nil ? [] : store.memberships(tag).filter { !$0.selected && store.isManual($0.group) }
         if !groups.isEmpty {
-            Section("切换到此节点") {
+            Section(L("切换到此节点")) {
                 ForEach(groups, id: \.group) { entry in
                     // Nothing is connected through the one before while no kernel runs.
                     if !store.runs {
                         Button { store.select(entry.group, tag) } label: { Label(menu: entry.group, .group) }
                     } else { Menu {
-                        Section("已有连接") {
-                            Button("保留连接", systemImage: "link") { store.select(entry.group, tag, policy: .preserve) }
-                            Button("等待自然结束", systemImage: "clock") { store.select(entry.group, tag, policy: .drain) }
+                        Section(L("已有连接")) {
+                            Button(L("保留连接"), systemImage: "link") { store.select(entry.group, tag, policy: .preserve) }
+                            Button(L("等待自然结束"), systemImage: "clock") { store.select(entry.group, tag, policy: .drain) }
                             Divider()
-                            Button("立即断开", systemImage: "scissors", role: .destructive) {
+                            Button(L("立即断开"), systemImage: "scissors", role: .destructive) {
                                 store.select(entry.group, tag, policy: .disconnect)
                             }
                         }
@@ -447,10 +447,10 @@ package struct NodeActions: View {
             Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test([tag]) }
                 .disabled(!store.status.isOpen || store.isTesting(tag))
         }
-        Button("拷贝名称", systemImage: "doc.on.doc") { copy([tag]) }
+        Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([tag]) }
         if !subscription && !imported && editable {
             Divider()
-            Button("删除…", systemImage: "trash", role: .destructive) { delete(tag) }
+            Button(L("删除…"), systemImage: "trash", role: .destructive) { delete(tag) }
         }
     }
 }

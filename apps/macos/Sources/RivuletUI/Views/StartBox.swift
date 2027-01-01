@@ -27,9 +27,9 @@ struct StartBox: View {
             .padding(6)
         } label: {
             HStack {
-                Text("开始")
+                Text(L("开始"))
                 Spacer()
-                Button("空配置", action: dismiss)
+                Button(L("空配置"), action: dismiss)
                     .buttonStyle(.link)
             }
         }

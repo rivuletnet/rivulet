@@ -74,7 +74,7 @@ struct LinkInspector: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
                     if state.reference != nil {
-                        Text(item.id == primary.id ? "参照" : "所选")
+                        Text(item.id == primary.id ? L("参照") : L("所选"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(item.id == primary.id ? Theme.t3 : Theme.accentText)
                             .help(LinkFacts.clock(item.at))
@@ -141,8 +141,8 @@ struct LinkInspector: View {
                 Text(name).fontWeight(.medium)
                     .frame(width: 65, alignment: .leading)
                 if let comparison {
-                    Text("参照  #" + String(primary.trace.row.id)).frame(maxWidth: .infinity, alignment: .leading)
-                    Text("所选  #" + String(comparison.trace.row.id)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("参照  #") + String(primary.trace.row.id)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("所选  #") + String(comparison.trace.row.id)).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }.font(.system(size: 11.5)).foregroundStyle(Theme.t3).padding(.bottom, 3)
             content()
@@ -154,9 +154,9 @@ struct LinkInspector: View {
     }
 
     @ViewBuilder private func pointMenu(_ point: LinkPoint) -> some View {
-        Button("只看相关连接", systemImage: "line.3.horizontal.decrease.circle") { state.narrow(to: point) }
+        Button(L("只看相关连接"), systemImage: "line.3.horizontal.decrease.circle") { state.narrow(to: point) }
         LinkPinButton(state: state, points: [point])
-        Button("拷贝名称", systemImage: "doc.on.doc") { copy([point.title]) }
+        Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([point.title]) }
     }
 
     private func field(_ item: LinkFacts.Field) -> some View {
@@ -195,25 +195,25 @@ struct LinkInspector: View {
         let trace = current.trace
         return HStack(spacing: 8) {
             if state.reference != nil {
-                Button("结束对照") { state.finishComparison() }.buttonStyle(.link)
+                Button(L("结束对照")) { state.finishComparison() }.buttonStyle(.link)
             } else {
                 Button { state.toggleScene(primary) } label: {
-                    Label(pinned ? "取消固定" : "固定此连接", systemImage: pinned ? "pin.fill" : "pin")
-                }.buttonStyle(.plain).foregroundStyle(Theme.accentText).help(pinned ? "取消固定" : "固定此连接")
+                    Label(pinned ? L("取消固定") : L("固定此连接"), systemImage: pinned ? "pin.fill" : "pin")
+                }.buttonStyle(.plain).foregroundStyle(Theme.accentText).help(pinned ? L("取消固定") : L("固定此连接"))
             }
             if comparison == nil, let reply {
                 Button { state.compare(to: reply, at: at) } label: {
                     if compact { Image(systemName: "rectangle.split.2x1") }
-                    else { Text("对照同目标") }
-                }.accessibilityLabel("对照同目标")
-                    .help("同网络、主机、端口和传输协议，最近收到首字节的另一条连接")
+                    else { Text(L("对照同目标")) }
+                }.accessibilityLabel(L("对照同目标"))
+                    .help(L("同网络、主机、端口和传输协议，最近收到首字节的另一条连接"))
             } else if state.reference != nil && comparison == nil {
-                Button("只看同目标") { state.narrow(to: primary.trace.host) }
+                Button(L("只看同目标")) { state.narrow(to: primary.trace.host) }
             }
             Button { details = true } label: {
                 if compact { Image(systemName: "info.circle") }
-                else { Text("完整记录") }
-            }.accessibilityLabel("完整记录").help("完整记录")
+                else { Text(L("完整记录")) }
+            }.accessibilityLabel(L("完整记录")).help(L("完整记录"))
                 .popover(isPresented: $details) {
                     let date = Date(timeIntervalSince1970: Double(current.at) / 1000)
                     ScrollView {
@@ -222,25 +222,25 @@ struct LinkInspector: View {
                     }.frame(width: 398, height: 436)
                 }
             Menu {
-                Button("看这个网站") { state.follow([trace.site]) }
-                Button("核对规则") { checkingRule = true }
-                if trace.status != .rejected && !model.flows.store.followed { Button("改道预览") { preview(trace) } }
+                Button(L("看这个网站")) { state.follow([trace.site]) }
+                Button(L("核对规则")) { checkingRule = true }
+                if trace.status != .rejected && !model.flows.store.followed { Button(L("改道预览")) { preview(trace) } }
                 Divider()
                 LinkPinButton(state: state, points: [trace.source])
-                Button(state.scenes.contains { $0.id == current.id } ? "取消固定连接" : "固定此连接") {
+                Button(state.scenes.contains { $0.id == current.id } ? L("取消固定连接") : L("固定此连接")) {
                     state.toggleScene(current)
                 }
                 Divider()
                 FlowActions(model: model.flows, row: trace.row, live: state.paused == nil && state.inspected != nil)
             } label: { Image(systemName: "ellipsis.circle") }
-            .menuStyle(.button).menuIndicator(.hidden).accessibilityLabel("连接操作")
+            .menuStyle(.button).menuIndicator(.hidden).accessibilityLabel(L("连接操作"))
             .popover(isPresented: $checkingRule) {
                 LinkRuleCheck(window: window, model: model, trace: trace).id(trace.id)
             }
             Button { state.closeInspector() } label: {
                 Image(systemName: "xmark.circle.fill").symbolRenderingMode(.hierarchical).font(.system(size: 16))
                     .frame(width: 20, height: 24)
-            }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("关闭详情").help("关闭详情")
+            }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(L("关闭详情")).help(L("关闭详情"))
         }.controlSize(.small).lineLimit(1).fixedSize()
     }
 }

@@ -171,10 +171,10 @@ public struct FlowSheetView: View {
 
     private func figures(_ h: FlowFacts.Header) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            figure(label: Text("↓ 下载").foregroundStyle(Theme.down), h.down)
-            figure(label: Text("↑ 上传").foregroundStyle(Theme.up), h.up)
-            figure(label: Text("峰值").foregroundStyle(Theme.t3), h.peak)
-            figure(label: Text("当前").foregroundStyle(Theme.t3), h.current)
+            figure(label: Text(L("↓ 下载")).foregroundStyle(Theme.down), h.down)
+            figure(label: Text(L("↑ 上传")).foregroundStyle(Theme.up), h.up)
+            figure(label: Text(L("峰值")).foregroundStyle(Theme.t3), h.peak)
+            figure(label: Text(L("当前")).foregroundStyle(Theme.t3), h.current)
         }
     }
 
@@ -291,13 +291,13 @@ public struct FlowSheetView: View {
                             .foregroundStyle(Theme.t4).rotationEffect(.degrees(pathOpen ? 90 : 0))
                     }.contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel(pathOpen ? "收起路径" : "展开路径")
+                .buttonStyle(.plain).accessibilityLabel(pathOpen ? L("收起路径") : L("展开路径"))
                 Button { copy([full]) } label: {
                     Image(systemName: "doc.on.doc").font(.system(size: 11 * SheetMetrics.scale)).foregroundStyle(Theme.t4)
                 }
-                .buttonStyle(.plain).accessibilityLabel("复制路径")
+                .buttonStyle(.plain).accessibilityLabel(L("复制路径"))
                 #if os(macOS)
-                .help("复制路径")
+                .help(L("复制路径"))
                 #endif
             }
         }

@@ -135,7 +135,7 @@ public enum ImportPlan {
             .trimmingCharacters(in: .whitespaces)
         while base.hasPrefix(".") { base.removeFirst() }
         while base.utf8.count > 90 { base.removeLast() }
-        if base.isEmpty || base == "默认" { base = "导入的配置" }
+        if base.isEmpty || base == "默认" { base = L("导入的配置") }
         var name = base
         var n = 2
         while taken.contains(name) {
@@ -164,10 +164,10 @@ public enum ImportPlan {
     static func kindLabel(_ kind: String) -> String {
         switch kind {
         case "node": TextTable.text(.objectKind, "node")
-        case "group": "组"
+        case "group": L("组")
         case "rule": TextTable.text(.word, "mode.rule")
-        case "subscription": "节点来源"
-        case "setting": "设置"
+        case "subscription": L("节点来源")
+        case "setting": L("设置")
         case "rule_set", "rule-provider": TextTable.text(.objectKind, "rule_set")
         case "dns": "DNS"
         default: kind
@@ -276,14 +276,14 @@ public enum ImportPlan {
 
     /// A configuration's name from `base`: none of / \\ : or a leading dot, short enough for
     /// a file, and not one of `taken`. 默认, or nothing left, becomes `fallback`.
-    public static func profileName(_ base: String, taken: Set<String>, fallback: String = "导入的配置") -> String {
+    public static func profileName(_ base: String, taken: Set<String>, fallback: String = L("导入的配置")) -> String {
         func clean(_ s: String) -> String {
             var s = s.filter { !"/\\:".contains($0) && !$0.isNewline }.trimmingCharacters(in: .whitespaces)
             while s.hasPrefix(".") { s.removeFirst() }
             while s.utf8.count > 90 { s.removeLast() }
             return s == "默认" ? "" : s
         }
-        let base = [clean(base), clean(fallback)].first { !$0.isEmpty } ?? "导入的配置"
+        let base = [clean(base), clean(fallback)].first { !$0.isEmpty } ?? L("导入的配置")
         var name = base
         var n = 2
         while taken.contains(name) {

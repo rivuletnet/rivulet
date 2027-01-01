@@ -25,9 +25,9 @@ struct ConfigGuide: View {
 
     private var title: String {
         switch guide.step {
-        case .review: "连接网络"
-        case .confirm: confirmed ? "已连接" : "正在连接"
-        default: "从哪里开始？"
+        case .review: L("连接网络")
+        case .confirm: confirmed ? L("已连接") : L("正在连接")
+        default: L("从哪里开始？")
         }
     }
 
@@ -37,7 +37,7 @@ struct ConfigGuide: View {
                 RivuletAppIcon(size: 60).padding(.bottom, 12)
                 Text("Rivulet").font(.system(size: 23, weight: .semibold))
                 Spacer().frame(height: 40)
-                ForEach(Array(["导入配置", "连接网络", "开始使用"].enumerated()), id: \.offset) { i, name in
+                ForEach(Array([L("导入配置"), L("连接网络"), L("开始使用")].enumerated()), id: \.offset) { i, name in
                     let completed = stage > i || (i == 2 && confirmed)
                     HStack(spacing: 12) {
                         ZStack {
@@ -54,7 +54,7 @@ struct ConfigGuide: View {
                 }
                 Spacer()
                 if guide.step != .confirm {
-                    Button("稍后再说") { guide.later() }.buttonStyle(.link)
+                    Button(L("稍后再说")) { guide.later() }.buttonStyle(.link)
                 }
             }
             .padding(.vertical, 38).padding(.leading, 36)
@@ -103,7 +103,7 @@ struct ConfigGuide: View {
         @Bindable var guide = guide
         return VStack(alignment: .leading, spacing: 14) {
             MacImportSource(
-                text: $guide.text, busy: guide.loading || guide.sealed?.busy == true, next: "继续", error: guide.error, sealed: guide.sealed, open: pick
+                text: $guide.text, busy: guide.loading || guide.sealed?.busy == true, next: L("继续"), error: guide.error, sealed: guide.sealed, open: pick
             ) {
                 if guide.sealed != nil { guide.open(service) } else { guide.preview(.text(guide.text), service: service) }
             } clear: {
@@ -114,12 +114,12 @@ struct ConfigGuide: View {
                 option(TextTable.text(.message, "guide_follow"), glyph: AppObject.followedConfig.glyph) { guide.follow(service) }
             }
             if let path = service.env.existingConfig() {
-                option("现有配置", glyph: "folder", detail: (path as NSString).abbreviatingWithTildeInPath) {
+                option(L("现有配置"), glyph: "folder", detail: (path as NSString).abbreviatingWithTildeInPath) {
                     guide.preview(.existing(path), service: service)
                 }
             }
             if let path = service.env.example {
-                option("使用示例", glyph: AppObject.config.glyph, detail: "仅直连") {
+                option(L("使用示例"), glyph: AppObject.config.glyph, detail: L("仅直连")) {
                     guide.preview(.example(path), service: service)
                 }
             }
@@ -148,7 +148,7 @@ struct ConfigGuide: View {
 
     private func pick() {
         let panel = NSOpenPanel()
-        panel.message = "选择配置或节点列表（UTF-8 文本）"
+        panel.message = L("选择配置或节点列表（UTF-8 文本）")
         if panel.runModal() == .OK, let url = panel.url { guide.preview(.file(url), service: service) }
     }
 
@@ -177,7 +177,7 @@ struct ConfigGuide: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 10)
                     } label: {
-                        Text("跳过 \(skipped.count) 项").padding(.vertical, 10)
+                        Text(L("跳过 %@ 项", skipped.count)).padding(.vertical, 10)
                     }
                     .font(.callout).foregroundStyle(.secondary).padding(.horizontal, 14)
                 }
@@ -190,27 +190,27 @@ struct ConfigGuide: View {
                 }
             }
             .modifier(FocusSurface())
-            .accessibilityElement(children: .contain).accessibilityLabel("接管方式")
-            if store.status.isOpen { Text("另一个 Rivulet 正在运行，请先停止它。").foregroundStyle(Theme.danger) }
+            .accessibilityElement(children: .contain).accessibilityLabel(L("接管方式"))
+            if store.status.isOpen { Text(L("另一个 Rivulet 正在运行，请先停止它。")).foregroundStyle(Theme.danger) }
         }
     }
 
     @ViewBuilder private var actions: some View {
         if guide.step == .review {
             HStack {
-                Button("返回") { guide.leave(.input) }
+                Button(L("返回")) { guide.leave(.input) }
                 Spacer()
                 if service.adminMode {
-                    Text("管理员密码用来\(ServiceFailure.Step.install.purpose)").font(.callout).foregroundStyle(.secondary)
+                    Text(L("管理员密码用来%@", ServiceFailure.Step.install.purpose)).font(.callout).foregroundStyle(.secondary)
                 }
-                Button("安装并启动…") { guide.install(service) }.keyboardShortcut(.defaultAction)
+                Button(L("安装并启动…")) { guide.install(service) }.keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent).disabled(service.busy || store.status.isOpen)
-                    .help("安装到 \(ServiceEnvironment.systemConfig)，并启动开机运行的系统服务")
+                    .help(L("安装到 %@，并启动开机运行的系统服务", ServiceEnvironment.systemConfig))
             }
         } else {
             HStack {
                 Spacer()
-                Button("进入首页") {
+                Button(L("进入首页")) {
                     // Whoever saw the row and went on was asked.
                     if confirmed { offered = true }
                     guide.leave(.finished)
@@ -255,15 +255,15 @@ struct ConfigGuide: View {
             if let host = ImportModel.address(text).flatMap(URL.init(string:))?.host() { return guide.profile?.name ?? host }
         case .file(let url)?: return url.lastPathComponent
         case .existing(let path)?: return (path as NSString).abbreviatingWithTildeInPath
-        case .example?: return "使用示例"
+        case .example?: return L("使用示例")
         case nil: break
         }
-        return guide.profile?.name ?? (guide.profile?.nodesOnly == true ? TextTable.text(.objectKind, "node") : "配置")
+        return guide.profile?.name ?? (guide.profile?.nodesOnly == true ? TextTable.text(.objectKind, "node") : L("配置"))
     }
 
     private var contents: String? {
-        guard let result = guide.profile else { return guide.legacy ? "旧版 Rivulet 配置" : nil }
-        if case .example? = guide.source { return "仅直连" }
+        guard let result = guide.profile else { return guide.legacy ? L("旧版 Rivulet 配置") : nil }
+        if case .example? = guide.source { return L("仅直连") }
         return ProfileWords.contents(result)
     }
 
@@ -289,7 +289,7 @@ struct ConfigGuide: View {
 
     @ViewBuilder private var connected: some View {
         VStack(spacing: 0) {
-            line("接管", store.captureLook == nil ? "—" : store.capture.flatMap { CaptureLook.label($0.actual) } ?? "无法读取")
+            line(L("接管"), store.captureLook == nil ? "—" : store.capture.flatMap { CaptureLook.label($0.actual) } ?? L("无法读取"))
             ForEach(store.groups.prefix(3), id: \.self) { group in
                 Divider().padding(.leading, 14)
                 let node = store.node(of: group)
@@ -323,9 +323,9 @@ struct ConfigGuide: View {
     private var notifications: some View {
         more(TextTable.text(.message, "notify_problems"), glyph: AppObject.notifications.glyph) {
             switch permission {
-            case .denied: Text("去设置").font(.callout).foregroundStyle(Theme.accentText)
+            case .denied: Text(L("去设置")).font(.callout).foregroundStyle(Theme.accentText)
             case .notDetermined, nil: Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            default: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).accessibilityLabel("已打开")
+            default: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).accessibilityLabel(L("已打开"))
             }
         } action: {
             offered = true
@@ -366,14 +366,14 @@ struct ConfigGuide: View {
         }
         if let note = service.note { Text(note).foregroundStyle(.secondary) }
         if service.state == .awaitingApproval {
-            Button("打开系统设置") { service.registry.openApprovalSettings() }
+            Button(L("打开系统设置")) { service.registry.openApprovalSettings() }
         } else if !service.busy && service.state == .off {
-            Button("重试启动…") { guide.retry(service) }
+            Button(L("重试启动…")) { guide.retry(service) }
         } else if case .failed(let reason) = state {
             Text(reason).foregroundStyle(Theme.danger)
-            Button("重试启动…") { guide.retry(service) }
+            Button(L("重试启动…")) { guide.retry(service) }
         } else if ready {
-            Button("重试 · \(guide.mode.title)") { guide.apply(store) }
+            Button(L("重试 · %@", guide.mode.title)) { guide.apply(store) }
         } else {
             ProgressView().controlSize(.small)
         }

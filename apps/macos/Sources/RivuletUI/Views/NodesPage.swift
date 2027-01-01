@@ -54,9 +54,9 @@ struct NodesPage: View {
             }
             .animation(reducedMotion ? nil : .smooth(duration: 0.24), value: model.source != nil || inspecting)
         }
-        .confirmationDialog("放弃未保存的节点更改？", isPresented: $discardComponent, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { closeComponent() }
-            Button("继续编辑", role: .cancel) {}
+        .confirmationDialog(L("放弃未保存的节点更改？"), isPresented: $discardComponent, titleVisibility: .visible) {
+            Button(L("放弃更改"), role: .destructive) { closeComponent() }
+            Button(L("继续编辑"), role: .cancel) {}
         }
         .onChange(of: model.source, initial: true) { _, source in
             if let source { pick(.source(source)) }
@@ -69,20 +69,20 @@ struct NodesPage: View {
         .onChange(of: current) { _, _ in search = "" }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .confirmationDialog(
-            "删除「\(deleting ?? "")」？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            L("删除「%@」？", deleting ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { tag in
             if model.deleteProblem(tag).isEmpty {
                 if model.isSource(tag) {
-                    Button("删除", role: .destructive) { model.deleteSource(tag) }
+                    Button(L("删除"), role: .destructive) { model.deleteSource(tag) }
                 } else if model.canWriteDelete(tag) {
-                    Button("从配置文件删除", role: .destructive) { model.delete(tag, mode: .write) }
+                    Button(L("从配置文件删除"), role: .destructive) { model.delete(tag, mode: .write) }
                 }
-                if model.store.runs, !model.isSource(tag) { Button("临时去掉 1 小时") { model.delete(tag, mode: .temporary) } }
+                if model.store.runs, !model.isSource(tag) { Button(L("临时去掉 1 小时")) { model.delete(tag, mode: .temporary) } }
             } else {
-                Button("好") {}
+                Button(L("好")) {}
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         } message: { tag in
             Text(model.deleteMessage(tag))
         }
@@ -119,13 +119,13 @@ struct ScopeList: View {
     var body: some View {
         let store = model.store
         VStack(spacing: 7) {
-            entry(.all, title: "全部节点", detail: nil, count: total > 0 || store.configurationRead ? total : nil)
+            entry(.all, title: L("全部节点"), detail: nil, count: total > 0 || store.configurationRead ? total : nil)
                 .padding(.horizontal, shadowMargin)
             ScrollViewReader { position in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         // Of a followed configuration the groups are the other device's.
-                        heading("分组", open: $groupsOpen, action: "新建组", empty: groups.isEmpty,
+                        heading(L("分组"), open: $groupsOpen, action: L("新建组"), empty: groups.isEmpty,
                                 create: store.followed ? nil : { model.beginNewGroup() })
                         if groupsOpen {
                             ForEach(groups, id: \.self) { g in
@@ -137,7 +137,7 @@ struct ScopeList: View {
                                     .id(NodeScope.group(g))
                             }
                         }
-                        heading("订阅来源", open: $sourcesOpen, action: "添加订阅", empty: sources.isEmpty && store.managed == nil, create: addSource)
+                        heading(L("订阅来源"), open: $sourcesOpen, action: L("添加订阅"), empty: sources.isEmpty && store.managed == nil, create: addSource)
                             .padding(.top, 8)
                         if sourcesOpen {
                             if let provider = SourceOverview(providerOf: store) { entry(.provider, provider) }
@@ -167,13 +167,13 @@ struct ScopeList: View {
             .id(target)
             .contextMenu {
                 if !source.local {
-                    Button("更新") { source.update(model) }.disabled(source.updating || !model.store.status.isOpen)
+                    Button(L("更新")) { source.update(model) }.disabled(source.updating || !model.store.status.isOpen)
                 }
                 if source.editable {
-                    Button("清洗…") { source.open(.cleaning, in: model) }
-                    Button("编辑订阅…") { source.open(.settings, in: model) }
+                    Button(L("清洗…")) { source.open(.cleaning, in: model) }
+                    Button(L("编辑订阅…")) { source.open(.settings, in: model) }
                     Divider()
-                    Button("删除这个来源…", role: .destructive) { delete(source.tag) }
+                    Button(L("删除这个来源…"), role: .destructive) { delete(source.tag) }
                 }
             }
     }
@@ -200,8 +200,8 @@ struct ScopeList: View {
                     }
                     .padding(.horizontal, 9).frame(height: 26).contentShape(Rectangle())
                 }
-                .accessibilityValue(open.wrappedValue ? "已展开" : "已收起")
-                .help((open.wrappedValue ? "收起" : "展开") + title)
+                .accessibilityValue(open.wrappedValue ? L("已展开") : L("已收起"))
+                .help((open.wrappedValue ? L("收起") : L("展开")) + title)
             }
             if let create {
                 Button(action: create) {
@@ -266,7 +266,7 @@ struct ScopeList: View {
 /// A small search field with its magnifier.
 struct SearchField: View {
     @Binding var text: String
-    var prompt = "搜索"
+    var prompt = L("搜索")
     var findShortcut = false
     var inGlassBar = false
     @FocusState private var focused: Bool
@@ -280,13 +280,13 @@ struct SearchField: View {
             if !text.isEmpty {
                 Button { text = ""; focused = true } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.t3) }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("清除搜索")
-                    .help("清除搜索")
+                    .accessibilityLabel(L("清除搜索"))
+                    .help(L("清除搜索"))
             }
         }
         .background {
             if findShortcut {
-                Button("查找") { focused = true }
+                Button(L("查找")) { focused = true }
                     .keyboardShortcut("f", modifiers: .command).hidden()
             }
         }

@@ -47,7 +47,7 @@ struct InsightTitle: View {
                         Image(systemName: "chevron.backward").font(.system(size: 11, weight: .semibold))
                         Text(InsightMode.discoveries.title).font(.system(size: 13, weight: .medium))
                     }.padding(.leading, 9).padding(.trailing, 12).frame(height: 29).contentShape(Rectangle())
-                }.buttonStyle(.plain).workspaceGlass(Capsule(), interactive: true).help("回到" + InsightMode.discoveries.title)
+                }.buttonStyle(.plain).workspaceGlass(Capsule(), interactive: true).help(L("回到") + InsightMode.discoveries.title)
             }
             Text(window.insightMode.title).font(.system(size: 15, weight: .semibold)).fixedSize().padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)
@@ -60,7 +60,7 @@ struct InsightTitle: View {
                     }
                     Button(action: condition.remove) {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.t3).frame(width: 16, height: 22).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("移除 " + condition.title).accessibilityLabel("移除 " + condition.title)
+                    }.buttonStyle(.plain).help(L("移除 ") + condition.title).accessibilityLabel(L("移除 ") + condition.title)
                 }
                 .font(.system(size: 12.5, weight: .medium)).lineLimit(1).padding(.leading, 8).padding(.trailing, 4).frame(height: 26)
                 .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -68,7 +68,7 @@ struct InsightTitle: View {
                 .contextMenu {
                     if let point = condition.point {
                         LinkPinButton(state: window.links, points: [point])
-                        Button("拷贝名称", systemImage: "doc.on.doc") { copy([point.title]) }
+                        Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([point.title]) }
                     }
                 }
             }
@@ -85,10 +85,10 @@ struct DiscoveryNetworkMenu: View {
         let store = window.store
         let current = store.info?.network?.id
         let others = store.networks.keys.filter { $0 != current }.sorted { (store.networkName($0) ?? $0) < (store.networkName($1) ?? $1) }
-        let title = report.network.map { store.networkName($0) ?? TextTable.text(.word, "scope.local_network") } ?? "全部网络"
+        let title = report.network.map { store.networkName($0) ?? TextTable.text(.word, "scope.local_network") } ?? L("全部网络")
         Menu {
             Picker(TextTable.text(.objectKind, "network"), selection: $report.network) {
-                Text("全部网络").tag(String?.none)
+                Text(L("全部网络")).tag(String?.none)
                 ForEach([current].compactMap { $0 } + others, id: \.self) { id in Text(store.networkName(id) ?? id).tag(String?.some(id)) }
             }.pickerStyle(.inline).labelsHidden()
         } label: {
@@ -126,7 +126,7 @@ private struct SheetFrame<Content: View>: View {
             Divider()
             HStack {
                 Spacer()
-                Button("完成") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("完成")) { dismiss() }.keyboardShortcut(.cancelAction)
             }.padding(.horizontal, 20).padding(.vertical, 12)
         }.frame(width: 620, height: 500)
     }

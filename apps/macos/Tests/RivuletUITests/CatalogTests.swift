@@ -13,6 +13,35 @@ import Testing
         ["node", "group"].flatMap { SampleKernel.schema["$defs"]?[$0]?["oneOf"]?.arrayValue ?? [] }
     }
 
+    @Test func streamsLabelsLeaveBooleanChoicesAndUserDataIntact() throws {
+        for (language, yes, no) in [
+            (RivuletLanguage.zh, "强制使用可靠流", "只用 IP 包"),
+            (.en, "Require reliable streams", "IP packets only"),
+            (.ru, "Требовать надёжные потоки", "Только IP-пакеты"),
+        ] {
+            let local = Catalog(schema: SampleKernel.schema, language: language)
+            let spec = try #require(local.spec("tsubasa"))
+            let streams = try #require((spec.primary + spec.more).first { $0.name == "streams" })
+            #expect(streams.title == "Streams")
+            #expect(streams.description.contains("TCP"))
+            #expect(local.choiceTitle(streams, .bool(true)) == yes)
+            #expect(local.choiceTitle(streams, .bool(false)) == no)
+            guard case .select(let values) = local.input(streams) else {
+                Issue.record("Expected boolean choices")
+                continue
+            }
+            #expect(values == [.bool(true), .bool(false)])
+            var node = local.newComponent(spec, name: "只用 IP 包")
+            #expect(node["streams"] == nil)
+            for value in values {
+                node["streams"] = value
+                let saved = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(JSONValue.object(node)))
+                #expect(saved["streams"] == value)
+                #expect(saved["name"] == .string("只用 IP 包"))
+            }
+        }
+    }
+
     @Test func everyNodeAndGroupTypeHasItsNameAndRole() throws {
         #expect(!outboundBranches.isEmpty, "the schema is found")
         for b in outboundBranches {

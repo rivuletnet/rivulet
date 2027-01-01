@@ -64,7 +64,7 @@ struct Sidebar: View {
     /// The add button stays available even before there is a first endpoint.
     @ViewBuilder private var endpoints: some View {
         HStack(spacing: 0) {
-            Text("网络端点").font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
+            Text(L("网络端点")).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Menu {
@@ -86,7 +86,7 @@ struct Sidebar: View {
                 hint: endpoint.name + " · " + model.store.catalog.label(endpoint.type),
                 needsUser: model.store.needsUser(endpoint))
                 .contextMenu {
-                    Button("删除端点…", systemImage: "trash", role: .destructive) {
+                    Button(L("删除端点…"), systemImage: "trash", role: .destructive) {
                         removal = EndpointRemoval(store: model.store, target: endpoint)
                     }
                 }
@@ -124,7 +124,7 @@ struct Sidebar: View {
         .onHover { inside in
             if inside { hovered = item } else if hovered == item { hovered = nil }
         }
-        .help(hint ?? (page == .insight ? "在独立窗口打开洞察" : title))
+        .help(hint ?? (page == .insight ? L("在独立窗口打开洞察") : title))
         .accessibilityAddTraits(on ? .isSelected : [])
         .focused($focused, equals: item)
         .onMoveCommand { move(from: item, direction: $0) }
@@ -153,10 +153,10 @@ private struct InsightBadge: View {
         HStack(spacing: 6) {
             if RunState.of(model.store) == .running, let count = model.stats?.usersFlows, count > 0 {
                 Text(String(count)).font(.system(size: 12)).monospacedDigit()
-                    .accessibilityLabel("\(count) 条活动连接")
+                    .accessibilityLabel(L("%@ 条活动连接", count))
             }
             Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .medium))
-                .accessibilityLabel("在独立窗口打开")
+                .accessibilityLabel(L("在独立窗口打开"))
         }
         .foregroundStyle(.secondary)
     }

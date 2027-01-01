@@ -28,7 +28,7 @@ extension KernelStore {
     /// last reported it; nil while the peer is idle.
     public func peerLatency(_ peer: TailscalePeer, endpoint tag: String) -> LatencyResult? {
         guard let ms = peer.latencyMs else { return nil }
-        let how = peer.path == .relay ? "经中继\((peer.relayName ?? peer.relay).map { " \($0)" } ?? "")的往返" : "直连路径的往返"
+        let how = peer.path == .relay ? L("经中继%@的往返", (peer.relayName ?? peer.relay).map { " \($0)" } ?? "") : L("直连路径的往返")
         return LatencyResult(
             coldMs: UInt64(max(0, ms.rounded(.down))), outbound: peer.name, testedAtMs: UInt64(Date().timeIntervalSince1970 * 1000),
             url: "\(how) \(Format.ms(ms))")
@@ -95,7 +95,7 @@ extension KernelStore {
                 let s = try await connection.call(Methods.tailscaleSetExitNode, request)
                 if let i = tailscale.firstIndex(where: { $0.name == s.name }) { tailscale[i] = s } else { tailscale.append(s) }
             } catch {
-                actionError = "改出口节点失败：\(KernelStore.message(error))"
+                actionError = L("改出口节点失败：%@", KernelStore.message(error))
             }
         }
     }
@@ -120,13 +120,13 @@ public enum ExitNodeText {
     public static func summary(_ s: TailscaleStatus) -> String? {
         let configured = s.configuredExitNode.map { shortTailnetName($0, suffix: s.magicDnsSuffix) }
         if s.exitNodeOff == true {
-            return ([TextTable.text(.word, "switch.off"), "手选"] + [configured.map { "本机设置 \($0)" }].compactMap { $0 }).joined(separator: " · ")
+            return ([TextTable.text(.word, "switch.off"), L("手选")] + [configured.map { L("本机设置 %@", $0) }].compactMap { $0 }).joined(separator: " · ")
         }
         guard let exit = s.exitNode else { return nil }
         let name = exit.peer.map { shortTailnetName($0, suffix: s.magicDnsSuffix) } ?? exit.selector
-        guard exit.chosen == true else { return "\(name) · 本机设置" }
-        var parts = [name, "手选"]
-        if let c = s.configuredExitNode, c != exit.selector, c != exit.peer, let configured { parts.append("本机设置 \(configured)") }
+        guard exit.chosen == true else { return L("%@ · 本机设置", name) }
+        var parts = [name, L("手选")]
+        if let c = s.configuredExitNode, c != exit.selector, c != exit.peer, let configured { parts.append(L("本机设置 %@", configured)) }
         return parts.joined(separator: " · ")
     }
 
@@ -139,7 +139,7 @@ public enum ExitNodeText {
 
     /// `NAT-PMP · 203.0.113.5:41641`, or `没有`.
     public static func portMapping(_ m: TailscalePortMapping) -> String {
-        guard let p = m.protocol else { return "没有" }
+        guard let p = m.protocol else { return L("没有") }
         let name = ["nat-pmp": "NAT-PMP", "pcp": "PCP", "upnp": "UPnP"][p] ?? p
         return [name, m.externalAddress].compactMap { $0 }.joined(separator: " · ")
     }
@@ -209,13 +209,13 @@ public struct PeerPing: Sendable, Equatable {
 
     public func text(relayName: (String) -> String) -> String {
         switch state {
-        case .running: return "探测中 \(samples.count + 1)/\(Self.limit)"
-        case .stopped: return "已停止"
-        case .noReply: return "\(samples.count) 次均无响应"
-        case .failed(let e): return "探测失败 · \(e)"
+        case .running: return L("探测中 %@/%@", samples.count + 1, Self.limit)
+        case .stopped: return L("已停止")
+        case .noReply: return L("%@ 次均无响应", samples.count)
+        case .failed(let e): return L("探测失败 · %@", e)
         case .answered(let r):
             let how = r.directAddress != nil ? TextTable.text(.word, "mode.direct")
-                : r.relay.map { "经中继 \(relayName($0))" } ?? "路径未知"
+                : r.relay.map { L("经中继 %@", relayName($0)) } ?? L("路径未知")
             return "\(Format.ms(r.latencyMs)) · \(how)"
         }
     }
@@ -226,6 +226,6 @@ extension TailscaleStatus {
     public var directPeers: Int { peers.filter { $0.online == true && $0.path == .direct }.count }
 
     public var summary: String {
-        state == .running ? "运行中 · \(onlinePeers) 台在线" : Labels.tailscaleState(state)
+        state == .running ? L("运行中 · %@ 台在线", onlinePeers) : Labels.tailscaleState(state)
     }
 }

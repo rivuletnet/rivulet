@@ -27,11 +27,11 @@ struct RulesPage: View {
         .modifier(RuleLeaving(model: model))
         .modifier(RuleDeleting(model: model, deleting: $deleting))
         .confirmationDialog(
-            "从配置中删除规则集「\(deletingSet ?? "")」？", isPresented: Binding(get: { deletingSet != nil }, set: { if !$0 { deletingSet = nil } }),
+            L("从配置中删除规则集「%@」？", deletingSet ?? ""), isPresented: Binding(get: { deletingSet != nil }, set: { if !$0 { deletingSet = nil } }),
             titleVisibility: .visible
         ) {
-            Button("删除规则集", role: .destructive) { model.removeSet() }
-            Button("取消", role: .cancel) {}
+            Button(L("删除规则集"), role: .destructive) { model.removeSet() }
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
@@ -79,27 +79,27 @@ struct RulesPage: View {
 
     private var controls: some View {
         HStack(spacing: 12) {
-            WorkspaceSegments(title: "显示", options: RulesModel.Tab.allCases, selection: Binding(get: { model.tab }, set: { tab in model.leave { $0.tab = tab } })) { tab, active in
+            WorkspaceSegments(title: L("显示"), options: RulesModel.Tab.allCases, selection: Binding(get: { model.tab }, set: { tab in model.leave { $0.tab = tab } })) { tab, active in
                 CountedSegment(title: tab.label, count: tab == .rules ? model.loaded ? model.list.count : nil : model.setsLoaded ? model.ruleSets.count : nil,
                                active: active)
             }
             Spacer(minLength: 0)
             HStack(spacing: 3) {
-                SearchField(text: $model.search, prompt: model.store.runs ? "筛选或查询域名、IP" : "筛选", findShortcut: true, inGlassBar: true)
+                SearchField(text: $model.search, prompt: model.store.runs ? L("筛选或查询域名、IP") : L("筛选"), findShortcut: true, inGlassBar: true)
                     .onSubmit { model.resolveSearch() }
                     .frame(minWidth: 110, maxWidth: 240)
                 Divider().frame(height: 15).padding(.horizontal, 3)
                 switch model.tab {
                 case .rules:
-                    action("添加规则", icon: "plus") { model.add() }
+                    action(L("添加规则"), icon: "plus") { model.add() }
                         .disabled(!model.store.status.isOpen)
                 case .ruleSets:
                     if !model.store.followed {
-                        action("添加规则集", icon: "plus") { model.openSet(nil) }
+                        action(L("添加规则集"), icon: "plus") { model.openSet(nil) }
                             .disabled(!model.store.status.isOpen)
                     }
                     if model.store.runs {
-                        action("全部更新", icon: "arrow.clockwise") { model.update(nil) }
+                        action(L("全部更新"), icon: "arrow.clockwise") { model.update(nil) }
                             .disabled(!model.updating.isEmpty || !model.ruleSets.contains { $0.type == .remote })
                     }
                 }
@@ -131,14 +131,14 @@ private struct RuleDeleting: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            "删除规则「\(deleting.map { RuleText.title($0.rule) } ?? "")」？",
+            L("删除规则「%@」？", deleting.map { RuleText.title($0.rule) } ?? ""),
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting
         ) { o in
             if model.writes, model.removable(o) {
-                Button("从配置文件删除", role: .destructive) { model.remove(o, mode: .write, told: true) }
+                Button(L("从配置文件删除"), role: .destructive) { model.remove(o, mode: .write, told: true) }
             }
-            if model.store.runs { Button("临时去掉 1 小时") { model.remove(o, mode: .temporary, duration: .hour) } }
-            Button("取消", role: .cancel) {}
+            if model.store.runs { Button(L("临时去掉 1 小时")) { model.remove(o, mode: .temporary, duration: .hour) } }
+            Button(L("取消"), role: .cancel) {}
         }
     }
 }
@@ -267,9 +267,9 @@ struct RulesList: View {
         .overlay {
             if rows.isEmpty && !model.list.isEmpty {
                 ContentUnavailableView {
-                    Label("没有匹配的规则", systemImage: "magnifyingglass")
+                    Label(L("没有匹配的规则"), systemImage: "magnifyingglass")
                 } actions: {
-                    Button("清除筛选") { model.search = "" }
+                    Button(L("清除筛选")) { model.search = "" }
                 }
             }
         }
@@ -320,15 +320,15 @@ struct RulesList: View {
         let temporary = chosen.filter { $0.overlay != nil }
         if chosen.count == 1, let o = chosen.first {
             if o.overlay != nil {
-                Button("撤销这条临时规则") { act(on: o) { $0.end(o) } }
+                Button(L("撤销这条临时规则")) { act(on: o) { $0.end(o) } }
             } else {
                 // The rules of a followed configuration are the other device's.
-                if model.writes, o.fileIndex != nil { Button(o.disabled ? "启用" : "停用") { act(on: o) { $0.setEnabled(o, o.disabled, told: true) } } }
-                Button("删除…", role: .destructive) { act(on: o) { _ in delete(o) } }
+                if model.writes, o.fileIndex != nil { Button(o.disabled ? L("启用") : L("停用")) { act(on: o) { $0.setEnabled(o, o.disabled, told: true) } } }
+                Button(L("删除…"), role: .destructive) { act(on: o) { _ in delete(o) } }
             }
             Divider()
-            Button("在上面添加规则") { model.add(at: o.index) }
-            Button("在下面添加规则") { model.add(at: o.index + 1, under: true) }
+            Button(L("在上面添加规则")) { model.add(at: o.index) }
+            Button(L("在下面添加规则")) { model.add(at: o.index + 1, under: true) }
             if model.together(chosen) {
                 Button(model.titled(chosen) ? RuleText.ui("edit_above") : RuleText.ui("note_above")) { model.note(over: chosen) }.disabled(!model.notable(over: chosen))
             }
@@ -338,10 +338,10 @@ struct RulesList: View {
             Divider()
         }
         if chosen.count > 1, !temporary.isEmpty {
-            Button("撤销 \(temporary.count) 条临时规则") { temporary.forEach(model.revoke) }
+            Button(L("撤销 %@ 条临时规则", temporary.count)) { temporary.forEach(model.revoke) }
             Divider()
         }
-        Button("拷贝规则") { copy(chosen.map { RuleText.pretty($0.rule) }) }
+        Button(L("拷贝规则")) { copy(chosen.map { RuleText.pretty($0.rule) }) }
             .disabled(chosen.isEmpty)
     }
 
@@ -440,7 +440,7 @@ struct RuleRow: View {
                 .font(.system(size: 12, weight: matched ? .bold : .regular).monospacedDigit())
                 .foregroundStyle(matched ? Color.accentColor : .secondary)
                 .frame(minWidth: 26, alignment: .trailing)
-                .accessibilityLabel(matched ? "命中规则 \(o.index + 1)" : "规则 \(o.index + 1)")
+                .accessibilityLabel(matched ? L("命中规则 %@", o.index + 1) : L("规则 %@", o.index + 1))
             VStack(alignment: .leading, spacing: 3) {
                 // Without a name, the conditions are the title, and there is no second line.
                 HStack(spacing: 6) {
@@ -464,7 +464,7 @@ struct RuleRow: View {
                 .frame(width: beside ? 90 : 150, alignment: .leading)
             if model.store.runs {
                 HitFigure(hits: hit?.hits, last: hit?.lastHitMs, top: model.topHits, now: model.now, full: !space.first)
-                    .help("命中次数和上次命中时间")
+                    .help(L("命中次数和上次命中时间"))
             }
         }
         .padding(.top, space.top).padding(.bottom, space.bottom)
@@ -486,8 +486,8 @@ struct FinalRow: View {
                 .frame(width: 26, alignment: .trailing)
                 .foregroundStyle(matched ? Color.accentColor : .secondary)
             VStack(alignment: .leading, spacing: 3) {
-                Text("默认").font(.system(size: 13, weight: .semibold))
-                Text("上面的规则都没命中的连接").font(.system(size: 12)).foregroundStyle(Theme.t3).lineLimit(1)
+                Text(L("默认")).font(.system(size: 13, weight: .semibold))
+                Text(L("上面的规则都没命中的连接")).font(.system(size: 12)).foregroundStyle(Theme.t3).lineLimit(1)
             }
             Spacer()
             if let f = model.final {
@@ -591,25 +591,25 @@ struct RuleSetsList: View {
         .contextMenu(forSelectionType: String.self) { tags in
             if model.store.runs {
                 let remote = model.ruleSets.filter { tags.contains($0.name) && $0.type == .remote }.map(\.name)
-                Button(remote.count > 1 ? "更新这 \(remote.count) 个" : "更新") { model.update(remote) }
+                Button(remote.count > 1 ? L("更新这 %@ 个", remote.count) : L("更新")) { model.update(remote) }
                     .disabled(remote.isEmpty || !model.updating.isDisjoint(with: remote))
             }
-            Button("拷贝来源") { copy(model.ruleSets.filter { tags.contains($0.name) }.map(\.source)) }
+            Button(L("拷贝来源")) { copy(model.ruleSets.filter { tags.contains($0.name) }.map(\.source)) }
             let failed = model.ruleSets.filter { tags.contains($0.name) && $0.error != nil }
             if !failed.isEmpty {
-                Button("拷贝错误信息") { copy(failed.map { "\($0.name): \($0.error ?? "")" }) }
+                Button(L("拷贝错误信息")) { copy(failed.map { "\($0.name): \($0.error ?? "")" }) }
             }
         }
         .overlay {
             if model.ruleSets.isEmpty, !model.setsLoaded {
                 EmptyView()
             } else if model.ruleSets.isEmpty {
-                ContentUnavailableView("没有规则集", object: .ruleSet)
+                ContentUnavailableView(L("没有规则集"), object: .ruleSet)
             } else if rows.isEmpty {
                 ContentUnavailableView {
-                    Label("没有匹配的规则集", systemImage: "magnifyingglass")
+                    Label(L("没有匹配的规则集"), systemImage: "magnifyingglass")
                 } actions: {
-                    Button("清除筛选") { model.search = "" }
+                    Button(L("清除筛选")) { model.search = "" }
                 }
             }
         }
@@ -630,7 +630,7 @@ struct RuleSetRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(r.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                 // One that is not in use has none loaded: where it is from is what there is.
-                Text(model.store.runs ? RuleSetText.line(r) : r.type == .local ? "本地" : Ownership.host(r.source))
+                Text(model.store.runs ? RuleSetText.line(r) : r.type == .local ? L("本地") : Ownership.host(r.source))
                     .font(.system(size: 12)).foregroundStyle(Theme.t3)
             }
             // Where the rules' names stand.
@@ -656,7 +656,7 @@ struct RuleSetRow: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(.borderless)
-                .help("更新")
+                .help(L("更新"))
                 .opacity(hovering ? 1 : 0)
             }
         }

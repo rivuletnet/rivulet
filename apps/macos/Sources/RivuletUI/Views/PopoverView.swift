@@ -38,7 +38,13 @@ public struct PopoverView: View {
     let actions: AppActions
     /// The browser in front when it opened.
     let recent: RecentSites?
-    static let width: CGFloat = 348
+    static var width: CGFloat {
+        switch RivuletLanguage.current {
+        case .zh: 348
+        case .en: 392
+        case .ru: 444
+        }
+    }
 
     public init(store: KernelStore, actions: AppActions, recent: RecentSites? = nil) {
         self.store = store
@@ -95,8 +101,8 @@ public struct PopoverView: View {
                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(Theme.temporary)
                     Text(overlayText).lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Button("撤销") { store.revertOverlays() }
-                        .controlSize(.small).help("撤销全部临时修改")
+                    Button(L("撤销")) { store.revertOverlays() }
+                        .controlSize(.small).help(L("撤销全部临时修改"))
                         .disabled(control == .updating)
                 }
                 .font(.callout)
@@ -140,7 +146,7 @@ public struct PopoverView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .help(control == .stop ? "停止，撤销对网络的改动" : face.title)
+                .help(control == .stop ? L("停止，撤销对网络的改动") : face.title)
             } else if control == .connecting {
                 ProgressView().controlSize(.small)
             } else {
@@ -159,7 +165,7 @@ public struct PopoverView: View {
         case .connecting: return state.title
         case .starting(let why), .failed(let why): return why
         case .stopped(let why):
-            return (why ?? KernelControl.unavailableReason(store)).map { "已停止 · \($0)" } ?? state.title
+            return (why ?? KernelControl.unavailableReason(store)).map { L("已停止 · %@", $0) } ?? state.title
         }
     }
 
@@ -169,15 +175,15 @@ public struct PopoverView: View {
                 let modes = store.modes
                 let selection = Binding(get: { runtime.mode }, set: store.setMode)
                 HStack {
-                    Text("模式").foregroundStyle(.secondary)
+                    Text(L("模式")).foregroundStyle(.secondary)
                     Spacer(minLength: 10)
                     ViewThatFits(in: .horizontal) {
-                        Picker("模式", selection: selection) {
+                        Picker(L("模式"), selection: selection) {
                             ForEach(modes, id: \.self) { Text(Labels.mode($0)).tag($0) }
                         }
                         .pickerStyle(.segmented).labelsHidden().fixedSize()
                         Menu {
-                            Picker("模式", selection: selection) {
+                            Picker(L("模式"), selection: selection) {
                                 ForEach(modes, id: \.self) { Text(Labels.mode($0)).tag($0) }
                             }.pickerStyle(.inline)
                         } label: {
@@ -189,7 +195,7 @@ public struct PopoverView: View {
             }
             if let look = store.captureLook {
                 HStack(spacing: 7) {
-                    Text("接管").foregroundStyle(.secondary)
+                    Text(L("接管")).foregroundStyle(.secondary).fixedSize()
                     if store.captureBusy { CaptureDot(look: look, busy: true) }
                     Spacer(minLength: 4)
                     CaptureSwitch(store: store, way: .systemProxy)
@@ -214,7 +220,7 @@ public struct PopoverView: View {
                 }
             }
             if groups.count > 3 {
-                NodeRow(title: "更多", value: "\(groups.count - 2) 个选择组", result: nil, testing: false) {
+                NodeRow(title: L("更多"), value: L("%@ 个选择组", groups.count - 2), result: nil, testing: false) {
                     NodeMenus.more(Array(groups.dropFirst(2)), store: store)
                 }
             }
@@ -225,7 +231,7 @@ public struct PopoverView: View {
             }
             if groups.isEmpty && store.tailscale.isEmpty {
                 Button { actions.openPage(.nodes) } label: {
-                    Label("打开节点页", object: .node)
+                    Label(L("打开节点页"), object: .node)
                         .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -259,11 +265,11 @@ public struct PopoverView: View {
     private func footer(_ control: KernelControl) -> some View {
         HStack(spacing: 14) {
             Button(action: actions.openMainWindow) {
-                Label("打开 Rivulet", systemImage: "macwindow")
+                Label(L("打开 Rivulet"), systemImage: "macwindow")
             }
             Spacer()
             Button(action: actions.openSettings) { GlyphView(.settings) }
-                .help("设置").accessibilityLabel("设置")
+                .help(L("设置")).accessibilityLabel(L("设置"))
             Divider().frame(height: 13)
             if control == .stop {
                 Button(TextTable.text(.message, "quit_stop"), action: actions.stopAndQuit)
@@ -278,9 +284,9 @@ public struct PopoverView: View {
     private var overlayText: String {
         let n = store.overlayCount
         if let next = store.info?.overlays?.nextExpiryMs {
-            return "临时修改 \(n) · \(Format.until(next, now: Date()))到期"
+            return L("临时修改 %@ · %@到期", n, Format.until(next, now: Date()))
         }
-        return "临时修改 \(n)"
+        return L("临时修改 %@", n)
     }
 }
 
@@ -472,22 +478,22 @@ enum NodeMenus {
                 item.isEnabled = false
                 menu.addItem(item)
             }
-            info(endpoints.count > 1 ? "\(ts.name)：\(Labels.tailscaleState(ts.state))" : Labels.tailscaleState(ts.state))
+            info(endpoints.count > 1 ? L("%@：%@", ts.name, Labels.tailscaleState(ts.state)) : Labels.tailscaleState(ts.state))
             if ts.state == .running {
-                info("在线 \(ts.onlinePeers) 台 · 直连 \(ts.directPeers) 台 · 共 \(ts.peers.count) 台")
+                info(L("在线 %@ 台 · 直连 %@ 台 · 共 %@ 台", ts.onlinePeers, ts.directPeers, ts.peers.count))
             }
             if let node = ts.node { info("\(node.name) · \(node.addresses.first ?? "")") }
-            if let exit = ts.exitNode, let text = ExitNodeText.summary(ts) { info("出口节点：\(text)\(exit.usable ? "" : "（不可用）")") }
+            if let exit = ts.exitNode, let text = ExitNodeText.summary(ts) { info(L("出口节点：%@%@", text, exit.usable ? "" : L("（不可用）"))) }
             if ts.state == .needsLogin {
                 if let s = ts.loginUrl, let url = URL(string: s) {
-                    menu.addItem(ClosureMenuItem("在浏览器中登录…") { actions.openURL(url) })
+                    menu.addItem(ClosureMenuItem(L("在浏览器中登录…")) { actions.openURL(url) })
                 } else {
-                    menu.addItem(ClosureMenuItem("登录…") { store.tailscaleLogin(ts.name) })
+                    menu.addItem(ClosureMenuItem(L("登录…")) { store.tailscaleLogin(ts.name) })
                 }
             }
             menu.addItem(.separator())
         }
-        menu.addItem(ClosureMenuItem("打开 Tailscale 页面") { actions.openPage(.tailscale) })
+        menu.addItem(ClosureMenuItem(L("打开 Tailscale 页面")) { actions.openPage(.tailscale) })
         return menu
     }
 
@@ -498,7 +504,7 @@ enum NodeMenus {
         let style = NSMutableParagraphStyle()
         let width = font.pointSize * 24
         style.tabStops = [NSTextTab(textAlignment: .right, location: width)]
-        let status = testing ? "测量中" : (latency == nil ? "" : LatencyText.short(latency))
+        let status = testing ? L("测量中") : (latency == nil ? "" : LatencyText.short(latency))
         let right = MenuText.fitting(status, width: width * 0.36, font: numeric)
         let reserved = right.isEmpty ? 0 : (right as NSString).size(withAttributes: [.font: numeric]).width + 28
         let room = width - reserved

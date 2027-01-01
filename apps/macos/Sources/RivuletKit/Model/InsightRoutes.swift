@@ -120,7 +120,7 @@ extension WindowModel {
             links.showEvidence(title, frame: frame)
             cameFromDiscovery = true
         } catch {
-            store.actionError = "读取连接失败：\(KernelStore.message(error))"
+            store.actionError = L("读取连接失败：%@", KernelStore.message(error))
         }
     }
 

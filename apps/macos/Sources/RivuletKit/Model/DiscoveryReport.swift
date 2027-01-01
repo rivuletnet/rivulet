@@ -9,7 +9,7 @@ package final class DiscoveryReport {
     package enum Span: CaseIterable, Hashable, Sendable {
         case day, days
 
-        package var title: String { self == .day ? "24 小时" : "10 天" }
+        package var title: String { self == .day ? L("24 小时") : L("10 天") }
         package var length: UInt64 { (self == .day ? 1 : 10) * Self.dayMs }
         /// Bars asked for: quarter hours or three hours at a time, and twice that where the
         /// chart is narrow.
@@ -326,8 +326,8 @@ extension InsightProblem {
 
     package var sitesTitle: String {
         let hit = Set((sites ?? []).map(\.condition)).subtracting([.fine])
-        if hit.isEmpty { return "当时在用的网站" }
-        return hit == [.slow] ? "变慢的网站" : hit == [.failing] ? "打不开的网站" : "受影响的网站"
+        if hit.isEmpty { return L("当时在用的网站") }
+        return hit == [.slow] ? L("变慢的网站") : hit == [.failing] ? L("打不开的网站") : L("受影响的网站")
     }
 
     /// The problem's object where 连接 can choose it.

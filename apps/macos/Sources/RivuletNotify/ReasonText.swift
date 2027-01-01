@@ -58,7 +58,7 @@ public enum ReasonText {
             if let s = p.string(name) ?? p.list(name) { out[name] = s }
         }
         out["timeout"] = p.timeout
-        out["elapsed"] = p.int("elapsed_ms").map { "\($0) ms" }
+        out["elapsed"] = p.int("elapsed_ms").map { "\($0) \(Format.msUnit)" }
         out["seen"] = p.int("last_seen_ms").map { "\(ConclusionText.day(UInt64($0))) \(Format.clock(UInt64($0)).prefix(5))" }
         out["ago"] = p.int("last_seen_ms").map { Format.ago(UInt64($0), now: Date()) }
         out["here_word"] = p.string("here").map(shellWord)
@@ -128,9 +128,9 @@ public enum ReasonText {
         /// `5 s`, `1.5 s`, `800 ms`, from `timeout_ms`.
         var timeout: String? {
             guard let ms = int("timeout_ms") else { return nil }
-            if ms < 1000 { return "\(ms) ms" }
-            if ms % 1000 == 0 { return "\(ms / 1000) s" }
-            return String(format: "%.1f s", Double(ms) / 1000)
+            if ms < 1000 { return "\(ms) \(Format.msUnit)" }
+            if ms % 1000 == 0 { return "\(ms / 1000) " + L("s") }
+            return String(format: "%.1f", locale: RivuletLanguage.current.locale, Double(ms) / 1000) + " " + L("s")
         }
     }
 

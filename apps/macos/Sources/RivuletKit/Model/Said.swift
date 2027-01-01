@@ -11,7 +11,7 @@ public final class Said {
         /// ``Said/takeBack()`` undoes it.
         public var undoable = false
         /// What the way back is called.
-        public var undoing = "撤销"
+        public var undoing = L("撤销")
     }
 
     public private(set) var word: Word?
@@ -28,7 +28,7 @@ public final class Said {
     public init() {}
 
     /// With the configuration `about` it says is in use, only for as long as that is so.
-    public func tell(_ text: String, about name: String? = nil, undo: (@MainActor () -> Void)? = nil, undoing: String = "撤销") {
+    public func tell(_ text: String, about name: String? = nil, undo: (@MainActor () -> Void)? = nil, undoing: String = L("撤销")) {
         say(Word(text: text, undoable: undo != nil, undoing: undoing), undo: undo)
         about = name.map { ($0, $0 == using) }
     }

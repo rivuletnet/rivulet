@@ -61,9 +61,9 @@ extension NodesModel {
 
         package var message: String {
             switch self {
-            case .empty: "剪贴板里没有文本"
-            case .invalid: "未识别出单个节点，请检查分享链接"
-            case .multiple: "包含多个节点，请在「配置」中批量导入"
+            case .empty: L("剪贴板里没有文本")
+            case .invalid: L("未识别出单个节点，请检查分享链接")
+            case .multiple: L("包含多个节点，请在「配置」中批量导入")
             }
         }
     }

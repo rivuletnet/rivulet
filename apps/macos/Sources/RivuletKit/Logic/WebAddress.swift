@@ -19,11 +19,11 @@ package enum WebAddress {
     package static func problem(_ input: String) -> String? {
         let s = trimmed(input)
         guard complete(s) == nil, !["https://", "http://"].contains(where: { $0.hasPrefix(s.lowercased()) }) else { return nil }
-        if s.contains(where: \.isWhitespace) { return "地址里有空格或换行" }
-        if startsWithIP(s) { return "缺开头的 https:// 或 http://" }
+        if s.contains(where: \.isWhitespace) { return L("地址里有空格或换行") }
+        if startsWithIP(s) { return L("缺开头的 https:// 或 http://") }
         guard let start = start(s), start.isWeb || start.isNearlyWeb || s.contains("://") else { return TextTable.text(.reason, "import.invalid_url") }
-        guard start.isWeb else { return "开头要是 https:// 或 http://" }
-        return start.rest.isEmpty || "/?".contains(start.rest.first!) ? noHost : "地址写得不对"
+        guard start.isWeb else { return L("开头要是 https:// 或 http://") }
+        return start.rest.isEmpty || "/?".contains(start.rest.first!) ? noHost : L("地址写得不对")
     }
 
     /// ``problem(_:)`` of what can only be meant as an address, where a node's link or a whole
@@ -34,7 +34,7 @@ package enum WebAddress {
         return problem(s) ?? noHost
     }
 
-    private static let noHost = "https:// 后面缺域名"
+    private static let noHost = L("https:// 后面缺域名")
 
     /// What stands before and after `://`, however that was mistyped.
     private struct Start {

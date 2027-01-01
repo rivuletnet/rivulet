@@ -37,7 +37,7 @@ struct PopoverSpeed: View {
                 }
                 .frame(height: 40)
                 HStack(spacing: 4) {
-                    Text(point.map { Format.clock($0.t) } ?? "最近 1 分钟").monospacedDigit()
+                    Text(point.map { Format.clock($0.t) } ?? L("最近 1 分钟")).monospacedDigit()
                     Spacer()
                     Text(Page.insight.title)
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .medium))
@@ -50,6 +50,6 @@ struct PopoverSpeed: View {
             .overlay(shape.strokeBorder(Theme.line, lineWidth: 0.5))
             .contentShape(shape)
         }
-        .buttonStyle(.plain).help("打开洞察")
+        .buttonStyle(.plain).help(L("打开洞察"))
     }
 }

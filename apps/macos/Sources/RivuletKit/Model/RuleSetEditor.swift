@@ -31,13 +31,13 @@ public struct RuleSetDraft: Equatable, Sendable {
     public var needsBehavior: Bool { format == "mihomo-text" || format == "mihomo-yaml" }
     public var key: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     public var problem: String? {
-        if key.isEmpty { return "填写规则集名称" }
-        if needsBehavior && behavior.isEmpty { return "选择条目类型" }
+        if key.isEmpty { return L("填写规则集名称") }
+        if needsBehavior && behavior.isEmpty { return L("选择条目类型") }
         if remote {
-            if url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "填写规则集地址" }
-            guard let address = WebAddress.complete(url) else { return WebAddress.problem(url) ?? "https:// 后面缺域名" }
-            if address.contains(#/://[^/?#]*@/#) { return "地址里不能带用户名和密码" }
-        } else if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "选择本地文件或填写路径" }
+            if url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return L("填写规则集地址") }
+            guard let address = WebAddress.complete(url) else { return WebAddress.problem(url) ?? L("https:// 后面缺域名") }
+            if address.contains(#/://[^/?#]*@/#) { return L("地址里不能带用户名和密码") }
+        } else if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return L("选择本地文件或填写路径") }
         return nil
     }
 
@@ -80,7 +80,7 @@ public final class RuleSetEditor: Identifiable {
     public var changed: Bool { ready && draft != initial }
     public var outbounds: [String] { model.outbounds }
     public var problem: String? {
-        if name == nil && names.contains(draft.key) { return "这个名字已被占用" }
+        if name == nil && names.contains(draft.key) { return L("这个名字已被占用") }
         return draft.problem
     }
 
@@ -110,7 +110,7 @@ public final class RuleSetEditor: Identifiable {
             let v = try await model.store.connection.call(Methods.configGet)
             guard !again || !changed else { return }
             guard v.file.fromFile, v.file.path != nil else {
-                error = "当前配置不可写，请先在配置页应用文件。"
+                error = L("当前配置不可写，请先在配置页应用文件。")
                 return
             }
             let effective = v.config["rule_sets"]?.arrayValue ?? []
@@ -119,7 +119,7 @@ public final class RuleSetEditor: Identifiable {
             if let name {
                 guard let entry = file.first(where: { Profile.name($0) == name }),
                       effective.first(where: { Profile.name($0) == name }) == entry else {
-                    error = "规则集已变更或有临时修改，请先核对配置。"
+                    error = L("规则集已变更或有临时修改，请先核对配置。")
                     return
                 }
                 draft = RuleSetDraft(entry)
@@ -146,11 +146,11 @@ public final class RuleSetEditor: Identifiable {
         do {
             let plan = try await connection.call(Methods.configPlan, PlanRequest(variant: .patch(patch), target: managed ? .takeover : .write))
             guard plan.baseGeneration == generation, plan.invalidated.isEmpty else {
-                error = plan.baseGeneration == generation ? "更改会使临时规则失效，请先处理临时修改。" : "配置已更新，请重新打开规则集。"
+                error = plan.baseGeneration == generation ? L("更改会使临时规则失效，请先处理临时修改。") : L("配置已更新，请重新打开规则集。")
                 return
             }
             if managed {
-                model.store.requestTakeover(with: [op], base: generation, doing: "\(removing ? "删除" : name == nil ? "新增" : "修改")规则集「\(key)」") { [weak self] in
+                model.store.requestTakeover(with: [op], base: generation, doing: L("%@规则集「%@」", removing ? L("删除") : name == nil ? L("新增") : L("修改"), key)) { [weak self] in
                     self?.error = $0
                 } then: { [weak self] in
                     await self?.saved(key, removing: removing)
@@ -162,7 +162,7 @@ public final class RuleSetEditor: Identifiable {
             let new = name == nil
             await saved(key, removing: removing)
             // A sheet that closes says so itself.
-            if model.setEditor === self || model.setEditor == nil && removing { await model.tell(removing ? "已删除" : new ? "已添加" : "已保存", undoing: generation, made: made) }
+            if model.setEditor === self || model.setEditor == nil && removing { await model.tell(removing ? L("已删除") : new ? L("已添加") : L("已保存"), undoing: generation, made: made) }
         } catch {
             self.error = KernelStore.message(error)
         }

@@ -18,7 +18,7 @@ struct FocusPicker: View {
         let shown = index.matches(filter)
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text("成员库").font(.system(size: 15, weight: .semibold)).fixedSize()
+                Text(L("成员库")).font(.system(size: 15, weight: .semibold)).fixedSize()
                 Spacer(minLength: 3)
                 scopeMenu
                 Button(action: done) {
@@ -26,10 +26,10 @@ struct FocusPicker: View {
                         .symbolRenderingMode(.hierarchical).foregroundStyle(.secondary)
                         .font(.system(size: 16)).frame(width: 22, height: 24)
                 }
-                .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel("收起成员库").help("收起成员库")
+                .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel(L("收起成员库")).help(L("收起成员库"))
             }
             .padding(.top, 18).padding(.bottom, 11).padding(.horizontal, 17)
-            SearchField(text: $filter.query, prompt: "搜索名称或协议", findShortcut: true)
+            SearchField(text: $filter.query, prompt: L("搜索名称或协议"), findShortcut: true)
                 .padding(.horizontal, 16).padding(.bottom, 9)
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
@@ -42,7 +42,7 @@ struct FocusPicker: View {
             .id(filter)
             .overlay {
                 if shown.isEmpty {
-                    Text(filter.query.isEmpty ? "没有可用成员" : "没有匹配的成员").foregroundStyle(.secondary)
+                    Text(filter.query.isEmpty ? L("没有可用成员") : L("没有匹配的成员")).foregroundStyle(.secondary)
                 }
             }
             if let issue {
@@ -71,22 +71,22 @@ struct FocusPicker: View {
 
     private var scopeMenu: some View {
         Menu {
-            Picker("来源", selection: $filter.scope) {
-                Text("全部来源").tag(LibraryFilter.Scope?.none)
+            Picker(L("来源"), selection: $filter.scope) {
+                Text(L("全部来源")).tag(LibraryFilter.Scope?.none)
                 ForEach(index.sections) { group in
                     Text(group.id.title + "  \(group.entries.count)").tag(Optional(group.id))
                 }
             }.pickerStyle(.inline).labelsHidden()
         } label: {
             HStack(spacing: 4) {
-                Text(filter.scope?.title ?? "全部来源").lineLimit(1).truncationMode(.middle)
+                Text(filter.scope?.title ?? L("全部来源")).lineLimit(1).truncationMode(.middle)
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
             }.foregroundStyle(filter.scope == nil ? Theme.homeCaption : Theme.accentText)
         }
         .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 158, alignment: .trailing)
-        .accessibilityLabel("选择成员来源")
+        .accessibilityLabel(L("选择成员来源"))
     }
 
     private func section(_ group: LibraryIndex.Section) -> some View {
@@ -125,17 +125,17 @@ struct FocusPicker: View {
                     }.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).allowsHitTesting(canFold)
-                .accessibilityValue("\(count) 项已选，共 \(group.entries.count) 项")
+                .accessibilityValue(L("%@ 项已选，共 %@ 项", count, group.entries.count))
                 if group.entries.count > 1 && !folded {
                     Button {
                         anchor = nil
                         apply(group.entries.map(\.name), in: group.id, selected: !all)
                     } label: {
-                        Text(all ? "取消全选" : (filter.query.isEmpty ? "全选" : "全选匹配"))
+                        Text(all ? L("取消全选") : (filter.query.isEmpty ? L("全选") : L("全选匹配")))
                             .frame(minWidth: 58, minHeight: 28, alignment: .trailing).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).foregroundStyle(Theme.accentText).fixedSize()
-                    .accessibilityLabel("\(group.id.title)，\(all ? "取消选择" : "选择")当前 \(group.entries.count) 项")
+                    .accessibilityLabel(L("%@，%@当前 %@ 项", group.id.title, all ? L("取消选择") : L("选择"), group.entries.count))
                 }
             }
             .font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.homeCaption)
@@ -196,15 +196,15 @@ private struct LibraryRow: View {
     }
 
     var body: some View {
-        let hint = entry.id + " · " + entry.detail + "（按住 Shift 连选）"
-        let title = entry.name + "，" + entry.detail
+        let hint = entry.id + " · " + entry.detail + L("（按住 Shift 连选）")
+        let title = entry.name + L("，") + entry.detail
         return Button(action: toggle) { row }
             .buttonStyle(.plain)
             .padding(.horizontal, 7)
             .onHover { over in hovered = over }
             .help(Text(hint))
             .accessibilityLabel(Text(title))
-            .accessibilityValue(Text(checked ? "已选" : "未选"))
+            .accessibilityValue(Text(checked ? L("已选") : L("未选")))
             .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }

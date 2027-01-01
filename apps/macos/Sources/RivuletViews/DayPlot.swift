@@ -35,7 +35,7 @@ package struct DayPlot: View {
                 if bars.isEmpty {
                     Group {
                         if let error = report.unavailable { Text(error) }
-                        else if report.overview != nil { Text("没有记录") }
+                        else if report.overview != nil { Text(L("没有记录")) }
                         // The bar above says so when there is no kernel to ask.
                         else if window.store.status.isOpen { ProgressView().controlSize(.small) }
                     }.font(.callout).foregroundStyle(Theme.t3).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,7 +119,7 @@ package struct DayPlot: View {
                     context.fill(Path(roundedRect: CGRect(x: x, y: layout.zero + 2, width: layout.bar, height: up), cornerRadius: min(radius, up / 2)),
                                  with: .color(Theme.upBar.opacity(quiet ? 0.3 : 0.8)))
                 }
-            }.accessibilityLabel("流量图")
+            }.accessibilityLabel(L("流量图"))
             names(marks, shown, layout, size, trouble: trouble).opacity(picked ? 0.45 : 1)
         }
     }
@@ -176,7 +176,7 @@ package struct DayAxis: View {
                     let x = width * CGFloat(Double(tick.at - range.lowerBound) / Double(range.upperBound - range.lowerBound))
                     if x > 22, x < width - (live ? 48 : 26) { Text(tick.label).fixedSize().position(x: x, y: 11) }
                 }
-                if live { Text("现在").fixedSize().position(x: width - 13, y: 11) }
+                if live { Text(L("现在")).fixedSize().position(x: width - 13, y: 11) }
             }
         }
         .font(.system(size: 11)).monospacedDigit().foregroundStyle(OverviewCaption()).frame(height: 18).accessibilityHidden(true)

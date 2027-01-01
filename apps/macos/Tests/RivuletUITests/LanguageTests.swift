@@ -16,11 +16,18 @@ struct LanguageTests {
     @Test func resourcesAndArguments() {
         let name = "节点 %@ %1$@ «server»"
         for (language, text, path) in [(RivuletLanguage.zh, "更新 ", ""), (.en, "Update ", "en/"), (.ru, "Обновить ", "ru/")] {
-            RivuletLanguage.$current.withValue(language) {
-                #expect(L("更新 %@", name) == text + name)
-                #expect(language.manualURL.absoluteString == "https://rivuletnet.github.io/rivulet/" + path)
-                #expect(language.schemaLabel(name) == name)
-            }
+            #expect(language.localized("更新 %@", arguments: [name]) == text + name)
+            #expect(language.manualURL.absoluteString == "https://rivuletnet.github.io/rivulet/" + path)
+            #expect(language.schemaLabel(name) == name)
+        }
+    }
+
+    @Test func nativeCountForms() {
+        #expect(RivuletLanguage.zh.count(.nodes, 2) == "2 个节点")
+        #expect(RivuletLanguage.en.count(.nodes, 1) == "1 node")
+        #expect(RivuletLanguage.en.count(.nodes, 2) == "2 nodes")
+        for (n, noun) in [(1, "узел"), (2, "узла"), (5, "узлов"), (11, "узлов"), (21, "узел"), (22, "узла")] {
+            #expect(RivuletLanguage.ru.count(.nodes, n) == "\(n) \(noun)")
         }
     }
 

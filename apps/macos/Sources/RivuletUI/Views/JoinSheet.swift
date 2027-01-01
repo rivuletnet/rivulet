@@ -31,9 +31,9 @@ public struct JoinSheet: View {
             HStack(spacing: 10) {
                 if model.busy && model.following == nil && model.paired == nil { ProgressView().controlSize(.small) }
                 Spacer(minLength: 0)
-                Button(model.joined == nil || model.paired != nil ? "取消" : "完成") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(model.joined == nil || model.paired != nil ? L("取消") : L("完成")) { dismiss() }.keyboardShortcut(.cancelAction)
                 if device == nil {
-                    Button("配对") { model.pair() }.keyboardShortcut(.defaultAction).disabled(!model.ready)
+                    Button(L("配对")) { model.pair() }.keyboardShortcut(.defaultAction).disabled(!model.ready)
                 }
             }
             .padding(.horizontal, 16).frame(height: 54)
@@ -45,20 +45,20 @@ public struct JoinSheet: View {
     private var code: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("配对码").font(.system(size: 12)).foregroundStyle(Theme.t3)
+                Text(L("配对码")).font(.system(size: 12)).foregroundStyle(Theme.t3)
                 if let code = model.validCode, !typing {
                     HStack(spacing: 8) {
                         GlyphView(.device).foregroundStyle(Theme.t2).accessibilityHidden(true)
-                        Text(DeviceLinks.codeDevice(code) ?? "配对码").lineLimit(1).truncationMode(.middle)
+                        Text(DeviceLinks.codeDevice(code) ?? L("配对码")).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 8)
-                        Button("清除", systemImage: "xmark.circle.fill") { model.edit("") }
+                        Button(L("清除"), systemImage: "xmark.circle.fill") { model.edit("") }
                             .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Theme.t3).disabled(model.busy)
                     }
                     .font(.system(size: 13)).padding(.horizontal, 10).frame(height: 32)
                     .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 } else {
                     HStack(spacing: 8) {
-                        TextField("配对码", text: Binding(get: { model.code }, set: { model.edit($0) }), prompt: Text("rivulet://pair"))
+                        TextField(L("配对码"), text: Binding(get: { model.code }, set: { model.edit($0) }), prompt: Text("rivulet://pair"))
                             .labelsHidden().textFieldStyle(.roundedBorder).autocorrectionDisabled().privacySensitive()
                             .focused($typing).onSubmit { typing = false }
                         // The system's: reading the pasteboard any other way asks each time.
@@ -75,8 +75,8 @@ public struct JoinSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("这台 Mac 的名字").font(.system(size: 12)).foregroundStyle(Theme.t3)
-                TextField("这台 Mac 的名字", text: $model.name).labelsHidden().textFieldStyle(.roundedBorder).disabled(model.busy)
+                Text(L("这台 Mac 的名字")).font(.system(size: 12)).foregroundStyle(Theme.t3)
+                TextField(L("这台 Mac 的名字"), text: $model.name).labelsHidden().textFieldStyle(.roundedBorder).disabled(model.busy)
             }
             if let error = model.error { ProblemLine(error).font(.system(size: 13)) }
             Spacer(minLength: 0)
@@ -99,7 +99,7 @@ public struct JoinSheet: View {
     private func profiles(_ list: [LinkProfile]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if list.isEmpty { Text("没有配置").foregroundStyle(Theme.t3).padding(.vertical, 12) }
+                if list.isEmpty { Text(L("没有配置")).foregroundStyle(Theme.t3).padding(.vertical, 12) }
                 ForEach(list, id: \.name) { profile in
                     LinkProfileRow(profile: profile, busy: model.busy, fetching: model.following == profile.name) { model.follow(profile) }
                         .frame(minHeight: 46)

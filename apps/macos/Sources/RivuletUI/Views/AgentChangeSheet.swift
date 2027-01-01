@@ -48,9 +48,9 @@ struct AgentChangeSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("关闭")) { dismiss() }.keyboardShortcut(.cancelAction)
                 if change.undoable {
-                    Button("撤销") { store.undoAgent(change.id) {} }
+                    Button(L("撤销")) { store.undoAgent(change.id) {} }
                         .keyboardShortcut(.defaultAction)
                         .disabled(!store.status.isOpen || store.undoing != nil)
                 }
@@ -116,8 +116,8 @@ struct AgentChangeLines: View {
     private func word(_ kind: ConfigChangeLine.Kind) -> String {
         switch kind {
         case .added: TextTable.text(.reason, "component.added")
-        case .removed: "移除"
-        case .edited: "修改"
+        case .removed: L("移除")
+        case .edited: L("修改")
         }
     }
 

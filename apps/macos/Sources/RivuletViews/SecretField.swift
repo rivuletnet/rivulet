@@ -1,3 +1,4 @@
+import RivuletKit
 import SwiftUI
 
 extension EnvironmentValues {
@@ -34,7 +35,7 @@ package struct SecretField: View {
 
     package var body: some View {
         let open = revealed ?? shown
-        let action = (open ? "遮住" : "显示") + subject
+        let action = (open ? L("遮住") : L("显示")) + subject
         HStack {
             Group {
                 if !writes {

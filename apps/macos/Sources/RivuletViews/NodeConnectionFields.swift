@@ -22,17 +22,17 @@ package struct NodeConnectionFields: View {
         let destinations = model.referable(except: edit.name)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text("名称").foregroundStyle(.secondary).frame(width: 106, alignment: .leading)
-                TextField("节点名称", text: Binding(
+                Text(L("名称")).foregroundStyle(.secondary).frame(width: 106, alignment: .leading)
+                TextField(L("节点名称"), text: Binding(
                     get: { edit.name }, set: { edit.value["name"] = .string($0) }))
                     .textFieldStyle(.plain).font(.system(size: 14, weight: .medium))
-                    .accessibilityLabel("节点名称")
+                    .accessibilityLabel(L("节点名称"))
             }
             .frame(minHeight: height)
             entries(spec.primary, destinations: destinations, height: height, basic: true)
             if !spec.more.isEmpty {
                 Divider()
-                DisclosureGroup("高级设置") {
+                DisclosureGroup(L("高级设置")) {
                     entries(spec.more, destinations: destinations, height: height, basic: false)
                 }
             }
@@ -48,7 +48,7 @@ package struct NodeConnectionFields: View {
                 catalog: model.catalog, field: field,
                 value: Binding(get: { edit.value[field.name] }, set: { edit.value[field.name] = $0 }),
                 referable: destinations, height: height,
-                hint: field.name == spec.server ? "example.com:443" : (basic && !field.required ? "选填" : nil))
+                hint: field.name == spec.server ? "example.com:443" : (basic && !field.required ? L("选填") : nil))
         }
     }
 }
@@ -107,7 +107,7 @@ private struct ConnectionDisclosure: DisclosureGroupStyle {
                 .frame(minHeight: height).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(configuration.isExpanded ? "已展开" : "已收起")
+            .accessibilityValue(configuration.isExpanded ? L("已展开") : L("已收起"))
             if configuration.isExpanded { configuration.content.transition(.opacity) }
         }
     }

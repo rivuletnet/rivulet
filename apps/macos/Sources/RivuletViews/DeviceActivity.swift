@@ -26,7 +26,7 @@ package struct DeviceActivityPanel: View {
         let scope = model.activityScope
         let report = model.liveActivity ?? (onDemand?.scope == scope ? onDemand : nil)
         VStack(spacing: 0) {
-            Text("近 1 小时").font(.overview(13.5, .headline, weight: .semibold))
+            Text(L("近 1 小时")).font(.overview(13.5, .headline, weight: .semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18)
                 .padding(.top, HomeMetrics.compact ? 28 : 15).padding(.bottom, 6)
@@ -69,7 +69,7 @@ package struct DeviceActivityPanel: View {
                 entries, now: UInt64(Date().timeIntervalSince1970 * 1000), network: model.store.info?.network?.id,
                 names: model.store.networks.mapValues(NetworkNames.label), history: model.activityHistory)
             if rows.isEmpty {
-                empty("近 1 小时暂无事件", symbol: "clock")
+                empty(L("近 1 小时暂无事件"), symbol: "clock")
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
@@ -80,7 +80,7 @@ package struct DeviceActivityPanel: View {
                             }
                             .buttonStyle(.plain)
                             if let id = row.overlay, standing.contains(id) {
-                                Button("撤销") {
+                                Button(L("撤销")) {
                                     standing.remove(id)
                                     model.store.removeOverlay(id)
                                 }
@@ -92,11 +92,11 @@ package struct DeviceActivityPanel: View {
                 }
             }
         } else if !model.store.status.isOpen, !model.store.reaching {
-            empty("没有连上", symbol: "bolt.slash")
+            empty(L("没有连上"), symbol: "bolt.slash")
         } else if report == nil {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 38)
         } else {
-            empty("暂时无法读取事件", symbol: "clock")
+            empty(L("暂时无法读取事件"), symbol: "clock")
         }
     }
 
@@ -123,13 +123,13 @@ private struct ActivityEvent: View {
                 }
                 if let end = row.endMs, end >= row.atMs {
                     let minutes = (end - row.atMs) / 60_000
-                    Text(minutes == 0 ? "持续不到 1 分钟" : "持续 \(minutes) 分钟")
+                    Text(minutes == 0 ? L("持续不到 1 分钟") : L("持续 %@ 分钟", minutes))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             if row.endMs != nil {
                 Spacer(minLength: 0)
-                Text(row.entry.ended == .recovered ? TextTable.text(.conclusionEnd, "recovered") : "已结束")
+                Text(row.entry.ended == .recovered ? TextTable.text(.conclusionEnd, "recovered") : L("已结束"))
                     .font(.overview(12, .footnote)).foregroundStyle(.secondary).fixedSize()
             }
         }

@@ -15,7 +15,7 @@ struct SourceSummary: View {
         let editable = source.editable
         HStack(spacing: compact ? 10 : 14) {
             SourceMark(fraction: quota?.fraction, local: source.local)
-                .help(quota.map { "剩余 \($0.remaining) / \($0.total)" } ?? source.tag)
+                .help(quota.map { L("剩余 %@ / %@", $0.remaining, $0.total) } ?? source.tag)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 9) {
                     Text(source.tag).font(.system(size: 19, weight: .semibold))
@@ -29,11 +29,11 @@ struct SourceSummary: View {
                         HStack(spacing: 8) {
                             if let quota { remaining(quota.remaining, total: quota.total) }
                             if quota != nil && expiry != nil { Text("·") }
-                            if let expiry { Text("\(expiry) 到期") }
+                            if let expiry { Text(L("%@ 到期", expiry)) }
                         }
                         VStack(alignment: .leading, spacing: 3) {
                             if let quota { remaining(quota.remaining, total: quota.total) }
-                            if let expiry { Text("\(expiry) 到期") }
+                            if let expiry { Text(L("%@ 到期", expiry)) }
                         }
                     }
                     .font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.t3)
@@ -48,13 +48,13 @@ struct SourceSummary: View {
                         SourceRefreshLabel(updating: updating, compact: compact)
                             .padding(.horizontal, 9).frame(height: 28).contentShape(Rectangle())
                     }
-                    .help(updating ? "正在更新订阅" : "更新订阅")
+                    .help(updating ? L("正在更新订阅") : L("更新订阅"))
                     .disabled(!model.store.status.isOpen)
                     if editable { Divider().frame(height: 13) }
                 }
                 if editable {
                     Button { source.open(.settings, in: model) } label: {
-                        Text("编辑订阅").padding(.horizontal, 9).frame(height: 28).contentShape(Rectangle())
+                        Text(L("编辑订阅")).padding(.horizontal, 9).frame(height: 28).contentShape(Rectangle())
                     }
                 }
             }
@@ -69,12 +69,12 @@ struct SourceSummary: View {
 
     private func remaining(_ text: String, total: String) -> some View {
         HStack(spacing: 4) {
-            Text("剩余")
+            Text(L("剩余"))
             Text(text).fontWeight(.medium).foregroundStyle(Theme.t1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("剩余 \(text)，总计 \(total)")
-        .help("剩余 \(text) / \(total)")
+        .accessibilityLabel(L("剩余 %@，总计 %@", text, total))
+        .help(L("剩余 %@ / %@", text, total))
     }
 
     @ViewBuilder private func status(_ caption: String) -> some View {

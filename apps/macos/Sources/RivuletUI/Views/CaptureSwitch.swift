@@ -34,9 +34,9 @@ public struct CaptureSwitch: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(on ? "已打开" : "已关闭")
+            .accessibilityValue(on ? L("已打开") : L("已关闭"))
             .accessibilityAddTraits(on ? .isSelected : [])
-            .help(on ? "关闭\(title)" : "打开\(title)")
+            .help(on ? L("关闭%@", title) : L("打开%@", title))
             .background(on ? Theme.accent.opacity(0.11) : Theme.fill, in: Capsule())
             .disabled(store.captureBusy)
         }
@@ -59,7 +59,7 @@ public struct SystemProxyOptions: View {
         let desired = store.capture?.desired
         let target = desired?.systemProxy == true ? desired?.inbound ?? inbounds.first : nil
         Form {
-            Toggle("本机代理", isOn: Binding(
+            Toggle(L("本机代理"), isOn: Binding(
                 get: { port != nil },
                 set: { on in store.finishPort(.proxy, enabled: on) }))
                 // The system proxy points at it.
@@ -68,7 +68,7 @@ public struct SystemProxyOptions: View {
                 PortField(store: store, listener: .proxy, port: port)
             }
             if let target, inbounds.count > 1 {
-                Picker("监听", selection: Binding(get: { target }, set: { store.setSystemProxyInbound($0) })) {
+                Picker(L("监听"), selection: Binding(get: { target }, set: { store.setSystemProxyInbound($0) })) {
                     ForEach(inbounds, id: \.self) { Text($0).tag($0) }
                 }
             }
@@ -90,7 +90,7 @@ struct CaptureMismatchRow: View {
         if let look = store.captureLook, !look.matches {
             HStack {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(Theme.temporary)
-                Text(look.tag ?? "不一致").lineLimit(1).help(look.help ?? "")
+                Text(look.tag ?? L("不一致")).lineLimit(1).help(look.help ?? "")
                 Spacer()
                 Button(TextTable.text(.button, "restore_capture")) { store.restoreCapture() }
                     .controlSize(.small)
@@ -115,8 +115,8 @@ struct CaptureDot: View {
             }
         }
         .frame(width: 12, height: 12)
-        .help([look.matches ? "一致" : look.tag, look.help].compactMap { $0 }.joined(separator: "\n"))
-        .accessibilityLabel(look.matches ? "一致" : look.tag ?? "不一致")
+        .help([look.matches ? L("一致") : look.tag, look.help].compactMap { $0 }.joined(separator: "\n"))
+        .accessibilityLabel(look.matches ? L("一致") : look.tag ?? L("不一致"))
     }
 }
 
@@ -126,7 +126,7 @@ struct CaptureDot: View {
 enum CaptureMenu {
     static func add(to menu: NSMenu, store: KernelStore) {
         guard let look = store.captureLook else { return }
-        menu.addItem(.sectionHeader(title: "接管"))
+        menu.addItem(.sectionHeader(title: L("接管")))
         let proxy = ClosureMenuItem(TextTable.text(.word, "capture_way.system_proxy")) { store.setSystemProxy(!look.systemProxy.on) }
         proxy.state = look.systemProxy.on ? .on : .off
         let tun = ClosureMenuItem("TUN") { store.setTun(!look.tun.on) }
@@ -136,7 +136,7 @@ enum CaptureMenu {
             menu.addItem(item)
         }
         if !look.matches {
-            let item = ClosureMenuItem("恢复（\(look.tag ?? "不一致")）") { store.restoreCapture() }
+            let item = ClosureMenuItem(L("恢复（%@）", look.tag ?? L("不一致"))) { store.restoreCapture() }
             item.image = NSImage(systemSymbolName: "exclamationmark.circle", accessibilityDescription: nil)
             item.toolTip = look.help
             item.isEnabled = !store.captureBusy

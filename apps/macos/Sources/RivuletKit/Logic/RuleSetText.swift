@@ -7,7 +7,7 @@ extension RuleSetText {
     public static func failure(_ r: some KernelReason, category: RuleSetErrorKind?) -> String {
         if let c = r.code, let phrase = ReasonText.phrase(c, r.params ?? [:]) { return phrase }
         if let category { return self.category(category) }
-        return r.reasonMessage.isEmpty ? "原因不明" : r.reasonMessage
+        return r.reasonMessage.isEmpty ? L("原因不明") : r.reasonMessage
     }
 
     /// ``failure(_:category:)`` without the status in brackets and without what to do about it,
@@ -33,9 +33,9 @@ extension RuleSetText {
 
     public static func fallback(_ f: RuleSetFallback) -> String {
         switch f {
-        case .cached: "用缓存"
-        case .previous: "用上次的内容"
-        case .empty: "暂为空"
+        case .cached: L("用缓存")
+        case .previous: L("用上次的内容")
+        case .empty: L("暂为空")
         case .unknown(let v): v
         }
     }

@@ -86,20 +86,20 @@ struct LinkColumns: Equatable {
 
     func title(_ field: Field) -> String {
         switch field {
-        case .state: "状态"
-        case .source: named ? "来源" : ""
-        case .target: "目标"
-        case .service: "协议"
-        case .rule: "命中规则"
-        case .exit: "出口"
+        case .state: L("状态")
+        case .source: named ? L("来源") : ""
+        case .target: L("目标")
+        case .service: L("协议")
+        case .rule: L("命中规则")
+        case .exit: L("出口")
         case .down: TextTable.text(.word, "side.download")
         case .up: TextTable.text(.word, "side.upload")
-        case .traffic: "累计"
-        case .latency: "首字节"
-        case .elapsed: "耗时"
-        case .result: "原因"
-        case .number: "编号"
-        case .time: order == .ended ? "结束" : "开始"
+        case .traffic: L("累计")
+        case .latency: L("首字节")
+        case .elapsed: L("耗时")
+        case .result: L("原因")
+        case .number: L("编号")
+        case .time: order == .ended ? L("结束") : L("开始")
         }
     }
 
@@ -141,7 +141,7 @@ struct LinkColumnTitles: View {
     @ViewBuilder private func heading(_ field: LinkColumns.Field) -> some View {
         if field == .state {
             Menu {
-                Picker("排序", selection: $state.sort) {
+                Picker(L("排序"), selection: $state.sort) {
                     ForEach(LinkInvestigation.Order.allCases, id: \.self) { order in
                         Text(order.label).tag(order)
                     }
@@ -150,7 +150,7 @@ struct LinkColumnTitles: View {
                 Image(systemName: "arrow.up.arrow.down").font(.system(size: 10, weight: .medium))
                     .frame(width: 20, height: 24).contentShape(Rectangle())
             }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                .help("排序 · " + state.sort.label).accessibilityLabel("排序 · " + state.sort.label)
+                .help(L("排序 · ") + state.sort.label).accessibilityLabel(L("排序 · ") + state.sort.label)
         } else if let order = sort(for: field) {
             let selected = state.sort == order || field == .time && state.sort == .ended
             Button {
@@ -162,7 +162,7 @@ struct LinkColumnTitles: View {
                     Text(columns.title(field))
                     if selected { Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)) }
                 }.foregroundStyle(selected ? Theme.t1 : Theme.t3).frame(height: 24).contentShape(Rectangle())
-            }.buttonStyle(.plain).help(field == .time ? "按最近开始或最近结束排序" : "按" + order.label + "排序")
+            }.buttonStyle(.plain).help(field == .time ? L("按最近开始或最近结束排序") : L("按%@排序", order.label))
                 .accessibilityAddTraits(selected ? .isSelected : [])
         } else {
             Text(columns.title(field))

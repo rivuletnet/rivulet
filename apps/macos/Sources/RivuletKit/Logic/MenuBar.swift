@@ -69,21 +69,21 @@ public struct MenuBarLook: Equatable, Sendable {
 public enum MenuBarSpeed {
     public static func format(_ bytesPerSecond: Double) -> String {
         let v = bytesPerSecond.isFinite ? max(bytesPerSecond, 0) : 0
-        if v < 999_500 { return "\(Int((v / 1000).rounded()))KB/s" }
+        if v < 999_500 { return "\(Int((v / 1000).rounded()))" + Format.rateUnits[1] }
         let mb = v / 1_000_000
-        if mb < 999.5 { return threeFigures(mb) + "MB/s" }
-        return threeFigures(v / 1_000_000_000) + "GB/s"
+        if mb < 999.5 { return threeFigures(mb) + Format.rateUnits[2] }
+        return threeFigures(v / 1_000_000_000) + Format.rateUnits[3]
     }
 
     /// `2.64`, `12.3`, `123`.
     static func threeFigures(_ x: Double) -> String {
-        if x < 9.995 { return String(format: "%.2f", x) }
-        if x < 99.95 { return String(format: "%.1f", x) }
-        return String(format: "%.0f", x)
+        if x < 9.995 { return String(format: "%.2f", locale: RivuletLanguage.current.locale, x) }
+        if x < 99.95 { return String(format: "%.1f", locale: RivuletLanguage.current.locale, x) }
+        return String(format: "%.0f", locale: RivuletLanguage.current.locale, x)
     }
 
     /// The values the column is made wide enough for, so it never clips or changes width.
-    public static let widest = ["999KB/s", "9.99MB/s", "99.9MB/s", "999MB/s", "99.9GB/s"]
+    public static let widest = [999_000.0, 9.99e6, 99.9e6, 999e6, 99.9e9].map(format)
 
     /// `(2.64MB/s, 259KB/s)`.
     public static func lines(down: Double, up: Double) -> (down: String, up: String) {

@@ -14,7 +14,7 @@ struct WireGuardPage: View {
                 heading(wg)
                 peers(wg)
             } else if model.store.configurationRead {
-                ContentUnavailableView("没有 WireGuard 端点", object: .wireguard)
+                ContentUnavailableView(L("没有 WireGuard 端点"), object: .wireguard)
             }
         }
         .padding(18)
@@ -42,17 +42,17 @@ struct WireGuardPage: View {
                 HStack(spacing: 12) {
                     if let address = wg.addresses.first { CopyText(text: address) }
                     if let port = wg.boundPort ?? wg.listenPort {
-                        Text("端口 \(String(port))").help(wg.listenPort == nil ? "自动选的，每次启动不同" : "")
+                        Text(L("端口 %@", String(port))).help(wg.listenPort == nil ? L("自动选的，每次启动不同") : "")
                     } else {
-                        Text("端口 自动")
+                        Text(L("端口 自动"))
                     }
                 }
             } actions: {
                 VStack(alignment: .trailing, spacing: 5) {
                     PeerTraffic(received: wg.downloaded, sent: wg.uploaded)
-                        .help("经过这个端点的流量")
+                        .help(L("经过这个端点的流量"))
                     if let active = wg.activeFlows {
-                        Text("\(active) 条连接").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(RivuletLanguage.current.count(.connections, active)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -68,7 +68,7 @@ struct WireGuardPage: View {
         return EndpointDirectory(
             search: $model.search, scope: $model.scope,
             scopes: [.all, .online, .offline], counts: directory.counts,
-            prompt: "搜索端点、公钥或地址", inspecting: chosen != nil
+            prompt: L("搜索端点、公钥或地址"), inspecting: chosen != nil
         ) {
             EmptyView()
         } rows: { room in
@@ -80,13 +80,13 @@ struct WireGuardPage: View {
             .listStyle(.inset).scrollContentBackground(.hidden).alternatingRowBackgrounds(.disabled)
             .contextMenu(forSelectionType: String.self) { ids in
                 let picked = directory.rows.filter { ids.contains($0.id) }
-                Button("拷贝公钥") { copy(picked.map(\.publicKey)) }
-                Button("拷贝端点") { copy(picked.compactMap(\.endpoint)) }
+                Button(L("拷贝公钥")) { copy(picked.map(\.publicKey)) }
+                Button(L("拷贝端点")) { copy(picked.compactMap(\.endpoint)) }
                     .disabled(picked.allSatisfy { $0.endpoint == nil })
             }
             .overlay {
                 if directory.rows.isEmpty {
-                    PeerEmptyState(empty: wg.peers.isEmpty, kind: "对端") {
+                    PeerEmptyState(empty: wg.peers.isEmpty, kind: L("对端")) {
                         model.scope = .all
                         model.search = ""
                     }
@@ -106,7 +106,7 @@ private struct WireGuardRow: View {
     let room: CGFloat
 
     var body: some View {
-        let endpoint = peer.endpoint ?? "等对端连过来"
+        let endpoint = peer.endpoint ?? L("等对端连过来")
         let allowed = peer.allowedIPs.joined(separator: ", ")
         HStack(spacing: room < 480 ? 9 : 14) {
             Image(systemName: "server.rack").font(.system(size: 16)).foregroundStyle(.secondary)
@@ -129,12 +129,12 @@ private struct WireGuardRow: View {
                 HStack(spacing: 6) {
                     if let online = peer.online {
                         Dot(color: online ? Theme.ok : Theme.t4)
-                        Text(online ? "在线" : "离线")
+                        Text(online ? L("在线") : L("离线"))
                     } else {
-                        Text("状态未知").foregroundStyle(.secondary)
+                        Text(L("状态未知")).foregroundStyle(.secondary)
                     }
                 }
-                .help("180 秒内握过手的对端显示为在线")
+                .help(L("180 秒内握过手的对端显示为在线"))
                 if let ms = peer.lastHandshakeMs {
                     Text(Format.ago(ms, now: Date()) + TextTable.text(.word, "probe_stage.handshake"))
                         .foregroundStyle(.secondary).font(.system(size: 11.5))
@@ -186,11 +186,11 @@ public struct EndpointSheet: View {
                 }
                 Spacer()
                 if editor.isNew && EndpointKind.importsConf(editor.draft.type) {
-                    Menu("导入") {
-                        Button("文件…") {
+                    Menu(L("导入")) {
+                        Button(L("文件…")) {
                             if editor.hasInput { replacing = true } else { importConf() }
                         }
-                        Button("剪贴板") { editor.load(text: NSPasteboard.general.string(forType: .string) ?? "") }
+                        Button(L("剪贴板")) { editor.load(text: NSPasteboard.general.string(forType: .string) ?? "") }
                     }
                     .fixedSize().disabled(editor.busy)
                 }
@@ -212,13 +212,13 @@ public struct EndpointSheet: View {
         .frame(width: 558, height: min(editor.isNew && editor.draft.type == EndpointKind.tailscale ? 520 : 678,
                                        max(380, (NSScreen.main?.visibleFrame.height ?? 832) - 142)))
         .interactiveDismissDisabled(editor.busy || editor.hasInput)
-        .confirmationDialog("放弃未保存的端点设置？", isPresented: $discarding) {
-            Button("放弃更改", role: .destructive) { dismiss() }
-            Button("继续编辑", role: .cancel) {}
+        .confirmationDialog(L("放弃未保存的端点设置？"), isPresented: $discarding) {
+            Button(L("放弃更改"), role: .destructive) { dismiss() }
+            Button(L("继续编辑"), role: .cancel) {}
         }
-        .confirmationDialog("用配置文件替换当前输入？", isPresented: $replacing) {
-            Button("选择文件…") { importConf() }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog(L("用配置文件替换当前输入？"), isPresented: $replacing) {
+            Button(L("选择文件…")) { importConf() }
+            Button(L("取消"), role: .cancel) {}
         }
         .sheet(isPresented: $confirmingRemoval) {
             if let removal = editor.removal { EndpointRemovalSheet(removal: removal) }
@@ -226,13 +226,13 @@ public struct EndpointSheet: View {
     }
 
     private var title: String {
-        editor.isNew ? "添加 \(editor.store.catalog.label(editor.draft.type))" : "\(editor.draft.name) 设置"
+        editor.isNew ? L("添加 %@", editor.store.catalog.label(editor.draft.type)) : L("%@ 设置", editor.draft.name)
     }
 
     private var footer: some View {
         HStack(spacing: 10) {
             if editor.removal != nil {
-                Button("删除端点…", role: .destructive) { confirmingRemoval = true }
+                Button(L("删除端点…"), role: .destructive) { confirmingRemoval = true }
                     .buttonStyle(.plain).foregroundStyle(Theme.danger)
                     .disabled(editor.busy)
             }
@@ -243,17 +243,17 @@ public struct EndpointSheet: View {
                     Text(p).foregroundStyle(.secondary)
                 }
                 if !editor.ignored.isEmpty {
-                    Text("未导入 " + editor.ignored.joined(separator: "、")).foregroundStyle(.secondary).lineLimit(1)
+                    Text(L("未导入 ") + editor.ignored.joined(separator: L("、"))).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             .font(.caption)
             Spacer()
             if editor.busy { ProgressView().controlSize(.small) }
-            Button("取消") {
+            Button(L("取消")) {
                 if editor.hasInput { discarding = true } else { dismiss() }
             }
             .keyboardShortcut(.cancelAction).disabled(editor.busy)
-            Button(editor.isNew ? "添加" : "保存") {
+            Button(editor.isNew ? L("添加") : L("保存")) {
                 editor.save { name in
                     dismiss()
                     done(name)
@@ -267,12 +267,12 @@ public struct EndpointSheet: View {
     private func importConf() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "conf") ?? .data, .plainText]
-        panel.prompt = "导入"
+        panel.prompt = L("导入")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             editor.load(text: try String(contentsOf: url, encoding: .utf8), file: url.lastPathComponent)
         } catch {
-            editor.error = "\(url.lastPathComponent) 读不出来"
+            editor.error = L("%@ 读不出来", url.lastPathComponent)
         }
     }
 }
@@ -283,15 +283,15 @@ struct TaildropSection: View {
     let store: KernelStore
 
     var body: some View {
-        Section("收到的文件") {
-            Toggle("自动保存", isOn: $settings.taildropSave)
+        Section(L("收到的文件")) {
+            Toggle(L("自动保存"), isOn: $settings.taildropSave)
                 .onChange(of: settings.taildropSave) { _, _ in store.taildropFolderChanged() }
-                .help("App 没在运行或不自动保存时，文件先留着：下次打开时再存，或者用 rivulet tailscale file get <目录> 取。")
+                .help(L("App 没在运行或不自动保存时，文件先留着：下次打开时再存，或者用 rivulet tailscale file get <目录> 取。"))
             if settings.taildropSave {
-                LabeledContent("保存到") {
+                LabeledContent(L("保存到")) {
                     HStack {
                         Text(folderName).lineLimit(1).truncationMode(.middle)
-                        Button("选择…", action: chooseFolder)
+                        Button(L("选择…"), action: chooseFolder)
                     }
                 }
             }
@@ -309,7 +309,7 @@ struct TaildropSection: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "选择"
+        panel.prompt = L("选择")
         panel.directoryURL = settings.taildropFolder.isEmpty ? Taildrop.downloads : URL(fileURLWithPath: settings.taildropFolder)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         settings.taildropFolder = url == Taildrop.downloads ? "" : url.path

@@ -50,9 +50,9 @@ public struct PairingSheet: View {
                 }
                 Spacer(minLength: 0)
                 if paired {
-                    Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                    Button(L("完成")) { dismiss() }.keyboardShortcut(.defaultAction)
                 } else {
-                    Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                    Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction)
                 }
             }
             .padding(.horizontal, 16).frame(height: 54)
@@ -137,7 +137,7 @@ struct QRCode: View {
         .frame(width: 220, height: 220)
         .background(Theme.codePaper, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
-        .accessibilityElement().accessibilityLabel("二维码")
+        .accessibilityElement().accessibilityLabel(L("二维码"))
         .task(id: Drawing(text: text, scale: scale)) { drawn = Self.image(text, fitting: 204 * scale) }
     }
 

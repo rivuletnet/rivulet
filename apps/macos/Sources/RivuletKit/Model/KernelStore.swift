@@ -599,7 +599,7 @@ public final class KernelStore {
         // An automatic group picks its own member.
         guard profile == nil, isManual(group), selected(group) != member else { return }
         // The next start goes on with it when no kernel runs.
-        perform("切换节点失败") {
+        perform(L("切换节点失败")) {
             _ = try await self.call(
                 Methods.selectorSelect, Selection(connectionPolicy: policy, group: group, member: member))
         }
@@ -616,7 +616,7 @@ public final class KernelStore {
     /// Everything direct for ten minutes while the network's captive portal holds; the
     /// kernel ends it early once the portal does.
     public func captiveBypass() {
-        perform("临时直连失败") { [connection] in
+        perform(L("临时直连失败")) { [connection] in
             _ = try await connection.call(Methods.captiveBypass, Empty())
         }
     }
@@ -624,7 +624,7 @@ public final class KernelStore {
     public func setMode(_ mode: String) {
         guard runtime?.mode != mode else { return }
         runtime?.mode = mode
-        perform("切换模式失败") { [connection] in
+        perform(L("切换模式失败")) { [connection] in
             _ = try await connection.call(Methods.modeSet, Mode(mode: mode))
         } then: { store in
             // There is no event for a changed mode; read it back.
@@ -639,7 +639,7 @@ public final class KernelStore {
         let id = lastRound
         rounds.append((id, Set(tags)))
         for t in tags { cells[t]?.testing = true }
-        perform("测速失败") { [connection, weak self] in
+        perform(L("测速失败")) { [connection, weak self] in
             _ = try await connection.call(Methods.outboundsTest, LatencyTest(outbounds: outbounds))
             await self?.finishTest(id)
         } then: { store in
@@ -652,7 +652,7 @@ public final class KernelStore {
 
     /// Removes every temporary change.
     public func revertOverlays() {
-        perform("撤销临时修改失败") { [connection] in
+        perform(L("撤销临时修改失败")) { [connection] in
             let overlays = try await connection.call(Methods.overlayList)
             for o in overlays.reversed() {
                 _ = try await connection.call(Methods.overlayRemove, RemoveOverlay(actor: Self.actor, id: o.id))
@@ -669,7 +669,7 @@ public final class KernelStore {
     }
 
     public func removeOverlay(_ id: UInt64) {
-        perform("撤销临时修改失败") { [connection] in
+        perform(L("撤销临时修改失败")) { [connection] in
             _ = try await connection.call(Methods.overlayRemove, RemoveOverlay(actor: Self.actor, id: id))
         } then: { store in
             await store.loadInfo()
@@ -750,7 +750,7 @@ public final class KernelStore {
         do {
             _ = try await call(Methods.deviceSet, DeviceUpdate(baseGeneration: base, changes: .object(changes)))
         } catch let e as RpcError where e.code == ErrorCode.generationConflict {
-            deviceError = "设置在别处改过了，已重新读取"
+            deviceError = L("设置在别处改过了，已重新读取")
         } catch {
             deviceError = Self.message(error)
         }
@@ -831,7 +831,7 @@ public final class KernelStore {
                 let s = try await connection.call(Methods.captureSet, update)
                 setCaptureStatus(s, external: false)
             } catch {
-                actionError = "切换接管失败：\(Self.message(error))"
+                actionError = L("切换接管失败：%@", Self.message(error))
                 await loadCapture()
             }
         }
@@ -867,7 +867,7 @@ public final class KernelStore {
 
     /// Stops letting a paired device look at this one (`link.disallow`), from what tells that it does.
     public func disallow(_ id: String) {
-        perform("关闭失败") { [connection] in _ = try await connection.call(Methods.linkDisallow, LinkTarget(device: id)) } then: { await $0.loadLinks() }
+        perform(L("关闭失败")) { [connection] in _ = try await connection.call(Methods.linkDisallow, LinkTarget(device: id)) } then: { await $0.loadLinks() }
     }
 
     // MARK: - A followed configuration
@@ -891,7 +891,7 @@ public final class KernelStore {
 
     /// Asks the followed device for a newer version now (`follow.update`).
     public func updateFollow() {
-        following("检查失败") { store in
+        following(L("检查失败")) { store in
             // The other device may have to be dialled first.
             store.follow = try await store.connection.call(Methods.followUpdate, Empty(), timeout: .seconds(40))
         }
@@ -899,7 +899,7 @@ public final class KernelStore {
 
     /// Makes the configuration `name` an ordinary one of this device (`follow.stop`).
     public func stopFollowing(_ name: String) {
-        following("停止跟随失败") { store in
+        following(L("停止跟随失败")) { store in
             _ = try await store.connection.call(Methods.followStop, ProfileName(name: name))
             await store.loadFollow()
             await store.loadConfig()
@@ -934,7 +934,7 @@ public final class KernelStore {
             do {
                 managed = try await calls.call(Methods.managedUpdate)
             } catch {
-                actionError = "更新失败：\(Self.message(error))"
+                actionError = L("更新失败：%@", Self.message(error))
                 await loadManaged()
             }
             if !runs { await loadConfig() }
@@ -952,7 +952,7 @@ public final class KernelStore {
             Task {
                 let fixed = await fixedNodes(after: "[]")
                 guard managed != nil else { return await then() }
-                takeoverRequest = TakeoverRequest(fixedNodes: fixed, doing: "改成自定义", then: then)
+                takeoverRequest = TakeoverRequest(fixedNodes: fixed, doing: L("改成自定义"), then: then)
             }
         }
     }
@@ -969,7 +969,7 @@ public final class KernelStore {
         let patch = RuleChange.json(ops)
         Task {
             let fixed = await fixedNodes(after: patch)
-            guard managed != nil else { return failed("配置已更新，请重新打开再改。") }
+            guard managed != nil else { return failed(L("配置已更新，请重新打开再改。")) }
             takeoverRequest = TakeoverRequest(fixedNodes: fixed, doing: doing, source: source, patch: patch, base: base, policy: policy, overlays: overlays, failed: failed, then: then)
         }
     }
@@ -999,7 +999,7 @@ public final class KernelStore {
                 await request.then()
             } catch {
                 managedBusy = false
-                if let failed = request.failed { failed(Self.message(error)) } else { actionError = "修改失败：\(Self.message(error))" }
+                if let failed = request.failed { failed(Self.message(error)) } else { actionError = L("修改失败：%@", Self.message(error)) }
             }
         }
     }
@@ -1016,7 +1016,7 @@ public final class KernelStore {
                 await loadManaged()
                 await loadConfig()
             } catch {
-                actionError = "修改失败：\(Self.message(error))"
+                actionError = L("修改失败：%@", Self.message(error))
             }
             managedBusy = false
             await changedStopped()
@@ -1036,7 +1036,7 @@ public final class KernelStore {
     }
 
     public func tailscaleLogin(_ endpoint: String) {
-        perform("Tailscale 登录失败") { [connection] in
+        perform(L("Tailscale 登录失败")) { [connection] in
             _ = try await connection.call(Methods.tailscaleLogin, TailscaleLogin(name: endpoint))
         }
     }
@@ -1056,7 +1056,7 @@ public final class KernelStore {
             let regular = (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) ?? false
             guard regular else {
                 if scoped { url.stopAccessingSecurityScopedResource() }
-                actionError = "发送 \(name) 失败：只能发送文件，不能发送文件夹"
+                actionError = L("发送 %@ 失败：只能发送文件，不能发送文件夹", name)
                 continue
             }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(UInt64.init) ?? 0
@@ -1073,7 +1073,7 @@ public final class KernelStore {
                     let message = Self.message(error)
                     self.transfers[id]?.state = .failed
                     self.transfers[id]?.error = message
-                    self.actionError = "发送 \(name) 失败：\(message)"
+                    self.actionError = L("发送 %@ 失败：%@", name, message)
                 }
             }
         }
@@ -1081,7 +1081,7 @@ public final class KernelStore {
 
     /// Cancels an outgoing transfer.
     public func cancelTransfer(_ t: TaildropSending) {
-        perform("取消发送失败") { [connection] in
+        perform(L("取消发送失败")) { [connection] in
             _ = try await connection.call(Methods.tailscaleFileCancel, TaildropCancel(id: t.id, name: t.name))
         }
     }
@@ -1150,11 +1150,11 @@ public final class KernelStore {
             let url = try Taildrop.place(temporary, in: folder, as: f.filename)
             let from = senders.removeValue(forKey: f.filename)
             if let i = received.lastIndex(where: { $0.filename == f.filename && $0.url == nil }) { received[i].url = url }
-            addRecent(.quiet, "收到文件 \(url.lastPathComponent)\(from.map { "（来自 \($0)）" } ?? "")", actor: nil)
+            addRecent(.quiet, L("收到文件 %@%@", url.lastPathComponent, from.map { L("（来自 %@）", $0) } ?? ""), actor: nil)
             onAlert?(.taildropReceived(name: url.lastPathComponent, from: from, url: url))
         } catch {
             unsaved.insert(f.filename)
-            actionError = "保存收到的文件 \(f.filename) 失败：\(Self.message(error))"
+            actionError = L("保存收到的文件 %@ 失败：%@", f.filename, Self.message(error))
         }
     }
 
@@ -1201,7 +1201,7 @@ public final class KernelStore {
                 await then?(self)
             } catch {
                 failed?(self)
-                self.actionError = "\(failure)：\(Self.message(error))"
+                self.actionError = L("%@：%@", failure, Self.message(error))
                 if self.runs { await self.loadState() } else { await self.loadConfig() }
             }
         }
@@ -1286,10 +1286,10 @@ public final class KernelStore {
             window?.connections?.traffic(sample.flows)
         case .modeChanged(let change):
             runtime?.mode = change.mode
-            addRecent(.quiet, "模式切换到\(Labels.mode(change.mode))", actor: nil)
+            addRecent(.quiet, L("模式切换到%@", Labels.mode(change.mode)), actor: nil)
         case .ruleSetFailed(let failure):
             if failure.fallback != .cached || failure.code?.isDownloadRefusal != true {
-                addRecent(.warning, "规则集 \(failure.name) 更新失败：\(RuleSetText.failure(failure, category: failure.category))", actor: "自动")
+                addRecent(.warning, L("规则集 %@ 更新失败：%@", failure.name, RuleSetText.failure(failure, category: failure.category)), actor: L("自动"))
             }
             window?.rules?.ruleSetFailed(tag: failure.name, kind: failure.category)
             Task { await window?.rules?.loadRuleSets() }
@@ -1303,7 +1303,7 @@ public final class KernelStore {
             window?.logs?.received(entry)
         case .selectorChanged(let s):
             chose(s.group, s.member)
-            addRecent(.quiet, "\(s.group) 切换到 \(s.member)", actor: nil)
+            addRecent(.quiet, L("%@ 切换到 %@", s.group, s.member), actor: nil)
         case .groupSwitched(let s):
             // An automatic group's members move on their own; the pages show the new one.
             if s.network == .udp {
@@ -1346,7 +1346,7 @@ public final class KernelStore {
                 await window?.config?.load()
             }
         case .profileChanged(let p):
-            addRecent(.config, "切换到配置「\(p.name)」", actor: nil)
+            addRecent(.config, L("切换到配置「%@」", p.name), actor: nil)
             window?.said.uses(p.name)
             Task {
                 await loadInfo()
@@ -1360,19 +1360,19 @@ public final class KernelStore {
                 await window?.otherChanged()
             }
         case .overlayAdded(let o):
-            addRecent(.temporary, "临时修改：\(o.note ?? "第 \(o.id) 条")", actor: actorLabel(o.actor, account: o.account))
+            addRecent(.temporary, L("临时修改：%@", o.note ?? L("第 %@ 条", o.id)), actor: actorLabel(o.actor, account: o.account))
             Task { await loadInfo() }
         case .overlayRemoved(let o):
-            addRecent(.quiet, "撤销了临时修改：\(o.note ?? "第 \(o.id) 条")", actor: actorLabel(o.actor, account: o.account))
+            addRecent(.quiet, L("撤销了临时修改：%@", o.note ?? L("第 %@ 条", o.id)), actor: actorLabel(o.actor, account: o.account))
             Task { await loadInfo() }
         case .overlayExpired(let o):
-            addRecent(.quiet, "临时修改到期：\(o.note ?? "第 \(o.id) 条")", actor: "自动")
+            addRecent(.quiet, L("临时修改到期：%@", o.note ?? L("第 %@ 条", o.id)), actor: L("自动"))
             Task { await loadInfo() }
         case .overlayInvalidated(let inv):
-            addRecent(.warning, "临时修改失效：\(inv.reasonText)", actor: "自动")
+            addRecent(.warning, L("临时修改失效：%@", inv.reasonText), actor: L("自动"))
             Task { await loadInfo() }
         case .ruleSetUpdated(let tag):
-            addRecent(.quiet, TextTable.text(.event, "rule_set_updated", ["tag": tag]), actor: "自动")
+            addRecent(.quiet, TextTable.text(.event, "rule_set_updated", ["tag": tag]), actor: L("自动"))
             Task { await window?.rules?.loadRuleSets() }
         case .tailscaleStatus(let update):
             let i = tailscale.firstIndex { $0.name == update.name }
@@ -1393,13 +1393,13 @@ public final class KernelStore {
             if standby != stopped { Task { await loadInfo() } }
         case .managedFailed(let failure):
             if managed?.updatedAtMs == nil || failure.code?.isDownloadRefusal != true {
-                addRecent(.warning, "配置更新失败：\(RuleSetText.failure(failure, category: failure.category))", actor: "自动")
+                addRecent(.warning, L("配置更新失败：%@", RuleSetText.failure(failure, category: failure.category)), actor: L("自动"))
             }
             Task { await loadManaged() }
         case .managedPending:
             Task { await loadManaged() }
         case .subscriptionUpdated(let change):
-            addRecent(.quiet, "节点来源 \(change.name) 已更新", actor: "自动")
+            addRecent(.quiet, L("节点来源 %@ 已更新", change.name), actor: L("自动"))
             sourceUpdated()
         case .networkChanged(let change):
             // An earlier daemon.info can still be in flight across a wake.
@@ -1440,7 +1440,7 @@ public final class KernelStore {
             onAlert?(.attentionResolved(r))
         case .subscriptionFailed(let failure):
             if failure.fallback != .cached || failure.code?.isDownloadRefusal != true {
-                addRecent(.warning, "节点来源 \(failure.name) 更新失败：\(RuleSetText.failure(failure, category: failure.category))", actor: "自动")
+                addRecent(.warning, L("节点来源 %@ 更新失败：%@", failure.name, RuleSetText.failure(failure, category: failure.category)), actor: L("自动"))
             }
             Task { await window?.nodes?.loadSubscriptions() }
         default:
@@ -1455,17 +1455,17 @@ public final class KernelStore {
 
     /// Who made a change; one an account made over HTTP (`account`) came from the panel.
     public func actorLabel(_ a: String?, _ source: HistorySource? = nil, account: String? = nil) -> String? {
-        if let account, !account.isEmpty { return "面板" }
+        if let account, !account.isEmpty { return L("面板") }
         if let a {
-            if a == NSUserName() { return "你" }
-            if a == "expiry" { return "自动" }
+            if a == NSUserName() { return L("你") }
+            if a == "expiry" { return L("自动") }
             // What the command line says when nobody gave a name.
-            if a.hasPrefix("rollback to ") { return "命令行" }
+            if a.hasPrefix("rollback to ") { return L("命令行") }
             if let who = LogEvent.who(a) { return who }
         }
         switch source {
-        case .startup?, .startupChanged?: return "启动"
-        case .overlayExpired?: return "自动"
+        case .startup?, .startupChanged?: return L("启动")
+        case .overlayExpired?: return L("自动")
         default: return nil
         }
     }
@@ -1475,16 +1475,16 @@ public final class KernelStore {
 
     static func sourceText(_ source: HistorySource?) -> String {
         switch source {
-        case .startup?: "（启动）"
-        case .startupChanged?: "（启动时配置变了）"
-        case .apply?: "（重新读取配置文件）"
-        case .write?: "（修改并写入配置文件）"
-        case .rollback?: "（回滚）"
-        case .managedUpdate?: "（订阅更新）"
-        case .takeover?: "（改成自定义）"
-        case .followUpdate?: "（跟随更新）"
-        case .conversion?: "（转换旧格式）"
-        case .device?: "（本机设置）"
+        case .startup?: L("（启动）")
+        case .startupChanged?: L("（启动时配置变了）")
+        case .apply?: L("（重新读取配置文件）")
+        case .write?: L("（修改并写入配置文件）")
+        case .rollback?: L("（回滚）")
+        case .managedUpdate?: L("（订阅更新）")
+        case .takeover?: L("（改成自定义）")
+        case .followUpdate?: L("（跟随更新）")
+        case .conversion?: L("（转换旧格式）")
+        case .device?: L("（本机设置）")
         default: ""
         }
     }
@@ -1536,7 +1536,7 @@ public final class KernelStore {
                 // The event names it too; the answer covers a connection without events.
                 networkNamed(try await connection.call(Methods.networkSetName, naming))
             } catch {
-                actionError = "改名失败：\(Self.message(error))"
+                actionError = L("改名失败：%@", Self.message(error))
             }
         }
     }
@@ -1680,7 +1680,7 @@ public final class KernelStore {
         let networkChanged = info?.network?.id != v.network?.id
         // A different build after a reconnect means the kernel was replaced.
         if let old = info, old.build != v.build || old.version != v.version {
-            addRecent(.config, "版本换成了 \(v.build.isEmpty ? v.version : v.build)", actor: nil)
+            addRecent(.config, L("版本换成了 %@", v.build.isEmpty ? v.version : v.build), actor: nil)
         }
         info = v
         if let n = v.network { networks[n.id] = n }
@@ -1987,13 +1987,13 @@ public final class KernelStore {
             do {
                 _ = try await connection.call(Methods.agentUndo, AgentChangeId(id: id))
             } catch let e as RpcError where e.code == ErrorCode.fileChanged || e.code == ErrorCode.generationConflict {
-                actionError = "没有撤销：之后又有别的改动"
+                actionError = L("没有撤销：之后又有别的改动")
                 conflict()
             } catch let e as RpcError where e.code == ErrorCode.notFound {
                 // Undone elsewhere, or too long ago: the list says what there is.
                 await loadAgentChanges()
             } catch {
-                actionError = "撤销失败：\(Self.message(error))"
+                actionError = L("撤销失败：%@", Self.message(error))
             }
         }
     }

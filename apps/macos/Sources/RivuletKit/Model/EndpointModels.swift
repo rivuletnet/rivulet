@@ -182,9 +182,9 @@ public final class EndpointEditor: Identifiable {
             load(conf: try WireGuardConf.parse(text), file: file)
             error = nil
         } catch let WireGuardConf.ParseError.line(n, _) {
-            error = "\(file.map { $0 + " " } ?? "")第 \(n) 行读不懂"
+            error = L("%@第 %@ 行读不懂", file.map { $0 + " " } ?? "", n)
         } catch {
-            self.error = "\(file.map { $0 + " " } ?? "")不是 WireGuard 的配置"
+            self.error = L("%@不是 WireGuard 的配置", file.map { $0 + " " } ?? "")
         }
     }
 
@@ -199,7 +199,7 @@ public final class EndpointEditor: Identifiable {
     public var changed: Bool { isNew || writtenEntry != nil || draft != original || memberOf != originalGroups }
 
     public var problem: String? {
-        if ownServer, draft["control_url"]?.stringValue?.isEmpty != false { return "要填服务器地址" }
+        if ownServer, draft["control_url"]?.stringValue?.isEmpty != false { return L("要填服务器地址") }
         return draft.problem(taken: store.componentNames, isNew: isNew)
     }
 
@@ -222,7 +222,7 @@ public final class EndpointEditor: Identifiable {
             if writesConfig || writtenEntry != nil {
                 let v = try await store.configView()
                 guard path == v.file.path else {
-                    error = "配置已切换，请重新打开表单。"
+                    error = L("配置已切换，请重新打开表单。")
                     return
                 }
                 // An upsert must not replace a namesake created while the form was open.
@@ -232,7 +232,7 @@ public final class EndpointEditor: Identifiable {
                         return
                     }
                 } else if Profile.endpoints(theirs || store.followedFile == nil ? v.config : v.file.config).first(where: { Profile.name($0) == name }) != (writtenEntry ?? original.entry) {
-                    error = "端点已变更，请重新打开设置。"
+                    error = L("端点已变更，请重新打开设置。")
                     return
                 }
                 if writesConfig {
@@ -262,7 +262,7 @@ public final class EndpointEditor: Identifiable {
             writtenEntry = nil
             done(name)
         } catch {
-            self.error = (writtenEntry == nil ? "" : "端点已写入，本机设置未保存。") + KernelStore.message(error)
+            self.error = (writtenEntry == nil ? "" : L("端点已写入，本机设置未保存。")) + KernelStore.message(error)
             await store.loadConfig()
         }
     }
@@ -300,7 +300,7 @@ extension KernelStore {
         let editor = EndpointEditor(store: self, new: EndpointKind.tailscale)
         var added: String?
         await editor.run(writesConfig: true) { added = $0 }
-        if let e = editor.error { actionError = "添加 Tailscale 失败：\(e)" }
+        if let e = editor.error { actionError = L("添加 Tailscale 失败：%@", e) }
         if added != nil { Task { await refreshTailscale() } }
         return added
     }

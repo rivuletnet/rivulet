@@ -115,7 +115,7 @@ package struct NoticeLayer: View {
                 .opacity(scheme == .dark ? 0.42 : 0.2)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel("收起提醒")
+            .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel(L("收起提醒"))
         }
         .ignoresSafeArea(edges: [.bottom, .horizontal])
         .transition(.opacity)
@@ -139,7 +139,7 @@ package struct NoticeLayer: View {
     /// Where a page has no pill to become one, beside the buttons of its own.
     private func cross(_ end: CGPoint) -> some View {
         Button { model.noticesOpen = false } label: { NoticeCross().imageScale(.large).frame(width: 32, height: 32).contentShape(Capsule()) }
-            .buttonStyle(.plain).accessibilityLabel("收起提醒")
+            .buttonStyle(.plain).accessibilityLabel(L("收起提醒"))
             .offset(x: end.x - 32, y: end.y - 16)
             .transition(.scale(scale: 0.5).combined(with: .opacity))
     }
@@ -223,7 +223,7 @@ package struct NoticeLayer: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "clock.arrow.circlepath").font(.overview(14, .body)).foregroundStyle(Theme.t3).frame(width: 24)
-                Text("近 1 小时").font(.overview(13, .subheadline, weight: .medium)).foregroundStyle(Theme.t1)
+                Text(L("近 1 小时")).font(.overview(13, .subheadline, weight: .medium)).foregroundStyle(Theme.t1)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.t3)
             }
@@ -371,7 +371,7 @@ private struct NoticeCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 Button(action: tap) { words }.buttonStyle(NoticePress(gives: item.target != nil))
-                    .accessibilityHint(item.target == nil ? "" : "查看详情")
+                    .accessibilityHint(item.target == nil ? "" : L("查看详情"))
                 if !below { buttons.padding(.trailing, 10) }
             }
             if below, !item.attention.actions.isEmpty { buttons.padding(.leading, 51).padding(.bottom, 11) }
@@ -570,8 +570,8 @@ package struct NoticePill: View {
             }
         }
         .keyboardShortcut("j", modifiers: .command)
-        .accessibilityLabel(model.noticesOpen ? "收起提醒" : items.isEmpty ? "设备活动" : "\(items.count) 条提醒")
-        .help(items.isEmpty ? "设备活动" : items.map(\.attention.text).joined(separator: "\n"))
+        .accessibilityLabel(model.noticesOpen ? L("收起提醒") : items.isEmpty ? L("设备活动") : L("%@ 条提醒", items.count))
+        .help(items.isEmpty ? L("设备活动") : items.map(\.attention.text).joined(separator: "\n"))
         .popover(isPresented: $model.activityOpen, arrowEdge: .bottom) { DeviceActivityPanel(model: model) }
     }
 }

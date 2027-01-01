@@ -347,7 +347,7 @@ private struct RemoteSettings: View {
                         HStack {
                             Text(L("账户"))
                             Spacer()
-                            Text(count == 0 ? L("添加账户") : L("%@ 个账户", count))
+                            Text(count == 0 ? L("添加账户") : RivuletLanguage.current.count(.accounts, count))
                                 .foregroundStyle(count == 0 ? Theme.accentText : Theme.t3)
                             Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(Theme.t4)
                         }

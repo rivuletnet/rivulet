@@ -29,7 +29,7 @@ public struct TrafficMinuteView: View {
                 Text(String(Format.clock(point.timeMs).prefix(5)))
                     .font(.headline.monospacedDigit())
                 if snapshot.partial == true, let data, !data.legacy {
-                    Text("截至 \(Format.clock(snapshot.timeMs + snapshot.intervalMs))")
+                    Text(L("截至 %@", Format.clock(snapshot.timeMs + snapshot.intervalMs)))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -38,7 +38,7 @@ public struct TrafficMinuteView: View {
             }
             if let data {
                 if snapshot.downloadedBytes == 0 && snapshot.uploadedBytes == 0 {
-                    message("这一分钟没有流量")
+                    message(L("这一分钟没有流量"))
                 } else {
                     content(data)
                 }
@@ -53,10 +53,10 @@ public struct TrafficMinuteView: View {
         .task {
             do {
                 data = try await TrafficBreakdown.read(point, from: connection)
-                if data == nil { failure = "这一分钟已不在流量历史中" }
+                if data == nil { failure = L("这一分钟已不在流量历史中") }
                 if data?.legacy == true { dimension = .outbound }
             } catch {
-                failure = "未能读取这一分钟的流量"
+                failure = L("未能读取这一分钟的流量")
             }
         }
     }
@@ -77,21 +77,21 @@ public struct TrafficMinuteView: View {
         if let selected {
             HStack {
                 Button { selection = nil } label: { Image(systemName: "chevron.left") }
-                    .buttonStyle(.plain).accessibilityLabel("返回排行")
+                    .buttonStyle(.plain).accessibilityLabel(L("返回排行"))
                 Text(title(selected.id)).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Text("\(selected.flows.count) 条连接").foregroundStyle(.secondary)
+                Text(RivuletLanguage.current.count(.connections, selected.flows.count)).foregroundStyle(.secondary)
             }
         } else if data.legacy {
-            Text("当前版本只提供出口用量").font(.callout).foregroundStyle(.secondary)
+            Text(L("当前版本只提供出口用量")).font(.callout).foregroundStyle(.secondary)
         } else {
-            Picker("按来源查看", selection: $dimension) {
+            Picker(L("按来源查看"), selection: $dimension) {
                 ForEach(Dimension.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
         }
         HStack(spacing: 8) {
-            Text(selected == nil ? dimension.title : "相关连接").foregroundStyle(.secondary)
+            Text(selected == nil ? dimension.title : L("相关连接")).foregroundStyle(.secondary)
             Spacer()
             sortButton(upload: false)
             sortButton(upload: true)
@@ -132,8 +132,8 @@ public struct TrafficMinuteView: View {
     private func title(_ id: Row.Key) -> String {
         switch id {
         case .name(let name): dimension == .service ? data?.site(name) ?? name : name
-        case .unknown: "未识别" + dimension.title
-        case .other: dimension == .outbound ? "未归入出口" : "无连接明细"
+        case .unknown: L("未识别") + dimension.title
+        case .other: dimension == .outbound ? L("未归入出口") : L("无连接明细")
         }
     }
 
@@ -149,7 +149,7 @@ public struct TrafficMinuteView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(byUpload == upload ? .primary : .secondary)
-        .help("按\(label)量从多到少排列")
+        .help(L("按%@量从多到少排列", label))
     }
 
     private struct Amounts: View {
@@ -175,9 +175,9 @@ public struct TrafficMinuteView: View {
             Button { expanded.toggle() } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(dimension == .app ? item.service.map(data.site) ?? "未识别服务" : item.app ?? "未识别应用")
+                        Text(dimension == .app ? item.service.map(data.site) ?? L("未识别服务") : item.app ?? L("未识别应用"))
                             .lineLimit(1).truncationMode(.middle)
-                        Text("\(Format.clock(item.startedMs)) 开始 · #\(String(item.id))")
+                        Text(L("%@ 开始 · #%@", Format.clock(item.startedMs), String(item.id)))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
@@ -188,19 +188,19 @@ public struct TrafficMinuteView: View {
             }
             .buttonStyle(.plain)
             if expanded {
-                Text(details ?? "正在读取连接…")
+                Text(details ?? L("正在读取连接…"))
                     .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
                     .task {
                         do {
                             guard let flow = try await data.flow(item, from: connection) else {
-                                details = "连接记录已不可用"
+                                details = L("连接记录已不可用")
                                 return
                             }
                             let row = FlowRow(flow: flow)
                             details = [row.domain, row.destination, row.outbound, row.rule].compactMap { $0 }.joined(separator: " · ")
                         } catch {
-                            details = "未能读取连接"
+                            details = L("未能读取连接")
                         }
                     }
             }

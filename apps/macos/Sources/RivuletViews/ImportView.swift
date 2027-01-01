@@ -32,7 +32,7 @@ public struct ImportView: View {
                         Spacer()
                         if model.busy { ProgressView().controlSize(.small) }
                         if let cancel { CancelButton(action: cancel) }
-                        Button("导入") { model.apply() }.buttonStyle(.borderedProminent)
+                        Button(L("导入")) { model.apply() }.buttonStyle(.borderedProminent)
                     }
                     .disabled(model.busy)
                 case .nodes(_, let count, let skipped):
@@ -57,18 +57,18 @@ struct ImportInput: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("地址或文本", text: $model.input, prompt: Text("https://… 或配置文本"), axis: .vertical)
+            TextField(L("地址或文本"), text: $model.input, prompt: Text(L("https://… 或配置文本")), axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(3, reservesSpace: true)
                 .font(.body.monospaced())
                 .autocorrectionDisabled()
                 .onSubmit { if model.canPreview { model.previewInput() } }
             HStack(spacing: 10) {
-                Button("打开文件…") { open() }
+                Button(L("打开文件…")) { open() }
                 Spacer()
                 if model.busy && model.preview == nil { ProgressView().controlSize(.small) }
                 if let cancel { CancelButton(action: cancel) }
-                Button("预览") { model.previewInput() }
+                Button(L("预览")) { model.previewInput() }
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canPreview)
             }
@@ -106,15 +106,15 @@ public struct ConfigPreviewView: View {
                     TokenLine(tokens: [f]).padding(.trailing, 14)
                 }
                 CountFigure(label: TextTable.text(.objectKind, "node"), value: counts.nodes)
-                if counts.sources > 0 { CountFigure(label: "节点来源", value: counts.sources) }
-                CountFigure(label: "组", value: counts.groups)
+                if counts.sources > 0 { CountFigure(label: L("节点来源"), value: counts.sources) }
+                CountFigure(label: L("组"), value: counts.groups)
                 CountFigure(label: TextTable.text(.word, "mode.rule"), value: counts.rules)
-                CountFigure(label: "跳过", value: counts.skipped, warn: counts.skipped > 0)
+                CountFigure(label: L("跳过"), value: counts.skipped, warn: counts.skipped > 0)
                 Spacer(minLength: 0)
             }
             let lines = ImportPlan.skippedLines(preview)
             if !lines.isEmpty {
-                RowDisclosure("跳过的 \(lines.count) 项", isExpanded: $showSkipped) {
+                RowDisclosure(L("跳过的 %@ 项", lines.count), isExpanded: $showSkipped) {
                     SkippedList(lines: lines)
                 }
                 .font(.callout)
@@ -185,11 +185,11 @@ struct NodesPreviewView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
                 CountFigure(label: TextTable.text(.objectKind, "node"), value: count)
-                if !skipped.isEmpty { CountFigure(label: "跳过", value: skipped.count, warn: true) }
+                if !skipped.isEmpty { CountFigure(label: L("跳过"), value: skipped.count, warn: true) }
                 Spacer(minLength: 0)
             }
             if !skipped.isEmpty {
-                RowDisclosure("跳过的 \(skipped.count) 项") {
+                RowDisclosure(L("跳过的 %@ 项", skipped.count)) {
                     SkippedList(lines: skipped)
                 }
                 .font(.callout)
@@ -210,17 +210,17 @@ struct NodesPreviewView: View {
     }
 
     @ViewBuilder private var route: some View {
-        Picker("流量走", selection: $model.group) {
+        Picker(L("流量走"), selection: $model.group) {
             ForEach(model.groupChoices, id: \.self) { Text($0).tag($0) }
         }
         .fixedSize()
-        TokenLine(tokens: ["私有地址 → 直连"])
+        TokenLine(tokens: [L("私有地址 → 直连")])
     }
 
     @ViewBuilder private var buttons: some View {
         if model.busy { ProgressView().controlSize(.small) }
         if let cancel { CancelButton(action: cancel) }
-        Button("添加") { model.apply() }
+        Button(L("添加")) { model.apply() }
             .buttonStyle(.borderedProminent)
             .disabled(model.busy || model.group.isEmpty)
     }
@@ -230,7 +230,7 @@ struct CancelButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button("取消", action: action).keyboardShortcut(.cancelAction)
+        Button(L("取消"), action: action).keyboardShortcut(.cancelAction)
     }
 }
 

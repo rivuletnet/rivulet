@@ -36,7 +36,7 @@ struct InsightSidebar: View {
                     Text(String(count)).font(.system(size: 11, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(Theme.page).padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
                         .background(Theme.reject, in: Capsule())
-                        .accessibilityLabel("\(count) 个正在发生的问题")
+                        .accessibilityLabel(L("%@ 个正在发生的问题", count))
                 }
             }
             .padding(.horizontal, 9).frame(height: 31).contentShape(Rectangle())
@@ -77,7 +77,7 @@ private struct SubjectList: View, Equatable {
 
     var body: some View {
         VStack(spacing: 0) {
-            WorkspaceSegments(title: "按对象查看", options: [LinkInvestigation.IndexAxis.source, .site, .exit],
+            WorkspaceSegments(title: L("按对象查看"), options: [LinkInvestigation.IndexAxis.source, .site, .exit],
                               selection: Bindable(state).axis) { axis, _ in
                 Text(axis.title).frame(width: 56, height: 25)
             }.frame(height: 48)
@@ -85,9 +85,9 @@ private struct SubjectList: View, Equatable {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     pins
                     let chosen = state.filters.contains { $0.id.axis == axis }
-                    row(selected: !chosen, help: "全部" + state.axis.title) { state.clear(axis) } label: {
+                    row(selected: !chosen, help: L("全部") + state.axis.title) { state.clear(axis) } label: {
                         Image(systemName: "list.bullet").font(.system(size: 12)).foregroundStyle(Theme.t2).frame(width: 20)
-                        Text("全部")
+                        Text(L("全部"))
                         Spacer(minLength: 0)
                         count(groups.reduce(0) { $0 + $1.count }).opacity(flows.loaded ? 1 : 0)
                     }
@@ -113,10 +113,10 @@ private struct SubjectList: View, Equatable {
             count(group.count)
         }
         .contextMenu {
-            Button("只看它", systemImage: "line.3.horizontal.decrease.circle") { state.narrow(to: point) }
+            Button(L("只看它"), systemImage: "line.3.horizontal.decrease.circle") { state.narrow(to: point) }
             LinkPinButton(state: state, points: [point])
             RerouteSiteButton(flows: flows, point: point)
-            Button("拷贝名称", systemImage: "doc.on.doc") { copy([point.title]) }
+            Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([point.title]) }
         }
     }
 
@@ -139,7 +139,7 @@ private struct SubjectList: View, Equatable {
     /// Only for those who pinned something.
     @ViewBuilder private var pins: some View {
         if !state.watches.isEmpty || !state.scenes.isEmpty {
-            Text("固定").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.t3).padding(.leading, 9).padding(.top, 2).padding(.bottom, 3)
+            Text(L("固定")).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.t3).padding(.leading, 9).padding(.top, 2).padding(.bottom, 3)
             ForEach(state.watches) { watch in
                 PinnedRow(name: watch.title, point: watch.points.count == 1 ? watch.points.first : nil, note: nil, count: counts[watch.id] ?? 0,
                           selected: Set(watch.id) == Set(state.current.id)) {
@@ -184,15 +184,15 @@ private struct PinnedRow: View {
             }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
             if hover {
                 Button(action: remove) { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.t3) }
-                    .buttonStyle(.plain).help("取消固定").accessibilityLabel("取消固定")
+                    .buttonStyle(.plain).help(L("取消固定")).accessibilityLabel(L("取消固定"))
             } else if let count {
-                Text(String(count)).foregroundStyle(Theme.t3).font(.system(size: 11.5)).monospacedDigit().help("\(count) 条连接")
+                Text(String(count)).foregroundStyle(Theme.t3).font(.system(size: 11.5)).monospacedDigit().help(RivuletLanguage.current.count(.connections, count))
             }
         }.padding(.horizontal, 9).frame(height: note == nil ? 30 : 43)
         .foregroundStyle(selected ? Theme.accentText : Theme.t1)
         .background { if selected { SidebarSelection() } else if hover { RoundedRectangle(cornerRadius: 8).fill(Theme.fill) } }
         .contentShape(Rectangle()).onHover { hover = $0 }.help(name)
-        .contextMenu { Button("取消固定", action: remove) }
+        .contextMenu { Button(L("取消固定"), action: remove) }
     }
 }
 
@@ -209,7 +209,7 @@ private struct ProblemList: View {
         if problems.isEmpty {
             Group {
                 if !window.store.status.isOpen { Color.clear }
-                else if report.loaded { Text(query.isEmpty ? "没有问题" : "没有匹配的问题").foregroundStyle(Theme.t3) }
+                else if report.loaded { Text(query.isEmpty ? L("没有问题") : L("没有匹配的问题")).foregroundStyle(Theme.t3) }
                 else { ProgressView().controlSize(.small) }
             }.font(.callout).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

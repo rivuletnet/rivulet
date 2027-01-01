@@ -66,7 +66,7 @@ extension Catalog {
             if let values = r["enum"]?.arrayValue, let titles = r["x-rivulet-enum-titles"]?.arrayValue,
                 let i = values.firstIndex(of: v), i < titles.count, let t = titles[i].stringValue
             {
-                return t
+                return language.schemaLabel(t)
             }
             for k in ["anyOf", "oneOf"] {
                 for b in r[k]?.arrayValue ?? [] { if let t = visit(b, depth + 1) { return t } }
@@ -245,9 +245,9 @@ public struct ComponentRemoval: Equatable, Sendable {
         }
         if let to = named(config["final"]) { out.append(TextTable.text(.message, "remove_final", ["to": to])) }
         let detours: [(list: [JSONValue], key: String, title: String)] = [
-            (config["subscriptions"]?.arrayValue ?? [], "download_detour", "下载出口"),
-            (config["rule_sets"]?.arrayValue ?? [], "download_detour", "下载出口"),
-            (config["dns"]?["servers"]?.arrayValue ?? [], "detour", "出口"),
+            (config["subscriptions"]?.arrayValue ?? [], "download_detour", L("下载出口")),
+            (config["rule_sets"]?.arrayValue ?? [], "download_detour", L("下载出口")),
+            (config["dns"]?["servers"]?.arrayValue ?? [], "detour", L("出口")),
         ]
         func add(_ c: JSONValue, _ key: String, _ title: String) {
             guard let name = Profile.name(c), !gone.contains(name), let to = named(c[key]) else { return }
@@ -264,10 +264,10 @@ public struct ComponentRemoval: Equatable, Sendable {
     /// What is asked before.
     public var says: String {
         func groups(_ key: String, _ names: [String]) -> String {
-            names.isEmpty ? "" : TextTable.text(.message, key, ["groups": names.joined(separator: "」、「")])
+            names.isEmpty ? "" : TextTable.text(.message, key, ["groups": names.joined(separator: L("」、「"))])
         }
         let empty = groups("remove_empty", emptied)
-        if !places.isEmpty { return empty + TextTable.text(.message, "remove_first", ["places": places.joined(separator: "、")]) }
+        if !places.isEmpty { return empty + TextTable.text(.message, "remove_first", ["places": places.joined(separator: L("、"))]) }
         return (nodes ? TextTable.text(.message, "remove_nodes") : "") + empty + groups("remove_leaves", leaving)
     }
 }
@@ -284,27 +284,27 @@ public enum ComponentCheck {
             }
         }
         if let server = spec.server, empty(value[server]) {
-            return "填上\(spec.primary.first { $0.name == server }?.title ?? server)"
+            return L("填上%@", spec.primary.first { $0.name == server }?.title ?? server)
         }
         for f in spec.primary + spec.more where f.required && f.name != "type" && f.name != "name" && empty(value[f.name]) {
-            return "填上\(f.title)"
+            return L("填上%@", f.title)
         }
         return nil
     }
 
     public static func problem(_ value: [String: JSONValue], original: String?, taken: Set<String>, catalog: Catalog) -> String? {
         let name = value["name"]?.stringValue?.trimmingCharacters(in: .whitespaces) ?? ""
-        if name.isEmpty { return "起个名字" }
-        if name != original && taken.contains(name) { return "已经有一个叫「\(name)」的出口" }
+        if name.isEmpty { return L("起个名字") }
+        if name != original && taken.contains(name) { return L("已经有一个叫「%@」的出口", name) }
         guard let type = value["type"]?.stringValue, let spec = catalog.spec(type) else {
-            return "不认识的类型 \(value["type"]?.stringValue ?? "")"
+            return L("不认识的类型 %@", value["type"]?.stringValue ?? "")
         }
         if let reason = missingField(value, spec: spec) { return reason }
         for f in spec.primary + spec.more where catalog.input(f) == .int {
-            if case .string(let s)? = value[f.name] { return "\(f.title)要填数字，现在是「\(s)」" }
+            if case .string(let s)? = value[f.name] { return L("%@要填数字，现在是「%@」", f.title, s) }
         }
         if spec.role == .group, (value["members"]?.arrayValue ?? []).isEmpty {
-            return "至少加一个成员"
+            return L("至少加一个成员")
         }
         return nil
     }

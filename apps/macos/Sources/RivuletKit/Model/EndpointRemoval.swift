@@ -24,25 +24,25 @@ public final class EndpointRemoval: Identifiable {
 
     private func obstacle(in view: ConfigView) -> String? {
         if view.managedSections?.contains("endpoints") == true {
-            return "端点跟着订阅更新。请先在配置页改成自定义。"
+            return L("端点跟着订阅更新。请先在配置页改成自定义。")
         }
         guard view.file.fromFile, let path, path == view.file.path else {
-            return "当前配置文件已切换或不可写。请在配置页检查。"
+            return L("当前配置文件已切换或不可写。请在配置页检查。")
         }
         if view.file.config["managed"]?["download_detour"]?.stringValue == name {
-            return "请先修改这份配置下载更新用的出口。"
+            return L("请先修改这份配置下载更新用的出口。")
         }
         // In a followed configuration the kernel takes it out of the groups it was added to.
         let followed = FollowedFile.follows(view.file.config)
         for config in followed ? [view.file.config] : [view.config, view.file.config] {
             guard target.kind == .endpoint,
                   Profile.endpoints(config).first(where: { Profile.name($0) == name }) == target.value else {
-                return "端点已变更，或有临时修改。请核对当前配置。"
+                return L("端点已变更，或有临时修改。请核对当前配置。")
             }
             let groups = followed ? [] : Profile.groups(config).filter { Profile.members($0).contains(name) }.compactMap(Profile.name)
-            if !groups.isEmpty { return "请先从组「\(groups.joined(separator: "」、「"))」中移除此端点。" }
+            if !groups.isEmpty { return L("请先从组「%@」中移除此端点。", groups.joined(separator: "」、「")) }
             let places = ComponentRemoval(name, section: "endpoints", in: config, catalog: store.catalog).places
-            if !places.isEmpty { return TextTable.text(.message, "remove_first", ["places": places.joined(separator: "、")]) }
+            if !places.isEmpty { return TextTable.text(.message, "remove_first", ["places": places.joined(separator: L("、"))]) }
         }
         return nil
     }
@@ -68,11 +68,11 @@ public final class EndpointRemoval: Identifiable {
             let plan = try await store.connection.call(Methods.configPlan, PlanRequest(variant: .patch(patch), target: .write))
             guard !Task.isCancelled else { return }
             guard plan.baseGeneration == view.generation else {
-                error = "配置已更新，请重新检查。"
+                error = L("配置已更新，请重新检查。")
                 return
             }
             guard plan.invalidated.isEmpty else {
-                error = "删除会使临时修改失效。请先在配置页处理这些修改。"
+                error = L("删除会使临时修改失效。请先在配置页处理这些修改。")
                 return
             }
             write = WritePatch(actor: KernelStore.actor, baseGeneration: plan.baseGeneration, basePath: path,

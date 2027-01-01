@@ -39,7 +39,7 @@ public struct DiagnosePage: View {
                                 DiagnoseRowView(row: row)
                             }
                         } label: {
-                            Text("明细")
+                            Text(L("明细"))
                         }
                     }
                     if stepped { TimelineSection(model: model) }
@@ -50,9 +50,9 @@ public struct DiagnosePage: View {
                 .opacity(model.running ? 0.5 : 1)
             } else {
                 ContentUnavailableView {
-                    Label(model.running ? "诊断中" : "诊断", glyph: model.running ? "hourglass" : Page.diagnose.glyph)
+                    Label(model.running ? L("诊断中") : L("诊断"), glyph: model.running ? "hourglass" : Page.diagnose.glyph)
                 } description: {
-                    if let e = model.error { Text(e) } else if !model.running { Text("输入网站或 IP，看它走哪里、通不通、慢在哪一步") }
+                    if let e = model.error { Text(e) } else if !model.running { Text(L("输入网站或 IP，看它走哪里、通不通、慢在哪一步")) }
                 }
                 .frame(maxHeight: .infinity)
             }
@@ -72,7 +72,7 @@ private struct VerdictView: View {
                 Text(verdict.text).font(.headline).monospacedDigit().fixedSize(horizontal: false, vertical: true)
             }
             if let way = verdict.way {
-                LabeledContent("出口") { Text(store.outboundName(way.outbound)).textSelection(.enabled) }
+                LabeledContent(L("出口")) { Text(store.outboundName(way.outbound)).textSelection(.enabled) }
                 if let parts = way.segments, parts.count > 1 { WayTimes(way: way, slowIn: nil) }
             }
         }
@@ -89,7 +89,7 @@ struct DiagnoseBar: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         layout {
-            TextField("目标", text: $model.target, prompt: Text("example.com:443"))
+            TextField(L("目标"), text: $model.target, prompt: Text("example.com:443"))
                 #if os(iOS)
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .background(Theme.fill, in: Capsule())
@@ -120,7 +120,7 @@ struct DiagnoseBar: View {
                 if model.running {
                     ProgressView().controlSize(.small).frame(width: 36)
                 } else {
-                    Text("运行").frame(minWidth: 36)
+                    Text(L("运行")).frame(minWidth: 36)
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -231,7 +231,7 @@ struct StepStateIcon: View {
             case .skipped: ("minus.circle", Theme.t4)
             }
         Image(systemName: symbol).foregroundStyle(color).frame(width: 18)
-            .accessibilityLabel(state == .ok ? "通过" : state == .failed ? "失败" : state == .skipped ? "跳过" : "注意")
+            .accessibilityLabel(state == .ok ? L("通过") : state == .failed ? L("失败") : state == .skipped ? L("跳过") : L("注意"))
     }
 }
 
@@ -248,7 +248,7 @@ struct TimelineSection: View {
         Section {
             let events = model.events
             if events.isEmpty {
-                Text("没有符合的事件").foregroundStyle(.secondary)
+                Text(L("没有符合的事件")).foregroundStyle(.secondary)
             }
             ForEach(Array(events.enumerated()), id: \.offset) { _, e in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

@@ -14,10 +14,16 @@ package enum NodeDirectory {
         return groups.first.map(NodeScope.group) ?? sources.first.map(NodeScope.source) ?? .all
     }
 
-    package enum Origin: String, CaseIterable {
-        case any = "全部来源"
-        case local = "本地节点"
-        case subscriptions = "订阅节点"
+    package enum Origin: Hashable, CaseIterable {
+        case any, local, subscriptions
+
+        package var rawValue: String {
+            switch self {
+            case .any: L("全部来源")
+            case .local: L("本地节点")
+            case .subscriptions: L("订阅节点")
+            }
+        }
     }
 
     package typealias Inventory = NodeInventory

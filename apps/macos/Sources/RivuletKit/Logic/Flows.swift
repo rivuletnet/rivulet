@@ -2,7 +2,7 @@ import Foundation
 import RivuletControl
 
 extension ProtocolObservation {
-    public var label: String { "\(self.protocol?.uppercased() ?? "未识别") · \(elapsedMs) 毫秒" }
+    public var label: String { L("%@ · %@ 毫秒", self.protocol?.uppercased() ?? L("未识别"), elapsedMs) }
 }
 
 /// One line of the connections page, built from whichever record the kernel gave: an
@@ -132,7 +132,7 @@ public struct FlowRow: Equatable, Sendable {
                 endCode = r.code
                 endError = r.reason
                 rejectedRule = FlowRow.rejectedRule(r.code, r.params, reason: r.reason)
-                failure = "拦截"
+                failure = L("拦截")
             }
         }
 
@@ -160,7 +160,7 @@ public struct FlowRow: Equatable, Sendable {
             endCode = r.code
             endError = r.reason
             rejectedRule = FlowRow.rejectedRule(r.code, r.params, reason: r.reason)
-            failure = "拦截"
+            failure = L("拦截")
         }
     }
 
@@ -244,11 +244,11 @@ public struct FlowRow: Equatable, Sendable {
     public var port: String? { HostPort.split(destination).port }
     public var resultLabel: String {
         if let failure { return failure }
-        if kind != .active { return "已结束" }
+        if kind != .active { return L("已结束") }
         switch state {
-        case .connecting: return "建连中"
-        case .dropped: return "已丢弃"
-        default: return "活动中"
+        case .connecting: return L("建连中")
+        case .dropped: return L("已丢弃")
+        default: return L("活动中")
         }
     }
 
@@ -372,7 +372,7 @@ public struct FlowRow: Equatable, Sendable {
     /// Where it went: `代理 → company-naive` through a group, the node alone, `直连`, or
     /// `拦截`.
     public var routeLabel: String {
-        if kind == .rejected { return "拦截" }
+        if kind == .rejected { return L("拦截") }
         if let s = selectors.first { return "\(s.group) → \(Labels.outbound(outbound))" }
         return Labels.outbound(outbound)
     }
@@ -381,12 +381,12 @@ public struct FlowRow: Equatable, Sendable {
     public var subtitle: String {
         var parts: [String] = []
         if let a = address { parts.append(a) }
-        if let p = port { parts.append("端口 \(p)") }
+        if let p = port { parts.append(L("端口 %@", p)) }
         parts.append(network.rawValue.uppercased())
         if let p = sniff?.protocol { parts.append(p.uppercased()) }
         if let process { parts.append(process) }
         if !selectors.isEmpty {
-            parts.append(selectors.map { "\($0.group) → \(Labels.outbound($0.member))" }.joined(separator: "，"))
+            parts.append(selectors.map { "\($0.group) → \(Labels.outbound($0.member))" }.joined(separator: L("，")))
         }
         return parts.joined(separator: " · ")
     }
@@ -416,7 +416,7 @@ public struct FlowRow: Equatable, Sendable {
         let base =
             switch reason {
             case .completed: TextTable.text(.reason, "flow.completed")
-            case .error: "出错"
+            case .error: L("出错")
             case .idleTimeout: TextTable.text(.reason, "flow.idle_timeout")
             case .closed: TextTable.text(.reason, "flow.closed")
             case .reload: TextTable.text(.reason, "flow.reload")
@@ -424,7 +424,7 @@ public struct FlowRow: Equatable, Sendable {
             case .shutdown: TextTable.text(.reason, "flow.shutdown")
             case .unknown(let v): v
             }
-        return error.map { "\(base)：\($0)" } ?? base
+        return error.map { L("%@：%@", base, $0) } ?? base
     }
 
     /// A failed flow's failure in a word or two, for the table; nil when it did not fail.
@@ -436,23 +436,23 @@ public struct FlowRow: Equatable, Sendable {
         let p = params ?? [:]
         switch code {
         case .outboundTimeout?: return TextTable.text(.word, "io_kind.timed out")
-        case .tailscalePeerOffline?: return "对方离线"
-        case .outboundConnectRefused?: return "被拒"
+        case .tailscalePeerOffline?: return L("对方离线")
+        case .outboundConnectRefused?: return L("被拒")
         case .outboundDnsFailed?: return TextTable.text(.reason, "latency.resolve")
         case .outboundCertificate?: return TextTable.text(.reason, "outbound.certificate")
         case .outboundAuth?: return TextTable.text(.reason, "outbound.auth")
         case .outboundProtocol?: return TextTable.text(.reason, "outbound.protocol")
-        case .outboundRejected?, .outboundDropped?: return "被拒"
+        case .outboundRejected?, .outboundDropped?: return L("被拒")
         case .outboundUnsupported?: return TextTable.text(.reason, "import.unsupported")
-        case .outboundIo?, .outboundFailed?, .flowFailed?: return Self.ioFailure(p["io_kind"]?.stringValue) ?? "失败"
+        case .outboundIo?, .outboundFailed?, .flowFailed?: return Self.ioFailure(p["io_kind"]?.stringValue) ?? L("失败")
         case .flowRelayFailed?:
             if p["peer"]?.stringValue == "app" { return nil }
-            return Self.ioFailure(p["io_kind"]?.stringValue) ?? "中断"
+            return Self.ioFailure(p["io_kind"]?.stringValue) ?? L("中断")
         case nil, .unknown?:
             guard reason == .error else { return nil }
             let e = (error ?? "").lowercased()
             if e.hasPrefix("app ") { return nil }
-            return Self.ioFailure(e) ?? "失败"
+            return Self.ioFailure(e) ?? L("失败")
         default:
             return nil
         }
@@ -462,10 +462,10 @@ public struct FlowRow: Equatable, Sendable {
     static func ioFailure(_ kind: String?) -> String? {
         guard let k = kind?.lowercased() else { return nil }
         if k.contains("timed out") || k.contains("timeout") { return TextTable.text(.word, "io_kind.timed out") }
-        if k.contains("reset") { return "被重置" }
-        if k.contains("refused") { return "被拒" }
+        if k.contains("reset") { return L("被重置") }
+        if k.contains("refused") { return L("被拒") }
         if k.contains("unreachable") { return TextTable.text(.word, "io_kind.host unreachable") }
-        if k.contains("broken pipe") || k.contains("aborted") || k.contains("end of file") { return "中断" }
+        if k.contains("broken pipe") || k.contains("aborted") || k.contains("end of file") { return L("中断") }
         return nil
     }
 
@@ -480,12 +480,12 @@ public struct FlowRow: Equatable, Sendable {
             case .rule: TextTable.text(.reason, "route.rule_rejected")
             case .flowLimit: TextTable.text(.reason, "route.flow_limit")
             case .block: TextTable.text(.reason, "latency.blocked")
-            case .unsupported: "出站带不了"
-            case .observation: "路径不通"
+            case .unsupported: L("出站带不了")
+            case .observation: L("路径不通")
             case .unknown(let v): v
             }
         let why = phrase ?? byCause
-        return method == .drop ? "\(why)（丢弃）" : why
+        return method == .drop ? L("%@（丢弃）", why) : why
     }
 
     /// The rule that refused a flow, named as the rule column names others: its name, its
@@ -496,7 +496,7 @@ public struct FlowRow: Equatable, Sendable {
         case .routeRuleRejected?:
             let p = params ?? [:]
             if let name = p["rule_name"]?.stringValue { return name }
-            return p["rule"]?.intValue.map { "规则 \($0 + 1)" } ?? "默认"
+            return p["rule"]?.intValue.map { L("规则 %@", $0 + 1) } ?? L("默认")
         case .routeFlowLimit?, .routeNoRoute?, .routeQuicUnreachable?: return "—"
         case nil, .unknown?: return nil
         default: return ruleFromSummary(reason)
@@ -505,10 +505,10 @@ public struct FlowRow: Equatable, Sendable {
 
     public static func domainSourceLabel(_ s: DomainSource) -> String {
         switch s {
-        case .request: "入站给的"
+        case .request: L("入站给的")
         case .fakeip: "FakeIP"
-        case .reverse: "DNS 反查"
-        case .sniff: "嗅探"
+        case .reverse: L("DNS 反查")
+        case .sniff: L("嗅探")
         case .unknown(let v): v
         }
     }
@@ -578,7 +578,7 @@ public enum Reroute {
     }
 
     /// What the rules `patch` makes for a while are called by, before what they are for.
-    static let prefix = "临时："
+    static let prefix = L("临时：")
 
     /// The rule that a temporary change puts in and nothing else, by name, and what it is for.
     package static func rule(of overlay: Overlay) -> (name: String, target: String)? {
@@ -671,11 +671,11 @@ public enum LogBuffer {
 
     public static func label(_ l: LogLevel) -> String {
         switch l {
-        case .error: "错误"
-        case .warn: "警告"
-        case .info: "信息"
-        case .debug: "调试"
-        case .trace: "跟踪"
+        case .error: L("错误")
+        case .warn: L("警告")
+        case .info: L("信息")
+        case .debug: L("调试")
+        case .trace: L("跟踪")
         case .unknown(let v): v
         }
     }
@@ -686,9 +686,9 @@ extension TailscalePeer {
     public var pathLabel: String {
         switch path {
         case .direct: TextTable.text(.word, "mode.direct")
-        case .relay: (relayName ?? relay).map { "中继 · \($0)" } ?? "中继"
-        case .idle: "空闲"
-        case .unknown: "路径未知"
+        case .relay: (relayName ?? relay).map { L("中继 · %@", $0) } ?? L("中继")
+        case .idle: L("空闲")
+        case .unknown: L("路径未知")
         }
     }
 
@@ -761,12 +761,12 @@ public enum RouteFilter: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .all: "全部"
-        case .proxy: "代理"
+        case .all: L("全部")
+        case .proxy: L("代理")
         case .direct: TextTable.text(.word, "mode.direct")
-        case .endpoint: "组网"
-        case .rejected: "拦截"
-        case .unknown: "未识别"
+        case .endpoint: L("组网")
+        case .rejected: L("拦截")
+        case .unknown: L("未识别")
         }
     }
 

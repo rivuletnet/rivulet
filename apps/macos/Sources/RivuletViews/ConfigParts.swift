@@ -27,13 +27,13 @@ public struct ProfileReadStatus: View {
     public var body: some View {
         VStack(spacing: 12) {
             if model.failedRead {
-                Text("无法打开「\(name)」")
+                Text(L("无法打开「%@」", name))
                 Text(model.actionError ?? "").foregroundStyle(.secondary)
                 Button(TextTable.text(.button, "retry_managed")) { model.view(name) }
             } else {
-                ProgressView("正在读取「\(name)」")
+                ProgressView(L("正在读取「%@」", name))
             }
-            Button("取消") { model.cancelRead() }
+            Button(L("取消")) { model.cancelRead() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -61,7 +61,7 @@ public struct EditorStatus: View {
             #if os(macOS)
             // The phone's page says so under its title.
             if let name = model.viewing, model.conflict == nil {
-                Label("「\(name)」没在使用，保存只改它的文件", systemImage: "info.circle")
+                Label(L("「%@」没在使用，保存只改它的文件", name), systemImage: "info.circle")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .padding(.horizontal, 14).padding(.top, 9)
             }
@@ -69,12 +69,12 @@ public struct EditorStatus: View {
             if !model.refreshFailed && model.viewing == nil && model.needsFile && !model.keepDraft {
                 FileRecovery(model: model).padding(.horizontal, 14).padding(.vertical, 9)
             }
-            if let issue = model.conflict ?? model.saveError ?? (model.refreshFailed ? "未能读取最新配置，已暂停编辑。" : nil) {
+            if let issue = model.conflict ?? model.saveError ?? (model.refreshFailed ? L("未能读取最新配置，已暂停编辑。") : nil) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(issue).font(.footnote).foregroundStyle(Theme.danger)
                     HStack {
                         if model.keepDraft {
-                            Button("复制草稿") {
+                            Button(L("复制草稿")) {
                                 #if os(macOS)
                                 NSPasteboard.general.clearContents()
                                 NSPasteboard.general.setString(model.draft, forType: .string)
@@ -84,23 +84,23 @@ public struct EditorStatus: View {
                                     options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                                 #endif
                             }
-                            Button("重新载入…") { reloading = true }.disabled(model.saving)
+                            Button(L("重新载入…")) { reloading = true }.disabled(model.saving)
                         }
                         if model.refreshFailed {
-                            Button("重试读取") { model.retryRefresh() }
+                            Button(L("重试读取")) { model.retryRefresh() }
                         } else if model.conflict == nil {
-                            Button("重试保存", action: requestSave).disabled(model.checking || model.saving)
+                            Button(L("重试保存"), action: requestSave).disabled(model.checking || model.saving)
                         }
                     }
                 }
                 .padding(12)
-                .confirmationDialog("放弃草稿并重新载入？", isPresented: $reloading, titleVisibility: .visible) {
-                    Button("放弃草稿", role: .destructive) { model.revertDraft() }
+                .confirmationDialog(L("放弃草稿并重新载入？"), isPresented: $reloading, titleVisibility: .visible) {
+                    Button(L("放弃草稿"), role: .destructive) { model.revertDraft() }
                 }
             } else if model.readOnly && !model.runningFromMemory {
                 HStack {
                     if model.store.isManaged {
-                        Label("跟着订阅更新", object: .subscription)
+                        Label(L("跟着订阅更新"), object: .subscription)
                         Spacer(minLength: 8)
                         Button(TextTable.text(.message, "customize")) { model.store.requestTakeover() }.disabled(model.store.managedBusy)
                     } else {
@@ -143,12 +143,12 @@ public struct EditorStatus: View {
                     summary.font(.system(size: 12)).lineLimit(1)
                     Spacer(minLength: 8)
                     if model.saving { ProgressView().controlSize(.small) }
-                    Button("还原") { reverting = true }.disabled(model.saving)
-                        .confirmationDialog("放弃未保存的原文更改？", isPresented: $reverting, titleVisibility: .visible) {
-                            Button("放弃更改", role: .destructive) { model.revertDraft() }
-                            Button("继续编辑", role: .cancel) {}
+                    Button(L("还原")) { reverting = true }.disabled(model.saving)
+                        .confirmationDialog(L("放弃未保存的原文更改？"), isPresented: $reverting, titleVisibility: .visible) {
+                            Button(L("放弃更改"), role: .destructive) { model.revertDraft() }
+                            Button(L("继续编辑"), role: .cancel) {}
                         }
-                    Button("保存", action: requestSave)
+                    Button(L("保存"), action: requestSave)
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut("s", modifiers: .command)
                         .disabled(model.checking || !model.draftProblems.isEmpty || model.saving)
@@ -157,17 +157,17 @@ public struct EditorStatus: View {
             }
         }
         .background(.bar)
-        .confirmationDialog("保存会使 \(model.draftPlan?.invalidated.count ?? 0) 项临时修改失效",
+        .confirmationDialog(L("保存会使 %@ 项临时修改失效", model.draftPlan?.invalidated.count ?? 0),
                             isPresented: $confirmingSave, titleVisibility: .visible) {
-            Button("继续保存", role: .destructive) { model.saveDraft() }
-            Button("取消", role: .cancel) {}
+            Button(L("继续保存"), role: .destructive) { model.saveDraft() }
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
     #if os(macOS)
-    private static let fixed = "Rivulet 不是从配置文件启动的，这里只能看"
+    private static let fixed = L("Rivulet 不是从配置文件启动的，这里只能看")
     #else
-    private static let fixed = "这份配置只能看"
+    private static let fixed = L("这份配置只能看")
     #endif
 
     private func requestSave() {
@@ -179,15 +179,15 @@ public struct EditorStatus: View {
         if model.checking {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("检查中…").foregroundStyle(.secondary)
+                Text(L("检查中…")).foregroundStyle(.secondary)
             }
         } else if !model.draftProblems.isEmpty {
-            Text("\(model.draftProblems.count) 处问题，改好才能保存").foregroundStyle(Theme.danger)
+            Text(L("%@ 处问题，改好才能保存", model.draftProblems.count)).foregroundStyle(Theme.danger)
         } else if let p = model.draftPlan {
             let warnings = p.findings.count
             Text(
-                [ConfigText.changes(p.diff), p.affectedFlows > 0 ? "影响 \(p.affectedFlows) 条连接" : nil,
-                 warnings > 0 ? "\(warnings) 条规则提示" : nil].compactMap { $0 }.joined(separator: " · ")
+                [ConfigText.changes(p.diff), p.affectedFlows > 0 ? L("影响 %@ 条连接", p.affectedFlows) : nil,
+                 warnings > 0 ? L("%@ 条规则提示", warnings) : nil].compactMap { $0 }.joined(separator: " · ")
             )
             .foregroundStyle(.secondary)
             .help(p.findings.map(\.message).joined(separator: "\n"))
@@ -210,11 +210,11 @@ public struct OverlayRow: View {
         HStack(spacing: 10) {
             Image(systemName: "timer").foregroundStyle(Theme.temporary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(overlay.note ?? "第 \(overlay.id) 条临时修改").lineLimit(1)
+                Text(overlay.note ?? L("第 %@ 条临时修改", overlay.id)).lineLimit(1)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("撤销", action: revoke)
+            Button(L("撤销"), action: revoke)
         }
     }
 
@@ -222,8 +222,8 @@ public struct OverlayRow: View {
         let now = Date()
         var parts = [Format.ago(overlay.createdAtMs, now: now)]
         if let who = store.actorLabel(overlay.actor, account: overlay.account) { parts.append(who) }
-        if let account = overlay.account, !account.isEmpty { parts.append("账户：\(account)") }
-        parts.append(overlay.expiresAtMs.map { Format.until($0, now: now) + "到期" } ?? "直到撤销")
+        if let account = overlay.account, !account.isEmpty { parts.append(L("账户：%@", account)) }
+        parts.append(overlay.expiresAtMs.map { L("%@到期", Format.until($0, now: now)) } ?? L("直到撤销"))
         return parts.joined(separator: " · ")
     }
 }
@@ -264,9 +264,9 @@ public struct HistoryRow: View {
             if current {
                 mark
             } else if comparable {
-                Button("比较…", action: rollback)
+                Button(L("比较…"), action: rollback)
                     .buttonStyle(.borderless).font(.system(size: 12))
-                    .help("先比较差异，再选择是否回退").accessibilityLabel("与\(Format.ago(entry.appliedAtMs, now: Date()))的版本比较")
+                    .help(L("先比较差异，再选择是否回退")).accessibilityLabel(L("与%@的版本比较", Format.ago(entry.appliedAtMs, now: Date())))
             }
         }
         #else
@@ -297,7 +297,7 @@ public struct HistoryRow: View {
     }
 
     private var mark: some View {
-        Text("当前").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accentText)
+        Text(L("当前")).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accentText)
     }
 
     /// Who made it, when that is a person or the app; the kernel's own names (`startup`) say
@@ -305,7 +305,7 @@ public struct HistoryRow: View {
     private var actor: String? {
         guard entry.actor != "startup" else { return nil }
         guard let who = store.actorLabel(entry.actor, entry.source, account: entry.account) else { return nil }
-        if let account = entry.account, !account.isEmpty { return "\(who) · 账户：\(account)" }
+        if let account = entry.account, !account.isEmpty { return L("%@ · 账户：%@", who, account) }
         return who
     }
 }
@@ -316,13 +316,13 @@ public enum ManagedText {
     public static func updated(_ m: ManagedStatus, now: Date) -> String {
         var parts: [String] = []
         if let f = Ownership.format(m.format) { parts.append(f) }
-        if let u = m.currentMs { parts.append("更新于 \(Format.ago(u, now: now))") }
-        if let every = m.updateIntervalMs { parts.append("每 \(Format.interval(every))检查") }
+        if let u = m.currentMs { parts.append(L("更新于 %@", Format.ago(u, now: now))) }
+        if let every = m.updateIntervalMs { parts.append(L("每 %@检查", Format.interval(every))) }
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
 
     public static func failure(_ f: ManagedFailure, now: Date) -> String {
-        "更新失败：\(RuleSetText.category(f.category)) · \(Format.until(f.nextAttemptMs, now: now))重试"
+        L("更新失败：%@ · %@重试", RuleSetText.category(f.category), Format.until(f.nextAttemptMs, now: now))
     }
 }
 
@@ -371,7 +371,7 @@ public struct SourcesCard: View {
         let failure = sources.failure(source)
         let correct = failure != nil && RuleSetText.blamesAddress(source.code) && store.editable(source.name)
         return SourceRow(
-            name: source.name, read: source.currentMs.map { "\(Format.ago($0, now: now))更新" }, info: source.userinfo,
+            name: source.name, read: source.currentMs.map { L("%@更新", Format.ago($0, now: now)) }, info: source.userinfo,
             failure: failure.map { .init($0.text, help: $0.help) }, note: cachedDownload(source.code, updated: source.updatedMs, now: now), correct: correct ? { open(.sourceSettings(source.name)) } : nil
         ) {
             UpdateButton(updating: sources.updating.contains(source.name), failed: failure != nil || source.usingCache) { sources.update(source.name) }
@@ -413,7 +413,7 @@ package struct ManagedRow<Actions: View>: View {
             let now = max(time.date, Date())
             SourceRows {
                 SourceRow(name: status.map(ConfigText.provider) ?? name, read: read(now), info: status?.userinfo,
-                          failure: status?.usingCache == true ? nil : status?.failure.map { .init("更新失败：\(RuleSetText.category($0.category))", help: ManagedText.failure($0, now: now)) },
+                          failure: status?.usingCache == true ? nil : status?.failure.map { .init(L("更新失败：%@", RuleSetText.category($0.category)), help: ManagedText.failure($0, now: now)) },
                           note: cachedDownload(status?.failure?.code, updated: status?.updatedAtMs, now: now)) { actions }
             }
             .help(status.map { $0.pending == nil ? ManagedText.updated($0, now: now) : "" } ?? "")
@@ -422,7 +422,7 @@ package struct ManagedRow<Actions: View>: View {
 
     private func read(_ now: Date) -> String? {
         if status?.pending != nil { return TextTable.text(.reason, "managed.pending") }
-        return status?.currentMs.map { "\(Format.ago($0, now: now))更新" }
+        return status?.currentMs.map { L("%@更新", Format.ago($0, now: now)) }
     }
 }
 
@@ -493,14 +493,14 @@ public struct ConfigContentsGrid: View {
 
     @ViewBuilder private func entries(_ c: ConfigText.Contents, _ provider: String?, _ sources: [String], _ groups: [JSONValue],
                                       _ endpoints: [JSONValue], _ navigate: @escaping (ConfigTarget) -> Void) -> some View {
-        tile(.subscription, "节点来源", c.sources + (provider == nil ? 0 : 1), (provider.map { [$0] } ?? []) + sources, open: navigate) {
+        tile(.subscription, L("节点来源"), c.sources + (provider == nil ? 0 : 1), (provider.map { [$0] } ?? []) + sources, open: navigate) {
             .members($0 == provider ? .provider : .source($0))
         }
-        tile(.node, TextTable.text(.objectKind, "node"), c.nodes, ["全部节点"], open: navigate) { _ in .members(.all) }
-        tile(.group, "组", c.groups, groups.compactMap(Profile.name), open: navigate) { .members(.group($0)) }
+        tile(.node, TextTable.text(.objectKind, "node"), c.nodes, [L("全部节点")], open: navigate) { _ in .members(.all) }
+        tile(.group, L("组"), c.groups, groups.compactMap(Profile.name), open: navigate) { .members(.group($0)) }
         tile(.rule, TextTable.text(.word, "mode.rule"), c.rules, [TextTable.text(.word, "mode.rule")], open: navigate) { _ in .rules(.rules) }
         tile(.ruleSet, TextTable.text(.objectKind, "rule_set"), c.ruleSets, [TextTable.text(.objectKind, "rule_set")], open: navigate) { _ in .rules(.ruleSets) }
-        tile(.dns, "DNS 服务器", c.dnsServers, [], open: navigate) { _ in nil }
+        tile(.dns, L("DNS 服务器"), c.dnsServers, [], open: navigate) { _ in nil }
         tile(.endpoint, TextTable.text(.objectKind, "endpoint"), c.endpoints, endpoints.compactMap(Profile.name), open: navigate) { .endpoint($0) }
     }
 
@@ -516,7 +516,7 @@ public struct ConfigContentsGrid: View {
             if n > 0, !typeSize.isAccessibilitySize, let first = names.first, let destination = target(first) {
                 switch destination {
                 case .members(.source), .members(.provider), .members(.group), .endpoint:
-                    Text(names.prefix(2).joined(separator: "、") + (names.count > 2 ? "…" : ""))
+                    Text(names.prefix(2).joined(separator: L("、")) + (names.count > 2 ? "…" : ""))
                         .font(.overview(12, .subheadline)).foregroundStyle(Theme.t3).lineLimit(1)
                 default: EmptyView()
                 }
@@ -535,7 +535,7 @@ public struct ConfigContentsGrid: View {
         .contentShape(Rectangle())
         return Group {
             if !opens {
-                Button(action: showText) { content }.buttonStyle(.plain).accessibilityHint("查看原文")
+                Button(action: showText) { content }.buttonStyle(.plain).accessibilityHint(L("查看原文"))
             } else if names.count > 1 {
                 Menu {
                     ForEach(names, id: \.self) { name in
@@ -547,7 +547,7 @@ public struct ConfigContentsGrid: View {
                 #endif
                 .buttonStyle(.plain)
             } else if let name = names.first, let t = target(name) {
-                Button { open(t) } label: { content }.buttonStyle(.plain).accessibilityHint("打开\(label)")
+                Button { open(t) } label: { content }.buttonStyle(.plain).accessibilityHint(L("打开%@", label))
             } else {
                 content
             }
@@ -569,19 +569,19 @@ public struct FileRecovery: View {
                     if let e = model.outsidePlanError {
                         Text(e).foregroundStyle(Theme.danger)
                     } else if let p = model.outsidePlan {
-                        Text("\(ConfigText.changes(p.diff))\(p.affectedFlows > 0 ? " · 影响 \(p.affectedFlows) 条连接" : "")")
+                        Text("\(ConfigText.changes(p.diff))\(p.affectedFlows > 0 ? L(" · 影响 %@ 条连接", p.affectedFlows) : "")")
                     } else {
-                        Text("检查中…")
+                        Text(L("检查中…"))
                     }
-                    if model.keepDraft { Text("请先处理原文草稿。") }
+                    if model.keepDraft { Text(L("请先处理原文草稿。")) }
                 }
                 .font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             if model.outsidePlanError != nil || model.refreshFailed {
-                Button("重试读取") { model.retryRefresh() }
+                Button(L("重试读取")) { model.retryRefresh() }
             } else {
-                Button(model.runningFromMemory ? "重新应用文件" : "应用文件") { model.applyOutside() }
+                Button(model.runningFromMemory ? L("重新应用文件") : L("应用文件")) { model.applyOutside() }
                     .buttonStyle(.borderedProminent)
                     .disabled(model.busy || model.outsidePlan == nil || model.keepDraft)
             }
@@ -594,14 +594,14 @@ extension View {
     /// runs are counted apart.
     public func rollbackConfirmation(_ version: Binding<UInt64?>, model: ConfigModel) -> some View {
         // An alert: a dialog would hang from the page on an iPhone, away from the version asked about.
-        alert("回到这一版？", isPresented: Binding(
+        alert(L("回到这一版？"), isPresented: Binding(
             get: { version.wrappedValue != nil }, set: { if !$0 { version.wrappedValue = nil } }),
             presenting: version.wrappedValue
         ) { value in
-            Button("回退") { model.rollback(to: value) }
-            Button("取消", role: .cancel) {}
+            Button(L("回退")) { model.rollback(to: value) }
+            Button(L("取消"), role: .cancel) {}
         } message: { _ in
-            Text(model.viewing.map { "只改回「\($0)」，正在使用的不变。" } ?? "配置文件一起改回这一版。")
+            Text(model.viewing.map { L("只改回「%@」，正在使用的不变。", $0) } ?? L("配置文件一起改回这一版。"))
         }
         .onChange(of: model.versions) { version.wrappedValue = nil }
     }

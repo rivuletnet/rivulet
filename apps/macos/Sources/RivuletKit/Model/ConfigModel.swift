@@ -268,7 +268,7 @@ public final class ConfigModel {
                 then()
                 await store.readStopped()
             } catch {
-                failure = "切换失败：\(KernelStore.message(error))"
+                failure = L("切换失败：%@", KernelStore.message(error))
             }
             await use.seen()
             await read()
@@ -281,7 +281,7 @@ public final class ConfigModel {
     /// A new configuration: a copy of `from` (the current one when nil and no text), or the
     /// text given.
     public func createProfile(_ name: String, from: String? = nil, text: String? = nil, then: @escaping @MainActor () -> Void = {}) {
-        run("新建失败") { [store] in
+        run(L("新建失败")) { [store] in
             _ = try await store.calls.call(Methods.profileCreate, NewProfile(config: text, from: from, name: name))
             then()
         }
@@ -290,7 +290,7 @@ public final class ConfigModel {
     /// A configuration for this device with nothing that routes yet (the device's own
     /// sections of the file in effect).
     public func createBlankProfile(_ name: String, then: @escaping @MainActor () -> Void = {}) {
-        run("新建失败") { [store] in
+        run(L("新建失败")) { [store] in
             let file = try await store.calls.call(Methods.configGet).file.config
             _ = try await store.calls.call(Methods.profileCreate, NewProfile(config: ImportPlan.blankProfile(from: file), name: name))
             then()
@@ -299,7 +299,7 @@ public final class ConfigModel {
 
     public func renameProfile(_ name: String, to newName: String, then: @escaping @MainActor () -> Void = {}) {
         guard canLeave({ [weak self] in self?.renameProfile(name, to: newName, then: then) }) else { return }
-        run("改名失败") { [store] in
+        run(L("改名失败")) { [store] in
             _ = try await store.calls.call(Methods.profileRename, RenameProfile(name: name, newName: newName))
             then()
         }
@@ -308,7 +308,7 @@ public final class ConfigModel {
     public func deleteProfile(_ name: String, then: @escaping @MainActor () -> Void = {}) {
         guard canLeave({ [weak self] in self?.deleteProfile(name, then: then) }) else { return }
         if viewing == name { followCurrent() }
-        run("删除失败") { [store] in
+        run(L("删除失败")) { [store] in
             _ = try await store.calls.call(Methods.profileDelete, ProfileName(name: name))
             then()
         }
@@ -506,7 +506,7 @@ public final class ConfigModel {
     public var runningFromMemory: Bool { path != nil && !fromFile }
     public var needsFile: Bool { runningFromMemory || changedOutside }
     public var fileNotice: String {
-        runningFromMemory ? "当前版本仅在运行中生效。文件未改，重启将从文件读取。" : "文件在别处改过，还没应用"
+        runningFromMemory ? L("当前版本仅在运行中生效。文件未改，重启将从文件读取。") : L("文件在别处改过，还没应用")
     }
 
     /// Only a matching file and generation can reuse a previous preview.
@@ -529,7 +529,7 @@ public final class ConfigModel {
         } catch {
             diskText = nil
             outsidePlan = nil
-            readError = "无法读取配置文件，请检查文件是否存在及读取权限。"
+            readError = L("无法读取配置文件，请检查文件是否存在及读取权限。")
             outsidePlanError = readError
         }
     }
@@ -564,19 +564,19 @@ public final class ConfigModel {
         let plan = try? await store.calls.call(Methods.configPlan, PlanRequest(variant: .config(text), baseDir: baseDir))
         guard self.path == path, self.generation == generation, diskText?.utf8.elementsEqual(text.utf8) == true else { return }
         outsidePlan = plan?.baseGeneration == generation ? plan : nil
-        outsidePlanError = outsidePlan == nil ? "请检查文件内容后重试。" : nil
+        outsidePlanError = outsidePlan == nil ? L("请检查文件内容后重试。") : nil
     }
 
     /// A file may have changed after the preview, including while reconnecting.
     public func applyOutside() {
         guard !refreshFailed, !busy, !keepDraft, let text = diskText, let path, let generation,
               needsFile, outsidePlan?.baseGeneration == generation else { return }
-        run("应用失败") { [self, baseDir] in
+        run(L("应用失败")) { [self, baseDir] in
             let live = try await store.calls.call(Methods.configGet)
             checkDisk()
             guard live.file.path == path, live.generation == generation, self.path == path,
                   self.generation == generation, !keepDraft, diskText?.utf8.elementsEqual(text.utf8) == true else {
-                actionError = "配置或文件已变，请核对新的预览后再应用。"
+                actionError = L("配置或文件已变，请核对新的预览后再应用。")
                 return
             }
             _ = try await store.calls.call(
@@ -596,12 +596,12 @@ public final class ConfigModel {
         guard let base, dirty, !saving else { return nil }
         if let name = viewing {
             guard profiles.contains(where: { $0.name == name && !$0.current }) else {
-                return "「\(name)」已切换、改名或移除。请先复制草稿，再重新载入。"
+                return L("「%@」已切换、改名或移除。请先复制草稿，再重新载入。", name)
             }
         } else if base.path != path || base.generation != generation || !fromFile
                     || loadedText?.utf8.elementsEqual(base.text.utf8) != true {
-            let file = base.name ?? base.path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "原配置"
-            return "「\(file)」的草稿已保留。当前配置或版本已变化，请先复制草稿，再重新载入。"
+            let file = base.name ?? base.path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? L("原配置")
+            return L("「%@」的草稿已保留。当前配置或版本已变化，请先复制草稿，再重新载入。", file)
         }
         return nil
     }
@@ -683,13 +683,13 @@ public final class ConfigModel {
             } catch {
                 switch (error as? RpcError)?.code {
                 case ErrorCode.fileChanged, ErrorCode.generationConflict:
-                    saveError = "文件或版本已变，未覆盖。请先复制草稿，再重新载入。"
+                    saveError = L("文件或版本已变，未覆盖。请先复制草稿，再重新载入。")
                 case -32602, -32600, ErrorCode.unsupported:
-                    saveError = "这个版本不支持安全写入。请复制草稿，更新后重新载入。"
+                    saveError = L("这个版本不支持安全写入。请复制草稿，更新后重新载入。")
                 case ErrorCode.invalidConfig where draft.utf8.elementsEqual(text.utf8):
                     draftProblems = ConfigText.problems(error)
                 default:
-                    saveError = "无法确认保存结果，草稿已保留。请检查连接后重试。"
+                    saveError = L("无法确认保存结果，草稿已保留。请检查连接后重试。")
                 }
             }
         }
@@ -710,7 +710,7 @@ public final class ConfigModel {
     // MARK: Actions
 
     public func revoke(_ o: Overlay) {
-        run("撤销失败") { [store] in
+        run(L("撤销失败")) { [store] in
             _ = try await store.calls.call(Methods.overlayRemove, RemoveOverlay(actor: KernelStore.actor, id: o.id))
         }
     }
@@ -719,8 +719,8 @@ public final class ConfigModel {
     /// one that is not in use only its file changes.
     public func rollback(to generation: UInt64) {
         let profile = versions.profile
-        guard !keepDraft, !refreshFailed else { actionError = "请先处理草稿并确认当前配置。"; return }
-        run("回滚失败") { [store] in
+        guard !keepDraft, !refreshFailed else { actionError = L("请先处理草稿并确认当前配置。"); return }
+        run(L("回滚失败")) { [store] in
             _ = try await store.calls.call(Methods.configRollback, Rollback(actor: KernelStore.actor, generation: generation, profile: profile))
         }
     }
@@ -759,7 +759,7 @@ public final class ConfigModel {
                 await store.readStopped()
                 await load()
             } catch {
-                actionError = "\(failure)：\(KernelStore.message(error))"
+                actionError = L("%@：%@", failure, KernelStore.message(error))
             }
             busy = false
         }

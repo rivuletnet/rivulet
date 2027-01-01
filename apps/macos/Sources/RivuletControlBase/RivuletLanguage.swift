@@ -21,7 +21,13 @@ public enum RivuletLanguage: String, CaseIterable, Sendable {
         resolve(defaults.string(forKey: defaultsKey))
     }
 
-    @TaskLocal public static var current: RivuletLanguage = read()
+    /// Call at process launch, before any views or notification topics are created.
+    /// The app and its extensions share one selection with the generated phrases.
+    public static func configure(from defaults: UserDefaults = .standard) {
+        TextTable.language = read(from: defaults).rawValue
+    }
+
+    public static var current: Self { Self(rawValue: TextTable.language) ?? .en }
 
     public var locale: Locale {
         Locale(identifier: self == .zh ? "zh-Hans" : rawValue)
@@ -51,15 +57,22 @@ public enum RivuletLanguage: String, CaseIterable, Sendable {
         self == .zh ? source : Self.schemaText[source]?[rawValue] ?? source
     }
 
-    package func localized(_ key: String) -> String {
-        Bundle.module.localizedString(forKey: key, value: nil, table: nil, localizations: [locale.language])
+    package enum Noun: String { case files, nodes, rules, connections, members, accounts }
+
+    package func count(_ noun: Noun, _ number: some BinaryInteger) -> String {
+        let format = Bundle.module.localizedString(forKey: noun.rawValue, value: nil, table: "Counts", localizations: [locale.language])
+        return String(format: format, locale: locale, arguments: [Int64(clamping: number)])
+    }
+
+    package func localized(_ key: StaticString, arguments: [Any] = []) -> String {
+        let format = Bundle.module.localizedString(forKey: key.description, value: nil, table: nil, localizations: [locale.language])
+        guard !arguments.isEmpty else { return format }
+        return String(format: format, arguments: arguments.map { String(describing: $0) })
     }
 }
 
 /// Only literals are keys. Values from the user and the control protocol stay opaque,
 /// including percent signs, punctuation and text identical to another key.
-package func L(_ key: StaticString, _ arguments: Any...) -> String {
-    let format = RivuletLanguage.current.localized(key.description)
-    guard !arguments.isEmpty else { return format }
-    return String(format: format, arguments: arguments.map { String(describing: $0) })
+@usableFromInline package func L(_ key: StaticString, _ arguments: Any...) -> String {
+    RivuletLanguage.current.localized(key, arguments: arguments)
 }

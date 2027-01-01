@@ -15,13 +15,13 @@ public struct LogFilterMenu: View {
 
     public var body: some View {
         Menu {
-            Picker("级别", selection: $model.least) {
-                Text("错误").tag(LogLevel?.some(.error))
-                Text("警告").tag(LogLevel?.some(.warn))
-                Text("全部").tag(LogLevel?.none)
+            Picker(L("级别"), selection: $model.least) {
+                Text(L("错误")).tag(LogLevel?.some(.error))
+                Text(L("警告")).tag(LogLevel?.some(.warn))
+                Text(L("全部")).tag(LogLevel?.none)
             }
             .pickerStyle(.inline)
-            Section("类别") {
+            Section(L("类别")) {
                 ForEach(LogEvent.Kind.allCases, id: \.self) { k in
                     Toggle(
                         k.title,
@@ -30,17 +30,17 @@ public struct LogFilterMenu: View {
                             set: { on in if on { model.kinds.insert(k) } else { model.kinds.remove(k) } }))
                 }
                 if model.kinds.count != LogEvent.Kind.allCases.count {
-                    Button("全部类别") { model.kinds = Set(LogEvent.Kind.allCases) }
+                    Button(L("全部类别")) { model.kinds = Set(LogEvent.Kind.allCases) }
                 }
             }
             Divider()
-            Picker("内核保留", selection: Binding(get: { model.kept }, set: { model.setKept($0) })) {
+            Picker(L("内核保留"), selection: Binding(get: { model.kept }, set: { model.setKept($0) })) {
                 ForEach(LogBuffer.order, id: \.self) { l in Text(LogBuffer.label(l)).tag(l) }
             }
             .pickerStyle(.menu)
         } label: {
             #if os(macOS)
-            Label(Self.summary(model) ?? "筛选", systemImage: "line.3.horizontal.decrease")
+            Label(Self.summary(model) ?? L("筛选"), systemImage: "line.3.horizontal.decrease")
                 .foregroundStyle(model.filtered ? Theme.accent : Theme.t2)
             #else
             Image(systemName: model.filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
@@ -58,15 +58,15 @@ public struct LogFilterMenu: View {
     public static func summary(_ m: LogsModel) -> String? {
         var parts: [String] = []
         switch m.least {
-        case .error?: parts.append("只看错误")
-        case .warn?: parts.append("错误和警告")
+        case .error?: parts.append(L("只看错误"))
+        case .warn?: parts.append(L("错误和警告"))
         default: break
         }
         let all = LogEvent.Kind.allCases.count
         if m.kinds.count == 1, let k = m.kinds.first {
             parts.append(k.title)
         } else if m.kinds.count != all {
-            parts.append("\(m.kinds.count) 类")
+            parts.append(L("%@ 类", m.kinds.count))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -155,7 +155,7 @@ public struct LogLineRow: View {
                         .foregroundStyle(Theme.t3)
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Theme.fill, in: Capsule())
-                        .help("从 \(Format.clock(line.entries[0].timeMs)) 起 \(line.count) 次")
+                        .help(L("从 %@ 起 %@ 次", Format.clock(line.entries[0].timeMs), line.count))
                         .fixedSize()
                 }
                 Spacer(minLength: 0)
@@ -280,7 +280,7 @@ public struct LogLineDetail: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 if line.count > Self.shown {
-                    Text("还有 \(line.count - Self.shown) 条更早的").foregroundStyle(Theme.t4)
+                    Text(L("还有 %@ 条更早的", line.count - Self.shown)).foregroundStyle(Theme.t4)
                 }
                 ForEach(raws, id: \.seq) { e in
                     Text(LogLine.raw(e))
@@ -301,8 +301,8 @@ public struct LogLineDetail: View {
                 }
             }
             .font(.overview(12, .footnote))
-            Button("拷贝") {
-                copy([LogLine.rawText(line.entries)] + fields.map { "\($0.label)：\($0.value)" })
+            Button(L("拷贝")) {
+                copy([LogLine.rawText(line.entries)] + fields.map { L("%@：%@", $0.label, $0.value) })
             }
             #if os(macOS)
             .buttonStyle(.link)
@@ -314,7 +314,7 @@ public struct LogLineDetail: View {
     }
 
     private var fields: [LogEvent.Field] {
-        line.event.fields + [.init(label: "类别", value: line.event.kind.title)]
+        line.event.fields + [.init(label: L("类别"), value: line.event.kind.title)]
     }
 }
 

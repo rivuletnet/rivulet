@@ -36,7 +36,7 @@ public struct MainWindowView: View {
             if model.page == .insight {
                 // The isolated screenshot host has no AppController.
                 InsightWorkspace(model: model)
-                    .navigationTitle("洞察")
+                    .navigationTitle(L("洞察"))
             } else if model.page == .overview, let service = model.setupGuide {
                 ConfigGuide(model: model, service: service)
                     .overlay(alignment: .bottom) { SaidLayer(said: model.said) }
@@ -57,9 +57,9 @@ public struct MainWindowView: View {
         }
         .frame(minWidth: 900, minHeight: 488)
         .takeoverConfirmation(store: model.other ?? model.config?.other ?? model.store)
-        .confirmationDialog("放弃未保存的草稿？", isPresented: $model.confirmLeaving, titleVisibility: .visible) {
-            Button("放弃草稿并继续", role: .destructive) { model.discardAndLeave() }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog(L("放弃未保存的草稿？"), isPresented: $model.confirmLeaving, titleVisibility: .visible) {
+            Button(L("放弃草稿并继续"), role: .destructive) { model.discardAndLeave() }
+            Button(L("取消"), role: .cancel) {}
         }
         .sheet(item: $model.removing) { EndpointRemovalSheet(removal: $0) }
         .sheet(isPresented: $model.settingUpTailscale) { TailscaleSetupSheet(model: model) }
@@ -153,7 +153,7 @@ public struct MainWindowView: View {
             if let settings {
                 SettingsPaneView(pane: model.settingsPane, settings: settings, store: model.store) { model.perform(.openUpdate) }
             } else {
-                ContentUnavailableView("设置", object: .settings)
+                ContentUnavailableView(L("设置"), object: .settings)
             }
         }
     }
@@ -169,7 +169,7 @@ struct ConnectionBanner: View {
                 Dot(color: StatusText.color(store.status))
                 Text(StatusText.line(store)).lineLimit(2)
                 Spacer()
-                Text("自动重连中").foregroundStyle(Theme.t4)
+                Text(L("自动重连中")).foregroundStyle(Theme.t4)
             }
             .font(.system(size: 12))
             .foregroundStyle(Theme.t2)

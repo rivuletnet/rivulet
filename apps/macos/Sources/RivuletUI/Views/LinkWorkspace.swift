@@ -82,7 +82,7 @@ struct InsightDrawer<Content: View>: View {
                         .updating($resizing) { drag, value, _ in value = drag.translation.height }
                         .onEnded { drag in height = min(limit, max(150, base - drag.translation.height)) })
                     .onTapGesture(count: 2) { height = nil }
-                    .accessibilityLabel("详情高度")
+                    .accessibilityLabel(L("详情高度"))
                     .accessibilityAdjustableAction { direction in
                         height = min(limit, max(150, visible + (direction == .increment ? 28 : -28)))
                     }

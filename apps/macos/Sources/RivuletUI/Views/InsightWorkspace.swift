@@ -42,14 +42,14 @@ package struct InsightWorkspace: View {
                                 Button { reporting = true } label: {
                                     Image(systemName: "doc.text.magnifyingglass").font(.system(size: 13, weight: .medium))
                                         .frame(width: 20, height: 24).contentShape(Rectangle())
-                                }.buttonStyle(.plain).foregroundStyle(Theme.t2).help("诊断报告").accessibilityLabel("诊断报告")
+                                }.buttonStyle(.plain).foregroundStyle(Theme.t2).help(L("诊断报告")).accessibilityLabel(L("诊断报告"))
                                 DiscoveryNetworkMenu(window: model, report: model.discovery)
                             }
                         }.sharedBackgroundVisibility(.hidden)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         LinkSearch(query: live ? $model.links.search : Bindable(model.discovery).search, focus: find,
-                                   placeholder: "搜索" + model.insightMode.title)
+                                   placeholder: L("搜索") + model.insightMode.title)
                             .frame(width: search)
                     }.sharedBackgroundVisibility(.hidden)
                 }
@@ -66,9 +66,9 @@ package struct InsightWorkspace: View {
         .sheet(isPresented: $reporting) { ReportSheet(store: model.store) }
         .background {
             Group {
-                Button("显示连接") { model.visit(.links) }.keyboardShortcut("1")
-                Button("显示发现") { model.visit(.discoveries) }.keyboardShortcut("2")
-                Button("搜索") { find.find() }.keyboardShortcut("f")
+                Button(L("显示连接")) { model.visit(.links) }.keyboardShortcut("1")
+                Button(L("显示发现")) { model.visit(.discoveries) }.keyboardShortcut("2")
+                Button(L("搜索")) { find.find() }.keyboardShortcut("f")
             }.opacity(0).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
@@ -88,7 +88,7 @@ package struct InsightWorkspace: View {
             InsightWorkspace(model: model)
         }
         .frame(minWidth: 730, minHeight: 488)
-        .navigationTitle("洞察"))
+        .navigationTitle(L("洞察")))
         host.sceneBridgingOptions = [.toolbars, .title]
         let desktop = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1280, height: 800)
         let initial = NSSize(width: max(730, min(1220, desktop.width - 56)),
@@ -96,7 +96,7 @@ package struct InsightWorkspace: View {
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: initial),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.title = "洞察"
+        window.title = L("洞察")
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .unified

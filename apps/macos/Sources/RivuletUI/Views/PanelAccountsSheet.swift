@@ -40,12 +40,12 @@ public struct PanelAccountsSheet: View {
             HStack {
                 Image(systemName: adding ? "person.badge.plus" : "person.2")
                     .font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.accentText).accessibilityHidden(true)
-                Text(adding ? "添加账户" : "面板账户").font(.system(size: 16, weight: .semibold))
+                Text(adding ? L("添加账户") : L("面板账户")).font(.system(size: 16, weight: .semibold))
                 if !adding { Text(list.count.formatted()).foregroundStyle(Theme.t3).monospacedDigit() }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if !adding {
-                    Button("添加账户", systemImage: "plus") { compose(true) }
+                    Button(L("添加账户"), systemImage: "plus") { compose(true) }
                         .buttonStyle(.borderless).disabled(busy || !store.status.isOpen)
                 }
             }
@@ -55,18 +55,18 @@ public struct PanelAccountsSheet: View {
                 if adding {
                     Form {
                         Section {
-                            TextField("用户名", text: $username).focused($naming)
+                            TextField(L("用户名"), text: $username).focused($naming)
                                 .textContentType(.username).autocorrectionDisabled()
-                            SecureField("密码", text: $password).textContentType(.newPassword)
+                            SecureField(L("密码"), text: $password).textContentType(.newPassword)
                         }
                         Section {
-                            levelPicker("权限", selection: $level)
+                            levelPicker(L("权限"), selection: $level)
                         }
                     }
                     .formStyle(.grouped)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if list.isEmpty {
-                    ContentUnavailableView("暂无账户", systemImage: "person.crop.circle")
+                    ContentUnavailableView(L("暂无账户"), systemImage: "person.crop.circle")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
@@ -87,33 +87,33 @@ public struct PanelAccountsSheet: View {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.danger)
                         .font(.callout).lineLimit(2).help(error)
                 } else if adding && kernel == nil {
-                    Text("找不到内核，无法生成密码哈希").font(.callout).foregroundStyle(Theme.t3)
+                    Text(L("找不到内核，无法生成密码哈希")).font(.callout).foregroundStyle(Theme.t3)
                 } else if adding && !username.isEmpty {
                     if !DeviceShape.validUsername(username) {
-                        Text("1–64 位英文字母、数字或 . _ - @").font(.callout).foregroundStyle(Theme.t3)
+                        Text(L("1–64 位英文字母、数字或 . _ - @")).font(.callout).foregroundStyle(Theme.t3)
                     } else if list.contains(where: { $0["username"]?.stringValue == username }) {
-                        Text("用户名已存在").font(.callout).foregroundStyle(Theme.danger)
+                        Text(L("用户名已存在")).font(.callout).foregroundStyle(Theme.danger)
                     }
                 }
                 Spacer(minLength: 0)
                 if adding {
-                    Button("取消") {
+                    Button(L("取消")) {
                         if dirty { discarding = true } else { cancel(list.isEmpty) }
                     }
                         .keyboardShortcut(.cancelAction)
-                    Button("添加") { add(to: list, snapshot: snapshot) }
+                    Button(L("添加")) { add(to: list, snapshot: snapshot) }
                         .keyboardShortcut(.defaultAction).disabled(!canAdd(list))
                 } else {
-                    Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                    Button(L("完成")) { dismiss() }.keyboardShortcut(.defaultAction)
                 }
             }
             .padding(.horizontal, 16).frame(height: 54).disabled(busy)
         }
         .frame(width: 482, height: 346)
         .interactiveDismissDisabled(busy || dirty)
-        .confirmationDialog("放弃新账户？", isPresented: $discarding, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { cancel(list.isEmpty) }
-            Button("继续编辑", role: .cancel) {}
+        .confirmationDialog(L("放弃新账户？"), isPresented: $discarding, titleVisibility: .visible) {
+            Button(L("放弃更改"), role: .destructive) { cancel(list.isEmpty) }
+            Button(L("继续编辑"), role: .cancel) {}
         }
         .onAppear { naming = adding }
         .onChange(of: submitting && !store.deviceBusy) { _, submitted in
@@ -121,11 +121,11 @@ public struct PanelAccountsSheet: View {
             submitting = false
             if store.deviceError == nil { compose(false) }
         }
-        .confirmationDialog("删除账户「\(removal?.name ?? "")」？", isPresented: Binding(
+        .confirmationDialog(L("删除账户「%@」？", removal?.name ?? ""), isPresented: Binding(
             get: { removal != nil }, set: { if !$0 { removal = nil } }
         ), titleVisibility: .visible, presenting: removal) { request in
-            Button("删除", role: .destructive) { save(request.remaining, snapshot: request.snapshot) }
-            Button("取消", role: .cancel) {}
+            Button(L("删除"), role: .destructive) { save(request.remaining, snapshot: request.snapshot) }
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
@@ -152,7 +152,7 @@ public struct PanelAccountsSheet: View {
                     .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
-            .help("删除账户 \(name)").accessibilityLabel("删除账户 \(name)")
+            .help(L("删除账户 %@", name)).accessibilityLabel(L("删除账户 %@", name))
         }
         .frame(height: 43)
     }
@@ -183,7 +183,7 @@ public struct PanelAccountsSheet: View {
     }
 
     private func save(_ accounts: [JSONValue], snapshot: PanelBindings) {
-        failure = snapshot.replaceAccounts(accounts) ? nil : "面板设置已变化，请核对后重试"
+        failure = snapshot.replaceAccounts(accounts) ? nil : L("面板设置已变化，请核对后重试")
     }
 
     private func add(to list: [JSONValue], snapshot: PanelBindings) {

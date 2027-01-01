@@ -22,7 +22,7 @@ public struct MacImportSource: View {
     @State private var issue: String?
 
     public init(
-        text: Binding<String>, busy: Bool, next: String = "预览", error: String? = nil, sealed: SealedAsk? = nil, open: @escaping () -> Void,
+        text: Binding<String>, busy: Bool, next: String = L("预览"), error: String? = nil, sealed: SealedAsk? = nil, open: @escaping () -> Void,
         preview: @escaping () -> Void, clear: @escaping () -> Void = {}
     ) {
         _text = text
@@ -46,10 +46,10 @@ public struct MacImportSource: View {
                         .font(.body.monospaced())
                         .autocorrectionDisabled()
                         .scrollContentBackground(.hidden)
-                        .accessibilityLabel("订阅地址、节点链接或配置文本")
+                        .accessibilityLabel(L("订阅地址、节点链接或配置文本"))
                         .frame(height: 86)
                     if text.isEmpty {
-                        Text("订阅地址、节点链接或配置文本").foregroundStyle(.tertiary)
+                        Text(L("订阅地址、节点链接或配置文本")).foregroundStyle(.tertiary)
                             .padding(.leading, 5).allowsHitTesting(false)
                     }
                 }.padding(13)
@@ -61,19 +61,19 @@ public struct MacImportSource: View {
             HStack(spacing: 16) {
                 Button {
                     guard let value = NSPasteboard.general.string(forType: .string), !value.isEmpty else {
-                        issue = "剪贴板没有可用文本"
+                        issue = L("剪贴板没有可用文本")
                         return
                     }
                     text = value
                     writing = true
-                } label: { Label("粘贴", systemImage: "doc.on.clipboard") }
-                Button { issue = nil; open() } label: { Label("选择文件…", systemImage: "folder") }
+                } label: { Label(L("粘贴"), systemImage: "doc.on.clipboard") }
+                Button { issue = nil; open() } label: { Label(L("选择文件…"), systemImage: "folder") }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if !text.isEmpty, sealed == nil {
                     Button { text = ""; writing = true } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                    }.help("清空").accessibilityLabel("清空")
+                    }.help(L("清空")).accessibilityLabel(L("清空"))
                 }
                 Button(next) { issue = nil; preview() }
                     .keyboardShortcut(.return, modifiers: .command)
@@ -107,7 +107,7 @@ struct MacImport: View {
                 }
                 Spacer()
                 if model.preview != nil {
-                    Button("重新选择") { model.back() }.buttonStyle(.link)
+                    Button(L("重新选择")) { model.back() }.buttonStyle(.link)
                 }
             }.padding(.horizontal, 24).padding(.vertical, 20)
             ScrollView {
@@ -122,18 +122,18 @@ struct MacImport: View {
                         .padding(16).background(.background, in: RoundedRectangle(cornerRadius: 14))
                     case .nodes(let source, let count, let skipped):
                         VStack(alignment: .leading, spacing: 14) {
-                            Label("\(count) 个节点", object: .node).font(.headline)
+                            Label(RivuletLanguage.current.count(.nodes, count), object: .node).font(.headline)
                             if case .source(let name, _) = source {
-                                Label("以后跟着「\(name)」更新", systemImage: "arrow.clockwise").foregroundStyle(.secondary)
+                                Label(L("以后跟着「%@」更新", name), systemImage: "arrow.clockwise").foregroundStyle(.secondary)
                             }
                             if !model.there {
                                 Divider()
-                                Picker(model.into == nil ? "加入组并设为默认出口" : "加入组", selection: $model.group) {
+                                Picker(model.into == nil ? L("加入组并设为默认出口") : L("加入组"), selection: $model.group) {
                                     ForEach(model.groupChoices, id: \.self) { Text($0).tag($0) }
                                 }
                             }
                             if !skipped.isEmpty {
-                                RowDisclosure("跳过 \(skipped.count) 项") { SkippedList(lines: skipped) }
+                                RowDisclosure(L("跳过 %@ 项", skipped.count)) { SkippedList(lines: skipped) }
                             }
                         }.padding(16).background(.background, in: RoundedRectangle(cornerRadius: 14))
                     case nil:
@@ -151,9 +151,9 @@ struct MacImport: View {
                 if model.busy { ProgressView().controlSize(.small) }
                 if model.preview == nil, model.into == nil { NearbyLine(sharing) }
                 Spacer()
-                Button("取消", action: close).keyboardShortcut(.cancelAction)
+                Button(L("取消"), action: close).keyboardShortcut(.cancelAction)
                 if model.preview != nil {
-                    Button(nodesOnly ? "添加节点" : "导入") { model.apply() }
+                    Button(nodesOnly ? L("添加节点") : L("导入")) { model.apply() }
                     .buttonStyle(.borderedProminent)
                     .disabled(nodesOnly && model.group.isEmpty)
                 }

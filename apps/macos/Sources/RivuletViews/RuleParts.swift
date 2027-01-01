@@ -36,7 +36,7 @@ public struct RuleQueryCard: View {
                                     }
                                 }
                                 .buttonStyle(.plain).foregroundStyle(Color.accentColor)
-                                .help("定位到\(row.name)").accessibilityLabel("定位到\(row.name)")
+                                .help(L("定位到%@", row.name)).accessibilityLabel(L("定位到%@", row.name))
                             } else {
                                 Text(row.name)
                             }
@@ -49,10 +49,10 @@ public struct RuleQueryCard: View {
                     .lineLimit(1).truncationMode(.middle)
                     if model.verifySince != nil {
                         HStack(spacing: 6) {
-                            Button(model.verifying ? "核对中…" : "核对新连接") { Task { await model.verifyResponse() } }
+                            Button(model.verifying ? L("核对中…") : L("核对新连接")) { Task { await model.verifyResponse() } }
                                 .buttonStyle(.link).disabled(model.verifying)
-                                .help("重新访问后，从近期连接中查找保存后收到的应用响应")
-                            Text(model.observedRoute ?? "等待重新访问").lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                                .help(L("重新访问后，从近期连接中查找保存后收到的应用响应"))
+                            Text(model.observedRoute ?? L("等待重新访问")).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                         }.font(.callout)
                     } else if let reason = e.reason {
                         Text(reason).font(.callout).foregroundStyle(.secondary).lineLimit(1).help(reason)
@@ -60,14 +60,14 @@ public struct RuleQueryCard: View {
                 }
                 Spacer(minLength: 0)
                 resolveButton.controlSize(.small).fixedSize()
-                Button("改走…") { model.addDestination() }
+                Button(L("改走…")) { model.addDestination() }
                     .controlSize(.small).fixedSize()
-                Button("判定过程") { showTrace.toggle() }
+                Button(L("判定过程")) { showTrace.toggle() }
                     .controlSize(.small).fixedSize()
                     .popover(isPresented: $showTrace, arrowEdge: .bottom) { trace(e) }
             } else {
                 ProgressView().controlSize(.small)
-                Text("查询中…").foregroundStyle(.secondary)
+                Text(L("查询中…")).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
@@ -106,16 +106,16 @@ public struct RuleQueryCard: View {
                 if let row = e.matched {
                     if row.index != nil || e.usedDefault {
                         Button(action: locate) { Label(row.name, systemImage: "scope") }
-                            .labelStyle(.titleAndIcon).accessibilityLabel("定位到\(row.name)")
+                            .labelStyle(.titleAndIcon).accessibilityLabel(L("定位到%@", row.name))
                     } else {
                         Text(row.name)
                     }
                 }
                 if model.verifySince != nil {
                     HStack(spacing: 8) {
-                        Button(model.verifying ? "核对中…" : "核对新连接") { Task { await model.verifyResponse() } }
+                        Button(model.verifying ? L("核对中…") : L("核对新连接")) { Task { await model.verifyResponse() } }
                             .disabled(model.verifying)
-                        Text(model.observedRoute ?? "等待重新访问").foregroundStyle(.secondary)
+                        Text(model.observedRoute ?? L("等待重新访问")).foregroundStyle(.secondary)
                     }
                     .font(.subheadline)
                 } else if let reason = e.reason {
@@ -123,14 +123,14 @@ public struct RuleQueryCard: View {
                 }
                 HStack(spacing: 10) {
                     resolveButton
-                    Button("改走…") { model.addDestination() }
-                    Button("判定过程") { showTrace = true }
+                    Button(L("改走…")) { model.addDestination() }
+                    Button(L("判定过程")) { showTrace = true }
                 }
                 .buttonStyle(.bordered).font(.subheadline).padding(.top, 2)
             } else {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("查询中…").foregroundStyle(.secondary)
+                    Text(L("查询中…")).foregroundStyle(.secondary)
                 }
             }
         }
@@ -157,10 +157,10 @@ public struct RuleQueryCard: View {
             let groups = chain.last == outbound ? chain.dropLast() : chain[...]
             let node = model.store.outboundName(outbound)
             return (groups + [node]).joined(separator: " → ")
-        case .reject(let drop): return drop ? "丢弃" : "拦截"
-        case .pending(let need): return need == "resolve" ? "待解析域名" : "待识别域名"
+        case .reject(let drop): return drop ? L("丢弃") : L("拦截")
+        case .pending(let need): return need == "resolve" ? L("待解析域名") : L("待识别域名")
         case .error(let message): return message
-        case nil: return explanation.matched == nil ? "无结论" : nil
+        case nil: return explanation.matched == nil ? L("无结论") : nil
         }
     }
 
@@ -183,10 +183,10 @@ public struct RuleQueryCard: View {
                             Spacer(minLength: 0)
                             Group {
                                 switch row.result {
-                                case .matched: Text("命中").foregroundStyle(Color.accentColor)
-                                case .missed: Text("未命中")
-                                case .pending: Text("待判断")
-                                case .skipped: Text("跳过")
+                                case .matched: Text(L("命中")).foregroundStyle(Color.accentColor)
+                                case .missed: Text(L("未命中"))
+                                case .pending: Text(L("待判断"))
+                                case .skipped: Text(L("跳过"))
                                 }
                             }
                             .font(.callout).foregroundStyle(.secondary).fixedSize()
@@ -212,22 +212,22 @@ public struct RuleQueryCard: View {
     }
 
     private var sets: String {
-        guard let m = model.inSets else { return model.explanation == nil ? " " : "规则集：查询失败" }
+        guard let m = model.inSets else { return model.explanation == nil ? " " : L("规则集：查询失败") }
         var parts: [String] = []
         if m.matches.isEmpty {
-            parts.append("规则集：无")
+            parts.append(L("规则集：无"))
         } else {
             let byTag = Dictionary(grouping: m.matches, by: \.name)
             parts.append(
-                "规则集：" + byTag.keys.sorted().map { tag in
+                L("规则集：") + byTag.keys.sorted().map { tag in
                     let hits = byTag[tag]!.map { h in "\(RuleText.fields.first { $0.key == h.field }?.label ?? h.field) \(h.value)" }
-                    return "\(tag)（\(hits.joined(separator: "、"))）"
-                }.joined(separator: "、"))
+                    return L("%@（%@）", tag, hits.joined(separator: L("、")))
+                }.joined(separator: L("、")))
         }
         if let un = m.unavailable, !un.isEmpty {
-            parts.append("无法查询：" + un.map { "\($0.name)（\($0.reasonText)）" }.joined(separator: "、"))
+            parts.append(L("无法查询：") + un.map { L("%@（%@）", $0.name, $0.reasonText) }.joined(separator: L("、")))
         }
-        return parts.joined(separator: "；")
+        return parts.joined(separator: L("；"))
     }
 }
 
@@ -248,8 +248,8 @@ package struct RuleTraceSheet: View {
     package var body: some View {
         NavigationStack {
             ScrollView { RuleQueryCard.trace(explanation, title: title, sets: sets) }
-                .navigationTitle("判定过程").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
+                .navigationTitle(L("判定过程")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("完成")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -305,10 +305,10 @@ public struct StatusBadges: View {
         HStack(spacing: 6) {
             if let o = origin.overlay {
                 let duration = o.expiresAtMs.map { Format.remaining($0, now: now) }
-                let full = duration.map { $0 + "后到期" } ?? "临时"
+                let full = duration.map { $0 + L("后到期") } ?? L("临时")
                 HStack(spacing: 3) {
                     Image(systemName: "timer")
-                    Text(duration ?? "临时")
+                    Text(duration ?? L("临时"))
                 }
                 .foregroundStyle(Theme.temporary)
                 .accessibilityElement(children: .ignore)
@@ -316,7 +316,7 @@ public struct StatusBadges: View {
                 .fixedSize(horizontal: !size.isAccessibilitySize, vertical: true)
             }
             if origin.disabled {
-                Image(systemName: "pause.circle").foregroundStyle(.secondary).help("已停用").accessibilityLabel("已停用")
+                Image(systemName: "pause.circle").foregroundStyle(.secondary).help(L("已停用")).accessibilityLabel(L("已停用"))
             }
             if let f = finding {
                 Image(systemName: RuleText.neverMatches(f) ? "exclamationmark.triangle.fill" : "info.circle")
@@ -331,7 +331,7 @@ public struct StatusBadges: View {
 
 extension RuleSetText {
     package static func updated(_ r: RuleSetStatus, now: Date) -> String {
-        cachedDownload(r.code, updated: r.updatedAtMs, now: now) ?? r.updatedAtMs.map { "\(Format.ago($0, now: now))更新" } ?? "等待第一次下载"
+        cachedDownload(r.code, updated: r.updatedAtMs, now: now) ?? r.updatedAtMs.map { L("%@更新", Format.ago($0, now: now)) } ?? L("等待第一次下载")
     }
 }
 
@@ -353,9 +353,9 @@ extension RuleText {
 
     /// `被第 2 条「example sites」挡住`.
     public static func finding(_ f: RuleFinding) -> String {
-        guard neverMatches(f) else { return "只对直接用 IP 访问的连接有效" }
-        guard let by = f.shadowedBy else { return "不会命中" }
-        return "被第 \(by + 1) 条\(f.shadowedByName.map { "「\($0)」" } ?? "")挡住"
+        guard neverMatches(f) else { return L("只对直接用 IP 访问的连接有效") }
+        guard let by = f.shadowedBy else { return L("不会命中") }
+        return L("被第 %@ 条%@挡住", by + 1, f.shadowedByName.map { L("「%@」", $0) } ?? "")
     }
 }
 
@@ -383,7 +383,7 @@ public struct RouteWords: View {
         let text: String
         let color: Color
         if reject {
-            text = drop ? "丢弃" : "拦截"
+            text = drop ? L("丢弃") : L("拦截")
             color = Theme.reject
         } else if let outbound, store.isDirect(outbound) {
             text = store.outboundName(outbound)
@@ -441,7 +441,7 @@ public struct HitFigure: View {
     }
 
     private var when: some View {
-        Text(last.map { Format.ago($0, now: now) } ?? "没命中过").font(.overview(11, .caption)).foregroundStyle(Theme.t4)
+        Text(last.map { Format.ago($0, now: now) } ?? L("没命中过")).font(.overview(11, .caption)).foregroundStyle(Theme.t4)
     }
 
     private var figures: some View {

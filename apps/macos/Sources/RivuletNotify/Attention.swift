@@ -51,10 +51,10 @@ public struct Attention: Identifiable, Equatable, Sendable {
 
         public var title: String {
             switch self {
-            case .undoAgent: "撤销"
-            case .openAgentChange: "查看"
+            case .undoAgent: L("撤销")
+            case .openAgentChange: L("查看")
             case .stopAccess: TextTable.text(.message, "link_disallow")
-            case .removeEndpoint: "不要了"
+            case .removeEndpoint: L("不要了")
             default: button.map { TextTable.text(.button, $0.rawValue) } ?? ""
             }
         }

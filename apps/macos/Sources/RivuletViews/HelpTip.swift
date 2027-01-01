@@ -1,3 +1,4 @@
+import RivuletKit
 import SwiftUI
 
 /// An explanation the page does not show: a small ⓘ that opens it in a popover. For the
@@ -17,7 +18,7 @@ public struct HelpTip: View {
             Image(systemName: "info.circle").foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("说明")
+        .accessibilityLabel(L("说明"))
         .popover(isPresented: $shown) {
             Text(text)
                 .font(.callout)

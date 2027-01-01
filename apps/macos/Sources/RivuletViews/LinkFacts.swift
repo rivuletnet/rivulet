@@ -24,8 +24,17 @@ package struct LinkFacts {
     }
 
     package struct Section: Identifiable {
-        package enum Kind: String {
-            case route = "实际路径", metrics = "本次连接", stages = "分段与传输", addresses = "网络与地址"
+        package enum Kind: Hashable {
+            case route, metrics, stages, addresses
+
+            package var rawValue: String {
+                switch self {
+                case .route: L("实际路径")
+                case .metrics: L("本次连接")
+                case .stages: L("分段与传输")
+                case .addresses: L("网络与地址")
+                }
+            }
         }
         package let kind: Kind
         package let fields: [Field]
@@ -53,34 +62,34 @@ package struct LinkFacts {
         }
         let both = comparison != nil
         let groups = max(primary.trace.groups.count, comparison?.trace.groups.count ?? 0)
-        var route: [Field?] = [both ? point("来源") { $0.source } : nil, point("入口") { $0.inlet }, point("命中规则", rule)]
+        var route: [Field?] = [both ? point(L("来源")) { $0.source } : nil, point(L("入口")) { $0.inlet }, point(L("命中规则"), rule)]
         for i in 0..<groups {
-            route.append(point(i == 0 ? "策略组" : i == 1 ? "下级组" : "下级组 \(i)") { $0.groups.indices.contains(i) ? $0.groups[i] : nil })
+            route.append(point(i == 0 ? L("策略组") : i == 1 ? L("下级组") : L("下级组 %@", i)) { $0.groups.indices.contains(i) ? $0.groups[i] : nil })
         }
-        route += [point("出口") { $0.exit }, both ? point("目标") { $0.host } : nil, line("协议") { $0.trace.row.kindLine }]
+        route += [point(L("出口")) { $0.exit }, both ? point(L("目标")) { $0.host } : nil, line(L("协议")) { $0.trace.row.kindLine }]
 
         let metrics: [Field?] = [
-            both ? line("结果") { item in
+            both ? line(L("结果")) { item in
                 let trace = item.trace
                 if trace.status == .failed { return FlowFacts.failureWords(trace.row, direct: trace.direct) }
                 return trace.row.ending ?? trace.row.resultLabel
             } : nil,
-            line("开始") { Self.clock($0.trace.row.startedMs) },
-            line("耗时") { item in
+            line(L("开始")) { Self.clock($0.trace.row.startedMs) },
+            line(L("耗时")) { item in
                 let row = item.trace.row
                 guard let end = row.endedMs, end >= row.startedMs, !row.fellBack, row.tries.isEmpty else { return nil }
                 return FlowFacts.duration(end - row.startedMs).text
             },
             line(InsightConnections.fallback) { $0.trace.row.fellBack ? Self.tried($0.trace.row) : nil },
-            line("失败") { $0.trace.row.fellBack ? nil : Self.tried($0.trace.row) },
-            line("首字节", keep: Self.wentOut(primary.trace)) { Self.ms($0.trace.row.timing?.firstDownloadMs) },
+            line(L("失败")) { $0.trace.row.fellBack ? nil : Self.tried($0.trace.row) },
+            line(L("首字节"), keep: Self.wentOut(primary.trace)) { Self.ms($0.trace.row.timing?.firstDownloadMs) },
             line(TextTable.text(.word, "side.download")) { Self.moved($0.trace, \.downloaded) },
             line(TextTable.text(.word, "side.upload")) { Self.moved($0.trace, \.uploaded) },
         ]
 
         let stages: [Field?] = [
             // They follow one another and add up to the first byte.
-            line("匹配规则") { Self.ms($0.trace.row.timing?.wait?.routingMs) },
+            line(L("匹配规则")) { Self.ms($0.trace.row.timing?.wait?.routingMs) },
             line(InsightLeg.dns.title) { Self.ms($0.trace.row.timing?.wait?.dnsMs) },
             line(InsightLeg.node.title) { Self.ms($0.trace.row.timing?.wait?.nodeMs) },
             line(InsightLeg.site.title) { item in
@@ -89,33 +98,33 @@ package struct LinkFacts {
             },
             line(InsightLeg.processing.title) { Self.ms($0.trace.row.timing?.wait?.processingMs) },
             line(FlowFacts.awaitsApp) { Self.ms($0.trace.row.timing?.wait?.appMs) },
-            line("往返") { Self.ms($0.trace.row.transfer?.path?.rttMs) },
-            line("排队") { item in
+            line(L("往返")) { Self.ms($0.trace.row.transfer?.path?.rttMs) },
+            line(L("排队")) { item in
                 guard let path = item.trace.row.transfer?.path else { return nil }
                 if let value = path.queueMs { return Self.ms(value) }
                 guard let measured = path.rttMs, let baseline = path.baseRttMs else { return nil }
                 return Self.ms(max(0, measured - baseline)).map { "≈ " + $0 }
             },
-            line("重传段") { $0.trace.row.transfer?.path?.outRetransmitted.map { String($0) } },
-            line("乱序段") { $0.trace.row.transfer?.path?.inOutOfOrder.map { String($0) } },
+            line(L("重传段")) { $0.trace.row.transfer?.path?.outRetransmitted.map { String($0) } },
+            line(L("乱序段")) { $0.trace.row.transfer?.path?.inOutOfOrder.map { String($0) } },
         ]
 
         let addresses: [Field?] = [
             line(TextTable.text(.objectKind, "network")) { $0.trace.row.networkId.flatMap(network) },
-            line("复用") { item in
+            line(L("复用")) { item in
                 let row = item.trace.row
                 return row.timing?.reused.map { reused in
-                    reused ? (row.detail?.session.map { "会话 #\($0.id)" } ?? "已复用") : "新建"
+                    reused ? (row.detail?.session.map { L("会话 #%@", $0.id) } ?? L("已复用")) : L("新建")
                 }
             },
-            line("源地址", address: true) { $0.trace.row.source },
-            line("目的地址", address: true) { $0.trace.row.destination },
-            line("实际对端", address: true) { $0.trace.row.detail?.remote },
+            line(L("源地址"), address: true) { $0.trace.row.source },
+            line(L("目的地址"), address: true) { $0.trace.row.destination },
+            line(L("实际对端"), address: true) { $0.trace.row.detail?.remote },
             line("DNS") { item in
                 item.trace.row.detail?.dns?.lookups?.map { lookup in
                     let address = (lookup.addresses ?? []).joined(separator: ", ")
                     return [lookup.queryType, lookup.server, address, Self.ms(lookup.elapsedMs),
-                            lookup.cached == true ? "缓存" : nil].compactMap { $0 }.joined(separator: "  ")
+                            lookup.cached == true ? L("缓存") : nil].compactMap { $0 }.joined(separator: "  ")
                 }.joined(separator: "\n")
             },
         ]

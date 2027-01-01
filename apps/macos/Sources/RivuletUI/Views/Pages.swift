@@ -27,16 +27,16 @@ struct RerouteSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("更改走向").font(.headline)
+            Text(L("更改走向")).font(.headline)
             Form {
                 RerouteFields(model: model, draft: $draft)
             }
             HStack {
-                HelpTip("走向因此改变的连接会断开重连。选了时长就是临时修改，不写进配置文件，可以在菜单栏撤销。规则排在\(model.placement(draft))。")
+                HelpTip(L("走向因此改变的连接会断开重连。选了时长就是临时修改，不写进配置文件，可以在菜单栏撤销。规则排在%@。", model.placement(draft)))
                 Spacer()
-                Button("取消", role: .cancel) { model.reroute = nil }
+                Button(L("取消"), role: .cancel) { model.reroute = nil }
                     .keyboardShortcut(.cancelAction)
-                Button("更改") { model.commitReroute(draft) }
+                Button(L("更改")) { model.commitReroute(draft) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(draft.outbound == draft.current)
             }

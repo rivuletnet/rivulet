@@ -114,7 +114,7 @@ package struct InspectorMore<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    package init(_ title: String = "更多设置", open: Binding<Bool>, @ViewBuilder content: () -> Content) {
+    package init(_ title: String = L("更多设置"), open: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
         _open = open
         self.content = content()
@@ -134,7 +134,7 @@ package struct InspectorMore<Content: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(open ? "已展开" : "已收起")
+        .accessibilityValue(open ? L("已展开") : L("已收起"))
         if open { content }
         #else
         RowDisclosure(title, isExpanded: $open) { content }
@@ -188,12 +188,12 @@ package struct SlidingBar<Bar: View>: View {
 
 /// Saves into the file, or for a while from its menu.
 package struct SaveMenu: View {
-    var title = "保存"
+    var title = L("保存")
     let ready: Bool
     let write: () -> Void
     let apply: (RerouteDraft.Duration) -> Void
 
-    package init(title: String = "保存", ready: Bool, write: @escaping () -> Void, apply: @escaping (RerouteDraft.Duration) -> Void) {
+    package init(title: String = L("保存"), ready: Bool, write: @escaping () -> Void, apply: @escaping (RerouteDraft.Duration) -> Void) {
         self.title = title
         self.ready = ready
         self.write = write
@@ -203,7 +203,7 @@ package struct SaveMenu: View {
     package var body: some View {
         Menu {
             ForEach(RerouteDraft.Duration.temporary, id: \.self) { d in
-                Button("临时应用 \(d.label)") { apply(d) }
+                Button(L("临时应用 %@", d.label)) { apply(d) }
             }
         } label: {
             Text(title)
@@ -213,6 +213,6 @@ package struct SaveMenu: View {
         .fixedSize()
         .buttonStyle(.borderedProminent)
         .disabled(!ready)
-        .help("写进配置文件；菜单里可以只临时应用")
+        .help(L("写进配置文件；菜单里可以只临时应用"))
     }
 }
