@@ -23,10 +23,13 @@ public sealed record ConfigPatch(JsonArray Effective, JsonArray? File)
     public ConnectionPolicy? Policy => Effective.Any(op => (string?)op?["section"] == "rules") ? ConnectionPolicy.Disconnect : null;
 }
 
-/// <param name="Note">What a temporary change is called.</param>
+/// <param name="Note">Localized description for prompts and errors.</param>
 /// <param name="Make">The change to the configuration as it is then; null when what it changes is no longer as it was.</param>
 public sealed record Edit(string Note, Func<ConfigView, ConfigPatch?> Make)
 {
+    /// <summary>Only names, positions and routing values travel with a temporary change.</summary>
+    public string? OverlayNote { get; init; }
+
     /// <summary>The name something had and the one it gets.</summary>
     public (string Section, string From, string To)? Renamed { get; init; }
 }
@@ -123,7 +126,7 @@ public sealed class EditDesk(KernelStore store)
             if (life.Ms() is { } lasts)
             {
                 var change = Made(edit, view);
-                await store.Connection.Call(Methods.OverlayAdd, new NewOverlay { Actor = KernelStore.Actor, BaseGeneration = view.Generation, ReplacesOverlays = replaces is null ? null : [replaces.Id], ConnectionPolicy = change.Policy, ExpiresInMs = lasts, Note = edit.Note, Patch = change.Effective.ToJsonString() });
+                await store.Connection.Call(Methods.OverlayAdd, new NewOverlay { Actor = KernelStore.Actor, BaseGeneration = view.Generation, ReplacesOverlays = replaces is null ? null : [replaces.Id], ConnectionPolicy = change.Policy, ExpiresInMs = lasts, Note = edit.OverlayNote, Patch = change.Effective.ToJsonString() });
                 return null;
             }
             var made = Made(edit, view);

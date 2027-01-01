@@ -40,6 +40,16 @@ import Testing
         #expect(words(Self.problem(.ipv6Unreachable, ConclusionObject(kind: .network, name: "n"))).title == "家里 IPv6 不通")
     }
 
+    @Test func stateUsesTheNamedVariantOrFallsBackToTheObject() {
+        var problem = Self.problem(.failing, ConclusionObject(kind: .site, name: "github.com"))
+        problem.text = "problem.failing/failing_more"
+        #expect(words(problem).state == "失败变多")
+        problem.text = "problem.failing/new"
+        #expect(words(problem).state == "打不开")
+        problem.text = nil
+        #expect(words(problem).state == "打不开")
+    }
+
     /// `蜂窝的 DNS`, `Home 的 DNS`.
     @Test func noSpaceStandsBetweenAChineseNameAndDe() {
         for (name, title) in [("蜂窝", "蜂窝的 DNS 不回应"), ("Home", "Home 的 DNS 不回应")] {

@@ -601,7 +601,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
         anew {
             val now = runCatching { Explanation(store.connection.call(Methods.routeExplain, question), list.map { it.rule }) }.getOrNull()
             val e = RuleEditing(RuleEditing.Kind.New(before(now)), draft, toFile = false, lookup = lookup)
-            store.apply(bound(change(e)!!, false), e.duration, note(e.copy(draft = draft.copy(name = whole.name))))
+            store.apply(bound(change(e)!!, false), e.duration, "${site.key} → $to")
         }
         sent = Sent(site.key, site.name ?: site.key, to, Duration.Hour)
     }
@@ -621,8 +621,8 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
             // One of the same conditions, kept earlier, goes there now instead of being hidden.
             fun conditions(rule: JsonElement) = JsonObject((rule as JsonObject) - "name" - "to")
             val same = list.getOrNull(o.index + 1)?.takeIf { it.fileIndex != null && !it.disabled && conditions(it.rule) == conditions(o.rule) }
-            if (same == null) store.apply(bound(placed(draft) { RuleOps.insert(list, fileRules, o.index, it) }, true), note = tr(S.add_named_rule, draft.name), replaces = overlay)
-            else store.apply(bound(placed(RuleDraft.of(same.rule).copy(outbound = to)) { RuleOps.replace(list, fileRules, same.index, it) }, true), note = tr(S.edit_rule, same.name ?: draft.name), replaces = overlay)
+            if (same == null) store.apply(bound(placed(draft) { RuleOps.insert(list, fileRules, o.index, it) }, true), replaces = overlay)
+            else store.apply(bound(placed(RuleDraft.of(same.rule).copy(outbound = to)) { RuleOps.replace(list, fileRules, same.index, it) }, true), replaces = overlay)
         }
         if (kept) sent = Sent(site.key, site.name ?: site.key, to, null)
     }
@@ -862,13 +862,15 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
         sent = Sent(site, if (whole) lookup.site?.name ?: site else site, to, e.duration.takeIf { temporary }, rule)
     }
 
-    /** The history's note for a change: `新增规则「x」`. */
+    /** Only names, positions and routing values travel with the temporary change. */
     private fun note(e: RuleEditing): String {
-        val label = e.draft.name.trim().ifEmpty { RuleText.conditions(e.draft.rule) }
+        val name = e.draft.name.trim()
+        val to = if (e.draft.action == RuleDraft.Action.Reject) "reject" else e.draft.outbound
+        if (e.lookup != null && !e.inPlace) return "${e.lookup.target(e.draft.rows.firstOrNull())} → $to"
         return when (val k = e.kind) {
-            is RuleEditing.Kind.New -> if (e.lookup != null && !e.inPlace) tr(S.change_route_for, label) else tr(S.add_named_rule, label)
-            is RuleEditing.Kind.Edit -> tr(S.edit_rule, label)
-            is RuleEditing.Kind.Move -> tr(S.move_rule_to_position, label, k.to + 1)
+            is RuleEditing.Kind.New -> "+ ${name.ifEmpty { "#${k.at + 1}" }} → $to"
+            is RuleEditing.Kind.Edit -> "~ ${name.ifEmpty { "#${k.index + 1}" }} → $to"
+            is RuleEditing.Kind.Move -> "#${k.from + 1} → #${k.to + 1}"
         }
     }
 
@@ -880,7 +882,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
 
     /** Removes a rule: from the file, or for a while as a temporary modification. */
     fun remove(o: RuleOrigin, write: Boolean, duration: Duration = Duration.Hour, done: () -> Unit = {}) =
-        press(o, tr(S.delete_failed), duration, tr(S.remove_rule, o.name ?: RuleText.conditions(o.rule)), tr(S.deleted).takeIf { write }, done) { bound(RuleOps.remove(list, fileRules, o.index), write) }
+        press(o, tr(S.delete_failed), duration, "− ${o.name ?: "#${o.index + 1}"}", tr(S.deleted).takeIf { write }, done) { bound(RuleOps.remove(list, fileRules, o.index), write) }
 
     /** Applies the change a button in the list makes to the rule [o]; [failed] starts why not,
      * [told] says it is done, with the way back. */

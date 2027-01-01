@@ -1315,8 +1315,6 @@
     <string name="transfer_incomplete_ask_the_sender_to_try">没收完，请对方再发一次</string>
     <string name="creation_failed_reason">新建失败：%1$s</string>
     <string name="disconnected_status">断开了</string>
-    <string name="add_named">新增「%1$s」</string>
-    <string name="edit_named">修改「%1$s」</string>
     <string name="deletion_failed">删除失败：%1$s</string>
     <string name="remote_desktop">远程桌面</string>
     <string name="mail">邮件</string>
@@ -1350,14 +1348,9 @@
     <string name="couldn_t_switch_back">换回失败</string>
     <string name="not_written_to_configuration">没有写进配置</string>
     <string name="can_t_edit_this_configuration">这份配置改不了</string>
-    <string name="add_named_rule">新增规则「%1$s」</string>
-    <string name="edit_rule">修改规则「%1$s」</string>
     <string name="rule_changed_elsewhere">这条规则已在别处改过</string>
-    <string name="change_route_for">更改「%1$s」的走向</string>
-    <string name="move_rule_to_position">规则「%1$s」移到第 %2$s 条</string>
     <string name="action_failed">%1$s失败</string>
     <string name="enabled_status">已启用</string>
-    <string name="remove_rule">去掉规则「%1$s」</string>
     <string name="configuration_just_changed_retry">配置刚被改过，再试一次</string>
     <string name="other_outbounds">其他出口</string>
     <string name="filters_tab">清洗</string>

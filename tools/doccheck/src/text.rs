@@ -22,7 +22,7 @@ pub const RUST: &str = "crates/cli/src/text.gen.rs";
 pub const NAMES: &str = "crates/config/src/import/names.gen.rs";
 
 /// The families, in the order the outputs list them, with what each holds (for the page).
-pub const FAMILIES: [(&str, &str); 15] = [
+pub const FAMILIES: [(&str, &str); 16] = [
     ("reason", "原因码的短语"),
     ("next", "看到原因之后可以做什么，按原因码"),
     ("event", "事件的标题"),
@@ -33,6 +33,7 @@ pub const FAMILIES: [(&str, &str); 15] = [
     ("button", "结论的按钮"),
     ("stage", "连接的阶段"),
     ("problem", "洞察里的问题，按种类"),
+    ("problem_state", "洞察里的问题，已显示对象时的短状态"),
     ("leg", "时间花在哪一段"),
     ("object_kind", "结论对象的种类"),
     ("conclusion_end", "结论结束的原因"),

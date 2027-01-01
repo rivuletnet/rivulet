@@ -30,6 +30,21 @@ it('localizes quantities without interpreting the inserted data', async () => {
   expect(ago(0, 120000)).toBe('2 минуты назад');
 });
 
+it.each([
+  ['zh', '变慢', '连不上', '打不开'],
+  ['en', 'Slow', 'Unreachable', 'Unavailable'],
+  ['ru', 'Медленно', 'Нет связи', 'Недоступен'],
+] as const)('uses standalone problem states for %s', async (choice, slow, node, site) => {
+  vi.resetModules();
+  localStorage.setItem('rivulet.language', choice);
+  const { said } = await import('./insight/problems');
+  expect([said('slow', 'exit'), said('failing', 'exit'), said('failing', 'site')]).toEqual([
+    slow,
+    node,
+    site,
+  ]);
+});
+
 it('keeps the current tab usable when both storage operations are denied', async () => {
   vi.resetModules();
   const denied = () => {

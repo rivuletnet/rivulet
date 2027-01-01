@@ -59,7 +59,7 @@ public sealed class Rerouting(KernelStore store)
             if (index < 0 || before.Ops.GetArrayLength() != 1 || DeviceShape.Text(before.Ops[0], "op") != "insert_rule") return null;
             rules.RemoveAt(index);
             return RuleChange.Insert(rules, index, rule);
-        }), Life.Hour, replaces: before);
+        }) { OverlayNote = $"{site} → {outbound}" }, Life.Hour, replaces: before);
         return done ? Standing(site)?.Overlay : null;
     }
 

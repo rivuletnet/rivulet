@@ -226,7 +226,6 @@
         how === 'overlay'
           ? await rpc.call('overlay.add', {
               patch,
-              note: tr('在配置文本里的修改', 'Configuration text edits', 'Правки текста конфигурации'),
               expires_in_ms: expires,
               base_generation: generation,
             })

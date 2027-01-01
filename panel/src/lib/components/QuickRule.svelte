@@ -107,12 +107,13 @@
       reviewing = true;
       return;
     }
+    const note = `${value.trim()} → ${String(rule.to ?? rule.action)}`;
     busy = true;
     const r = await app.run(
       () =>
         app.kernel.rpc.call('overlay.add', {
           patch: JSON.stringify(change?.overlay),
-          note: String(rule?.name ?? ''),
+          note,
           expires_in_ms: expires,
           base_generation: app.config?.generation ?? null,
           connection_policy: 'disconnect',

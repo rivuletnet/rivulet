@@ -1315,8 +1315,6 @@
     <string name="transfer_incomplete_ask_the_sender_to_try">Передача не завершена. Попросите отправить ещё раз.</string>
     <string name="creation_failed_reason">Ошибка создания: %1$s</string>
     <string name="disconnected_status">Связь прервана</string>
-    <string name="add_named">Добавить «%1$s»</string>
-    <string name="edit_named">Изменить «%1$s»</string>
     <string name="deletion_failed">Ошибка удаления: %1$s</string>
     <string name="remote_desktop">Удалённый рабочий стол</string>
     <string name="mail">Почта</string>
@@ -1350,14 +1348,9 @@
     <string name="couldn_t_switch_back">Не удалось вернуть маршрут</string>
     <string name="not_written_to_configuration">Не записано в конфигурацию</string>
     <string name="can_t_edit_this_configuration">Конфигурацию нельзя изменить</string>
-    <string name="add_named_rule">Добавить правило «%1$s»</string>
-    <string name="edit_rule">Изменить правило «%1$s»</string>
     <string name="rule_changed_elsewhere">Правило изменено извне</string>
-    <string name="change_route_for">Сменить маршрут для «%1$s»</string>
-    <string name="move_rule_to_position">Переместить правило «%1$s» на позицию %2$s</string>
     <string name="action_failed">Ошибка «%1$s»</string>
     <string name="enabled_status">Включено</string>
-    <string name="remove_rule">Убрать правило «%1$s»</string>
     <string name="configuration_just_changed_retry">Конфигурация изменилась. Повторите попытку.</string>
     <string name="other_outbounds">Другие выходы</string>
     <string name="filters_tab">Фильтры</string>

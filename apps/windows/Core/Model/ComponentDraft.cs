@@ -161,7 +161,11 @@ public sealed class ComponentDraft
                 if (original is null ? ComponentChange.Names(config).Contains(Name.Trim()) : there is not { } now || !JsonElement.DeepEquals(now, _was!.Value)) return null;
                 return _added && file ? FollowedFile.Save(value, Section, original, members, config) : ComponentChange.Save(value, Section, original, members, config);
             }
-            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), Original ?? Name.Trim()), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null) { Renamed = Renamed is var (from, to) ? (Section, from, to) : null };
+            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), Original ?? Name.Trim()), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null)
+            {
+                OverlayNote = Original is null ? "+ " + Name.Trim() : "~ " + Original,
+                Renamed = Renamed is var (from, to) ? (Section, from, to) : null,
+            };
         }
     }
 
@@ -226,6 +230,7 @@ public static class Removal
         JsonArray? On(JsonElement config, bool file) => ComponentChange.Find(config, section, name) is not { } now || was is not { } then || !JsonElement.DeepEquals(now, then) ? null
             : file && followed ? FollowedFile.Remove(name, section) : new ComponentRemoval(name, section, config, store.Catalog).Ops;
         // One without effect leaves nothing to change but the file.
-        return new(Words.Text(TextTable.Message, "history_source_removed/unknown", new Dictionary<string, string> { ["name"] = name }), view => (idle ? [] : On(view.Config, false)) is { } effective ? new(effective, On(view.File.Config, true)) : null);
+        return new(Words.Text(TextTable.Message, "history_source_removed/unknown", new Dictionary<string, string> { ["name"] = name }), view => (idle ? [] : On(view.Config, false)) is { } effective ? new(effective, On(view.File.Config, true)) : null)
+        { OverlayNote = "− " + name };
     }
 }

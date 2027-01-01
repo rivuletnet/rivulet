@@ -217,9 +217,11 @@ class NodeEditTest {
         assertEquals(was + ("name" to JsonPrimitive("renamed")), nodes.editing!!.value)
         nodes.beginNewGroup(types[0], listOf("hk-ss"))
         nodes.update { it.copy(toFile = false) }
+        val group = nodes.editing!!.name
         nodes.commit {}
         advanceUntilIdle()
-        assertTrue("overlay.add" in sample.calls)
+        val request = sample.sent.last { it.first == "overlay.add" }.second
+        assertEquals("+ $group", Json.parseToJsonElement(request)["note"].string)
         assertTrue(nodes.removal("us-naive").places.isEmpty())
         nodes.delete("us-naive", write = true) {}
         advanceUntilIdle()

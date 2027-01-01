@@ -165,6 +165,26 @@ fn every_value_the_kernel_names_has_its_words() {
     );
 }
 
+#[test]
+fn every_problem_variant_has_a_standalone_state_in_each_language() {
+    let table = text::load(&repo_root()).unwrap();
+    let problems = table.iter().find(|f| f.name == "problem").unwrap();
+    let states = table.iter().find(|f| f.name == "problem_state").unwrap();
+    assert_eq!(states.entries.len(), problems.entries.len());
+    for problem in &problems.entries {
+        let state = states
+            .get(&problem.key)
+            .unwrap_or_else(|| panic!("missing problem_state.{}", problem.key));
+        for phrase in [&state.zh, &state.en, &state.ru] {
+            assert!(
+                text::placeholders(phrase).unwrap().is_empty(),
+                "problem_state.{}: {phrase}",
+                state.key
+            );
+        }
+    }
+}
+
 /// Placeholders a client works out from other params (the table's header says
 /// how), with the params it needs.
 const COMPUTED: [(&str, &[&str]); 9] = [

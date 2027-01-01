@@ -281,9 +281,12 @@ class RuleEditTest {
         rules.setEnabled(rules.list[7], true)
         advanceUntilIdle()
         assertTrue(sample.sent.any { it.first == "config.write" && !it.second.contains("disabled") })
+        val removed = rules.list[2].name ?: "#3"
         rules.remove(rules.list[2], write = false)
         advanceUntilIdle()
-        assertTrue(sample.sent.any { it.first == "overlay.add" && it.second.contains("remove_rule") })
+        val deletion = sample.sent.last { it.first == "overlay.add" }.second
+        assertTrue(deletion.contains("remove_rule"))
+        assertEquals("− $removed", RivuletJson.parseToJsonElement(deletion)["note"].string)
         rules.beginMove(4, 0)
         assertNotNull(rules.change(rules.editing!!)?.write)
         rules.beginMove(10, 0)
@@ -479,6 +482,7 @@ class RuleEditTest {
         rules.commit {}
         advanceUntilIdle()
         val add = sample.sent.last { it.first == "overlay.add" }.second
+        assertEquals("${row.host} → direct", RivuletJson.parseToJsonElement(add)["note"].string)
         assertTrue(add, add.contains("insert_rule") && add.contains("before") && add.contains(row.host))
         assertTrue("previewed first", sample.sent.any { it.first == "route.preview" && operations(it) == operations(sample.sent.last { s -> s.first == "overlay.add" }) })
 

@@ -256,9 +256,7 @@
     <PatchReview
       {ops}
       mode={saving}
-      note={original
-        ? tr('修改节点 $1', 'Edit node $1', 'Изменить узел $1', String(value.name))
-        : tr('添加节点 $1', 'Add node $1', 'Добавить узел $1', String(value.name))}
+      note={`${original ? '~' : '+'} ${String(original?.name ?? value.name)}`}
       ondone={onclose}
       oncancel={() => (saving = null)}
     />

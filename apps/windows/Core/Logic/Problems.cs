@@ -13,8 +13,6 @@ public sealed record ProblemFact(string Label, string Value, bool Bad = false);
 /// <param name="outbound">Names an outbound by its tag.</param>
 public sealed class ProblemWords(InsightProblem problem, Func<string, string?> network, Func<string, string> outbound)
 {
-    private const string Subject = "{subject} ";
-
     public InsightProblem Problem => problem;
 
     private static string LocalNetwork => Words.Word("scope.local_network");
@@ -33,21 +31,22 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
     };
 
     /// <summary>`tokyo-naive 变慢`, `GitHub 打不开`. Only the name for a kind newer than this app.</summary>
-    public string Title => Phrase is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = Object }) : Object;
+    public string Title => Phrase(TextTable.Problem) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = Object }) : Object;
 
     /// <summary>`变慢`, `打不开`: the title where the name already stands.</summary>
-    public string? State => Phrase is { } p ? Bare(p) : null;
+    public string? State => Phrase(TextTable.ProblemState);
 
     /// <summary>The one the kernel names in `text`; by its kind for one of an earlier version.</summary>
-    private string? Phrase => (problem.Text is { } t && t.StartsWith("problem.", StringComparison.Ordinal) ? TextTable.Problem.GetValueOrDefault(t["problem.".Length..]) : null)
-        ?? PhraseOf(problem.Kind.Name(), problem.Object.Kind);
+    private string? Phrase(IReadOnlyDictionary<string, string> words) =>
+        (problem.Text is { } t && t.StartsWith("problem.", StringComparison.Ordinal) ? words.GetValueOrDefault(t["problem.".Length..]) : null)
+        ?? PhraseOf(problem.Kind.Name(), problem.Object.Kind, words);
 
-    private static string? PhraseOf(string kind, ConclusionObjectKind of) => TextTable.Problem.GetValueOrDefault($"{kind}/{of.Name()}") ?? TextTable.Problem.GetValueOrDefault(kind);
-    private static string Bare(string phrase) => phrase.Replace(Subject, "", StringComparison.Ordinal);
+    private static string? PhraseOf(string kind, ConclusionObjectKind of, IReadOnlyDictionary<string, string> words) =>
+        words.GetValueOrDefault($"{kind}/{of.Name()}") ?? words.GetValueOrDefault(kind);
 
     /// <summary>A condition as the problem that makes it so is called.</summary>
     public static string Said(InsightCondition condition, FlowAxis of) =>
-        PhraseOf(condition.Name(), of == FlowAxis.Site ? ConclusionObjectKind.Site : ConclusionObjectKind.Node) is { } p ? Bare(p) : condition.Name();
+        PhraseOf(condition.Name(), of == FlowAxis.Site ? ConclusionObjectKind.Site : ConclusionObjectKind.Node, TextTable.ProblemState) ?? condition.Name();
 
     /// <summary>Where it lies, as far as the evidence tells: `慢在 tokyo-naive`. The title when it does not, or when this app has no words for it.</summary>
     public string Headline => problem.SlowIn is { } leg && TextTable.Leg.GetValueOrDefault(leg.Name() + "/slow") is { } p
@@ -125,7 +124,7 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
             if (end != ConclusionEnd.Superseded) return TextTable.ConclusionEnd.GetValueOrDefault(end.Name());
             if (problem.SupersededBy is not { } by) return null;
             string name = Name(by.Object, by.SiteName);
-            string title = PhraseOf(by.Kind.Name(), by.Object.Kind) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = name }) : name;
+            string title = PhraseOf(by.Kind.Name(), by.Object.Kind, TextTable.Problem) is { } p ? TextTable.Fill(p, new Dictionary<string, string> { ["subject"] = name }) : name;
             return Words.Text(TextTable.ConclusionEnd, "superseded/by", new Dictionary<string, string> { ["problem"] = title });
         }
     }

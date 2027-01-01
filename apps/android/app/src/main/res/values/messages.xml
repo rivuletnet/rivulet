@@ -1315,8 +1315,6 @@
     <string name="transfer_incomplete_ask_the_sender_to_try">Transfer incomplete. Ask the sender to try again.</string>
     <string name="creation_failed_reason">Creation failed: %1$s</string>
     <string name="disconnected_status">Disconnected</string>
-    <string name="add_named">Add “%1$s”</string>
-    <string name="edit_named">Edit “%1$s”</string>
     <string name="deletion_failed">Deletion failed: %1$s</string>
     <string name="remote_desktop">Remote desktop</string>
     <string name="mail">Mail</string>
@@ -1350,14 +1348,9 @@
     <string name="couldn_t_switch_back">Couldn’t switch back</string>
     <string name="not_written_to_configuration">Not written to configuration</string>
     <string name="can_t_edit_this_configuration">Can’t edit this configuration</string>
-    <string name="add_named_rule">Add rule “%1$s”</string>
-    <string name="edit_rule">Edit rule “%1$s”</string>
     <string name="rule_changed_elsewhere">Rule changed elsewhere</string>
-    <string name="change_route_for">Change route for “%1$s”</string>
-    <string name="move_rule_to_position">Move rule “%1$s” to position %2$s</string>
     <string name="action_failed">%1$s failed</string>
     <string name="enabled_status">Enabled</string>
-    <string name="remove_rule">Remove rule “%1$s”</string>
     <string name="configuration_just_changed_retry">Configuration just changed. Retry.</string>
     <string name="other_outbounds">Other outbounds</string>
     <string name="filters_tab">Filters</string>

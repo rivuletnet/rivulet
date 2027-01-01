@@ -88,6 +88,38 @@ it('keeps a draft until a confirmed write, then continues to the chosen rule and
   expect(kernel.view().file).toEqual(initial.file);
 });
 
+it('sends the original rule name without a translated action in a temporary change', async () => {
+  const { call } = setup();
+  click('.rules .main', 'AI 服务');
+  const remove = document.querySelector<HTMLButtonElement>('.edit button[aria-label="删除这条规则"]');
+  if (!remove) throw Error('missing delete button');
+  remove.click();
+  flushSync();
+  click('.edit button', '临时应用');
+  await vi.advanceTimersByTimeAsync(1);
+  expect(call).toHaveBeenCalledWith(
+    'overlay.add',
+    expect.objectContaining({ note: '− AI 服务', patch: expect.stringContaining('remove_rule') }),
+  );
+});
+
+it('identifies a temporary toggle by the setting that changed', async () => {
+  const { call } = setup();
+  const toggle = document.querySelector<HTMLButtonElement>('.switch[aria-label="停用「AI 服务」"]');
+  if (!toggle) throw Error('missing rule switch');
+  toggle.click();
+  flushSync();
+  click('.edit button', '临时应用');
+  await vi.advanceTimersByTimeAsync(1);
+  expect(call).toHaveBeenCalledWith(
+    'overlay.add',
+    expect.objectContaining({
+      note: '~ AI 服务 · disabled=true',
+      patch: expect.stringContaining('replace_rule'),
+    }),
+  );
+});
+
 it('shows, edits and saves both alternatives of a mixed site rule', async () => {
   const { app, kernel } = setup();
   const value = quickRule(['news.example', '192.0.2.7'], '混合目标', { outbound: 'direct' }, true);

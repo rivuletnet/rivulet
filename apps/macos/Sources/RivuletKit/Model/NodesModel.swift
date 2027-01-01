@@ -587,8 +587,8 @@ public final class NodesModel {
         e.mode = mode
         guard let patch = patch(for: e) else { return }
         commitError = nil
-        let note = e.original == nil ? L("新增「%@」", e.name) : L("修改「%@」", e.original!)
         if patch.target == .takeover {
+            let note = e.original == nil ? L("新增「%@」", e.name) : L("修改「%@」", e.original!)
             store.requestTakeover(with: patch.operations, base: patch.generation, doing: note) { [weak self] in
                 self?.commitError = $0
             } then: { [weak self] in
@@ -599,7 +599,7 @@ public final class NodesModel {
         committing = true
         Task {
             do {
-                try await apply(patch, duration: e.duration, note: note)
+                try await apply(patch, duration: e.duration, note: e.original.map { "~ \($0)" } ?? "+ \(e.name)")
                 await saved(e, returnToGroup: returnToGroup)
             } catch {
                 commitError = KernelStore.message(error)
@@ -685,7 +685,7 @@ public final class NodesModel {
         let patch = EditPatch(target: write ? .write : .overlay, operations: ops, generation: generation, path: filePath)
         Task {
             do {
-                try await apply(patch, duration: duration, note: TextTable.text(.message, "history_source_removed/unknown", ["name": tag]))
+                try await apply(patch, duration: duration, note: "− \(tag)")
                 await deleted(tag)
             } catch {
                 store.actionError = L("删除失败：%@", KernelStore.message(error))

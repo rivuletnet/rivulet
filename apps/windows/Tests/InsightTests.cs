@@ -36,6 +36,15 @@ public class ProblemTests
         Assert.Equal("家里 IPv6 不通", Words(Problem(InsightProblemKind.Ipv6Unreachable, Of(ConclusionObjectKind.Network, "n"))).Title);
     }
 
+    [Fact]
+    public void StateUsesTheNamedVariantOrFallsBackToTheObject()
+    {
+        var site = Problem(InsightProblemKind.Failing, Of(ConclusionObjectKind.Site, "github.com"));
+        Assert.Equal("失败变多", Words(site with { Text = "problem.failing/failing_more" }).State);
+        Assert.Equal("打不开", Words(site with { Text = "problem.failing/new" }).State);
+        Assert.Equal("打不开", Words(site).State);
+    }
+
     /// <summary>A kernel newer than the app can tell of a kind, or of a range of legs, that it has no words for: it claims no more than it knows.</summary>
     [Fact]
     public void WhatHasNoWordsIsNotGuessed()

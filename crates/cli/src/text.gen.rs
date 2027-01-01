@@ -1055,6 +1055,30 @@ pub const PROBLEM: &[(&str, &str)] = &[
     ("switched", "{subject} changed node"),
 ];
 
+/// 洞察里的问题，已显示对象时的短状态
+pub const PROBLEM_STATE: &[(&str, &str)] = &[
+    ("captive_portal", "Web login required"),
+    ("capture_external", "Capture changed by another program"),
+    ("dns_failing", "DNS not responding"),
+    ("dns_slow", "Slow DNS"),
+    ("failing", "Unreachable"),
+    ("failing/failing_more", "More failures"),
+    ("failing/site", "Unavailable"),
+    (
+        "failing/unsure_failing_more",
+        "More failures on node or local network",
+    ),
+    ("ipv6_unreachable", "IPv6 unreachable"),
+    ("mtu_blackhole", "Large packets lost"),
+    ("quic_unreachable", "QUIC unreachable"),
+    ("slow", "Slow"),
+    ("slow/lossy", "Packet loss"),
+    ("slow/unsure", "Slow node or local network"),
+    ("slow/unsure_lossy", "Packet loss on node or local network"),
+    ("suspect_dns", "Suspicious DNS answers"),
+    ("switched", "Node changed"),
+];
+
 /// 时间花在哪一段
 pub const LEG: &[(&str, &str)] = &[
     ("broadband", "broadband"),

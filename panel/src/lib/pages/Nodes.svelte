@@ -687,12 +687,7 @@
                 <PatchReview
                   ops={groupOps}
                   mode={groupSave}
-                  note={tr(
-                    '调整选择组 $1',
-                    'Edit group $1',
-                    'Изменить группу $1',
-                    changedGroups.join(tr('、', ', ', ', ')),
-                  )}
+                  note={`~ ${changedGroups.join(', ')}`}
                   ondone={() => {
                     drafts = {};
                     groupSave = null;

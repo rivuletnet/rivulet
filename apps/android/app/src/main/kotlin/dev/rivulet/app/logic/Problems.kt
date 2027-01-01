@@ -76,7 +76,7 @@ val InsightLeg.title: String get() = TextTable.leg[raw] ?: raw
 
 /** As the problem that makes it so is called. */
 fun InsightCondition.said(axis: LinkKey.Axis): String =
-    ProblemWords.phrase(raw, if (axis == LinkKey.Axis.Site) ConclusionObjectKind.Site else ConclusionObjectKind.Node)?.let(ProblemWords::state) ?: raw
+    ProblemWords.phrase(raw, if (axis == LinkKey.Axis.Site) ConclusionObjectKind.Site else ConclusionObjectKind.Node, TextTable.problemState) ?: raw
 
 /** A problem in words: what the lists, the chart and its own page call it. */
 class ProblemWords(
@@ -96,15 +96,15 @@ class ProblemWords(
         }
 
     /** `tokyo-naive 变慢`, `GitHub 打不开`. Only the name for a kind newer than this app. */
-    val title: String get() = phrase?.let { TextTable.fill(it, mapOf("subject" to subject)) } ?: subject
+    val title: String get() = phrase(TextTable.problem)?.let { TextTable.fill(it, mapOf("subject" to subject)) } ?: subject
 
     /** `变慢`, `打不开`: the title where the name already stands. */
-    val state: String? get() = phrase?.let(::state)
+    val state: String? get() = phrase(TextTable.problemState)
 
     /** The one the kernel names in `text`; by its kind for one of an earlier version. */
-    private val phrase: String?
-        get() = problem.text?.takeIf { it.startsWith("problem.") }?.let { TextTable.problem[it.removePrefix("problem.")] }
-            ?: phrase(problem.kind.raw, problem.`object`.kind)
+    private fun phrase(words: Map<String, String>): String? =
+        problem.text?.takeIf { it.startsWith("problem.") }?.let { words[it.removePrefix("problem.")] }
+            ?: phrase(problem.kind.raw, problem.`object`.kind, words)
 
     /** What the kernel did about it, where the user is left with nothing to do: `改走 TCP`. */
     val done: String? get() = if (problem.tone == ProblemTone.Note) problem.action?.let { TextTable.action[it.raw] } else null
@@ -172,7 +172,7 @@ class ProblemWords(
             val end = problem.end ?: return null
             if (end != ConclusionEnd.Superseded) return TextTable.conclusionEnd[end.raw]
             val part = problem.supersededBy ?: return null
-            val title = phrase(part.kind.raw, part.`object`.kind)?.let { TextTable.fill(it, mapOf("subject" to name(part))) } ?: name(part)
+            val title = phrase(part.kind.raw, part.`object`.kind, TextTable.problem)?.let { TextTable.fill(it, mapOf("subject" to name(part))) } ?: name(part)
             return TextTable.fill(TextTable.conclusionEnd.getValue("superseded/by"), mapOf("problem" to title))
         }
 
@@ -191,9 +191,7 @@ class ProblemWords(
         }
 
     companion object {
-        internal fun phrase(kind: String, of: ConclusionObjectKind): String? = TextTable.problem["$kind/${of.raw}"] ?: TextTable.problem[kind]
-
-        internal fun state(phrase: String): String = phrase.replace("{subject} ", "")
+        internal fun phrase(kind: String, of: ConclusionObjectKind, words: Map<String, String>): String? = words["$kind/${of.raw}"] ?: words[kind]
 
         fun length(ms: Long): String {
             val minutes = ms / 60_000
