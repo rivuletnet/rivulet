@@ -11,8 +11,8 @@
 Скачайте со [страницы релизов](https://github.com/rivuletnet/rivulet/releases) архив `linux-x86_64.tar.gz` или `linux-arm64.tar.gz` для вашего процессора. Распакуйте архив и перейдите в созданный каталог. В примере используется x86_64.
 
 ```sh
-tar -xzf Rivulet-0.6.5-linux-x86_64.tar.gz
-cd Rivulet-0.6.5-linux-x86_64
+tar -xzf Rivulet-0.7.0-linux-x86_64.tar.gz
+cd Rivulet-0.7.0-linux-x86_64
 sudo install -m 755 rivulet /usr/local/bin/
 rivulet --version
 ```
