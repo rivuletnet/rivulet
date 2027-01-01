@@ -9,6 +9,7 @@
 "Actions" = "Actions";
 "Active connections" = "Active connections";
 "Active" = "Active";
+"Actual route" = "Actual route";
 "Add %@" = "Add %@";
 "Add configuration" = "Add configuration";
 "Add member" = "Add member";
@@ -23,6 +24,7 @@
 "All networks (%lld)" = "All networks (%lld)";
 "All networks" = "All networks";
 "All nodes" = "All nodes";
+"All origins" = "All";
 "All sources" = "All sources";
 "All" = "All";
 "Another VPN is active. Tap Start to switch back to Rivulet." = "Another VPN is active. Tap Start to switch back to Rivulet.";
@@ -198,6 +200,7 @@
 "Let finish" = "Let finish";
 "License" = "License";
 "Loading…" = "Loading…";
+"Local nodes" = "Local";
 "Local proxy" = "Local proxy";
 "Logs" = "Logs";
 "Matched rule %lld" = "Matched rule %lld";
@@ -214,6 +217,7 @@
 "Name" = "Name";
 "Name, address or tag" = "Name, address or tag";
 "Names can’t contain / \\ : or start with a dot." = "Names can’t contain / \\ : or start with a dot.";
+"Network and addresses" = "Network and addresses";
 "New blank configuration" = "New blank configuration";
 "New group" = "New group";
 "No WireGuard endpoint" = "No WireGuard endpoint";
@@ -324,6 +328,7 @@
 "Sort" = "Sort";
 "Source text" = "Source text";
 "Source" = "Source";
+"Stages and transfer" = "Stages and transfer";
 "Start or stop Rivulet" = "Start or stop Rivulet";
 "Start or stop the Rivulet VPN." = "Start or stop the Rivulet VPN.";
 "Start the VPN in Rivulet first." = "Start the VPN in Rivulet first.";
@@ -344,6 +349,7 @@
 "Strategy" = "Strategy";
 "Subscription URL or node link" = "Subscription URL or node link";
 "Subscription group" = "Subscription group";
+"Subscription nodes" = "Subscriptions";
 "Subscription sources" = "Subscription sources";
 "Switch threshold (ms)" = "Switch threshold (ms)";
 "Switch threshold" = "Switch threshold";
@@ -357,6 +363,7 @@
 "The system VPN settings are unavailable. Restart the VPN." = "The system VPN settings are unavailable. Restart the VPN.";
 "This configuration can’t route traffic on this device. Choose another one and start the VPN again." = "This configuration can’t route traffic on this device. Choose another one and start the VPN again.";
 "This configuration can’t route traffic on this device." = "This configuration can’t route traffic on this device.";
+"This connection" = "This connection";
 "This file is over 16 MB. Choose a smaller configuration file." = "This file is over 16 MB. Choose a smaller configuration file.";
 "This isn’t a UTF-8 text file." = "This isn’t a UTF-8 text file.";
 "Time range" = "Time range";

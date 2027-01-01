@@ -176,11 +176,10 @@ private struct OverviewTraffic: View {
     }
 
     private func stamp(_ point: RatePoint) -> String {
-        let time = Format.clock(point.t)
-        return switch model.range {
-        case .minute: time
-        case .hour: String(time.prefix(5))
-        case .day: phoneText("Hour starting at \(String(time.prefix(5)))")
+        switch model.range {
+        case .minute: Format.clock(point.t)
+        case .hour: TimelineRows.clock(point.t)
+        case .day: phoneText("Hour starting at \(TimelineRows.clock(point.t))")
         }
     }
 }
@@ -281,10 +280,37 @@ private struct TotalLine: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let large = typeSize.isAccessibilitySize
+        ViewThatFits(in: .horizontal) {
+            if !large {
+                ForEach(details.indices, id: \.self) { index in
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        reading
+                        Spacer(minLength: 8)
+                        Text(details[index]).font(.caption).foregroundStyle(OverviewCaption()).lineLimit(1)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                reading
+                if let detail = details.first {
+                    Text(detail).font(.caption).foregroundStyle(OverviewCaption()).padding(.leading, large ? 0 : 29)
+                }
+            }
+            .padding(.vertical, large ? 10 : 4)
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + " " + value + (details.first.map { PhoneLanguage.listSeparator + $0 } ?? ""))
+    }
+
+    private var reading: some View {
         let parts = value.split(separator: " ", maxSplits: 1)
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
-        layout {
+        return layout {
             if !large {
                 Image(systemName: symbol).font(.footnote.weight(.medium)).foregroundStyle(OverviewCaption())
                     .frame(width: 22, alignment: .leading).padding(.trailing, 7)
@@ -298,18 +324,7 @@ private struct TotalLine: View {
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary).padding(.leading, 6)
             }
             .fixedSize()
-            if !large { Spacer(minLength: 8) }
-            ViewThatFits(in: .horizontal) {
-                ForEach(details.indices, id: \.self) { Text(details[$0]).font(.caption).foregroundStyle(OverviewCaption()).fixedSize() }
-                Color.clear.frame(width: 0, height: 0)
-            }
         }
-        .monospacedDigit().lineLimit(1)
-        .padding(.vertical, large ? 10 : 0)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + " " + value + (details.first.map { PhoneLanguage.listSeparator + $0 } ?? ""))
     }
 }
 

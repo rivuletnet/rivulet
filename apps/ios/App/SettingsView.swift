@@ -9,7 +9,6 @@ import UserNotifications
 /// local proxy is in 更多.
 struct SettingsView: View {
     @Bindable var model: AppModel
-    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(PhoneLanguage.key, store: SharedDefaults.store) private var language = PhoneLanguage.system
     @State private var onDemand = SharedDefaults.onDemand
     @State private var applePush = SharedDefaults.applePush
@@ -88,10 +87,16 @@ struct SettingsView: View {
                 HStack(spacing: 8) { gradientColors }
                 VStack(alignment: .leading, spacing: 6) { gradientColors }
             }
-            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 20))
-            row {
-                Text(phoneText("Intensity")).accessibilityHidden(true)
-                WashStrength()
+            let title = Text(phoneText("Intensity")).accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) {
+                    title.fixedSize()
+                    WashStrength().frame(minWidth: 222)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    WashStrength()
+                }
             }
         }
     }
@@ -137,8 +142,7 @@ struct SettingsView: View {
                     if !Task.isCancelled { copied = false }
                 }
             }
-            .id(Self.about)
-            Link(phoneText("User guide"), destination: PhoneLanguage.current.manual)
+            Link(phoneText("User guide"), destination: PhoneLanguage.current.manual).id(Self.about)
             if !model.sample { Button(phoneText("Get started with Rivulet")) { model.openGuide() } }
         }
     }

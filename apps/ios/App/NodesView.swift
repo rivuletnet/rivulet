@@ -323,7 +323,13 @@ struct MemberPage: View {
                         .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3)
                 case .all:
                     if origins {
-                        TextTabs(options: NodeDirectory.Origin.allCases, selection: $origin) { $0.rawValue } count: {
+                        TextTabs(options: NodeDirectory.Origin.allCases, selection: $origin) { origin in
+                            switch origin {
+                            case .any: phoneText("All origins")
+                            case .local: phoneText("Local nodes")
+                            case .subscriptions: phoneText("Subscription nodes")
+                            }
+                        } count: {
                             store.nodeInventory.members(from: $0).count
                         }
                     }

@@ -116,12 +116,12 @@ struct PartTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title).font(.title3.weight(.semibold)).foregroundStyle(Theme.t1).accessibilityAddTraits(.isHeader)
+            Text(title).font(.title3.weight(.semibold)).lineLimit(2).foregroundStyle(Theme.t1).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if let more {
                 Button(action: open) {
                     HStack(spacing: 4) {
-                        Text(more).monospacedDigit()
+                        Text(more).monospacedDigit().fixedSize()
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     }.font(.subheadline).foregroundStyle(Theme.t3).contentShape(Rectangle().inset(by: -14))
                 }.buttonStyle(.plain).accessibilityLabel(title + " " + more)

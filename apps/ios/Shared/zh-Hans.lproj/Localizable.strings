@@ -16,6 +16,7 @@
 "Actions" = "操作";
 "Active connections" = "活动连接";
 "Active" = "在用";
+"Actual route" = "实际路径";
 "Add %@" = "添加 %@";
 "Add configuration" = "添加配置";
 "Add member" = "添加成员";
@@ -30,6 +31,7 @@
 "All networks (%lld)" = "全部网络有 %lld 条";
 "All networks" = "全部网络";
 "All nodes" = "全部节点";
+"All origins" = "全部来源";
 "All sources" = "全部来源";
 "All" = "全部";
 "Another VPN is active. Tap Start to switch back to Rivulet." = "另一个 VPN 正在使用，点「启动」换回 Rivulet";
@@ -205,6 +207,7 @@
 "Let finish" = "自然结束";
 "License" = "许可证";
 "Loading…" = "读取中…";
+"Local nodes" = "本地节点";
 "Local proxy" = "本机代理";
 "Logs" = "日志";
 "Matched rule %lld" = "命中规则 %lld";
@@ -221,6 +224,7 @@
 "Name" = "名字";
 "Name, address or tag" = "名字、地址、标签";
 "Names can’t contain / \\ : or start with a dot." = "名字不能含 / \\ :，不能以点开头";
+"Network and addresses" = "网络与地址";
 "New blank configuration" = "新建空白配置";
 "New group" = "新建组";
 "No WireGuard endpoint" = "没有 WireGuard 端点";
@@ -331,6 +335,7 @@
 "Sort" = "排序";
 "Source text" = "原文";
 "Source" = "来源";
+"Stages and transfer" = "分段与传输";
 "Start or stop Rivulet" = "启动或停止 Rivulet";
 "Start or stop the Rivulet VPN." = "启动或停止 Rivulet 的 VPN。";
 "Start the VPN in Rivulet first." = "先在 Rivulet 里启动一次 VPN";
@@ -351,6 +356,7 @@
 "Strategy" = "策略";
 "Subscription URL or node link" = "订阅网址或节点链接";
 "Subscription group" = "订阅组";
+"Subscription nodes" = "订阅节点";
 "Subscription sources" = "订阅来源";
 "Switch threshold (ms)" = "切换阈值（ms）";
 "Switch threshold" = "切换阈值";
@@ -364,6 +370,7 @@
 "The system VPN settings are unavailable. Restart the VPN." = "系统里的 VPN 设置不可用，请重新启动 VPN";
 "This configuration can’t route traffic on this device. Choose another one and start the VPN again." = "这份配置接不了这台设备的网络，换一份再启动";
 "This configuration can’t route traffic on this device." = "这份配置接不了这台设备的网络";
+"This connection" = "本次连接";
 "This file is over 16 MB. Choose a smaller configuration file." = "文件太大（超过 16 MB），不像是配置文件";
 "This isn’t a UTF-8 text file." = "不是 UTF-8 的文本文件";
 "Time range" = "时段";

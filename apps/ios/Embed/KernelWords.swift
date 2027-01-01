@@ -15,7 +15,11 @@ func kernelWords(_ error: any Error) -> String {
 extension VPNFailure {
     /// The kernel did not start.
     init(kernel error: any Error) {
-        let message = if case .Config? = error as? EmbedError { phoneText("Can’t use this configuration. Choose another one or edit it in Configuration.") } else { phoneText("VPN failed to start. Try again. If the problem persists, restart your phone.") }
+        let message = if case .Config? = error as? EmbedError {
+            phoneText("Can’t use this configuration. Choose another one or edit it in Configuration.")
+        } else {
+            phoneText("VPN failed to start. Try again. If the problem persists, restart your phone.")
+        }
         self.init(message, detail: kernelWords(error))
     }
 }
