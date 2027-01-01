@@ -644,7 +644,12 @@ fn adapters(options: &RunOptions, root: &Path) -> Result<Vec<Arc<dyn Adapter>>, 
 
 /// Runs the whole measurement and writes the results.
 pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
-    if options.suite.is_tsubasa()
+    let tsubasa_version = options
+        .suite
+        .is_tsubasa()
+        .then(crate::tsubasa::benchmark_version)
+        .transpose()?;
+    if tsubasa_version.is_some()
         && (!cfg!(target_os = "linux") || !rustix::process::geteuid().is_root())
     {
         return Err(
@@ -858,7 +863,8 @@ pub fn run(options: RunOptions) -> Result<RunOutcome, String> {
             format!("{source}-shared-idle-helpers-v2"),
         );
     }
-    if profile.suite.is_tsubasa() {
+    if let Some(version) = tsubasa_version {
+        extra.insert("tsubasa_version".into(), version.into());
         extra.insert("download_start".into(), "all-connections-ready".into());
     }
     let has_udp_rate = profile

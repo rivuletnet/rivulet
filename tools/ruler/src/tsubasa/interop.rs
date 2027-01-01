@@ -37,34 +37,11 @@ fn client() -> Result<Rivulet> {
 #[test]
 #[ignore = "downloads pinned Tsubasa releases and needs Linux root and TUN in a disposable VM"]
 fn official_servers() -> Result<()> {
-    // GitHub release asset digests, also in each release's SHA256SUMS-<version>.
-    let releases = [
-        (VERSION, SERVER_AMD64, SERVER_ARM64),
-        (
-            "314.67",
-            "a439c6a53f8eefae12d12689581eded398e61914ad8ba9dae3129459c531b96b",
-            "e234823b2472107fb69ce969772b3f3ed025d541894e75b3ca8e6bb338da4d82",
-        ),
-        (
-            "314.72",
-            "bcc472dbf219d10934611d89e6c391d8be172ca5b1e88cf2ae5b0167898cba02",
-            "e8f24b5ca67adb77c8077b4b294d94bb2d01314bb66eb0179b3b001b8f555644",
-        ),
-    ];
     let client = client()?;
-    for (version, amd64, arm64) in releases {
-        let (arch, hash) = match std::env::consts::ARCH {
-            "x86_64" => ("amd64", amd64),
-            "aarch64" => ("arm64", arm64),
-            _ => return Err("requires Linux amd64 or arm64".into()),
-        };
+    for release in RELEASES.iter() {
         let dir = tempfile::tempdir()?;
-        let url = format!(
-            "https://github.com/AFK-in-RL/tsubasa/releases/download/v{version}/tsubasa-{version}-linux-{arch}.tar.gz"
-        );
-        let path = fetch::install(dir.path(), "tsubasa-tun", &url, hash)?;
-        eprintln!("verified {url} sha256 {hash}");
-        matrix(&path, &client, &format!("v{version}"))?;
+        let path = release.install_server(dir.path())?;
+        matrix(&path, &client, &format!("v{}", release.version))?;
     }
     Ok(())
 }

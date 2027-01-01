@@ -195,7 +195,7 @@ fn start_minimal(
 /// The server executable of `protocol` and its verified SHA-256.
 pub fn program(root: &Path, protocol: Protocol) -> Result<(PathBuf, String), String> {
     if matches!(protocol, Protocol::Tsubasa | Protocol::TsubasaStreams) {
-        let path = root.join(fetch::FIXTURES).join("tsubasa-tun");
+        let path = crate::tsubasa::server_path(root)?;
         let sha256 = fetch::verify_installed(&path)?;
         return Ok((path, sha256));
     }

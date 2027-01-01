@@ -451,6 +451,9 @@ pub fn summary(results: &Results, dir: &str) -> String {
             link_label(&results.fingerprint)
         );
     }
+    if let Some(version) = fp.get("tsubasa_version") {
+        let _ = writeln!(s, "Tsubasa server: {version}");
+    }
     match &results.guard {
         Some(guard) => s.push_str(&guard.summary("rounds")),
         None => {
