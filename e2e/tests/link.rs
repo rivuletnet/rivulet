@@ -69,7 +69,7 @@ fn two_kernels_pair_follow_and_look() {
         panic!("{off}")
     };
     assert_eq!(*why, "rivulet: phone does not allow access");
-    let there = format!("on phone, run: rivulet devices allow {host}");
+    let there = format!("on phone, allow access or run: rivulet devices allow {host}");
     assert_eq!(*next, there);
     phone.ok(&["devices", "allow", &host]);
     wait_until("the phone can be looked at", || {
