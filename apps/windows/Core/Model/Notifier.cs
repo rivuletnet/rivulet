@@ -38,6 +38,9 @@ public sealed class Notifier
     /// <summary>What the user is already at, which is not told: a login just asked for.</summary>
     public Func<AttentionItem, bool> Known { get; init; } = _ => false;
 
+    /// <summary>The main window can present live notices. File notifications have their own actions.</summary>
+    public Func<bool> ToldInApp { get; init; } = () => false;
+
     /// <summary>What Windows tells of when nothing of Rivulet runs.</summary>
     public Reminders? Reminders { get; init; }
 
@@ -105,7 +108,7 @@ public sealed class Notifier
                 if (posted) _withdraw(id);
                 posted = false;
             }
-            else if (update.IsUnsaid && _allows(NoticeTopic.Update))
+            else if (update.IsUnsaid && _allows(NoticeTopic.Update) && !ToldInApp())
             {
                 posted = true;
                 update.Notified();
@@ -119,7 +122,7 @@ public sealed class Notifier
         if (!NoticeTopics.Notifies(item, out var topic) || !_allows(topic) || Known(item) || _shown.GetValueOrDefault(item.Key) == item.SinceMs) return;
         _shown[item.Key] = item.SinceMs;
         if (Reminders?.Told(item, Clock.Now) == true) Update(item);
-        else _post(Say(item, _store.NetworkName));
+        else if (!ToldInApp()) _post(Say(item, _store.NetworkName));
     }
 
     private void Update(AttentionItem item)
@@ -208,6 +211,11 @@ public sealed class Notifier
         {
             bool known = _agents.TryGetValue(Id(c), out var last);
             if (known ? c.AtMs == last.Held : c.AtMs + CatchUpMs < Clock.Now) continue;
+            if (ToldInApp())
+            {
+                _agents[Id(c)] = (c.AtMs, last.Told);
+                continue;
+            }
             bool news = !known || c.AtMs >= last.Told + CatchUpMs;
             _agents[Id(c)] = (c.AtMs, news ? c.AtMs : last.Told);
             _post(Say(c, news));

@@ -22,6 +22,36 @@ public class HomeNoticeTests
     }
 
     [Fact]
+    public async Task ForegroundCardsDoNotRepeatAsBannersButFilesStillArrive()
+    {
+        var sample = await Sample.Open(SampleKernel.Agent);
+        bool front = true;
+        List<PostedNotice> posted = [];
+        _ = new Notifier(sample.Store, _ => true, posted.Add, _ => { }) { ToldInApp = () => front };
+        var item = sample.Store.Attention.OfType<AttentionItem.NodeDown>().First() with { SinceMs = Clock.Now };
+        var change = Assert.Single(sample.Store.AgentChanges) with { AtMs = Clock.Now };
+        void Report(AttentionItem live, AgentChange edit)
+        {
+            sample.Tell(new Notice.AttentionRaised { Generation = 1, Data = live });
+            sample.Tell(new Notice.AgentChanges { Generation = 1, Data = [edit] });
+        }
+        Report(item, change);
+        Assert.Empty(posted);
+        sample.Tell(new Notice.TaildropReceived
+        {
+            Generation = 1, Data = new() { Filename = "notes.txt", From = "phone", Size = 42, Name = "ts" },
+        });
+        Assert.NotNull(Assert.Single(posted).Aim.Taildrop);
+        posted.Clear();
+        front = false;
+        Report(item, change);
+        Assert.Empty(posted);
+        Report(item with { SinceMs = item.SinceMs + 1 }, change with { AtMs = change.AtMs + 1 });
+        Assert.Equal(2, posted.Count);
+        Assert.All(posted, n => Assert.True(n.Banner));
+    }
+
+    [Fact]
     public async Task LiveReasonsAndReportsShareOneCard()
     {
         var sample = await Sample.Open();

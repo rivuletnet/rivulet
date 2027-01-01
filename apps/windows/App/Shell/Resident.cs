@@ -76,10 +76,10 @@ public sealed class Resident
         var notifier = new Notifier(store, topic => preferences.Allows(topic) && topic switch
         {
             NoticeTopic.Disconnect => !service.IsMeantToRest && !InFront,
-            NoticeTopic.Update => !InFront,
             _ => true,
         }, _toasts.Tell, _toasts.Withdraw, files)
         {
+            ToldInApp = () => _main?.ShowsNotices == true,
             Known = item => item is AttentionItem.TailscaleNeedsLogin login && endpoints.LoginAsked(login.Data.Endpoint),
             Reminders = options.Sample ? null : new(preferences.Reminders, ahead =>
             {

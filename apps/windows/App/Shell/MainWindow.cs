@@ -56,6 +56,7 @@ public sealed partial class MainWindow : Window
     public WindowFrame Frame => _frame;
     /// <summary>No dialog is open, so one can be.</summary>
     public bool IsFree => EditorDialog.CanOpen(_root);
+    public bool ShowsNotices => _app.First.Known && !_app.First.Covers && !_ended && !_host.Quitting && _frame.IsInFront && _frame.InSight && IsFree;
 
     public MainWindow(AppContext app, Resident host, Whereabouts left, (int Width, int Height)? size)
     {
@@ -74,7 +75,7 @@ public sealed partial class MainWindow : Window
             _other?.SetError(null);
         });
         _toolbar = new(_app);
-        _notices = new(_app, _toolbar.Activity, () => !_ended && !_host.Quitting && _frame.IsInFront && _frame.InSight && IsFree);
+        _notices = new(_app, _toolbar.Activity, () => ShowsNotices);
         _unavailable = new(app, first.Resume, () => Go(PageKind.Config, null));
 
         _toggle = Build.IconButton(Symbol.Sidebar, L.Get("Sidebar"), ToggleSidebar, 15, 36);
