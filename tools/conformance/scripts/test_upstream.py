@@ -1,11 +1,13 @@
 """Offline tests for the upstream report."""
 
 from contextlib import redirect_stdout
+import gzip
+from http.client import HTTPResponse
 import io
 import json
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import upstream as up
 
@@ -54,12 +56,96 @@ class Inventory(unittest.TestCase):
     def test_latest_stable_excludes_yanked_and_preview(self):
         data = "\n".join(json.dumps({"vers": v, "yanked": y}) for v, y in [
             ("0.9.1", False), ("0.10.1+metadata", False), ("0.11.0", True), ("1.0.0-rc.1", False)])
-        self.assertEqual(up.crate_version(data), "0.10.1+metadata")
+        self.assertEqual(up.stable(up.crate_releases(data, "0.9.1").versions), "0.10.1+metadata")
         with self.assertRaises(ValueError):
             up.stable(["1.0.0-beta"])
 
 
 class Report(unittest.TestCase):
+    def test_rejects_short_or_partial_index_even_at_a_record_boundary(self):
+        record = b'{"vers": "2.10.12", "yanked": false}\n'
+        check = up.Check(up.BUILD, "demo", "2.10.12", up.crate_url("demo"),
+                         lambda data: up.crate_releases(data, "2.10.12"))
+        compressed = gzip.compress(record)
+        for status, headers, body, expected in [
+            (200, f"Content-Length: {2 * len(record)}", record, 1),
+            (206, f"Content-Length: {len(record)}", record, 1),
+            (200, f"Content-Range: bytes 0-{len(record)-1}/{2 * len(record)}", record, 1),
+            (200, f"Content-Length: {len(compressed)}\r\nContent-Encoding: gzip", compressed, 0),
+        ]:
+            with self.subTest(status=status, headers=headers):
+                socket = Mock()
+                head = f"HTTP/1.1 {status} OK\r\n{headers}\r\n\r\n".encode()
+                socket.makefile.return_value = io.BytesIO(head + body)
+                response = HTTPResponse(socket)
+                response.begin()
+                with patch.object(up, "urlopen", return_value=response), redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(up.report([check], {}), expected)
+                self.assertIn("请求失败" if expected else "一致 1", output.getvalue())
+
+    def test_quinn_updates_in_both_locked_series_and_a_new_series(self):
+        original = up.read
+        lock = "".join(f'[[package]]\nname="quinn-udp"\nversion="{v}"\nsource="registry"\n'
+                       for v in ("0.5.16", "0.6.3"))
+        with patch.object(up, "read", lambda path: lock if path == "Cargo.lock" else original(path)):
+            checks = [c for c in up.inventory()[0] if c.name == "quinn-udp"]
+        data = "\n".join(json.dumps({"vers": v, "yanked": False})
+                         for v in ("0.5.16", "0.6.3", "0.5.17", "0.7.0"))
+        with patch.object(up, "fetch", return_value=data) as fetch, redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(up.report(checks, {}), 0)
+        fetch.assert_called_once()
+        for pair in ("`0.5.16`|`0.5.17`", "`0.6.3`|`0.6.3`", "`0.6.3`|`0.7.0`"):
+            self.assertIn(pair, output.getvalue())
+
+    def test_snell_ruler_divergence_and_updates_alongside_new_major(self):
+        original = up.read
+
+        def read(path):
+            source = original(path)
+            if path.endswith("/src/fetch.rs"):
+                pins = up.match(r"SNELL_SERVERS: [^\n]+ = \[([\s\S]*?)^\];", source)
+                pin = "6.0.1" if "/ruler/" in path else "6.0.0"
+                return source.replace(pins, f'\n("v5.0.1", ""), ("v{pin}", ""),\n')
+            return source
+
+        with patch.object(up, "read", read):
+            checks = [c for c in up.inventory(critical_only=True)[0] if c.name.startswith("Snell")]
+        data = "### v7.0.0\n### v6.0.1\n### v5.0.2"
+        with patch.object(up, "fetch", return_value=data):
+            rows = up.compare((checks[0].url, checks))
+        self.assertEqual({(c.name, c.pin, v) for _, c, v in rows}, {
+            ("Snell", "5.0.1", "5.0.2"),
+            ("Snell · conformance", "6.0.0", "6.0.1"),
+            ("Snell · ruler", "6.0.1", "6.0.1"),
+            ("Snell · ruler · 全部系列", "6.0.1", "7.0.0"),
+        })
+
+    def test_preview_channel_and_inno_setup_major(self):
+        original = up.constant
+
+        def constant(text, name, function=None):
+            if name == "SING_BOX_VERSION":
+                return "1.14.7"
+            if function == "sing_box":
+                return "1.15.0-alpha.14"
+            return original(text, name, function)
+
+        with patch.object(up, "constant", constant):
+            checks = {c.name: c for c in up.protocols()}
+        preview = checks["sing-box · conformance"]
+        stable = checks["sing-box · ruler"]
+        releases = [{"tag_name": "v1.14.8", "draft": False, "prerelease": False},
+                    {"tag_name": "v1.15.0-alpha.16", "draft": True, "prerelease": True},
+                    {"tag_name": "v1.15.0-alpha.15", "draft": False, "prerelease": True}]
+        self.assertEqual(preview.parse(json.dumps(releases)), "v1.15.0-alpha.15")
+        self.assertTrue(stable.url.endswith("/releases/latest"))
+        self.assertEqual(stable.parse(json.dumps(releases[0])), "v1.14.8")
+        with patch.object(up, "fetch", return_value=json.dumps(releases[:2])):
+            self.assertEqual(up.compare((preview.url, [preview]))[0][0], "检查失败")
+        inno = up.github(up.BUILD, "jrsoftware/issrc", "is-7_1_1")
+        self.assertEqual(up.comparison(inno, "is-8_0_0")[0], "重大差异")
+        self.assertEqual(up.comparison(inno, "is-7_2_0")[0], "差异")
+
     def test_failed_sources_do_not_hide_other_results(self):
         checks = [up.github(up.PROTOCOL, "a/b", "v1.1"),
                   up.github(up.TEST, "a/b", "v1.2"),
@@ -86,21 +172,37 @@ class Report(unittest.TestCase):
         versions = [("demo", "1.0.0"), ("demo", "2.0.0")]
         good = {"results": [{}, {"vulns": [{"id": "TEST-42"}]}]}
         with patch.object(up, "fetch", return_value=json.dumps(good)) as call:
-            hits = up.advisories("npm", versions)
+            hits, incomplete = up.advisories("npm", versions)
+        self.assertFalse(incomplete)
         self.assertIn("demo 2.0.0", hits[0])
         self.assertIn("https://osv.dev/vulnerability/TEST-42", hits[0])
         self.assertEqual(call.call_args.args[1]["queries"][0]["version"], "1.0.0")
         for results in [[{}], [{}, {"next_page_token": "more"}], [{}, {"error": "invalid"}]]:
-            with patch.object(up, "fetch", return_value=json.dumps({"results": results})):
-                with self.assertRaises(ValueError):
-                    up.advisories("npm", versions)
+            with patch.object(up, "fetch", return_value=json.dumps({"results": results})), \
+                    redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(up.report([], {"npm": versions}), 1)
+            self.assertNotIn("命中 0", output.getvalue())
         with patch.object(up, "fetch", side_effect=TimeoutError), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(up.report([], {"npm": versions}), 1)
         self.assertNotIn("命中 0", output.getvalue())
 
+    def test_paginated_osv_keeps_confirmed_hits_and_marks_the_incomplete_query(self):
+        results = [{"vulns": [{"id": "TEST-1"}]},
+                   {"vulns": [{"id": "TEST-2"}], "next_page_token": "secret-token"}]
+        with patch.object(up, "fetch", return_value=json.dumps({"results": results})), \
+                redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(up.report([], {"npm": [("a", "1"), ("b", "2")]}), 1)
+        text = output.getvalue()
+        for fragment in ("`a 1` [TEST-1]", "`b 2` [TEST-2]", "`b 2` · 后续分页未查询", "检查未完成"):
+            self.assertIn(fragment, text)
+        self.assertNotIn("secret-token", text)
+        self.assertNotIn("已检查 npm", text)
+
     def test_token_is_not_forwarded_to_registries_or_redirects(self):
         with patch.dict(os.environ, GITHUB_TOKEN="dummy"), patch.object(up, "urlopen") as send:
-            send.return_value.__enter__.return_value.read.return_value = b"{}"
+            response = send.return_value.__enter__.return_value
+            response.status, response.headers = 200, {}
+            response.read.return_value = b"{}"
             up.fetch(up.GITHUB + "a/b/releases/latest")
             github = send.call_args.args[0]
             self.assertEqual(github.get_header("Authorization"), "Bearer dummy")

@@ -4,7 +4,7 @@ import argparse
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import gzip
 import io
 import json
@@ -48,7 +48,14 @@ def fetch(url, payload=None):
         request.data = json.dumps(payload).encode()
         request.add_header("Content-Type", "application/json")
     with urlopen(request, timeout=10) as response:
+        if response.status != 200 or "Content-Range" in response.headers:
+            raise ValueError("expected a complete response")
         raw = response.read(LIMIT + 1)
+        # A bounded HTTPResponse.read can silently return a short body. Check
+        # the wire length before decoding gzip or parsing a line-based index.
+        length = response.headers.get("Content-Length")
+        if length is not None and len(raw) != int(length):
+            raise ValueError("incomplete response")
         if len(raw) > LIMIT:
             raise ValueError("oversized response")
         if response.headers.get("Content-Encoding") == "gzip":
@@ -58,12 +65,20 @@ def fetch(url, payload=None):
         return raw.decode()
 
 
-def stable(versions):
-    # Maven and NuGet metadata also list previews. Do not sort versions as strings.
-    def key(version):
-        return tuple(map(int, version.split("+")[0].split(".")))
+def version_key(version):
+    return tuple(map(int, version.split("+")[0].split(".")))
 
-    return max((v for v in versions if re.fullmatch(r"\d+(?:\.\d+)*(?:\+[\w.-]+)?", v)), key=key)
+
+def stable(versions, series=()):
+    # Maven and NuGet metadata also list previews. Do not sort versions as strings.
+    return max((v for v in versions if re.fullmatch(r"\d+(?:\.\d+)*(?:\+[\w.-]+)?", v)
+                and version_key(v)[:len(series)] == series), key=version_key)
+
+
+@dataclass(frozen=True)
+class Releases:
+    versions: list[str]
+    series: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -72,13 +87,13 @@ class Check:
     name: str
     pin: str
     url: str
-    parse: Callable[[str], str]
+    parse: Callable[[str], str | Releases]
 
     def link(self):
         if self.url.startswith(GITHUB):
             return self.url.replace(GITHUB, "https://github.com/").split("?")[0]
         if self.url.startswith("https://index.crates.io/"):
-            return f"https://crates.io/crates/{self.name}"
+            return f"https://crates.io/crates/{self.url.rsplit('/', 1)[1]}"
         return self.url
 
 
@@ -112,6 +127,19 @@ def naive():
 
     yield Check(PROTOCOL, "NaiveProxy · Chrome", pins["chrome"], url, chrome)
     yield Check(PROTOCOL, "NaiveProxy · BoringSSL", pins["boringssl"], url, boringssl)
+
+
+def sing_box_preview(data):
+    return next(r["tag_name"] for r in json.loads(data)
+                if r["draft"] is False and r["prerelease"] is True)
+
+
+def snell_pins(source):
+    pins = match(r"SNELL_SERVERS: [^\n]+ = \[([\s\S]*?)^\];", source)
+    versions = set(re.findall(r'"v([\d.]+)"', pins))
+    if not versions:
+        raise ValueError("missing Snell versions")
+    return versions
 
 
 def protocols():
@@ -172,20 +200,21 @@ def protocols():
         yield github(PROTOCOL, repo, tag, f"{repo} · {spec}")
     for source, version in [("conformance", constant(fixtures, "VERSION", "sing_box")),
                             ("ruler", constant(ruler, "SING_BOX_VERSION"))]:
-        # The fixtures intentionally follow previews, unlike the Vision spec.
-        yield Check(TEST, f"sing-box · {source}", "v" + version,
-                    f"{GITHUB}SagerNet/sing-box/releases?per_page=10",
-                    lambda data: next(r["tag_name"] for r in json.loads(data) if not r["draft"]))
-    pins = match(r"SNELL_SERVERS: [^\n]+ = \[([\s\S]*?)^\];", fixtures)
-    versions = re.findall(r'"v([\d.]+)"', pins)
-    latest = stable(versions)
-    for version in versions:
-        # Also notice a new major and updates to older supported series.
-        series = "" if version == latest else version.split(".")[0] + "."
-        yield Check(PROTOCOL, "Snell", version,
+        name = f"sing-box · {source}"
+        if "-" in version:
+            yield Check(TEST, name, "v" + version,
+                        f"{GITHUB}SagerNet/sing-box/releases?per_page=10", sing_box_preview)
+        else:
+            yield github(TEST, "SagerNet/sing-box", "v" + version, name)
+    fixtures_pins, ruler_pins = snell_pins(fixtures), snell_pins(ruler)
+    for version in sorted(fixtures_pins | ruler_pins, key=version_key):
+        name = "Snell"
+        if version not in fixtures_pins or version not in ruler_pins:
+            name += " · ruler" if version in ruler_pins else " · conformance"
+        yield Check(PROTOCOL, name, version,
                     "https://kb.nssurge.com/surge-knowledge-base/release-notes/snell.md",
-                    lambda data, prefix=series: stable(v for v in re.findall(
-                        r"^### v([\d.]+)\s*$", data, re.MULTILINE) if v.startswith(prefix)))
+                    lambda data, series=version_key(version)[:1]: Releases(
+                        re.findall(r"^### v([\d.]+)\s*$", data, re.MULTILINE), series))
 
 
 def crate_url(name):
@@ -199,9 +228,12 @@ def crate_url(name):
     return f"https://index.crates.io/{prefix}/{name}"
 
 
-def crate_version(data):
+def crate_releases(data, pin):
     entries = map(json.loads, data.splitlines())
-    return stable(entry["vers"] for entry in entries if not entry["yanked"])
+    # Cargo's default compatibility boundary is the first non-zero component.
+    parts = version_key(pin)
+    end = next((i + 1 for i, n in enumerate(parts) if n), len(parts))
+    return Releases([entry["vers"] for entry in entries if not entry["yanked"]], parts[:end])
 
 
 def cargo(packages):
@@ -226,7 +258,8 @@ def cargo(packages):
         packages["crates.io"].add((name, version))
         if name in tls or name in direct or f"{name} {version}" in direct:
             scope = TLS if name in tls else BUILD if name in production else TEST
-            yield Check(scope, name, version, crate_url(name), crate_version)
+            yield Check(scope, name, version, crate_url(name),
+                        lambda data, pin=version: crate_releases(data, pin))
     yield Check(BUILD, "Rust stable", tomllib.loads(read("rust-toolchain.toml"))["toolchain"]["channel"],
                 "https://static.rust-lang.org/dist/channel-rust-stable.toml",
                 lambda data: tomllib.loads(data)["pkg"]["rust"]["version"].split()[0])
@@ -307,23 +340,42 @@ def advisories(ecosystem, batch):
     results = json.loads(fetch(OSV, {"queries": queries}))["results"]
     if not isinstance(results, list) or len(results) != len(batch):
         raise ValueError("incomplete OSV batch")
-    hits = []
+    hits, incomplete = [], []
     for (name, version), result in zip(batch, results):
-        # An empty object means no match. Never count a partial page as clean.
-        if (not isinstance(result, dict) or result.keys() - {"vulns"}
-                or not isinstance(result.get("vulns", []), list)):
-            raise ValueError("invalid or paginated OSV result")
+        # Keep confirmed IDs even when the item has more pages.
+        # Do not print the pagination token or untrusted response text.
+        package = f"{ecosystem} · `{name} {version}`"
+        if not isinstance(result, dict) or not isinstance(result.get("vulns", []), list):
+            incomplete.append(f"{package} · 响应格式异常")
+            continue
+        if "next_page_token" in result:
+            incomplete.append(f"{package} · 后续分页未查询")
+        elif result.keys() - {"vulns"}:
+            incomplete.append(f"{package} · 响应格式异常")
         for item in result.get("vulns", []):
-            ident = item["id"]
-            if not re.fullmatch(r"[A-Za-z0-9:_.-]+", ident):
-                raise ValueError("invalid OSV identifier")
-            hits.append(f"- {ecosystem} · `{name} {version}` [{ident}](https://osv.dev/vulnerability/{ident})")
-    return hits
+            ident = item.get("id") if isinstance(item, dict) else None
+            if not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9:_.-]+", ident):
+                incomplete.append(f"{package} · 公告编号异常")
+                continue
+            hits.append(f"- {package} [{ident}](https://osv.dev/vulnerability/{ident})")
+    return hits, incomplete
 
 
 def error(exc):
     # Upstream response bodies and arbitrary error text do not belong in Markdown.
     return f"HTTP {exc.code}" if hasattr(exc, "code") else type(exc).__name__
+
+
+def comparison(check, latest):
+    if not re.fullmatch(r"[a-zA-Z0-9.+_/-]{1,128}", latest):
+        raise ValueError("invalid version")
+    if latest == check.pin:
+        status = "一致"
+    elif check.scope in (PROTOCOL, TLS) or major_changed(check.pin, latest):
+        status = "重大差异"
+    else:
+        status = "差异"
+    return status, check, latest
 
 
 def compare(group):
@@ -336,24 +388,25 @@ def compare(group):
     for check in checks:
         try:
             latest = check.parse(data)
-            if not re.fullmatch(r"[a-zA-Z0-9.+_/-]{1,128}", latest):
-                raise ValueError("invalid version")
-            if latest == check.pin:
-                status = "一致"
-            elif check.scope in (PROTOCOL, TLS) or major_changed(check.pin, latest):
-                status = "重大差异"
-            else:
-                status = "差异"
-            rows.append((status, check, latest))
+            if isinstance(latest, Releases):
+                # The highest pinned series normally covers the overall latest.
+                # Add a separate row when a newer series appears.
+                if check is max(checks, key=lambda c: version_key(c.pin)):
+                    newest = stable(latest.versions)
+                    if version_key(newest)[:len(latest.series)] > latest.series:
+                        overall = replace(check, name=check.name + " · 全部系列")
+                        rows.append(comparison(overall, newest))
+                latest = stable(latest.versions, latest.series)
+            rows.append(comparison(check, latest))
         except Exception as exc:
             rows.append(("检查失败", check, error(exc)))
     return rows
 
 
 def major_changed(pin, latest):
-    before = re.match(r"v?(\d+)\b", pin)
-    after = re.match(r"v?(\d+)\b", latest)
-    return before and after and before[1] != after[1]
+    pattern = r"is-(\d+)_" if pin.startswith("is-") else r"v?(\d+)\b"
+    before, after = re.match(pattern, pin), re.match(pattern, latest)
+    return bool(before and after and before[1] != after[1])
 
 
 def report(checks, packages):
@@ -379,12 +432,18 @@ def report(checks, packages):
             batch = ordered[start:start + 250]
             label = f"{ecosystem} 第 {start + 1}–{start + len(batch)} 项"
             try:
-                hits = advisories(ecosystem, batch)
+                hits, incomplete = advisories(ecosystem, batch)
             except Exception as exc:
                 print(f"- **请求或解析失败** · {label} · {error(exc)}")
                 failed += 1
             else:
-                print(f"- 已检查 {label}，命中 {len(hits)} 条")
+                if incomplete:
+                    failed += 1
+                    print(f"- **检查未完成** · {label}")
+                    for problem in incomplete:
+                        print(f"  - {problem}")
+                else:
+                    print(f"- 已检查 {label}，命中 {len(hits)} 条")
                 for hit in hits:
                     print("  " + hit)
     for status in ["请求失败", "检查失败", "重大差异", "差异", "一致"]:
