@@ -853,15 +853,15 @@ impl SingBox {
         if let Some(stack) = &self.tun_stack {
             return (stack, "configured");
         }
-        // This revision passes an omitted stack through to sing-tun 1a13df1ac21f,
+        // This revision passes an omitted stack through to sing-tun d68d7f3ac45d,
         // whose NewStack selects Go on both Linux and Darwin. A new release
         // or a custom build must not silently inherit this attribution.
-        if self.program.version == "1.15.0-alpha.14"
+        if self.program.version == "1.15.0-beta.8"
             && self
                 .program
                 .build
                 .get("revision")
-                .is_some_and(|r| r == "126ce6c21ddf10769fe793458d34ae3add575872")
+                .is_some_and(|r| r == "6ce13cc0689d78a035b90d350103a7a5ac3f592c")
             && self.pinned
         {
             ("go (sing-tun TCP/IP)", "default")
@@ -1173,7 +1173,7 @@ fn tun_stack_follows_the_verified_release_or_an_explicit_setting() {
             sha256: String::new(),
             build: BTreeMap::from([(
                 "revision".into(),
-                "126ce6c21ddf10769fe793458d34ae3add575872".into(),
+                "6ce13cc0689d78a035b90d350103a7a5ac3f592c".into(),
             )]),
         },
         pinned: true,
