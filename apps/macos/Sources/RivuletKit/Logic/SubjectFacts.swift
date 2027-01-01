@@ -71,7 +71,7 @@ extension WindowModel {
             // Where it goes now; the latest connection may be from before that changed.
             let current = detail.outbounds.first { $0.current == true }?.outbound ?? live.latest?.outbound ?? detail.usage.outbound
             if let current { out.append(.init(name: L("出口"), value: .text(store.outboundName(current)))) }
-            if let row = live.latest, row.outbound == current { out.append(.init(name: L("规则"), value: .text(model.flows.ruleTitle(row)))) }
+            if let row = live.latest, row.outbound == current { out.append(.init(name: L("单条规则"), value: .text(model.flows.ruleTitle(row)))) }
             return out + blocked + [day(detail.usage.downloadedBytes, detail.usage.uploadedBytes)]
         case .exit(let use, _, _):
             // What got through before it failed says nothing of now.

@@ -293,7 +293,7 @@ public enum FlowFacts {
         var rows: [Row] = []
         var rule = c.rule ?? r.rule
         if let g = r.selectors.first { rule += " › " + g.group }
-        if !rule.isEmpty { rows.append(Row(L("规则"), .text(rule))) }
+        if !rule.isEmpty { rows.append(Row(L("单条规则"), .text(rule))) }
         let name: String
         if !r.hasExit || c.role == .block {
             name = L("拦截")

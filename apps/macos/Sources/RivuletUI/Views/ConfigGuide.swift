@@ -258,7 +258,7 @@ struct ConfigGuide: View {
         case .example?: return L("使用示例")
         case nil: break
         }
-        return guide.profile?.name ?? (guide.profile?.nodesOnly == true ? L("节点") : L("配置"))
+        return guide.profile?.name ?? (guide.profile?.nodesOnly == true ? L("节点列表标题") : L("配置"))
     }
 
     private var contents: String? {

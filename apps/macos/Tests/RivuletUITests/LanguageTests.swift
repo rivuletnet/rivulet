@@ -23,6 +23,14 @@ struct LanguageTests {
         }
     }
 
+    @Test func packagedSchemaLabels() {
+        // A missing SwiftPM resource silently falls back to the schema's Chinese source.
+        let title = "路径数"
+        #expect(RivuletLanguage.zh.schemaLabel(title) == title)
+        #expect(RivuletLanguage.en.schemaLabel(title) == "Number of paths")
+        #expect(RivuletLanguage.ru.schemaLabel(title) == "Число путей")
+    }
+
     @Test func nativeCountForms() {
         #expect(RivuletLanguage.zh.count(.nodes, 2) == "2 个节点")
         #expect(RivuletLanguage.en.count(.nodes, 1) == "1 node")

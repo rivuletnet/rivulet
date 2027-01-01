@@ -165,7 +165,7 @@ public enum ImportPlan {
         switch kind {
         case "node": TextTable.text(.objectKind, "node")
         case "group": L("组")
-        case "rule": L("规则")
+        case "rule": L("单条规则")
         case "subscription": L("节点来源")
         case "setting": L("设置")
         case "rule_set", "rule-provider": TextTable.text(.objectKind, "rule_set")

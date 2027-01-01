@@ -48,7 +48,7 @@ public enum LatencyText {
         case "resolve": language.localized("解析超时")
         case "tls": language.localized("握手超时")
         case "http": language.localized("请求超时")
-        default: language.localized("超时")
+        default: language.localized("超时短标题")
         }
     }
 

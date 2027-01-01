@@ -17,7 +17,7 @@ public enum Page: String, CaseIterable, Identifiable, Sendable {
     public var title: String {
         switch self {
         case .overview: L("首页")
-        case .nodes: L("节点")
+        case .nodes: L("节点列表标题")
         case .connections: L("连接列表标题")
         case .rules: TextTable.text(.word, "mode.rule")
         case .diagnose: L("诊断")

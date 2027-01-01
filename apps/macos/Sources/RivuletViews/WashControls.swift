@@ -123,7 +123,7 @@ private struct Stops: View {
                         Rectangle().fill(Theme.t4).frame(width: 1, height: 4).position(x: x, y: 2)
                         if let name = mark.name {
                             Button { setting.choice.strength = mark.strength } label: {
-                                let short = i == 1 ? L("最弱") : i == 3 ? L("最强") : name
+                                let short = i == 1 ? L("最弱短标签") : i == 3 ? L("最强短标签") : name
                                 Text(short).lineLimit(1).minimumScaleFactor(0.8).font(Self.font.weight(stop == i ? .semibold : .regular))
                                     .foregroundStyle(stop == i ? Theme.t1 : Theme.t3)
                                     .frame(width: track * 0.19, height: names - 4)

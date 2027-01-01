@@ -406,7 +406,7 @@ public struct SourceNodes: View {
         let current = store.profile == nil ? store.selected(tag) : nil
         WorkspaceForm {
             Section {
-                LabeledContent(L("节点"), value: "\(status?.nodes ?? UInt(members.count))")
+                LabeledContent(L("节点列表标题"), value: "\(status?.nodes ?? UInt(members.count))")
                 if let note = cachedDownload(status?.code, updated: status?.updatedMs, now: Date()) {
                     Text(note).foregroundStyle(Theme.t3)
                 } else if let u = status?.currentMs {
@@ -451,7 +451,7 @@ public struct SourceNodes: View {
                 }
             } header: {
                 HStack {
-                    Text(L("节点"))
+                    Text(L("节点列表标题"))
                     Spacer()
                     if store.runs {
                         Button(TextTable.text(.word, "group_switch_reason.probe")) {

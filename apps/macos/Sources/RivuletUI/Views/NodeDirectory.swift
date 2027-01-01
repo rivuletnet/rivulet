@@ -234,10 +234,10 @@ struct MemberCard: View {
         case .group(let g):
             return (g, store.members(g), g)
         case .source(let t):
-            let name = model.source == nil ? L("节点") : t
+            let name = model.source == nil ? L("节点列表标题") : t
             return (name, store.members(t), store.selected(t) != nil ? t : nil)
         case .provider:
-            return (L("节点"), store.providerNodes, nil)
+            return (L("节点列表标题"), store.providerNodes, nil)
         case .all:
             return (L("全部节点"), inventory.all, nil)
         }

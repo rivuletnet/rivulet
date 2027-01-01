@@ -615,7 +615,7 @@ public enum HomeLayers {
         var metrics = [String]()
         if f.states.contains(.slower) { metrics.append(language.localized("延迟")) }
         if f.states.contains(.failingMore) { metrics.append(language.localized("失败率")) }
-        if f.states.contains(.lossy) { metrics.append(language.localized("丢包")) }
+        if f.states.contains(.lossy) { metrics.append(language.localized("丢包指标")) }
         let metric: String
         if language == .zh {
             metric = metrics.joined(separator: language.localized("和"))
@@ -625,7 +625,7 @@ public enum HomeLayers {
         }
         switch f.ended {
         case .recovered?:
-            return metrics.isEmpty ? language.localized("已恢复") : language.localized("%@已恢复", arguments: [metric])
+            return metrics.isEmpty ? language.localized("恢复状态") : language.localized("%@已恢复", arguments: [metric])
         case .noSamples?:
             return metrics.isEmpty ? language.localized("样本不足，停止判断") : language.localized("%@样本不足，停止判断", arguments: [metric])
         default:

@@ -208,11 +208,10 @@ enum TabKey: Hashable {
 }
 
 extension Page {
-    /// The connections view lives under Insights. The nodes tab and overview panel name the collection.
+    /// The connections view lives under Insights.
     var phoneTitle: String {
         switch self {
         case .connections: Page.insight.title
-        case .nodes: phoneText("Nodes")
         default: title
         }
     }

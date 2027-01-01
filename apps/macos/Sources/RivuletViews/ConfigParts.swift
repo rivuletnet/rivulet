@@ -496,7 +496,7 @@ public struct ConfigContentsGrid: View {
         tile(.subscription, L("节点来源"), c.sources + (provider == nil ? 0 : 1), (provider.map { [$0] } ?? []) + sources, open: navigate) {
             .members($0 == provider ? .provider : .source($0))
         }
-        tile(.node, L("节点"), c.nodes, [L("全部节点")], open: navigate) { _ in .members(.all) }
+        tile(.node, L("节点列表标题"), c.nodes, [L("全部节点")], open: navigate) { _ in .members(.all) }
         tile(.group, L("组列表"), c.groups, groups.compactMap(Profile.name), open: navigate) { .members(.group($0)) }
         tile(.rule, TextTable.text(.word, "mode.rule"), c.rules, [TextTable.text(.word, "mode.rule")], open: navigate) { _ in .rules(.rules) }
         tile(.ruleSet, TextTable.text(.objectKind, "rule_set"), c.ruleSets, [TextTable.text(.objectKind, "rule_set")], open: navigate) { _ in .rules(.ruleSets) }

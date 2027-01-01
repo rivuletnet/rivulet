@@ -208,7 +208,7 @@ public struct GroupRevision: Equatable, Sendable {
                 refs.append(label + " · " + (Profile.name(row) ?? L("第 %@ 项", index + 1)))
             }
         }
-        find(config["rules"], key: "to", label: L("规则"))
+        find(config["rules"], key: "to", label: L("单条规则"))
         find(config["nodes"], key: "detour", label: TextTable.text(.objectKind, "node"))
         find(config["endpoints"], key: "detour", label: TextTable.text(.objectKind, "endpoint"))
         find(config["subscriptions"], key: "download_detour", label: TextTable.text(.objectKind, "subscription"))

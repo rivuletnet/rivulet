@@ -270,7 +270,7 @@
 "与当前运行配置的差异" = "Differences from running configuration";
 "与本组订阅筛选冲突，请先调整筛选规则。" = "Change the group’s subscription filter to resolve this conflict.";
 "与现在内容的差异" = "Differences from current contents";
-"丢包" = "Packet loss";
+"丢包指标" = "Packet loss";
 "丢弃" = "Drop";
 "中断" = "Interrupted";
 "中继" = "Relay";
@@ -800,7 +800,7 @@
 "已存为「%@」" = "Saved as “%@”";
 "已安装" = "Installed";
 "已展开" = "Expanded";
-"已恢复" = "Recovered";
+"恢复状态" = "Recovered";
 "已打开" = "On";
 "已找回" = "Recovered";
 "已拦截" = "Blocked";
@@ -1091,7 +1091,7 @@
 "断开原因" = "Disconnect reason";
 "断开方" = "Closed by";
 "新内核不能原地交接，改为重启" = "New core requires a restart to take over";
-"新增" = "Add";
+"新增操作" = "Add";
 "新增「%@」" = "Add “%@”";
 "新增日志 %@ 条" = "New entries: %@";
 "新增规则「%@」" = "Add rule “%@”";
@@ -1201,8 +1201,8 @@
 "最多 10 次，直连成功后停止" = "Up to 10 attempts, stopping on direct success";
 "最多等" = "Maximum wait";
 "最小化" = "Minimize";
-"最弱" = "Min";
-"最强" = "Max";
+"最弱短标签" = "Min";
+"最强短标签" = "Max";
 "最新" = "Latest";
 "最近 1 分钟" = "Last minute";
 "最近一次握手" = "Last handshake";
@@ -1650,7 +1650,7 @@
 "自选" = "Custom";
 "至少加一个成员" = "Add at least one member";
 "至少要有一个对端" = "Add at least one peer";
-"节点" = "Nodes";
+"节点列表标题" = "Nodes";
 "节点、组与订阅" = "Nodes, groups and subscriptions";
 "节点名称" = "Node name";
 "节点和组" = "Nodes and groups";
@@ -1680,7 +1680,7 @@
 "要有名字" = "Name required";
 "要解析域名才能判断，解释到这里为止" = "Further evaluation requires DNS resolution";
 "要识别连接里的域名才能判断" = "Identify the domain in the connection to continue";
-"规则" = "Rule";
+"单条规则" = "Rule";
 "规则 %@" = "Rule %@";
 "规则 %@ · " = "Rule %@ · ";
 "规则「%@」移到第 %@ 条" = "Move rule “%@” to position %@";
@@ -1765,7 +1765,7 @@
 "走向因此改变的连接会断开重连。选了时长就是临时修改，不写进配置文件，可以在菜单栏撤销。规则排在%@。" = "Connections that change route will reconnect. Timed changes are temporary, stay out of the file and can be undone from the menu bar. Rule position: %@.";
 "走它的网站 %@" = "Sites using it: %@";
 "起个名字" = "Give it a name";
-"超时" = "Timeout";
+"超时短标题" = "Timeout";
 "超过报告条数上限，少列了 %@ 条连接或日志。" = "Report limit reached. Connections or log entries omitted: %@.";
 "跟着订阅更新" = "Follow subscription";
 "跟踪" = "Trace";

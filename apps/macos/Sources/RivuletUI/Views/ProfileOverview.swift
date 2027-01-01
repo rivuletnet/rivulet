@@ -221,7 +221,7 @@ struct ProfileOverview: View {
 extension ProfileDifference.Section {
     var title: String {
         switch self {
-        case .nodes: L("节点")
+        case .nodes: L("节点列表标题")
         case .groups: L("组列表")
         case .rules: TextTable.text(.word, "mode.rule")
         case .ruleSets: TextTable.text(.objectKind, "rule_set")

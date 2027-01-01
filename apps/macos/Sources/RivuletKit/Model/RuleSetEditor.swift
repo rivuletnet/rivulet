@@ -150,7 +150,7 @@ public final class RuleSetEditor: Identifiable {
                 return
             }
             if managed {
-                model.store.requestTakeover(with: [op], base: generation, doing: L("%@规则集「%@」", removing ? L("删除") : name == nil ? L("新增") : L("修改"), key)) { [weak self] in
+                model.store.requestTakeover(with: [op], base: generation, doing: L("%@规则集「%@」", removing ? L("删除") : name == nil ? L("新增操作") : L("修改"), key)) { [weak self] in
                     self?.error = $0
                 } then: { [weak self] in
                     await self?.saved(key, removing: removing)

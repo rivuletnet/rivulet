@@ -65,7 +65,7 @@ package struct NodeLatency: View {
             } else if result?.error != nil {
                 ViewThatFits(in: .horizontal) {
                     Text(LatencyText.short(result)).fixedSize()
-                    Text(result?.error?.code == .latencyTimeout ? L("超时") : L("失败"))
+                    Text(result?.error?.code == .latencyTimeout ? L("超时短标题") : L("失败"))
                 }
                 .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.85)
             } else {
