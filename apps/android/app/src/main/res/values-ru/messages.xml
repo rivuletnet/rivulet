@@ -1218,7 +1218,6 @@
     <string name="start_with_https_or_http">Начните с https:// или http://</string>
     <string name="invalid_address">Неверный адрес</string>
     <string name="subscription_url">Адрес подписки</string>
-    <string name="imported_configuration">Импортированная конфигурация</string>
     <string name="previous_selection">Прошлый выбор</string>
     <string name="group_default">По умолчанию в группе</string>
     <string name="first_member">Первый участник</string>

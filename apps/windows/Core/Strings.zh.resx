@@ -504,8 +504,6 @@
   <data name="ImportConfiguration" xml:space="preserve"><value>导入配置…</value></data>
   <data name="ImportConfigurationTitle" xml:space="preserve"><value>导入配置</value></data>
   <data name="ImportDialog" xml:space="preserve"><value>导入…</value></data>
-  <data name="ImportedConfiguration" xml:space="preserve"><value>导入的配置</value></data>
-  <data name="ImportedNodes" xml:space="preserve"><value>导入的节点</value></data>
   <data name="InDays" xml:space="preserve"><value>{0:0} 天后</value></data>
   <data name="InHours" xml:space="preserve"><value>{0} 小时后</value></data>
   <data name="InMinutes" xml:space="preserve"><value>{0:0} 分钟后</value></data>

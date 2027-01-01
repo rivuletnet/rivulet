@@ -764,7 +764,6 @@
 "导入" = "Import";
 "导入…" = "Import…";
 "导入失败，请检查连接后重试。" = "Import failed. Check your connection and try again.";
-"导入的配置" = "Imported configuration";
 "导入配置" = "Import configuration";
 "将 %@ 移到“应用程序”文件夹" = "Move %@ to the Applications folder";
 "将同步更新 %@ 处引用" = "References to update: %@";

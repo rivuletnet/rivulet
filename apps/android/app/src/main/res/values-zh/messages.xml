@@ -1218,7 +1218,6 @@
     <string name="start_with_https_or_http">开头要是 https:// 或 http://</string>
     <string name="invalid_address">地址写得不对</string>
     <string name="subscription_url">订阅地址</string>
-    <string name="imported_configuration">导入的配置</string>
     <string name="previous_selection">沿用之前的选择</string>
     <string name="group_default">组的默认成员</string>
     <string name="first_member">第一个成员</string>

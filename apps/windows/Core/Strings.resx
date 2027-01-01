@@ -504,8 +504,6 @@
   <data name="ImportConfiguration" xml:space="preserve"><value>Import configuration…</value></data>
   <data name="ImportConfigurationTitle" xml:space="preserve"><value>Import configuration</value></data>
   <data name="ImportDialog" xml:space="preserve"><value>Import…</value></data>
-  <data name="ImportedConfiguration" xml:space="preserve"><value>Imported configuration</value></data>
-  <data name="ImportedNodes" xml:space="preserve"><value>Imported nodes</value></data>
   <data name="InDays" xml:space="preserve"><value>in {0:0} d</value></data>
   <data name="InHours" xml:space="preserve"><value>in {0} h</value></data>
   <data name="InMinutes" xml:space="preserve"><value>in {0:0} min</value></data>

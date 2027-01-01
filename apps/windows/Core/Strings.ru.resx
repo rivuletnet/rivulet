@@ -504,8 +504,6 @@
   <data name="ImportConfiguration" xml:space="preserve"><value>Импорт конфигурации…</value></data>
   <data name="ImportConfigurationTitle" xml:space="preserve"><value>Импорт конфигурации</value></data>
   <data name="ImportDialog" xml:space="preserve"><value>Импорт…</value></data>
-  <data name="ImportedConfiguration" xml:space="preserve"><value>Импортированная конфигурация</value></data>
-  <data name="ImportedNodes" xml:space="preserve"><value>Импортированные узлы</value></data>
   <data name="InDays" xml:space="preserve"><value>через {0:0} дн.</value></data>
   <data name="InHours" xml:space="preserve"><value>через {0} ч</value></data>
   <data name="InMinutes" xml:space="preserve"><value>через {0:0} мин</value></data>

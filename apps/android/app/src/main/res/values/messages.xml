@@ -1218,7 +1218,6 @@
     <string name="start_with_https_or_http">Start with https:// or http://</string>
     <string name="invalid_address">Invalid address</string>
     <string name="subscription_url">Subscription URL</string>
-    <string name="imported_configuration">Imported configuration</string>
     <string name="previous_selection">Previous selection</string>
     <string name="group_default">Group default</string>
     <string name="first_member">First member</string>
