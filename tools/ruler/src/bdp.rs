@@ -50,6 +50,12 @@ OpenSSL and wireguard-tools. Run rivulet-ruler fetch --bdp before using peers.
 Each sample warms up for 4 s and measures 10 s. Allow about 25 min for all.
 Exit 3 marks an invalid run, including any flow with zero progress for all 10 s.
 
+Wire utilization = wire rate in the tested direction / link capacity.
+Transfer efficiency = received payload rate / wire rate in that direction.
+Effective utilization = received payload rate / link capacity.
+All ratios use rates. Reverse traffic is excluded. Queueing and bytes in flight
+can put a sample slightly above 100%. Efficiency is n/a without wire traffic.
+
 Examples:
   sudo rivulet-ruler bdp --protocols raw,direct
   sudo rivulet-ruler bdp --protocols tsubasa-streams,hysteria2 --flows 4
@@ -142,6 +148,10 @@ struct Progress {
     slowest_mbps: f64,
     stalled_flows: usize,
     longest_idle_seconds: Vec<usize>,
+    wire_utilization_pct: f64,
+    transfer_efficiency_pct: Option<f64>,
+    effective_utilization_pct: f64,
+    // Original JSONL name for effective utilization.
     utilization_pct: f64,
     unused_mbps: f64,
     wire_overhead_mbps: f64,
@@ -199,13 +209,17 @@ fn progress(
     }
     let mbps = |bytes: u64| bytes as f64 * 8e-6 / elapsed;
     let total = mbps(totals.iter().sum());
+    let effective = 100.0 * total / capacity;
     Ok(Progress {
         mbps: total,
         flow_mbps: totals.iter().copied().map(mbps).collect(),
         slowest_mbps: mbps(*totals.iter().min().ok_or("no flows")?),
         stalled_flows: totals.iter().filter(|&&n| n == 0).count(),
         longest_idle_seconds: gaps,
-        utilization_pct: 100.0 * total / capacity,
+        wire_utilization_pct: 100.0 * wire / capacity,
+        transfer_efficiency_pct: (wire > 0.0).then(|| 100.0 * total / wire),
+        effective_utilization_pct: effective,
+        utilization_pct: effective,
         unused_mbps: (capacity - wire).max(0.0),
         wire_overhead_mbps: wire - total,
     })
@@ -220,9 +234,16 @@ fn sample(params: &Value, flows: u32, rate: u32, row: &mut Value) -> Result<&'st
         rate.into(),
         data.wire_mbps,
     )?;
+    let efficiency = rates
+        .transfer_efficiency_pct
+        .map_or_else(|| "n/a".to_owned(), |pct| format!("{pct:.1}%"));
     print!(
-        "{:.2} Mbps ({:.1}%), slowest {:.2} Mbps, wire {:.2} Mbps",
-        rates.mbps, rates.utilization_pct, rates.slowest_mbps, data.wire_mbps
+        "{:.2} Mbps, slowest {:.2} Mbps, wire {:.2} Mbps, wire utilization {:.1}%, transfer efficiency {efficiency}, effective utilization {:.1}%",
+        rates.mbps,
+        rates.slowest_mbps,
+        data.wire_mbps,
+        rates.wire_utilization_pct,
+        rates.effective_utilization_pct,
     );
     row["metrics"] = json!(data);
     row["progress"] = json!(rates);
@@ -351,6 +372,24 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn distinguish_unused_capacity_from_transport_overhead() {
+        let slices = vec![vec![10_000_000]; 10];
+        let rates = progress(&slices, 1, 10.0, 200., 100.).unwrap();
+        assert_eq!(rates.wire_utilization_pct, 50.);
+        assert_eq!(rates.transfer_efficiency_pct, Some(80.));
+        assert_eq!(rates.effective_utilization_pct, 40.);
+        assert_eq!(rates.utilization_pct, rates.effective_utilization_pct);
+        assert_eq!(rates.unused_mbps, 100.);
+        assert_eq!(rates.wire_overhead_mbps, 20.);
+        let busy = progress(&slices, 1, 10.0, 200., 201.).unwrap();
+        assert!(busy.wire_utilization_pct > 100.);
+        let idle = progress(&vec![vec![0]; 10], 1, 10.0, 200., 0.).unwrap();
+        assert_eq!(idle.wire_utilization_pct, 0.);
+        assert_eq!(idle.effective_utilization_pct, 0.);
+        assert!(json!(idle)["transfer_efficiency_pct"].is_null());
+    }
+
     #[test]
     fn aggregate_can_hide_starvation() {
         let slices = vec![vec![12_500_000, 0, 12_500_000, 0]; 10];

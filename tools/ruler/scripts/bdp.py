@@ -254,14 +254,18 @@ def usage(child):
 
 
 def counters(prefix, dev):
+    # The qdisc and the receiver are polled separately. Use the midpoint
+    # of each tc invocation to estimate its own measurement interval.
+    before = time.monotonic()
     tc = json.loads(run(*prefix, "tc", "-s", "-j", "qdisc", "show", "dev", dev))[0]
+    stamp = (before + time.monotonic()) / 2
     rows = run(*prefix, "cat", "/proc/net/snmp").splitlines()
 
     def stat(protocol, field):
         keys, values = [line.split() for line in rows if line.startswith(protocol + ":")]
         return int(values[keys.index(field)])
 
-    return dict(wire=tc["bytes"], drops=tc["drops"], tcp_retrans=stat("Tcp", "RetransSegs"),
+    return dict(stamp=stamp, wire=tc["bytes"], drops=tc["drops"], tcp_retrans=stat("Tcp", "RetransSegs"),
                 udp_recv_errors=stat("Udp", "RcvbufErrors"), udp_send_errors=stat("Udp", "SndbufErrors"))
 
 
@@ -341,11 +345,17 @@ def transfer(stack, opts, tx, rx, client, peer, ns):
     cpu_end, rss = usage(client)
     server_end, _ = usage(peer)
     diff = [{key: b[key] - a[key] for key in a} for a, b in zip(network_start, end)]
-    wire = diff[int(opts["case"]["direction"] == "down")]["wire"] * 8e-6 / elapsed
+    # cl0 transmits uploads and sv0 transmits downloads. The other
+    # direction carries ACKs and has an independent shaper.
+    intervals = [side.pop("stamp") for side in diff]
+    sender = int(opts["case"]["direction"] == "down")
+    wire_elapsed = intervals[sender]
+    check(abs(wire_elapsed - elapsed) < .1, "wire sampling clock slipped")
+    wire = diff[sender]["wire"] * 8e-6 / wire_elapsed
     return dict(elapsed=elapsed, sample_times=stamps, bytes_per_second=slices,
                 client_cpu_pct=100 * (cpu_end - cpu) / elapsed, client_peak_kib=rss,
                 peer_cpu_pct=100 * (server_end - server_cpu) / elapsed,
-                wire_mbps=wire, drops=sum(x["drops"] for x in diff), counters=diff, tcp=tcp)
+                wire_elapsed=wire_elapsed, wire_mbps=wire, drops=sum(x["drops"] for x in diff), counters=diff, tcp=tcp)
 
 
 def main(opts):
