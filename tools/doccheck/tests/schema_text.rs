@@ -99,6 +99,19 @@ fn check_translation(source: &str, locale: &str, text: &str) {
 }
 
 #[test]
+fn apple_schema_translations_match_the_shared_catalog() {
+    let root = repo_root();
+    let bundled = root.join("apps/macos/Sources/RivuletControlBase/Resources/schema-text.json");
+    let shared = root.join("apps/schema-text.json");
+    assert!(
+        fs::read(&bundled).unwrap() == fs::read(&shared).unwrap(),
+        "copy {} to {} after updating the catalog",
+        shared.display(),
+        bundled.display()
+    );
+}
+
+#[test]
 fn translations_cover_configuration_schema_text() {
     let root = repo_root();
     let schema: Value = serde_json::from_str(
