@@ -59,6 +59,9 @@ use std::{net::SocketAddr, time::Duration};
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct TcpConfig {
+    /// Optional IP packet size for TCP MSS negotiation on encapsulated
+    /// links. Does not lower the device MTU for other protocols.
+    pub segment_mtu: Option<usize>,
     /// Most connections at once, including pending offers and connections
     /// in `TIME-WAIT`. A SYN beyond it is answered with a reset.
     pub max_connections: usize,
@@ -144,6 +147,7 @@ pub struct TcpConfig {
 impl Default for TcpConfig {
     fn default() -> Self {
         Self {
+            segment_mtu: None,
             max_connections: 16384,
             recv_buffer_initial: 64 << 10,
             recv_buffer_max: 4 << 20,

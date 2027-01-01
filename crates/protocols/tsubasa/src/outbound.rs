@@ -438,6 +438,7 @@ impl Packets {
                 config.tcp.recv_buffer_total = config.tcp.recv_buffer_total.min(4 << 20);
                 config.tcp.recv_buffer_max = config.tcp.recv_buffer_max.min(1280 << 10);
             }
+            config.tcp.segment_mtu = Some(crate::frame::TCP_MTU);
             let (stack, port) = ChannelStack::new(channel, config);
             let handle = stack.handle();
             let _ = start.send((stack, port));

@@ -70,26 +70,26 @@ pub fn xray_path(root: &Path) -> PathBuf {
 pub const FIXTURES: &str = "target/ruler/fixtures";
 
 /// The pinned sing-box release.
-pub const SING_BOX_VERSION: &str = "1.15.0-alpha.14";
+pub const SING_BOX_VERSION: &str = "1.15.0-beta.8";
 
 /// Release archive and its SHA-256 for this platform.
 fn sing_box_archive() -> Result<(&'static str, &'static str), String> {
     Ok(match (consts::OS, consts::ARCH) {
         ("linux", "x86_64") => (
             "linux-amd64",
-            "db1e1982244a71af478d59c3194de4447c630c54f6a1308df3f5ba7b5b04b6c8",
+            "565c84e44c24af3e4f6c8c6cf8cf747e035ba15b1e99048042e24556a3e27eb7",
         ),
         ("linux", "aarch64") => (
             "linux-arm64",
-            "517c99b7100852854998f42fc5ec54c5b6f967368572c5d6e24136234c0d7dd0",
+            "49f9a5da816daea64e8f82e635ef324d459c36c1e086f9083d97e82bcb5a2548",
         ),
         ("macos", "aarch64") => (
             "darwin-arm64",
-            "04924569d0a45d1efa86cebc76602d6f339093cac72fef47e57f7e5ecf1d2c99",
+            "c516deabe8f77a2ba4cbbe99b00635045ab4e5cd7c86f1dafaa3b51f988d98dd",
         ),
         ("macos", "x86_64") => (
             "darwin-amd64",
-            "a4e8d2cc43071a04f910851d89b5fd0e13fdc16b64007ba3bab9449d3b8c4993",
+            "ae041ab1f3b51750c0df45a1c96612bf0c34e99d7759e4e23d10282dbafa6e6e",
         ),
         (os, arch) => return Err(format!("no pinned sing-box release for {os}/{arch}")),
     })

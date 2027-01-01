@@ -436,7 +436,10 @@ pub(crate) struct Conn {
     ack_now: bool,
     unacked_segs: u32,
     delack_at: Option<Instant>,
-    /// Until when a short segment waits for more data from the engine.
+    /// First new sequence number sent in this millisecond on a tunnel.
+    burst_ms: u64,
+    burst_start: u64,
+    /// Deadline for either a short segment or the next tunnel burst.
     defer_at: Option<Instant>,
     /// The engine read enough that a window update may be due.
     window_check: bool,
@@ -606,6 +609,8 @@ impl Conn {
             dirty: false,
             output_ticket: 0,
             timer_key: None,
+            burst_ms: 0,
+            burst_start: 0,
             defer_at: None,
             wake_recv_queued: false,
             wake_send_queued: false,
@@ -1335,15 +1340,18 @@ impl Conn {
         if consumed < self.sampled_at + cap {
             return;
         }
-        let rtt = self
-            .rtt
-            .srtt
-            .map_or(u64::from(self.handshake_ms), |d| d.as_millis() as u64);
+        let rtt = self.round_trip_ms();
         if near_edge || env.now_ms.saturating_sub(self.sample_ms) <= 2 * rtt {
             self.rcv_cap = (self.rcv_cap * 2).min(env.config.recv_buffer_max);
         }
         self.sampled_at = consumed;
         self.sample_ms = env.now_ms;
+    }
+
+    fn round_trip_ms(&self) -> u64 {
+        self.rtt
+            .srtt
+            .map_or(u64::from(self.handshake_ms), |d| d.as_millis() as u64)
     }
 
     /// Hands in-order data to the engine.
@@ -1775,7 +1783,12 @@ impl Conn {
                     self.persist = false;
                 }
             }
-            // New data.
+            // New data. Retransmissions and control packets never wait for pacing.
+            let burst_end = if self.handshake_ms != 0 && self.has_unsent() {
+                self.burst_end(cwnd, mss, env)
+            } else {
+                u64::MAX
+            };
             loop {
                 if !self.has_unsent() {
                     break;
@@ -1794,10 +1807,19 @@ impl Conn {
                 if !fin_only && data_limit <= self.snd_nxt {
                     break;
                 }
+                if !fin_only && self.snd_nxt >= burst_end && self.snd_una < self.snd_nxt {
+                    if self.defer_at.is_none_or(|at| at <= now) {
+                        self.defer_at = Some(now + Duration::from_millis(1));
+                    }
+                    break;
+                }
                 let mut end = if fin_only {
                     self.snd_nxt + 1
                 } else {
-                    let allowance = (cwnd - pipe).max(mss);
+                    // A single GSO segment can span an entire burst.
+                    let allowance = (cwnd - pipe)
+                        .min(burst_end.saturating_sub(self.snd_nxt))
+                        .max(mss);
                     let mut end = self.segment_end(self.snd_nxt, data_limit, env);
                     if end - self.snd_nxt > allowance {
                         end = self.snd_nxt + (allowance / mss).max(1) * mss;
@@ -1862,6 +1884,25 @@ impl Conn {
             }
         }
         more
+    }
+
+    /// Compressed ACKs can release a whole flight into a datagram queue at
+    /// once. Spread new data over half an RTT, leaving room for slow start
+    /// and timer jitter. Keep at least four segments per tick so small
+    /// windows can make progress without a timer per packet.
+    fn burst_end(&mut self, cwnd: u64, mss: u64, env: &Env) -> u64 {
+        let rtt = self.round_trip_ms();
+        if rtt < 10 {
+            return u64::MAX;
+        }
+        if self.burst_ms != env.now_ms {
+            self.burst_ms = env.now_ms;
+            self.burst_start = self.snd_nxt;
+        }
+        // The available data already reflects this flow's share of the
+        // send budget. Do not pace every flow as if it owned the buffer.
+        let flight = cwnd.min(self.snd_wnd).min(self.data_end - self.snd_una);
+        self.burst_start + (2 * flight / rtt).max(4 * mss)
     }
 
     fn fin_sent(&mut self) {

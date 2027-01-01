@@ -2098,6 +2098,89 @@ mod active {
     }
 
     #[test]
+    fn negotiated_mss_fits_tunnel_frames_and_the_device() {
+        for (client, server, limit, expected) in [
+            ("10.0.0.2:40000", "192.0.2.1:443", 1178, 1138),
+            ("[2001:db8::2]:40000", "[2001:db8::1]:443", 1178, 1118),
+            ("10.0.0.2:40000", "192.0.2.1:443", 1600, 1340),
+        ] {
+            let mut t = T::with(
+                TcpConfig {
+                    segment_mtu: Some(limit),
+                    ..TcpConfig::default()
+                },
+                OffloadCaps::default(),
+                1380,
+                client,
+                server,
+            );
+            let (mut connect, syn) = dial(&mut t);
+            assert_eq!(syn.mss, Some(expected));
+            let mut reply = Seg::new(IRS, S1, SYN | ACK).ts(77, syn.ts.unwrap().0);
+            reply.mss = Some(1460);
+            t.send(reply);
+            t.one();
+            let Poll::Ready(Ok(mut d)) = poll_connect(&mut connect) else {
+                panic!("not established")
+            };
+            send(&mut t, &mut d, &[1; 4000]);
+            t.step();
+            let sent = t.out();
+            assert_eq!(sent[0].payload.len(), usize::from(expected) - 12);
+            assert!(sent.iter().all(|s| s.len <= limit.min(1380)));
+        }
+    }
+
+    #[test]
+    fn active_upload_spaces_bursts_without_holding_acks() {
+        for gso in [false, true] {
+            let mut caps = OffloadCaps::default();
+            caps.tcp_gso = gso;
+            caps.checksum = gso;
+            caps.max_packet = 65535;
+            let mut t = T::with(
+                TcpConfig::default(),
+                caps,
+                1500,
+                "10.0.0.2:40000",
+                "192.0.2.1:443",
+            );
+            let (mut connect, _) = dial(&mut t);
+            t.advance(Duration::from_millis(180));
+            let mut reply = Seg::new(IRS, S1, SYN | ACK);
+            reply.wscale = Some(0);
+            reply.mss = Some(1400);
+            t.send(reply);
+            t.one();
+            let Poll::Ready(Ok(mut d)) = poll_connect(&mut connect) else {
+                panic!("not established")
+            };
+            send(&mut t, &mut d, &[7; 32000]);
+            t.step();
+            let burst = t.out();
+            assert_eq!(burst.len(), if gso { 1 } else { 4 });
+            assert_eq!(
+                burst.iter().map(|s| s.payload.len()).sum::<usize>(),
+                4 * 1400
+            );
+            assert_eq!(burst[0].seq, S1);
+            // Out-of-order input needs an immediate duplicate ACK. It must
+            // neither release another burst nor postpone the pending wake.
+            let wake = t.now + Duration::from_millis(1);
+            t.advance(Duration::from_micros(500));
+            t.send(Seg::new(C1 + 1, S1, ACK).data(&[1]));
+            let ack = t.one();
+            assert!(ack.payload.is_empty());
+            assert_eq!(ack.ack, C1);
+            t.run_timer();
+            assert_eq!(t.now, wake);
+            let next = t.out();
+            assert_eq!(next[0].seq, S1 + 4 * 1400);
+            assert!(!next[0].payload.is_empty());
+        }
+    }
+
+    #[test]
     fn active_download_grows_only_when_a_window_drains_quickly() {
         for (spacing_ms, grows) in [(10, true), (100, false)] {
             let mut t = T::new(TcpConfig::default().with_recv_buffer(8192, 32768));
