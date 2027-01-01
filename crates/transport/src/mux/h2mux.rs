@@ -168,7 +168,9 @@ impl SendStream for Send {
         out.stream.send_data(Chunk(buf), false).map_err(h2_io)
     }
     fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
-        // `h2` takes the data; its connection task writes it out.
+        // Keep capacity for queued data only, so an idle stream cannot
+        // hold the rest of the connection window.
+        lock(&self.out).stream.reserve_capacity(0);
         Poll::Ready(Ok(()))
     }
     fn poll_close(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
@@ -355,4 +357,22 @@ pub(crate) async fn serve(
     poll_fn(|cx| connection.poll_closed(cx))
         .await
         .map_err(h2_io)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn flushed_stream_shares_connection_window() {
+        crate::http2::body::tests::check_shared_window(|stream, pool| Send {
+            out: Arc::new(Mutex::new(Out {
+                stream,
+                prefix: None,
+                pool,
+            })),
+            done: false,
+        })
+        .await;
+    }
 }
