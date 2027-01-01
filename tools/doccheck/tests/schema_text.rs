@@ -1,4 +1,4 @@
-//! The clients translate only titles and descriptions from the configuration schema.
+//! The clients translate labels, descriptions and enum choices from the configuration schema.
 
 use regex::Regex;
 use rivulet_doccheck::repo_root;
@@ -18,6 +18,17 @@ fn collect_text<'a>(value: &'a Value, sources: &mut BTreeSet<&'a str>) {
                     && HAN.is_match(text)
                 {
                     sources.insert(text);
+                }
+                if key == "x-rivulet-enum-titles" {
+                    for title in child
+                        .as_array()
+                        .expect("expected an array of choice labels")
+                    {
+                        let text = title.as_str().expect("expected a choice label");
+                        if HAN.is_match(text) {
+                            sources.insert(text);
+                        }
+                    }
                 }
                 collect_text(child, sources);
             }

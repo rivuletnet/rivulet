@@ -2134,5 +2134,173 @@
   "Rivulet 配置": {
     "en": "Rivulet configuration",
     "ru": "Конфигурация Rivulet"
+  },
+  "只读": {
+    "en": "Read only",
+    "ru": "Только чтение"
+  },
+  "可测试": {
+    "en": "Allow tests",
+    "ru": "Разрешить тестирование"
+  },
+  "可修改": {
+    "en": "Allow changes",
+    "ru": "Разрешить изменения"
+  },
+  "完全控制": {
+    "en": "Full control",
+    "ru": "Полный доступ"
+  },
+  "优先 IPv4": {
+    "en": "Prefer IPv4",
+    "ru": "Предпочитать IPv4"
+  },
+  "优先 IPv6": {
+    "en": "Prefer IPv6",
+    "ru": "Предпочитать IPv6"
+  },
+  "只用 IPv4": {
+    "en": "IPv4 only",
+    "ru": "Только IPv4"
+  },
+  "只用 IPv6": {
+    "en": "IPv6 only",
+    "ru": "Только IPv6"
+  },
+  "交给服务器": {
+    "en": "Forward to server",
+    "ru": "Передать серверу"
+  },
+  "返回 REFUSED": {
+    "en": "Return REFUSED",
+    "ru": "Вернуть REFUSED"
+  },
+  "不回应": {
+    "en": "Drop silently",
+    "ru": "Без ответа"
+  },
+  "断开": {
+    "en": "Disconnect",
+    "ru": "Разорвать"
+  },
+  "保留": {
+    "en": "Keep open",
+    "ru": "Сохранить"
+  },
+  "自然结束": {
+    "en": "Let connections finish",
+    "ru": "Дождаться завершения"
+  },
+  "订阅里的顺序": {
+    "en": "Subscription order",
+    "ru": "Как в подписке"
+  },
+  "关闭": {
+    "en": "Off",
+    "ru": "Выкл."
+  },
+  "Vision（允许 UDP 443）": {
+    "en": "Vision (allow UDP 443)",
+    "ru": "Vision (разрешить UDP 443)"
+  },
+  "长度前缀": {
+    "en": "Length prefix",
+    "ru": "Префикс длины"
+  },
+  "强制使用可靠流": {
+    "en": "Require reliable streams",
+    "ru": "Требовать надёжные потоки"
+  },
+  "只用 IP 包": {
+    "en": "IP packets only",
+    "ru": "Только IP-пакеты"
+  },
+  "模拟 TCP": {
+    "en": "Simulated TCP",
+    "ru": "Имитация TCP"
+  },
+  "流量整形": {
+    "en": "Traffic shaping",
+    "ru": "Формирование трафика"
+  },
+  "不整形": {
+    "en": "No traffic shaping",
+    "ru": "Без формирования трафика"
+  },
+  "不加密（只用于调试）": {
+    "en": "No encryption (debugging only)",
+    "ru": "Без шифрования (только для отладки)"
+  },
+  "v4（同 v5）": {
+    "en": "v4 (same as v5)",
+    "ru": "v4 (как v5)"
+  },
+  "交给出站": {
+    "en": "Use outbound",
+    "ru": "Передать исходящему подключению"
+  },
+  "明确拒绝": {
+    "en": "Reject explicitly",
+    "ru": "Отклонить с ответом"
+  },
+  "不应答": {
+    "en": "Drop silently",
+    "ru": "Без ответа"
+  },
+  "域名": {
+    "en": "Domain name",
+    "ru": "Доменное имя"
+  },
+  "IP 前缀": {
+    "en": "IP prefix",
+    "ru": "IP-префикс"
+  },
+  "经典规则": {
+    "en": "Classical rules",
+    "ru": "Классические правила"
+  },
+  "源文件（JSON）": {
+    "en": "Source (JSON)",
+    "ru": "Исходный файл (JSON)"
+  },
+  "二进制（.srs）": {
+    "en": "Binary (.srs)",
+    "ru": "Двоичный файл (.srs)"
+  },
+  "源文件（旧写法 json）": {
+    "en": "Source (legacy json)",
+    "ru": "Исходный файл (устаревшее обозначение json)"
+  },
+  "二进制（旧写法 srs）": {
+    "en": "Binary (legacy srs)",
+    "ru": "Двоичный файл (устаревшее обозначение srs)"
+  },
+  "mihomo 纯文本": {
+    "en": "mihomo plain text",
+    "ru": "Обычный текст mihomo"
+  },
+  "mihomo 二进制（.mrs）": {
+    "en": "mihomo binary (.mrs)",
+    "ru": "Двоичный файл mihomo (.mrs)"
+  },
+  "Surge 域名列表": {
+    "en": "Surge domain list",
+    "ru": "Список доменов Surge"
+  },
+  "显示名": {
+    "en": "Display name",
+    "ru": "Отображаемое имя"
+  },
+  "原始顺序": {
+    "en": "Original order",
+    "ru": "Исходный порядок"
+  },
+  "第 2 版": {
+    "en": "Version 2",
+    "ru": "Версия 2"
+  },
+  "第 1 版": {
+    "en": "Version 1",
+    "ru": "Версия 1"
   }
 }
