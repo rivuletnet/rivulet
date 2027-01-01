@@ -77,10 +77,12 @@ class TestApplication : RivuletApplication() {
         override var allowed = true
         val installed = mutableListOf<String>()
         var outcome: () -> Unit = {}
+        var prompt: Intent? = null
 
-        override suspend fun install(file: java.io.File, release: dev.rivulet.control.AppRelease, asked: () -> Unit) {
+        override suspend fun install(file: java.io.File, release: dev.rivulet.control.AppRelease, confirm: suspend (Intent) -> Unit) {
             installed += release.version
             outcome()
+            prompt?.let { confirm(it) }
         }
     }
 

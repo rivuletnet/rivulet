@@ -32,7 +32,7 @@ class SystemPackages(private val context: Context) : AppPackages {
 
     override val allowed: Boolean get() = runCatching { manager.canRequestPackageInstalls() }.getOrDefault(false)
 
-    override suspend fun install(file: File, release: AppRelease, asked: () -> Unit) {
+    override suspend fun install(file: File, release: AppRelease, confirm: suspend (Intent) -> Unit) {
         withContext(Dispatchers.IO) { check(file, release) }
         val installer = manager.packageInstaller
         // Of a try that was left, with its copy of the package.
@@ -68,8 +68,9 @@ class SystemPackages(private val context: Context) : AppPackages {
             for (answer in answers) {
                 when (val status = answer.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        IntentCompat.getParcelableExtra(answer, Intent.EXTRA_INTENT, Intent::class.java)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        asked()
+                        val prompt = IntentCompat.getParcelableExtra(answer, Intent.EXTRA_INTENT, Intent::class.java)
+                            ?: throw AppPackages.Refused(tr(S.system_didn_t_finish_installation))
+                        confirm(prompt)
                     }
                     PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> return
                     else -> throw AppPackages.Refused(reason(status))

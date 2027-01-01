@@ -424,6 +424,54 @@ class UpdatesTest {
         compose.waitUntil(5_000) { app.packages.installed == listOf("9.1.0") }
     }
 
+    @Test
+    fun aRepeatedTapCannotReplaceAPromptWaitingForTheForeground() = launch { s ->
+        compose.waitUntil(5_000) { app.store.loaded }
+        app.sample!!.offerUpdate("ready")
+        compose.waitUntil(5_000) { app.store.updateReady != null }
+        app.packages.prompt = Intent("test.confirm.install")
+        s.moveToState(Lifecycle.State.STARTED)
+        s.onActivity {
+            app.updates.install()
+            app.updates.install()
+        }
+        compose.waitUntil(5_000) { app.updates.confirmation != null }
+        assertTrue(app.updates.busy)
+        assertEquals(listOf("9.1.0"), app.packages.installed)
+        s.onActivity { assertNull(shadowOf(it).nextStartedActivity) }
+        s.moveToState(Lifecycle.State.RESUMED)
+        compose.waitUntil(5_000) { !app.updates.busy }
+        s.onActivity { assertEquals("test.confirm.install", shadowOf(it).nextStartedActivity?.action) }
+        s.moveToState(Lifecycle.State.STARTED)
+        s.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        s.onActivity { assertNull(shadowOf(it).nextStartedActivity) }
+    }
+
+    @Test
+    fun aSingleTapContinuesWhenPermissionBecomesVisibleAtResume() = launch { s ->
+        compose.waitUntil(5_000) { app.store.loaded }
+        app.packages.allowed = false
+        app.packages.prompt = Intent("test.confirm.install")
+        app.sample!!.offerUpdate("ready")
+        compose.waitUntil(5_000) { app.store.updateReady != null }
+        app.updates.show()
+        tap(hasText("更新") and hasClickAction() and sheet)
+        compose.waitUntil(5_000) { app.updates.asking }
+        compose.waitForIdle()
+        s.moveToState(Lifecycle.State.STARTED)
+        s.onActivity {
+            val request = requireNotNull(shadowOf(it).nextStartedActivityForResult)
+            it.activityResultRegistry.dispatchResult(request.requestCode, android.app.Activity.RESULT_CANCELED, null)
+            assertTrue(app.packages.installed.isEmpty())
+            app.packages.allowed = true
+        }
+        s.moveToState(Lifecycle.State.RESUMED)
+        compose.waitUntil(5_000) { app.packages.installed.isNotEmpty() && !app.updates.busy }
+        assertEquals(listOf("9.1.0"), app.packages.installed)
+        s.onActivity { assertEquals("test.confirm.install", shadowOf(it).nextStartedActivity?.action) }
+    }
+
     /** Without the user's leave to install, the system's page for it comes first; back from there it
      * goes on. */
     @Test

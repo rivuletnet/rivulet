@@ -2,6 +2,7 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import dev.rivulet.app.logic.UpdateLook
 import dev.rivulet.control.AppRelease
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
@@ -27,10 +29,10 @@ interface AppPackages {
 
     /**
      * Puts [release] in place of the app that runs, which ends it: this returns only when the user
-     * did not want it after all. Throws [Refused] when it cannot be. [asked]: the system asks the
-     * user now, who may leave that question unanswered.
+     * did not want it after all. Throws [Refused] when it cannot be. [confirm] hands any system prompt
+     * to the foreground activity before another tap can replace this session.
      */
-    suspend fun install(file: File, release: AppRelease, asked: () -> Unit)
+    suspend fun install(file: File, release: AppRelease, confirm: suspend (Intent) -> Unit)
 
     class Refused(message: String) : Exception(message)
 }
@@ -55,6 +57,33 @@ class UpdateModel(
     var asking by mutableStateOf(false)
         private set
     private var installing: Job? = null
+
+    // Package verification can finish while the app is paused or being
+    // recreated. Keep the request, never the activity, until it can launch.
+    internal class Confirmation(val intent: Intent) {
+        val launched = CompletableDeferred<Unit>()
+    }
+
+    internal var confirmation by mutableStateOf<Confirmation?>(null)
+        private set
+
+    internal fun present(request: Confirmation, start: (Intent) -> Unit) {
+        if (confirmation !== request) return
+        confirmation = null
+        runCatching { start(request.intent) }.fold(request.launched::complete, request.launched::completeExceptionally)
+    }
+
+    private suspend fun confirm(intent: Intent) {
+        val request = Confirmation(intent)
+        busy = true
+        confirmation = request
+        try {
+            request.launched.await()
+            busy = false
+        } finally {
+            if (confirmation === request) confirmation = null
+        }
+    }
 
     /** Among the home page's notices, which float once for each version. */
     val notice: HomeNotice?
@@ -90,7 +119,7 @@ class UpdateModel(
         installing?.cancel()
         installing = scope.launch {
             try {
-                packages.install(File(here.path), here.release) { busy = false }
+                packages.install(File(here.path), here.release, ::confirm)
                 busy = false
             } catch (e: CancellationException) {
                 throw e
