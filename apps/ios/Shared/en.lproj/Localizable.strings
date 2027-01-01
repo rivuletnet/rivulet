@@ -9,7 +9,6 @@
 "Actions" = "Actions";
 "Active connections" = "Active connections";
 "Active" = "Active";
-"Actual route" = "Actual route";
 "Add %@" = "Add %@";
 "Add configuration" = "Add configuration";
 "Add member" = "Add member";
@@ -217,7 +216,6 @@
 "Name" = "Name";
 "Name, address or tag" = "Name, address or tag";
 "Names can’t contain / \\ : or start with a dot." = "Names can’t contain / \\ : or start with a dot.";
-"Network and addresses" = "Network and addresses";
 "New blank configuration" = "New blank configuration";
 "New group" = "New group";
 "No WireGuard endpoint" = "No WireGuard endpoint";
@@ -328,7 +326,6 @@
 "Sort" = "Sort";
 "Source text" = "Source text";
 "Source" = "Source";
-"Stages and transfer" = "Stages and transfer";
 "Start or stop Rivulet" = "Start or stop Rivulet";
 "Start or stop the Rivulet VPN." = "Start or stop the Rivulet VPN.";
 "Start the VPN in Rivulet first." = "Start the VPN in Rivulet first.";
@@ -363,7 +360,6 @@
 "The system VPN settings are unavailable. Restart the VPN." = "The system VPN settings are unavailable. Restart the VPN.";
 "This configuration can’t route traffic on this device. Choose another one and start the VPN again." = "This configuration can’t route traffic on this device. Choose another one and start the VPN again.";
 "This configuration can’t route traffic on this device." = "This configuration can’t route traffic on this device.";
-"This connection" = "This connection";
 "This file is over 16 MB. Choose a smaller configuration file." = "This file is over 16 MB. Choose a smaller configuration file.";
 "This isn’t a UTF-8 text file." = "This isn’t a UTF-8 text file.";
 "Time range" = "Time range";

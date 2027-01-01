@@ -285,9 +285,9 @@ private struct TotalLine: View {
             if !large {
                 ForEach(details.indices, id: \.self) { index in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        reading
+                        reading.fixedSize()
                         Spacer(minLength: 8)
-                        Text(details[index]).font(.caption).foregroundStyle(OverviewCaption()).lineLimit(1)
+                        Text(details[index]).font(.caption).foregroundStyle(OverviewCaption()).fixedSize()
                     }
                 }
             }

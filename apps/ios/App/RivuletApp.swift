@@ -11,7 +11,7 @@ struct RivuletApp: App {
 
     init() {
         // The model and the views cache some of the generated phrases.
-        TextTable.language = PhoneLanguage.prepareProcess()
+        TextTable.language = PhoneLanguage.current.rawValue
         _model = State(initialValue: AppModel())
     }
 

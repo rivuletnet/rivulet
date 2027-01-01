@@ -18,7 +18,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let reader = DispatchQueue(label: "dev.rivulet.reader")
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
-        TextTable.language = PhoneLanguage.prepareProcess()
+        TextTable.language = PhoneLanguage.current.rawValue
         let attempt = Startup()
         startup.withLock { $0 = attempt }
         try? FileManager.default.removeItem(at: SharedPaths.lastError)

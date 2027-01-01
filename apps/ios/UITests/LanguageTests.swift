@@ -115,10 +115,13 @@ final class LanguageTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.navigationBars["Настройки"].waitForExistence(timeout: 8))
+        // The tab title comes from the shared Swift package, which uses the generated table’s language.
+        XCTAssertTrue(app.buttons["Аналитика"].exists)
         select("Как в системе")
         app.terminate()
         app.launch()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Insights"].exists)
     }
 }
 #endif

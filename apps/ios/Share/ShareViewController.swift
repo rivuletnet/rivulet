@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        TextTable.language = PhoneLanguage.prepareProcess()
+        TextTable.language = PhoneLanguage.current.rawValue
         let model = ShareModel(items: extensionContext?.inputItems as? [NSExtensionItem] ?? []) { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         }

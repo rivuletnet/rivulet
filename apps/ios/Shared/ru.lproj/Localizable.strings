@@ -10,7 +10,6 @@
 "Actions" = "Действия";
 "Active connections" = "Активные подключения";
 "Active" = "Активен";
-"Actual route" = "Фактический маршрут";
 "Add %@" = "Добавить %@";
 "Add configuration" = "Добавить конфигурацию";
 "Add member" = "Добавить участника";
@@ -218,7 +217,6 @@
 "Name" = "Имя";
 "Name, address or tag" = "Имя, адрес или тег";
 "Names can’t contain / \\ : or start with a dot." = "Имя не может содержать / \\ : или начинаться с точки.";
-"Network and addresses" = "Сеть и адреса";
 "New blank configuration" = "Новая пустая конфигурация";
 "New group" = "Новая группа";
 "No WireGuard endpoint" = "Нет конечной точки WireGuard";
@@ -329,7 +327,6 @@
 "Sort" = "Сортировка";
 "Source text" = "Исходный текст";
 "Source" = "Источник";
-"Stages and transfer" = "Этапы и передача данных";
 "Start or stop Rivulet" = "Запустить или остановить Rivulet";
 "Start or stop the Rivulet VPN." = "Включить или отключить VPN Rivulet.";
 "Start the VPN in Rivulet first." = "Сначала запустите VPN в Rivulet.";
@@ -364,7 +361,6 @@
 "The system VPN settings are unavailable. Restart the VPN." = "Системные настройки VPN недоступны. Перезапустите VPN.";
 "This configuration can’t route traffic on this device. Choose another one and start the VPN again." = "Эта конфигурация не поддерживает маршрутизацию на устройстве. Выберите другую и снова запустите VPN.";
 "This configuration can’t route traffic on this device." = "Эта конфигурация не поддерживает маршрутизацию на устройстве.";
-"This connection" = "Это подключение";
 "This file is over 16 MB. Choose a smaller configuration file." = "Размер файла превышает 16 МБ. Выберите файл конфигурации меньшего размера.";
 "This isn’t a UTF-8 text file." = "Это не текстовый файл в кодировке UTF-8.";
 "Time range" = "Период";

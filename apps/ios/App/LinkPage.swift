@@ -84,7 +84,7 @@ struct LinkPage: View {
             ForEach(facts.sections) { section in
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text(sectionTitle(section.kind)).font(.headline).foregroundStyle(Theme.t1)
+                        Text(section.kind.rawValue).font(.headline).foregroundStyle(Theme.t1)
                         Spacer(minLength: 8)
                         if comparison != nil {
                             columns { Text("#\(primary.trace.row.id)") } other: { Text("#\(comparison?.trace.row.id ?? 0)") }
@@ -101,15 +101,6 @@ struct LinkPage: View {
         .font(.subheadline)
         .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func sectionTitle(_ kind: LinkFacts.Section.Kind) -> String {
-        switch kind {
-        case .route: phoneText("Actual route")
-        case .metrics: phoneText("This connection")
-        case .stages: phoneText("Stages and transfer")
-        case .addresses: phoneText("Network and addresses")
-        }
     }
 
     private func header(_ item: LinkInvestigation.Capture) -> some View {
