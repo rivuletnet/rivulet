@@ -162,7 +162,7 @@ public static partial class Flows
     public static string Rule(string reason)
     {
         if (reason.StartsWith("inferred route.lan_direct ", StringComparison.Ordinal)) return "局域网直连";
-        if (reason.StartsWith("final", StringComparison.Ordinal)) return "默认";
+        if (reason.StartsWith("final", StringComparison.Ordinal)) return L.Get("Default");
         if (Numbered.Match(reason) is not { Success: true } m) return reason;
         return m.Groups[2].Length > 0 ? m.Groups[2].Value : $"{Words.Rule} {m.Groups[1].Value}";
     }
@@ -197,7 +197,7 @@ public static partial class Flows
         "diagnostics" => "测速和诊断",
         "dns" => "DNS",
         "nodes" => "节点连接",
-        "other" => "其他",
+        "other" => L.Get("Other"),
         _ => key,
     };
 
@@ -241,9 +241,9 @@ public static partial class Flows
         < 1 => "<1 ms",
         < 1000 => $"{ms} ms",
         < 9950 => (ms / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " 秒",
-        < 60_000 => $"{ms / 1000} 秒",
+        < 60_000 => L.F("Seconds", ms / 1000),
         < 3_600_000 => $"{ms / 60_000} 分 {ms / 1000 % 60} 秒",
-        _ => $"{ms / 3_600_000} 小时 {ms / 60_000 % 60} 分",
+        _ => L.F("HoursMinutes", ms / 3_600_000, ms / 60_000 % 60),
     };
 
     /// <summary>The site whose icon stands for a target; none for an address or an unnamed host.</summary>

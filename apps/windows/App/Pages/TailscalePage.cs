@@ -65,7 +65,7 @@ public sealed partial class TailscalePage : Page
             },
         }.ShowAt(_filter);
         _inspector = new(_model, () => _list!.CloseInspector());
-        _list = new("设备", [PeerScope.All, PeerScope.Online, PeerScope.Direct, PeerScope.Relay, PeerScope.Offline],
+        _list = new(L.Get("Devices"), [PeerScope.All, PeerScope.Online, PeerScope.Direct, PeerScope.Relay, PeerScope.Offline],
             room => new PeerRow(_model, () => Status, room), p => p.Id, _inspector, _filter, Menu);
         _list.Changed += Fill;
         _list.Cleared += () => _exitOnly = false;
@@ -318,12 +318,12 @@ public sealed partial class PeerInspector : StackPanel
         if (p.Online != true && p.LastSeenMs is { } seen) device.Add(new("上次在线", Format.Ago(seen, now)));
         if (p.KeyExpiryMs is { } expiry) device.Add(new("密钥到期", Format.Date(expiry)));
         List<DetailSection> sections = [new("地址", addresses), new("路径", path, _path)];
-        if (device.Count > 0) sections.Add(new("设备", device));
+        if (device.Count > 0) sections.Add(new(L.Get("Devices"), device));
         if (p.ExitNode) sections.Add(new("出口节点", [], _exitRow));
         _details.Show(sections);
 
         var ping = _model.Ping(s.Name, p);
-        _probe.Content = ping is { Running: true } ? "停止" : ping is null ? "探测路径" : "重新探测";
+        _probe.Content = ping is { Running: true } ? L.Get("Stop") : ping is null ? "探测路径" : "重新探测";
         _probe.IsEnabled = s.State == TailscaleState.Running;
         _probeText.Text = ping?.Text ?? "";
         _probeText.Foreground = (ping is { Running: false, Answer: null } ? Theme.Danger : Theme.T2).Brush;

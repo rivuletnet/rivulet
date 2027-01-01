@@ -47,7 +47,7 @@ public sealed partial class ActivityButton : Grid
         var version = _app.Update.IsNews ? _app.Update.Release : null;
         _flag.Visibility = waiting > 0 || news is not null || version is not null ? Visibility.Visible : Visibility.Collapsed;
         _flag.Fill = (waiting > 0 ? Theme.Reject : Theme.T2).Brush;
-        _button.Tip(string.Join("，", new[] { "历史", news is null ? null : AgentText.Title(news), version is null ? null : UpdateLook.New(version.Version), waiting > 0 ? $"{waiting} 项{Words.Word("state_store.attention")}" : null }.OfType<string>()));
+        _button.Tip(string.Join(L.Get("Comma"), new[] { "历史", news is null ? null : AgentText.Title(news), version is null ? null : UpdateLook.New(version.Version), waiting > 0 ? $"{waiting} 项{Words.Word("state_store.attention")}" : null }.OfType<string>()));
     }
 }
 
@@ -117,7 +117,7 @@ public sealed partial class ActivityPanel : Flyout
         _model.Look();
         if (now.Current.Count > 0)
         {
-            Heading("当前");
+            Heading(L.Get("Current"));
             Issues(now.Current);
         }
         if ((now.Changes.Count + now.Current.Count > 0 || _version is not null) && now.Recent.Count > 0) Heading("刚才");
@@ -189,7 +189,7 @@ public sealed partial class ActivityPanel : Flyout
     private void Newer(string version)
     {
         Line();
-        var press = new Button { Content = "更新…", FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0 };
+        var press = new Button { Content = L.Get("Update"), FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0 };
         press.Click += (_, _) =>
         {
             Hide();
@@ -219,7 +219,7 @@ public sealed partial class ActivityPanel : Flyout
         look.HorizontalAlignment = HorizontalAlignment.Stretch;
         look.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         look.Padding = new(8, 9, 8, 9);
-        var press = new Button { Content = c.Undoable ? "撤销" : "查看", FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0, IsEnabled = _app.Store.Undoing is null };
+        var press = new Button { Content = c.Undoable ? L.Get("Undo") : L.Get("View"), FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0, IsEnabled = _app.Store.Undoing is null };
         press.Click += async (_, _) =>
         {
             // Put back, it goes from the list.
@@ -259,7 +259,7 @@ public sealed partial class ActivityPanel : Flyout
         FrameworkElement end = Build.Text(e.Ending ?? "", 12, Theme.Caption);
         if (e.Undoable)
         {
-            var undo = new Button { Content = "撤销", FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0 };
+            var undo = new Button { Content = L.Get("Undo"), FontSize = 12.5, Padding = new(12, 4, 12, 5), MinHeight = 0 };
             undo.Click += (_, _) =>
             {
                 undo.IsEnabled = false;

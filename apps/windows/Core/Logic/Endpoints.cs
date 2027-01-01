@@ -204,7 +204,7 @@ public static class TailnetText
         },
     };
 
-    public static string? Subnets(TailscalePeer p) => p.Subnets.Count == 0 ? null : string.Join("、", p.Subnets) + (p.SubnetsAccepted ? "" : "（本机未接受）");
+    public static string? Subnets(TailscalePeer p) => p.Subnets.Count == 0 ? null : string.Join(L.Get("ListSeparator"), p.Subnets) + (p.SubnetsAccepted ? "" : "（本机未接受）");
 
     /// <summary>`1.78.1` of `1.78.1-t0123abcd`.</summary>
     public static string Version(string version) => version.Split('-')[0];
@@ -327,7 +327,7 @@ public sealed record WireGuardView
 
     public string Status => !Works ? Words.Reason("config.device_identity_missing") : State switch
     {
-        "running" => Words.Word("tailscale_state.running"), "stopped" => "已停止", "draining" => "正在停止", null => "未启动", _ => "出错",
+        "running" => Words.Word("tailscale_state.running"), "stopped" => L.Get("Stopped"), "draining" => L.Get("Stopping"), null => "未启动", _ => "出错",
     };
 
     public PeerDirectory<Peer> Directory(string search, PeerScope scope)

@@ -18,9 +18,9 @@ public sealed partial class InsightColumn : Grid
     {
         _model = model;
         (_subjects, _problems) = (new(app, model), new(model.Discovery));
-        _pages.Add(InsightView.Connections, new SideRow(Symbol.List, "连接"));
+        _pages.Add(InsightView.Connections, new SideRow(Symbol.List, L.Get("Connect")));
         _pages.Add(InsightView.Discoveries, Build.Columns("*,auto", 6, new SideRow(Signs.Insight, "发现"), _pressing));
-        _pages.Call(InsightView.Connections, "连接");
+        _pages.Call(InsightView.Connections, L.Get("Connect"));
         _pages.Picked += model.Visit;
         _pages.Again += model.Visit;
         var line = Build.Rule();
@@ -210,7 +210,7 @@ public sealed partial class ProblemList : Grid
         private readonly FontIcon _mark = new() { FontSize = 13, IsTextScaleFactorEnabled = false };
         private readonly TextBlock _title = Build.Text().Whole(), _when = Build.Text("", 12, Theme.Caption);
 
-        public string Said => $"{_title.Text}，{_when.Text}";
+        public string Said => L.F("CommaPair", _title.Text, _when.Text);
 
         public ProblemRow() => Children.Add(Build.Columns("18,*", 10, _mark, Build.Column(1, _title, _when)).Margin(0, 5, 0, 6));
 

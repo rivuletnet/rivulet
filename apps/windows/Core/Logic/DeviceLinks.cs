@@ -28,7 +28,7 @@ public static class DeviceLinks
     /// <summary>`已连接 · 局域网`, or when it last was and why it is away.</summary>
     public static string State(LinkedDevice d, ulong now)
     {
-        if (d.State == LinkState.Connected) return Words.Join("已连接", d.Via switch { LinkPath.Lan => Words.Word("link_path", "lan"), LinkPath.Tailnet => "Tailscale", _ => null });
+        if (d.State == LinkState.Connected) return Words.Join(L.Get("Connected"), d.Via switch { LinkPath.Lan => Words.Word("link_path", "lan"), LinkPath.Tailnet => "Tailscale", _ => null });
         string key = "link_state." + d.State.Name();
         // A computer has no VPN to turn off: its kernel stops.
         if (d.State == LinkState.Stopped && d.Platform is not (LinkPlatform.Ios or LinkPlatform.Android)) key += "/computer";
@@ -46,7 +46,7 @@ public static class DeviceLinks
     public static string? Followed(string? profile, LinkStatus? links)
     {
         var by = profile is null ? [] : (links?.Devices ?? []).Where(d => d.Role == LinkRole.Guest && d.Follows == profile).ToList();
-        return by.Count switch { 0 => null, <= 2 => Said("link_followed", ("devices", string.Join("、", by.Select(d => d.Name)))), _ => Said("link_followed/many", ("count", $"{by.Count}")) };
+        return by.Count switch { 0 => null, <= 2 => Said("link_followed", ("devices", string.Join(L.Get("ListSeparator"), by.Select(d => d.Name)))), _ => Said("link_followed/many", ("count", $"{by.Count}")) };
     }
 
     /// <summary>`跟随「日常」`.</summary>

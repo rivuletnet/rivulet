@@ -31,7 +31,7 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
     protected void Named(SchemaForm form)
     {
         var draft = edit.Draft;
-        form.Text("名称", draft.Name, "", t => draft.Name = t);
+        form.Text(L.Get("Name"), draft.Name, "", t => draft.Name = t);
         // Only the file has comments.
         if (edit.Of?.Overlay is not null) return;
         if (!model.Writes)
@@ -91,7 +91,7 @@ public abstract partial class RuleEditor(AppContext app, RulesModel model, RuleE
         bool lasting = model.Lasting(edit);
         // Nothing is wrong with a new rule that is not finished yet.
         string? problem = edit.IsNew && !(edit.Draft.Rows.Count > 0 && edit.Draft.Rows.TrueForAll(r => r.Values.Count > 0)) ? null : model.Problem(edit);
-        Bar(new(lasting ? edit.IsNew ? "添加" : "保存" : "临时 " + Life.Hour.Label(), model.Savable(edit) && (lasting || model.Passing(edit)), !edit.IsNew, model.Saving,
+        Bar(new(lasting ? edit.IsNew ? L.Get("Add") : "保存" : "临时 " + Life.Hour.Label(), model.Savable(edit) && (lasting || model.Passing(edit)), !edit.IsNew, model.Saving,
             model.Saving ? null : edit.Error ?? problem, edit.Error is null ? null : Theme.Danger, model.Passing(edit)));
     }
 
@@ -223,7 +223,7 @@ public sealed partial class RuleAddPanel : RuleEditor
     public RuleAddPanel(AppContext app, RulesModel model, RuleEditing edit) : base(app, model, edit)
     {
         _adding = edit.Adding!;
-        Title("添加" + Words.Rule);
+        Title(L.Get("Add") + Words.Rule);
         var form = Form();
         form.Children.Add(_about);
         form.Children.Add(_lately);
@@ -368,7 +368,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         if (_said != edit.Name + said)
         {
             _said = edit.Name + said;
-            Title(edit.Name ?? "添加" + Words.RuleSet, Build.Text(said, 12, Theme.Caption));
+            Title(edit.Name ?? L.Get("Add") + Words.RuleSet, Build.Text(said, 12, Theme.Caption));
         }
         if (status is not null && model.Runs)
         {
@@ -393,7 +393,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         string? problem = edit.Changed ? edit.Draft.Problem : null;
         if (model.Restored) Bar(new(null, false, false, false, "已还原"));
         else if (edit.Name is not null && !edit.Changed) Bar(null);
-        else Bar(new(edit.Name is null ? "添加" : "保存", edit.Changed && problem is null, edit.Name is not null, saving, saving ? null : edit.Session.Error ?? (edit.Draft["url"].Length + edit.Draft["path"].Length == 0 && edit.Name is null ? null : problem), edit.Session.Error is null ? null : Theme.Danger));
+        else Bar(new(edit.Name is null ? L.Get("Add") : "保存", edit.Changed && problem is null, edit.Name is not null, saving, saving ? null : edit.Session.Error ?? (edit.Draft["url"].Length + edit.Draft["path"].Length == 0 && edit.Name is null ? null : problem), edit.Session.Error is null ? null : Theme.Danger));
     }
 
     protected override void Keep() => _ = model.SaveSet();
@@ -425,7 +425,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
             Lay();
             Touch();
         }
-        if (draft.Original is null) form.Text("名称", draft["name"], "", t => draft["name"] = t);
+        if (draft.Original is null) form.Text(L.Get("Name"), draft["name"], "", t => draft["name"] = t);
         var place = new Choice<bool>("来源", [(true, "远程地址"), (false, "本地文件")], draft.IsRemote);
         place.Picked += remote =>
         {
@@ -434,7 +434,7 @@ public sealed partial class RuleSetPanel(RulesModel model, RuleSetEditing edit, 
         };
         form.Row("来源", place);
         if (draft.IsRemote) form.Text("地址", draft["url"], "https://", t => draft["url"] = t);
-        else form.Row("文件", SourceDialog.FileBox(this, draft["path"], t =>
+        else form.Row(L.Get("File"), SourceDialog.FileBox(this, draft["path"], t =>
         {
             draft["path"] = t;
             Touch();

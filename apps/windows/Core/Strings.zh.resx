@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="About" xml:space="preserve"><value>说明</value></data>
+  <data name="AboutTheCommandLine" xml:space="preserve"><value>命令行的说明</value></data>
+  <data name="Accounts" xml:space="preserve"><value>账户</value></data>
+  <data name="ActiveConnections" xml:space="preserve"><value>活动连接</value></data>
+  <data name="ActiveSuffix" xml:space="preserve"><value> 接管中</value></data>
+  <data name="AdapterMissing" xml:space="preserve"><value>网卡缺失</value></data>
+  <data name="Add" xml:space="preserve"><value>添加</value></data>
+  <data name="AddAccount" xml:space="preserve"><value>添加账户</value></data>
+  <data name="AddAccountDialog" xml:space="preserve"><value>添加账户…</value></data>
+  <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>没有得到管理员许可</value></data>
+  <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>管理员任务没有启动</value></data>
+  <data name="AdministratorTaskWasInterrupted" xml:space="preserve"><value>管理员任务中断了</value></data>
+  <data name="Allowed" xml:space="preserve"><value>系统已允许</value></data>
+  <data name="AlreadyInstalledAt" xml:space="preserve"><value>已有 {0}</value></data>
+  <data name="Amber" xml:space="preserve"><value>琥珀</value></data>
+  <data name="AndMore" xml:space="preserve"><value>{0} 等</value></data>
+  <data name="AnotherAppChangedTheSystemProxy" xml:space="preserve"><value>系统代理已被其他应用修改</value></data>
+  <data name="AppMemory" xml:space="preserve"><value>App 内存 {0}</value></data>
+  <data name="AppMemoryUsage" xml:space="preserve"><value>客户端内存占用</value></data>
+  <data name="AppMessages" xml:space="preserve"><value>应用消息</value></data>
+  <data name="AppNotificationsAreUnavailableInThisEnvironment" xml:space="preserve"><value>当前环境不支持应用通知</value></data>
+  <data name="Appearance" xml:space="preserve"><value>外观</value></data>
+  <data name="Average" xml:space="preserve"><value>均速</value></data>
+  <data name="Back" xml:space="preserve"><value>返回</value></data>
+  <data name="Block" xml:space="preserve"><value>拦截</value></data>
+  <data name="BlockedByPolicy" xml:space="preserve"><value>组策略已关闭</value></data>
+  <data name="Both" xml:space="preserve"><value>{0}和 {1}</value></data>
+  <data name="ByOutbound" xml:space="preserve"><value>按出口 </value></data>
+  <data name="BypassedSuffix" xml:space="preserve"><value> 已绕过</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="CannotFindRivuletExe" xml:space="preserve"><value>找不到 rivulet.exe</value></data>
+  <data name="CannotReachTheCore" xml:space="preserve"><value>连不上内核</value></data>
+  <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>无法连接本机的 Rivulet 内核</value></data>
+  <data name="CannotReadTheFileChooseAUTF" xml:space="preserve"><value>文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。</value></data>
+  <data name="CaptureStateMismatch" xml:space="preserve"><value>接管状态不一致</value></data>
+  <data name="Capturing" xml:space="preserve"><value>接管中</value></data>
+  <data name="Cellular" xml:space="preserve"><value>蜂窝</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>选择文件…</value></data>
+  <data name="Comma" xml:space="preserve"><value>，</value></data>
+  <data name="CommaPair" xml:space="preserve"><value>{0}，{1}</value></data>
+  <data name="CommandLine" xml:space="preserve"><value>命令行</value></data>
+  <data name="Completed" xml:space="preserve"><value>已完成</value></data>
+  <data name="Configuration" xml:space="preserve"><value>配置</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>删除「{0}」？</value></data>
+  <data name="Connect" xml:space="preserve"><value>连接</value></data>
+  <data name="ConnectToTheNetwork" xml:space="preserve"><value>连接网络</value></data>
+  <data name="Connected" xml:space="preserve"><value>已连接</value></data>
+  <data name="Connecting" xml:space="preserve"><value>正在连接</value></data>
+  <data name="ConnectingToCore" xml:space="preserve"><value>正在连接内核</value></data>
+  <data name="ConnectionHistory" xml:space="preserve"><value>连接记录</value></data>
+  <data name="Connections" xml:space="preserve"><value>连接</value></data>
+  <data name="ConnectionsAreSlowerMostlyDuringSetup" xml:space="preserve"><value>连接变慢，耗时主要在建立连接</value></data>
+  <data name="ConnectionsByGroup" xml:space="preserve"><value>分组连接</value></data>
+  <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>近 15 分钟已结束连接</value></data>
+  <data name="ConnectionsWillCloseYourConfigurationWillBe" xml:space="preserve"><value>连接会断开，配置会留下。</value></data>
+  <data name="Continue" xml:space="preserve"><value>继续</value></data>
+  <data name="ContinueSetup" xml:space="preserve"><value>继续设置</value></data>
+  <data name="Copy" xml:space="preserve"><value>复制</value></data>
+  <data name="CopyVersionInfo" xml:space="preserve"><value>复制版本信息</value></data>
+  <data name="Core" xml:space="preserve"><value>内核</value></data>
+  <data name="CoreExitedWithCode" xml:space="preserve"><value>内核退出 {0}</value></data>
+  <data name="CoreIsNotRunning" xml:space="preserve"><value>内核没有运行</value></data>
+  <data name="CoreNotFoundCannotHashThePassword" xml:space="preserve"><value>找不到内核，不能生成密码哈希</value></data>
+  <data name="CoreResidentMemory" xml:space="preserve"><value>内核常驻内存</value></data>
+  <data name="CoreVersion" xml:space="preserve"><value>内核版本</value></data>
+  <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>{0}{1}没有打开，仍可重试。</value></data>
+  <data name="CouldNotRead" xml:space="preserve"><value>无法读取</value></data>
+  <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>无法读取 Windows 通知设置</value></data>
+  <data name="Current" xml:space="preserve"><value>当前</value></data>
+  <data name="CurrentUserSConfiguration" xml:space="preserve"><value>当前用户的配置</value></data>
+  <data name="Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="DayPattern" xml:space="preserve"><value>M月d日</value></data>
+  <data name="Days" xml:space="preserve"><value>{0} 天</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>{0} 天前</value></data>
+  <data name="DaysHours" xml:space="preserve"><value>{0} 天 {1} 小时</value></data>
+  <data name="Default" xml:space="preserve"><value>默认</value></data>
+  <data name="DefaultDomain" xml:space="preserve"><value>默认域</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="DeleteAccount" xml:space="preserve"><value>删除账户 {0}</value></data>
+  <data name="DeleteEndpoint" xml:space="preserve"><value>删除端点…</value></data>
+  <data name="DeviceViewingThisPC" xml:space="preserve"><value>有设备在查看</value></data>
+  <data name="Devices" xml:space="preserve"><value>设备</value></data>
+  <data name="DirectConnectionsInTheLastMinutes" xml:space="preserve"><value>近 15 分钟直连记录</value></data>
+  <data name="DirectLatency" xml:space="preserve"><value>直连延迟</value></data>
+  <data name="DirectLatencyPrefix" xml:space="preserve"><value>直连延迟 </value></data>
+  <data name="DirectOnly" xml:space="preserve"><value>仅直连</value></data>
+  <data name="DirectTrafficShare" xml:space="preserve"><value>直连流量占比</value></data>
+  <data name="DirectTrafficShareInTheLastMinutes" xml:space="preserve"><value>近 15 分钟直连流量占比</value></data>
+  <data name="DisabledInApp" xml:space="preserve"><value>应用未启用通知</value></data>
+  <data name="Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Edit" xml:space="preserve"><value>可修改</value></data>
+  <data name="EmptyConfiguration" xml:space="preserve"><value>空配置</value></data>
+  <data name="Example" xml:space="preserve"><value>示例</value></data>
+  <data name="ExistingConfiguration" xml:space="preserve"><value>现有配置</value></data>
+  <data name="FailedToStart" xml:space="preserve"><value>没有启动</value></data>
+  <data name="FailedToStartTryAgainIfIt" xml:space="preserve"><value>没有启动，请重试。多次失败时请重新安装。</value></data>
+  <data name="FailedToStopTryAgainIfIt" xml:space="preserve"><value>没有停下，请重试。多次失败时请重启电脑。</value></data>
+  <data name="File" xml:space="preserve"><value>文件</value></data>
+  <data name="FileCountFew" xml:space="preserve"><value> {0} 个文件</value></data>
+  <data name="FileCountOne" xml:space="preserve"><value> {0} 个文件</value></data>
+  <data name="FileCountOther" xml:space="preserve"><value> {0} 个文件</value></data>
+  <data name="FilesReceived" xml:space="preserve"><value>收到文件</value></data>
+  <data name="FollowConfiguration" xml:space="preserve"><value>跟随配置…</value></data>
+  <data name="FrequentServices" xml:space="preserve"><value>常用服务</value></data>
+  <data name="FromSender" xml:space="preserve"><value>来自 {0} 的</value></data>
+  <data name="FullControl" xml:space="preserve"><value>完全控制</value></data>
+  <data name="GetStarted" xml:space="preserve"><value>开始使用</value></data>
+  <data name="GlobalNode" xml:space="preserve"><value>全局节点</value></data>
+  <data name="GoToHome" xml:space="preserve"><value>进入首页</value></data>
+  <data name="Gradient" xml:space="preserve"><value>渐变</value></data>
+  <data name="Graphite" xml:space="preserve"><value>石墨</value></data>
+  <data name="Groups" xml:space="preserve"><value>分组</value></data>
+  <data name="Home" xml:space="preserve"><value>首页</value></data>
+  <data name="Hours" xml:space="preserve"><value>{0} 小时</value></data>
+  <data name="HoursAgo" xml:space="preserve"><value>{0} 小时前</value></data>
+  <data name="HoursMinutes" xml:space="preserve"><value>{0} 小时 {1} 分</value></data>
+  <data name="IPhoneSentAPhoto" xml:space="preserve"><value>iPhone 发来了一张照片</value></data>
+  <data name="ImportConfiguration" xml:space="preserve"><value>导入配置…</value></data>
+  <data name="ImportConfigurationTitle" xml:space="preserve"><value>导入配置</value></data>
+  <data name="InHours" xml:space="preserve"><value>{0} 小时后</value></data>
+  <data name="InMinutes" xml:space="preserve"><value>{0:0} 分钟后</value></data>
+  <data name="InUnderMin" xml:space="preserve"><value>不到 1 分钟后</value></data>
+  <data name="InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Inactive" xml:space="preserve"><value>未生效</value></data>
+  <data name="Insights" xml:space="preserve"><value>洞察</value></data>
+  <data name="Install" xml:space="preserve"><value>安装…</value></data>
+  <data name="InstallAndStart" xml:space="preserve"><value>安装并启动…</value></data>
+  <data name="InstallAndStartAction" xml:space="preserve"><value>安装并启动</value></data>
+  <data name="InstallationFailedTryAgainIfItKeeps" xml:space="preserve"><value>没有装好，请重试。多次失败时请重新下载安装包。</value></data>
+  <data name="Installed" xml:space="preserve"><value>已安装</value></data>
+  <data name="Installing" xml:space="preserve"><value>正在安装</value></data>
+  <data name="Intensity" xml:space="preserve"><value>明显程度</value></data>
+  <data name="ItemCount" xml:space="preserve"><value>{0} 个</value></data>
+  <data name="JustNow" xml:space="preserve"><value>刚刚</value></data>
+  <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>关闭窗口后留在通知区域</value></data>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="LastConfiguration" xml:space="preserve"><value>上次的配置</value></data>
+  <data name="Later" xml:space="preserve"><value>稍后再说</value></data>
+  <data name="LegacyCategory" xml:space="preserve"><value>（旧分类）</value></data>
+  <data name="Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="ListenOn" xml:space="preserve"><value>监听</value></data>
+  <data name="LocalProxy" xml:space="preserve"><value>本机代理</value></data>
+  <data name="Logs" xml:space="preserve"><value>日志</value></data>
+  <data name="Manage" xml:space="preserve"><value>管理 {0}</value></data>
+  <data name="Manual" xml:space="preserve"><value>使用手册</value></data>
+  <data name="Memory" xml:space="preserve"><value>内存 </value></data>
+  <data name="Mesh" xml:space="preserve"><value>组网</value></data>
+  <data name="MetricWithDetail" xml:space="preserve"><value>{0} {1}，{2}</value></data>
+  <data name="Millisecond" xml:space="preserve"><value>ms</value></data>
+  <data name="MinuteSuffix" xml:space="preserve"><value> {0} 分</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="MinutesAgo" xml:space="preserve"><value>{0} 分钟前</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>不一致</value></data>
+  <data name="Name" xml:space="preserve"><value>名称</value></data>
+  <data name="NamedStartupConfiguration" xml:space="preserve"><value>启动配置 {0}</value></data>
+  <data name="NetworkEndpoints" xml:space="preserve"><value>网络端点</value></data>
+  <data name="NetworkName" xml:space="preserve"><value>网络名称</value></data>
+  <data name="NewConnections" xml:space="preserve"><value>新建连接</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>没有账户</value></data>
+  <data name="NoDataYet" xml:space="preserve"><value>暂无记录</value></data>
+  <data name="NoNodesAvailableInTheAutomaticGroup" xml:space="preserve"><value>自动选择组没有可用节点</value></data>
+  <data name="NoResponseFromNode" xml:space="preserve"><value>节点没有回应</value></data>
+  <data name="NoUsableTextOnTheClipboard" xml:space="preserve"><value>剪贴板没有可用文本</value></data>
+  <data name="NodeFew" xml:space="preserve"><value>{0} 个节点</value></data>
+  <data name="NodeOne" xml:space="preserve"><value>{0} 个节点</value></data>
+  <data name="NodeOther" xml:space="preserve"><value>{0} 个节点</value></data>
+  <data name="NodesAndGroups" xml:space="preserve"><value>节点和组</value></data>
+  <data name="NotConnected" xml:space="preserve"><value>没有连上</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>未安装</value></data>
+  <data name="NotInstalledYetTryAgain" xml:space="preserve"><value>尚未安装，仍可重试。</value></data>
+  <data name="NotStartedYetTryAgain" xml:space="preserve"><value>尚未启动，仍可重试。</value></data>
+  <data name="Notifications" xml:space="preserve"><value>通知</value></data>
+  <data name="Now" xml:space="preserve"><value>现在</value></data>
+  <data name="OffInWindows" xml:space="preserve"><value>系统已关闭</value></data>
+  <data name="Open" xml:space="preserve"><value>打开</value></data>
+  <data name="OpenAtSignIn" xml:space="preserve"><value>登录时打开</value></data>
+  <data name="OpenInsightsInASeparateWindow" xml:space="preserve"><value>在独立窗口打开洞察</value></data>
+  <data name="OpenParenthesis" xml:space="preserve"><value>（</value></data>
+  <data name="OpenRivulet" xml:space="preserve"><value>打开 Rivulet</value></data>
+  <data name="OpenSeparateSuffix" xml:space="preserve"><value>，在独立窗口打开</value></data>
+  <data name="OpenSettings" xml:space="preserve"><value>去设置</value></data>
+  <data name="OpenWindowsSettingsSystemNotifications" xml:space="preserve"><value>请打开 Windows 设置 › 系统 › 通知</value></data>
+  <data name="Other" xml:space="preserve"><value>其他</value></data>
+  <data name="OtherColor" xml:space="preserve"><value>其他颜色</value></data>
+  <data name="OtherUsersCanModifyDeleteItBefore" xml:space="preserve"><value>{0} 别的用户也能改，删掉它再安装</value></data>
+  <data name="PanelAccounts" xml:space="preserve"><value>面板账户</value></data>
+  <data name="Parentheses" xml:space="preserve"><value>{0}（{1}）</value></data>
+  <data name="Passphrase" xml:space="preserve"><value>口令</value></data>
+  <data name="Password" xml:space="preserve"><value>密码</value></data>
+  <data name="Paste" xml:space="preserve"><value>粘贴</value></data>
+  <data name="Peak" xml:space="preserve"><value>峰值 </value></data>
+  <data name="PeakThisMinute" xml:space="preserve"><value>分钟峰值 </value></data>
+  <data name="PermissionUnknown" xml:space="preserve"><value>无法获取权限状态</value></data>
+  <data name="Permissions" xml:space="preserve"><value>权限</value></data>
+  <data name="Port" xml:space="preserve"><value>端口</value></data>
+  <data name="Proxy" xml:space="preserve"><value>代理</value></data>
+  <data name="ProxyStillActive" xml:space="preserve"><value>代理未撤下</value></data>
+  <data name="Purple" xml:space="preserve"><value>紫</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>只读</value></data>
+  <data name="Reason" xml:space="preserve"><value>原因</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>收到{0}{1}</value></data>
+  <data name="Reinstall" xml:space="preserve"><value>重新安装</value></data>
+  <data name="RemotePanel" xml:space="preserve"><value>远程面板</value></data>
+  <data name="Remove" xml:space="preserve"><value>移除…</value></data>
+  <data name="RemoveAction" xml:space="preserve"><value>移除</value></data>
+  <data name="Rename" xml:space="preserve"><value>改名…</value></data>
+  <data name="RenameAction" xml:space="preserve"><value>改名</value></data>
+  <data name="Restart" xml:space="preserve"><value>退出并重新打开 Rivulet 后生效</value></data>
+  <data name="ReusedSessions" xml:space="preserve"><value>复用会话</value></data>
+  <data name="RivuletBlue" xml:space="preserve"><value>Rivulet 蓝</value></data>
+  <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet 已断开</value></data>
+  <data name="Rose" xml:space="preserve"><value>玫瑰</value></data>
+  <data name="RoundTripTime" xml:space="preserve"><value>往返延迟</value></data>
+  <data name="RoutesMissing" xml:space="preserve"><value>路由缺失</value></data>
+  <data name="RoutingModeLabel" xml:space="preserve"><value>路由模式，</value></data>
+  <data name="RuleFew" xml:space="preserve"><value>{0} 条规则</value></data>
+  <data name="RuleOne" xml:space="preserve"><value>{0} 条规则</value></data>
+  <data name="RuleOther" xml:space="preserve"><value>{0} 条规则</value></data>
+  <data name="RuleSetUpdateFailedUsingTheCached" xml:space="preserve"><value>规则集更新失败，正在使用缓存</value></data>
+  <data name="Rules" xml:space="preserve"><value>规则</value></data>
+  <data name="SampleFew" xml:space="preserve"><value>{0} 个样本</value></data>
+  <data name="SampleNotification" xml:space="preserve"><value>通知示例，{0}</value></data>
+  <data name="SampleOne" xml:space="preserve"><value>{0} 个样本</value></data>
+  <data name="SampleOther" xml:space="preserve"><value>{0} 个样本</value></data>
+  <data name="Second" xml:space="preserve"><value>s</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="ServiceFailedToStart" xml:space="preserve"><value>服务没有启动</value></data>
+  <data name="ServiceFailedToStop" xml:space="preserve"><value>服务没有停下</value></data>
+  <data name="Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="ShortMinutes" xml:space="preserve"><value>{0} 分</value></data>
+  <data name="Sidebar" xml:space="preserve"><value>侧栏</value></data>
+  <data name="SignInToTailscaleAgainOnThis" xml:space="preserve"><value>此设备需要重新登录 Tailscale</value></data>
+  <data name="Skipped" xml:space="preserve"><value>跳过 {0} 项</value></data>
+  <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Rivulet 的文件不完整，请重新安装。</value></data>
+  <data name="Start" xml:space="preserve"><value>启动</value></data>
+  <data name="StartService" xml:space="preserve"><value>启动服务</value></data>
+  <data name="StartServiceDialog" xml:space="preserve"><value>启动服务…</value></data>
+  <data name="Starting" xml:space="preserve"><value>正在启动</value></data>
+  <data name="StartupConfiguration" xml:space="preserve"><value>启动配置</value></data>
+  <data name="Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="StopService" xml:space="preserve"><value>停止服务</value></data>
+  <data name="Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Stopping" xml:space="preserve"><value>正在停止</value></data>
+  <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>订阅地址、节点链接或配置文本</value></data>
+  <data name="SwitchFailed" xml:space="preserve"><value>切换失败</value></data>
+  <data name="Switching" xml:space="preserve"><value>正在切换</value></data>
+  <data name="SwitchingCaptureMethod" xml:space="preserve"><value>正在切换接管方式…</value></data>
+  <data name="SystemDefault" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="SystemProxyOptions" xml:space="preserve"><value>系统代理选项…</value></data>
+  <data name="SystemService" xml:space="preserve"><value>系统服务</value></data>
+  <data name="SystemTrafficIsNotCaptured" xml:space="preserve"><value>未接管系统流量</value></data>
+  <data name="TUNIsOff" xml:space="preserve"><value>TUN 未开</value></data>
+  <data name="TUNStillActive" xml:space="preserve"><value>TUN 未撤下</value></data>
+  <data name="Teal" xml:space="preserve"><value>青</value></data>
+  <data name="Test" xml:space="preserve"><value>可测试</value></data>
+  <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>应用清单未启用通知</value></data>
+  <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>服务没有回应，仍可重试。</value></data>
+  <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>服务在运行，但没有响应。请重启电脑，仍不行时重新安装。</value></data>
+  <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>书房的电脑正在查看这台设备</value></data>
+  <data name="ThisConfigurationCannotBeUsedTryAgain" xml:space="preserve"><value>这份配置用不上。可以重试，或返回换一份。</value></data>
+  <data name="ThisSignInNotificationHasExpired" xml:space="preserve"><value>这条登录通知已失效</value></data>
+  <data name="ThisWiFiNetworkRequiresSignIn" xml:space="preserve"><value>当前 Wi-Fi 需要登录</value></data>
+  <data name="TimeToFirstByte" xml:space="preserve"><value>首字节时间</value></data>
+  <data name="TimesFew" xml:space="preserve"><value>{0} 次</value></data>
+  <data name="TimesOne" xml:space="preserve"><value>{0} 次</value></data>
+  <data name="TimesOther" xml:space="preserve"><value>{0} 次</value></data>
+  <data name="TrafficCapture" xml:space="preserve"><value>接管</value></data>
+  <data name="TrafficCaptureIsStillOnTryAgain" xml:space="preserve"><value>接管没有关掉，仍可重试。</value></data>
+  <data name="TrafficPeriod" xml:space="preserve"><value>流量时段</value></data>
+  <data name="TrafficShareByGroupInTheLast" xml:space="preserve"><value>近 15 分钟分组流量占比</value></data>
+  <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>近 15 分钟流量占比</value></data>
+  <data name="TrafficToday" xml:space="preserve"><value>今日流量</value></data>
+  <data name="Typical" xml:space="preserve"><value>平时</value></data>
+  <data name="TypicalPrefix" xml:space="preserve"><value>平时 </value></data>
+  <data name="Unclassified" xml:space="preserve"><value>未分类</value></data>
+  <data name="UnderMinute" xml:space="preserve"><value>不到 1 分钟</value></data>
+  <data name="Undo" xml:space="preserve"><value>撤销</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>卸载</value></data>
+  <data name="UninstallIncompleteTryAgainIfItKeeps" xml:space="preserve"><value>没有卸载干净，请重试。多次失败时请重启电脑。</value></data>
+  <data name="UninstallService" xml:space="preserve"><value>卸载服务…</value></data>
+  <data name="UninstallTheSystemService" xml:space="preserve"><value>卸载系统服务？</value></data>
+  <data name="Uninstalling" xml:space="preserve"><value>正在卸载</value></data>
+  <data name="UnknownNetwork" xml:space="preserve"><value>未知网络</value></data>
+  <data name="Unsupported" xml:space="preserve"><value>系统不支持</value></data>
+  <data name="Update" xml:space="preserve"><value>更新…</value></data>
+  <data name="UpdateTo" xml:space="preserve"><value>更新到 {0}</value></data>
+  <data name="Updating" xml:space="preserve"><value>正在更新</value></data>
+  <data name="Uptime" xml:space="preserve"><value>已运行</value></data>
+  <data name="UptimePrefix" xml:space="preserve"><value>已运行 </value></data>
+  <data name="Use" xml:space="preserve"><value>使用</value></data>
+  <data name="UseLatinLettersDigitsOr" xml:space="preserve"><value>1–64 位英文字母、数字或 . _ - @</value></data>
+  <data name="UseSample" xml:space="preserve"><value>使用示例</value></data>
+  <data name="UseThisConfiguration" xml:space="preserve"><value>使用这份配置</value></data>
+  <data name="Username" xml:space="preserve"><value>用户名</value></data>
+  <data name="UsernameAlreadyTaken" xml:space="preserve"><value>用户名已存在</value></data>
+  <data name="VersionInfo" xml:space="preserve"><value>Rivulet {0}&#10;内核 {1}&#10;Windows {2}</value></data>
+  <data name="View" xml:space="preserve"><value>查看</value></data>
+  <data name="ViewInNodes" xml:space="preserve"><value>在节点中查看</value></data>
+  <data name="ViewTrafficForTheWholeDay" xml:space="preserve"><value>查看全天流量</value></data>
+  <data name="WhereWouldYouLikeToStart" xml:space="preserve"><value>从哪里开始？</value></data>
+  <data name="Whose" xml:space="preserve"><value>{0}的{1}</value></data>
+  <data name="WindowsAllowsNotificationsFromRivulet" xml:space="preserve"><value>Windows 允许 Rivulet 发送通知</value></data>
+  <data name="WindowsHasDisabledAllAppNotifications" xml:space="preserve"><value>Windows 已关闭所有应用的通知</value></data>
+  <data name="WindowsHasDisabledNotificationsFromRivulet" xml:space="preserve"><value>Windows 已关闭 Rivulet 的通知</value></data>
+  <data name="WindowsSettingsSystemNotifications" xml:space="preserve"><value>Windows 设置 › 系统 › 通知</value></data>
+  <data name="Wired" xml:space="preserve"><value>有线</value></data>
+  <data name="WithDetail" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="YourAdministratorDisabledNotificationsViaGroupPolicy" xml:space="preserve"><value>管理员已通过组策略关闭通知</value></data>
+  <data name="YourSubscriptionExpiresInDays" xml:space="preserve"><value>订阅将在 3 天后到期</value></data>
+</root>

@@ -29,7 +29,7 @@ public abstract partial class EditorPanel : Grid
         RowDefinitions.Add(new());
         RowDefinitions.Add(new() { Height = GridLength.Auto });
         _shut = Build.IconButton(Symbol.Close, "关闭", close, 12, 30);
-        _back = Build.IconButton(Symbol.Back, "返回", close, 14, 34);
+        _back = Build.IconButton(Symbol.Back, L.Get("Back"), close, 14, 34);
         _back.Margin = new(-6, 0, 6, 0);
         Whole = false;
         var head = Build.Columns("auto,*,auto", 0, _back.Align(HorizontalAlignment.Left, VerticalAlignment.Top), Build.Column(1, _title, _note), _shut.Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(8, 0, 0, 0));

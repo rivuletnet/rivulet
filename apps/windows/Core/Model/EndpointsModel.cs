@@ -23,7 +23,7 @@ public sealed record PeerPing
 
     /// <summary>`探测中 3/10`, `12 ms · 直连`, `10 次均无响应`.</summary>
     public string Text => Running ? $"探测中 {Samples.Count + 1}/{Limit}" : Failure is { } e ? "探测失败 · " + e
-        : Answer is { } r ? Words.Join(Format.Ms(r.LatencyMs), Way(r)) : Samples.Count == 0 ? "已停止" : $"{Samples.Count} 次均无响应";
+        : Answer is { } r ? Words.Join(Format.Ms(r.LatencyMs), Way(r)) : Samples.Count == 0 ? L.Get("Stopped") : $"{Samples.Count} 次均无响应";
 }
 
 /// <summary>
@@ -486,7 +486,7 @@ public sealed class EndpointRemoval(KernelStore store, Component endpoint)
             var uses = followed ? [.. ComponentChange.Uses(endpoint.Name, config, store.Catalog)]
                 : DeviceShape.List(config, "groups").Where(g => DeviceShape.List(g, "members").Any(m => m.GetString() == endpoint.Name)).Select(g => $"组「{DeviceShape.Text(g, "name")}」")
                     .Concat(ComponentChange.Uses(endpoint.Name, config, store.Catalog)).ToList();
-            if (uses.Count > 0) return "还在用它：" + string.Join("、", uses);
+            if (uses.Count > 0) return "还在用它：" + string.Join(L.Get("ListSeparator"), uses);
         }
         return null;
     }

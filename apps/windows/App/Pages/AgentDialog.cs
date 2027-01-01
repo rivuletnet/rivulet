@@ -66,7 +66,7 @@ public sealed partial class AgentDialog : ContentDialog
         _change = now;
         Title = AgentText.Title(now);
         _when.Text = Format.HourMinute(now.AtMs);
-        PrimaryButtonText = now.Undoable ? "撤销" : "";
+        PrimaryButtonText = now.Undoable ? L.Get("Undo") : "";
         DefaultButton = now.Undoable ? ContentDialogButton.Primary : ContentDialogButton.Close;
         IsPrimaryButtonEnabled = _store.Undoing is null;
         Say(_detail, AgentText.Detail(now));
@@ -100,7 +100,7 @@ public sealed partial class AgentDialog : ContentDialog
             var (symbol, tint, word) = line.Change switch
             {
                 LineChange.Added => (Symbol.Add, Theme.AccentText, Words.Reason("component.added")),
-                LineChange.Removed => (Symbol.Remove, Theme.Danger, "移除"),
+                LineChange.Removed => (Symbol.Remove, Theme.Danger, L.Get("RemoveAction")),
                 _ => (Symbol.Edit, Theme.T3, "修改"),
             };
             var text = Build.Wrapping(line.Text, 13, line.Change == LineChange.Removed ? Theme.T2 : null);

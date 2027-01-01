@@ -49,7 +49,7 @@ public sealed class CleaningStep
 
     public bool Complete => What switch { Kind.Include or Kind.Exclude => Pattern.Length > 0, Kind.Rename => Renames.Count > 0 && Renames.TrueForAll(r => r.Pattern.Length > 0), _ => true };
 
-    public static string Title(Kind kind) => kind switch { Kind.Include => "保留", Kind.Exclude => "去掉", Kind.Rename => "改名", Kind.Dedupe => "去重", _ => "排序" };
+    public static string Title(Kind kind) => kind switch { Kind.Include => "保留", Kind.Exclude => "去掉", Kind.Rename => L.Get("RenameAction"), Kind.Dedupe => "去重", _ => "排序" };
 
     /// <summary>What a step did to the last content: `去掉 4`, `改了 12`.</summary>
     public static string? Said(ProcessEffect? effect) => effect switch
@@ -286,7 +286,7 @@ public sealed partial class RuleSetDraft
         get
         {
             static string Of(IReadOnlyList<(string Key, string Title)> titles, string key) => titles.FirstOrDefault(t => t.Key == key).Title ?? key;
-            yield return IsRemote ? ("地址", this["url"]) : ("文件", this["path"]);
+            yield return IsRemote ? ("地址", this["url"]) : (L.Get("File"), this["path"]);
             yield return ("格式", Of(Formats, this["format"]));
             if (HasBehavior && this["behavior"] is { Length: > 0 } behavior) yield return ("条目类型", Of(Behaviors, behavior));
             if (!IsRemote) yield break;

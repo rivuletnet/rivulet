@@ -75,9 +75,9 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
     public static string Length(ulong ms)
     {
         ulong minutes = ms / Traffic.MinuteMs, hours = minutes / 60;
-        return minutes < 1 ? "不到 1 分钟" : minutes < 60 ? $"{minutes} 分钟"
-            : hours < 24 ? minutes % 60 == 0 || hours >= 10 ? $"{hours} 小时" : $"{hours} 小时 {minutes % 60} 分"
-            : hours % 24 == 0 ? $"{hours / 24} 天" : $"{hours / 24} 天 {hours % 24} 小时";
+        return minutes < 1 ? "不到 1 分钟" : minutes < 60 ? L.F("Minutes", minutes)
+            : hours < 24 ? minutes % 60 == 0 || hours >= 10 ? L.F("Hours", hours) : L.F("HoursMinutes", hours, minutes % 60)
+            : hours % 24 == 0 ? L.F("Days", hours / 24) : L.F("DaysHours", hours / 24, hours % 24);
     }
 
     /// <summary>`今天`, `昨天`, `12月22日`.</summary>
@@ -101,17 +101,17 @@ public sealed class ProblemWords(InsightProblem problem, Func<string, string?> n
             {
                 Add("原来", outbound(change.From));
                 Add("换到", outbound(change.To));
-                Add("原因", change.Reason is { } reason ? TextTable.Reason.GetValueOrDefault(reason) : null);
-                if (change.Failures is > 0 and var count) Add("连续失败", $"{count} 次");
+                Add(L.Get("Reason"), change.Reason is { } reason ? TextTable.Reason.GetValueOrDefault(reason) : null);
+                if (change.Failures is > 0 and var count) Add("连续失败", L.Count("Times", count));
             }
             if (!measured && problem.Object.Kind != ConclusionObjectKind.Network && problem.NetworkId is { } id) Add(Words.Kind(ConclusionObjectKind.Network), network(id));
             if (problem.NetworkChangedMs is { } changed) Add("连上网络", Format.HourMinute(changed));
-            if (!measured && problem.SitesAffected > 0) Add("影响的网站", $"{problem.SitesAffected} 个");
+            if (!measured && problem.SitesAffected > 0) Add("影响的网站", L.F("ItemCount", problem.SitesAffected));
             if (problem.Action is { } action) Add(Words.Level(ConclusionLevel.Handled), TextTable.Action.GetValueOrDefault(action.Name()));
             if (!measured) Add("结束", End);
             // What had the same cause and is not listed as a problem of its own, nor beside it as a site.
             var sites = (problem.Sites ?? []).Select(s => s.Site.Key).ToHashSet();
-            Add("同一个原因", string.Join("、", (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
+            Add("同一个原因", string.Join(L.Get("ListSeparator"), (problem.Parts ?? []).Where(p => p.Object.Kind != ConclusionObjectKind.Site || !sites.Contains(p.Object.Name)).Select(p => Name(p.Object, p.SiteName)).Where(name => name != Object).Distinct()));
             return facts;
         }
     }
@@ -170,7 +170,7 @@ public static class Problems
     {
         var running = problems.Where(p => p.IsRunning).ToList();
         var days = problems.Where(p => !p.IsRunning).OrderByDescending(p => p.StartedMs).GroupBy(p => ProblemWords.Day(p.StartedMs, now)).Select(g => (g.Key, (IReadOnlyList<InsightProblem>)[.. g]));
-        return running.Count == 0 ? [.. days] : [("现在", running), .. days];
+        return running.Count == 0 ? [.. days] : [(L.Get("Now"), running), .. days];
     }
 }
 

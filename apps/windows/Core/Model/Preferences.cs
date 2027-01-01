@@ -12,6 +12,7 @@ public sealed class Preferences(uint home) : IUpdateMemory
 {
     public enum Looks { System, Light, Dark }
 
+    public string Language { get; set; } = "system";
     public Looks Look { get; set; }
     /// <summary>The gradient's color, as <c>#rrggbb</c>; the app's own without one.</summary>
     public string? WashColor { get; set; }
@@ -49,6 +50,7 @@ public sealed class Preferences(uint home) : IUpdateMemory
     /// <summary>Takes every setting from the file's fields, or puts it there.</summary>
     private void Pass()
     {
+        Language = _kept.Language(nameof(Language), Language);
         Look = _kept.Choice(nameof(Look), Look);
         WashColor = _kept.Text(nameof(WashColor), WashColor);
         WashStrength = _kept.Number(nameof(WashStrength), WashStrength);

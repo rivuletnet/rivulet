@@ -151,11 +151,11 @@ public sealed class Notifier
         int count = last.Count + 1;
         double bytes = last.Bytes + file.Size;
         _files[file.Name] = (now, count, bytes, sender);
-        string from = sender.Length > 0 ? $"来自 {sender} 的" : "";
-        string files = count == 1 ? "文件" : $" {count} 个文件";
-        string names = count == 1 ? file.Filename : $"{file.Filename} 等";
+        string from = sender.Length > 0 ? L.F("FromSender", sender) : "";
+        string files = count == 1 ? L.Get("File") : L.Count("FileCount", count);
+        string names = count == 1 ? file.Filename : L.F("AndMore", file.Filename);
         var endpoint = new ConclusionObject { Kind = ConclusionObjectKind.Endpoint, Name = file.Name };
-        _post(new($"taildrop-{file.Name}", $"收到{from}{files}", $"{names} · {Format.Bytes(bytes)}", false, new(endpoint), !again));
+        _post(new($"taildrop-{file.Name}", L.F("ReceivedFiles", from, files), $"{names} · {Format.Bytes(bytes)}", false, new(endpoint), !again));
     }
 
     private void Agents(IReadOnlyList<AgentChange> list)

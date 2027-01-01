@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="About" xml:space="preserve"><value>About</value></data>
+  <data name="AboutTheCommandLine" xml:space="preserve"><value>About the command line</value></data>
+  <data name="Accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="ActiveConnections" xml:space="preserve"><value>Active connections</value></data>
+  <data name="ActiveSuffix" xml:space="preserve"><value> active</value></data>
+  <data name="AdapterMissing" xml:space="preserve"><value>Adapter missing</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="AddAccount" xml:space="preserve"><value>Add account</value></data>
+  <data name="AddAccountDialog" xml:space="preserve"><value>Add account…</value></data>
+  <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>Administrator approval was not granted</value></data>
+  <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>Administrator task did not start</value></data>
+  <data name="AdministratorTaskWasInterrupted" xml:space="preserve"><value>Administrator task was interrupted</value></data>
+  <data name="Allowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="AlreadyInstalledAt" xml:space="preserve"><value>Already installed at {0}</value></data>
+  <data name="Amber" xml:space="preserve"><value>Amber</value></data>
+  <data name="AndMore" xml:space="preserve"><value>{0} and more</value></data>
+  <data name="AnotherAppChangedTheSystemProxy" xml:space="preserve"><value>Another app changed the system proxy</value></data>
+  <data name="AppMemory" xml:space="preserve"><value>App memory {0}</value></data>
+  <data name="AppMemoryUsage" xml:space="preserve"><value>App memory usage</value></data>
+  <data name="AppMessages" xml:space="preserve"><value>App messages</value></data>
+  <data name="AppNotificationsAreUnavailableInThisEnvironment" xml:space="preserve"><value>App notifications are unavailable in this environment</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Average" xml:space="preserve"><value>Average</value></data>
+  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Block" xml:space="preserve"><value>Block</value></data>
+  <data name="BlockedByPolicy" xml:space="preserve"><value>Blocked by policy</value></data>
+  <data name="Both" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="ByOutbound" xml:space="preserve"><value>By outbound </value></data>
+  <data name="BypassedSuffix" xml:space="preserve"><value> bypassed</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CannotFindRivuletExe" xml:space="preserve"><value>Cannot find rivulet.exe</value></data>
+  <data name="CannotReachTheCore" xml:space="preserve"><value>Cannot reach the core</value></data>
+  <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>Cannot reach the local Rivulet core</value></data>
+  <data name="CannotReadTheFileChooseAUTF" xml:space="preserve"><value>Cannot read the file. Choose a UTF-8 text file up to 32 MiB.</value></data>
+  <data name="CaptureStateMismatch" xml:space="preserve"><value>Capture state mismatch</value></data>
+  <data name="Capturing" xml:space="preserve"><value>Capturing</value></data>
+  <data name="Cellular" xml:space="preserve"><value>Cellular</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Choose file…</value></data>
+  <data name="Comma" xml:space="preserve"><value>, </value></data>
+  <data name="CommaPair" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="CommandLine" xml:space="preserve"><value>Command line</value></data>
+  <data name="Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Configuration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Delete “{0}”?</value></data>
+  <data name="Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="ConnectToTheNetwork" xml:space="preserve"><value>Connect to the network</value></data>
+  <data name="Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="ConnectingToCore" xml:space="preserve"><value>Connecting to core</value></data>
+  <data name="ConnectionHistory" xml:space="preserve"><value>Connection history</value></data>
+  <data name="Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="ConnectionsAreSlowerMostlyDuringSetup" xml:space="preserve"><value>Connections are slower, mostly during setup</value></data>
+  <data name="ConnectionsByGroup" xml:space="preserve"><value>Connections by group</value></data>
+  <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>Connections closed in the last 15 minutes</value></data>
+  <data name="ConnectionsWillCloseYourConfigurationWillBe" xml:space="preserve"><value>Connections will close. Your configuration will be kept.</value></data>
+  <data name="Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="ContinueSetup" xml:space="preserve"><value>Continue setup</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="CopyVersionInfo" xml:space="preserve"><value>Copy version info</value></data>
+  <data name="Core" xml:space="preserve"><value>Core</value></data>
+  <data name="CoreExitedWithCode" xml:space="preserve"><value>Core exited with code {0}</value></data>
+  <data name="CoreIsNotRunning" xml:space="preserve"><value>Core is not running</value></data>
+  <data name="CoreNotFoundCannotHashThePassword" xml:space="preserve"><value>Core not found. Cannot hash the password.</value></data>
+  <data name="CoreResidentMemory" xml:space="preserve"><value>Core resident memory</value></data>
+  <data name="CoreVersion" xml:space="preserve"><value>Core version</value></data>
+  <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>Could not enable {0}{1}. Try again.</value></data>
+  <data name="CouldNotRead" xml:space="preserve"><value>Could not read</value></data>
+  <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>Could not read Windows notification settings</value></data>
+  <data name="Current" xml:space="preserve"><value>Current</value></data>
+  <data name="CurrentUserSConfiguration" xml:space="preserve"><value>Current user’s configuration</value></data>
+  <data name="Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="DayPattern" xml:space="preserve"><value>MMM d</value></data>
+  <data name="Days" xml:space="preserve"><value>{0} d</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>{0} d ago</value></data>
+  <data name="DaysHours" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="Default" xml:space="preserve"><value>Default</value></data>
+  <data name="DefaultDomain" xml:space="preserve"><value>Default domain</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="DeleteAccount" xml:space="preserve"><value>Delete account {0}</value></data>
+  <data name="DeleteEndpoint" xml:space="preserve"><value>Delete endpoint…</value></data>
+  <data name="DeviceViewingThisPC" xml:space="preserve"><value>Device viewing this PC</value></data>
+  <data name="Devices" xml:space="preserve"><value>Devices</value></data>
+  <data name="DirectConnectionsInTheLastMinutes" xml:space="preserve"><value>Direct connections in the last 15 minutes</value></data>
+  <data name="DirectLatency" xml:space="preserve"><value>Direct latency</value></data>
+  <data name="DirectLatencyPrefix" xml:space="preserve"><value>Direct latency </value></data>
+  <data name="DirectOnly" xml:space="preserve"><value>Direct only</value></data>
+  <data name="DirectTrafficShare" xml:space="preserve"><value>Direct traffic share</value></data>
+  <data name="DirectTrafficShareInTheLastMinutes" xml:space="preserve"><value>Direct traffic share in the last 15 minutes</value></data>
+  <data name="DisabledInApp" xml:space="preserve"><value>Disabled in app</value></data>
+  <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="EmptyConfiguration" xml:space="preserve"><value>Empty configuration</value></data>
+  <data name="Example" xml:space="preserve"><value>Example</value></data>
+  <data name="ExistingConfiguration" xml:space="preserve"><value>Existing configuration</value></data>
+  <data name="FailedToStart" xml:space="preserve"><value>Failed to start</value></data>
+  <data name="FailedToStartTryAgainIfIt" xml:space="preserve"><value>Failed to start. Try again. If it keeps failing, reinstall Rivulet.</value></data>
+  <data name="FailedToStopTryAgainIfIt" xml:space="preserve"><value>Failed to stop. Try again. If it keeps failing, restart your PC.</value></data>
+  <data name="File" xml:space="preserve"><value>file</value></data>
+  <data name="FileCountFew" xml:space="preserve"><value>{0} files</value></data>
+  <data name="FileCountOne" xml:space="preserve"><value>{0} file</value></data>
+  <data name="FileCountOther" xml:space="preserve"><value>{0} files</value></data>
+  <data name="FilesReceived" xml:space="preserve"><value>Files received</value></data>
+  <data name="FollowConfiguration" xml:space="preserve"><value>Follow configuration…</value></data>
+  <data name="FrequentServices" xml:space="preserve"><value>Frequent services</value></data>
+  <data name="FromSender" xml:space="preserve"><value> from {0}</value></data>
+  <data name="FullControl" xml:space="preserve"><value>Full control</value></data>
+  <data name="GetStarted" xml:space="preserve"><value>Get started</value></data>
+  <data name="GlobalNode" xml:space="preserve"><value>Global node</value></data>
+  <data name="GoToHome" xml:space="preserve"><value>Go to Home</value></data>
+  <data name="Gradient" xml:space="preserve"><value>Gradient</value></data>
+  <data name="Graphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="Groups" xml:space="preserve"><value>Groups</value></data>
+  <data name="Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="HoursAgo" xml:space="preserve"><value>{0} h ago</value></data>
+  <data name="HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="IPhoneSentAPhoto" xml:space="preserve"><value>iPhone sent a photo</value></data>
+  <data name="ImportConfiguration" xml:space="preserve"><value>Import configuration…</value></data>
+  <data name="ImportConfigurationTitle" xml:space="preserve"><value>Import configuration</value></data>
+  <data name="InHours" xml:space="preserve"><value>in {0} h</value></data>
+  <data name="InMinutes" xml:space="preserve"><value>in {0:0} min</value></data>
+  <data name="InUnderMin" xml:space="preserve"><value>in under 1 min</value></data>
+  <data name="InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Insights" xml:space="preserve"><value>Insights</value></data>
+  <data name="Install" xml:space="preserve"><value>Install…</value></data>
+  <data name="InstallAndStart" xml:space="preserve"><value>Install and start…</value></data>
+  <data name="InstallAndStartAction" xml:space="preserve"><value>Install and start</value></data>
+  <data name="InstallationFailedTryAgainIfItKeeps" xml:space="preserve"><value>Installation failed. Try again. If it keeps failing, download the installer again.</value></data>
+  <data name="Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Installing" xml:space="preserve"><value>Installing</value></data>
+  <data name="Intensity" xml:space="preserve"><value>Intensity</value></data>
+  <data name="ItemCount" xml:space="preserve"><value>{0}</value></data>
+  <data name="JustNow" xml:space="preserve"><value>Just now</value></data>
+  <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>Keep in tray when closed</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="LastConfiguration" xml:space="preserve"><value>Last configuration</value></data>
+  <data name="Later" xml:space="preserve"><value>Later</value></data>
+  <data name="LegacyCategory" xml:space="preserve"><value> (legacy category)</value></data>
+  <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="ListenOn" xml:space="preserve"><value>Listen on</value></data>
+  <data name="LocalProxy" xml:space="preserve"><value>Local proxy</value></data>
+  <data name="Logs" xml:space="preserve"><value>Logs</value></data>
+  <data name="Manage" xml:space="preserve"><value>Manage {0}</value></data>
+  <data name="Manual" xml:space="preserve"><value>User guide</value></data>
+  <data name="Memory" xml:space="preserve"><value>Memory </value></data>
+  <data name="Mesh" xml:space="preserve"><value>Mesh</value></data>
+  <data name="MetricWithDetail" xml:space="preserve"><value>{0} {1}, {2}</value></data>
+  <data name="Millisecond" xml:space="preserve"><value>ms</value></data>
+  <data name="MinuteSuffix" xml:space="preserve"><value> {0} min</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="MinutesAgo" xml:space="preserve"><value>{0} min ago</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>Mismatch</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="NamedStartupConfiguration" xml:space="preserve"><value>Startup configuration: {0}</value></data>
+  <data name="NetworkEndpoints" xml:space="preserve"><value>Network endpoints</value></data>
+  <data name="NetworkName" xml:space="preserve"><value>Network name</value></data>
+  <data name="NewConnections" xml:space="preserve"><value>New connections</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>No accounts</value></data>
+  <data name="NoDataYet" xml:space="preserve"><value>No data yet</value></data>
+  <data name="NoNodesAvailableInTheAutomaticGroup" xml:space="preserve"><value>No nodes available in the automatic group</value></data>
+  <data name="NoResponseFromNode" xml:space="preserve"><value>No response from node</value></data>
+  <data name="NoUsableTextOnTheClipboard" xml:space="preserve"><value>No usable text on the clipboard</value></data>
+  <data name="NodeFew" xml:space="preserve"><value>{0} nodes</value></data>
+  <data name="NodeOne" xml:space="preserve"><value>{0} node</value></data>
+  <data name="NodeOther" xml:space="preserve"><value>{0} nodes</value></data>
+  <data name="NodesAndGroups" xml:space="preserve"><value>Nodes and groups</value></data>
+  <data name="NotConnected" xml:space="preserve"><value>Not connected</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="NotInstalledYetTryAgain" xml:space="preserve"><value>Not installed yet. Try again.</value></data>
+  <data name="NotStartedYetTryAgain" xml:space="preserve"><value>Not started yet. Try again.</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="Now" xml:space="preserve"><value>Now</value></data>
+  <data name="OffInWindows" xml:space="preserve"><value>Off in Windows</value></data>
+  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="OpenAtSignIn" xml:space="preserve"><value>Open at sign-in</value></data>
+  <data name="OpenInsightsInASeparateWindow" xml:space="preserve"><value>Open Insights in a separate window</value></data>
+  <data name="OpenParenthesis" xml:space="preserve"><value> (</value></data>
+  <data name="OpenRivulet" xml:space="preserve"><value>Open Rivulet</value></data>
+  <data name="OpenSeparateSuffix" xml:space="preserve"><value>, open in a separate window</value></data>
+  <data name="OpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="OpenWindowsSettingsSystemNotifications" xml:space="preserve"><value>Open Windows Settings › System › Notifications</value></data>
+  <data name="Other" xml:space="preserve"><value>Other</value></data>
+  <data name="OtherColor" xml:space="preserve"><value>Other color</value></data>
+  <data name="OtherUsersCanModifyDeleteItBefore" xml:space="preserve"><value>Other users can modify {0}. Delete it before installing.</value></data>
+  <data name="PanelAccounts" xml:space="preserve"><value>Panel accounts</value></data>
+  <data name="Parentheses" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Passphrase" xml:space="preserve"><value>Passphrase</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Peak" xml:space="preserve"><value>Peak </value></data>
+  <data name="PeakThisMinute" xml:space="preserve"><value>Peak this minute </value></data>
+  <data name="PermissionUnknown" xml:space="preserve"><value>Permission unknown</value></data>
+  <data name="Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Proxy" xml:space="preserve"><value>Proxy</value></data>
+  <data name="ProxyStillActive" xml:space="preserve"><value>Proxy still active</value></data>
+  <data name="Purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>Read only</value></data>
+  <data name="Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>Received {1}{0}</value></data>
+  <data name="Reinstall" xml:space="preserve"><value>Reinstall</value></data>
+  <data name="RemotePanel" xml:space="preserve"><value>Remote panel</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove…</value></data>
+  <data name="RemoveAction" xml:space="preserve"><value>Remove</value></data>
+  <data name="Rename" xml:space="preserve"><value>Rename…</value></data>
+  <data name="RenameAction" xml:space="preserve"><value>Rename</value></data>
+  <data name="Restart" xml:space="preserve"><value>Quit and reopen Rivulet to apply.</value></data>
+  <data name="ReusedSessions" xml:space="preserve"><value>Reused sessions</value></data>
+  <data name="RivuletBlue" xml:space="preserve"><value>Rivulet blue</value></data>
+  <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet disconnected</value></data>
+  <data name="Rose" xml:space="preserve"><value>Rose</value></data>
+  <data name="RoundTripTime" xml:space="preserve"><value>Round-trip time</value></data>
+  <data name="RoutesMissing" xml:space="preserve"><value>Routes missing</value></data>
+  <data name="RoutingModeLabel" xml:space="preserve"><value>Routing mode, </value></data>
+  <data name="RuleFew" xml:space="preserve"><value>{0} rules</value></data>
+  <data name="RuleOne" xml:space="preserve"><value>{0} rule</value></data>
+  <data name="RuleOther" xml:space="preserve"><value>{0} rules</value></data>
+  <data name="RuleSetUpdateFailedUsingTheCached" xml:space="preserve"><value>Rule set update failed. Using the cached copy.</value></data>
+  <data name="Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="SampleFew" xml:space="preserve"><value>{0} samples</value></data>
+  <data name="SampleNotification" xml:space="preserve"><value>Sample notification, {0}</value></data>
+  <data name="SampleOne" xml:space="preserve"><value>{0} sample</value></data>
+  <data name="SampleOther" xml:space="preserve"><value>{0} samples</value></data>
+  <data name="Second" xml:space="preserve"><value>s</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="ServiceFailedToStart" xml:space="preserve"><value>Service failed to start</value></data>
+  <data name="ServiceFailedToStop" xml:space="preserve"><value>Service failed to stop</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="ShortMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Sidebar" xml:space="preserve"><value>Sidebar</value></data>
+  <data name="SignInToTailscaleAgainOnThis" xml:space="preserve"><value>Sign in to Tailscale again on this device</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Skipped: {0}</value></data>
+  <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Some Rivulet files are missing. Reinstall Rivulet.</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="StartService" xml:space="preserve"><value>Start service</value></data>
+  <data name="StartServiceDialog" xml:space="preserve"><value>Start service…</value></data>
+  <data name="Starting" xml:space="preserve"><value>Starting</value></data>
+  <data name="StartupConfiguration" xml:space="preserve"><value>Startup configuration</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="StopService" xml:space="preserve"><value>Stop service</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Stopping</value></data>
+  <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>Subscription URL, node link or configuration text</value></data>
+  <data name="SwitchFailed" xml:space="preserve"><value>Switch failed</value></data>
+  <data name="Switching" xml:space="preserve"><value>Switching</value></data>
+  <data name="SwitchingCaptureMethod" xml:space="preserve"><value>Switching capture method…</value></data>
+  <data name="SystemDefault" xml:space="preserve"><value>System default</value></data>
+  <data name="SystemProxyOptions" xml:space="preserve"><value>System proxy options…</value></data>
+  <data name="SystemService" xml:space="preserve"><value>System service</value></data>
+  <data name="SystemTrafficIsNotCaptured" xml:space="preserve"><value>System traffic is not captured</value></data>
+  <data name="TUNIsOff" xml:space="preserve"><value>TUN is off</value></data>
+  <data name="TUNStillActive" xml:space="preserve"><value>TUN still active</value></data>
+  <data name="Teal" xml:space="preserve"><value>Teal</value></data>
+  <data name="Test" xml:space="preserve"><value>Test</value></data>
+  <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>The app manifest does not enable notifications</value></data>
+  <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>The service did not respond. Try again.</value></data>
+  <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>The service is running but not responding. Restart your PC. If that fails, reinstall Rivulet.</value></data>
+  <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>The study PC is viewing this device</value></data>
+  <data name="ThisConfigurationCannotBeUsedTryAgain" xml:space="preserve"><value>This configuration cannot be used. Try again or go back and choose another.</value></data>
+  <data name="ThisSignInNotificationHasExpired" xml:space="preserve"><value>This sign-in notification has expired</value></data>
+  <data name="ThisWiFiNetworkRequiresSignIn" xml:space="preserve"><value>This Wi-Fi network requires sign-in</value></data>
+  <data name="TimeToFirstByte" xml:space="preserve"><value>Time to first byte</value></data>
+  <data name="TimesFew" xml:space="preserve"><value>{0} times</value></data>
+  <data name="TimesOne" xml:space="preserve"><value>{0} time</value></data>
+  <data name="TimesOther" xml:space="preserve"><value>{0} times</value></data>
+  <data name="TrafficCapture" xml:space="preserve"><value>Traffic capture</value></data>
+  <data name="TrafficCaptureIsStillOnTryAgain" xml:space="preserve"><value>Traffic capture is still on. Try again.</value></data>
+  <data name="TrafficPeriod" xml:space="preserve"><value>Traffic period</value></data>
+  <data name="TrafficShareByGroupInTheLast" xml:space="preserve"><value>Traffic share by group in the last 15 minutes</value></data>
+  <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>Traffic share in the last 15 minutes</value></data>
+  <data name="TrafficToday" xml:space="preserve"><value>Traffic today</value></data>
+  <data name="Typical" xml:space="preserve"><value>Typical</value></data>
+  <data name="TypicalPrefix" xml:space="preserve"><value>Typical </value></data>
+  <data name="Unclassified" xml:space="preserve"><value>Unclassified</value></data>
+  <data name="UnderMinute" xml:space="preserve"><value>under 1 min</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="UninstallIncompleteTryAgainIfItKeeps" xml:space="preserve"><value>Uninstall incomplete. Try again. If it keeps failing, restart your PC.</value></data>
+  <data name="UninstallService" xml:space="preserve"><value>Uninstall service…</value></data>
+  <data name="UninstallTheSystemService" xml:space="preserve"><value>Uninstall the system service?</value></data>
+  <data name="Uninstalling" xml:space="preserve"><value>Uninstalling</value></data>
+  <data name="UnknownNetwork" xml:space="preserve"><value>Unknown network</value></data>
+  <data name="Unsupported" xml:space="preserve"><value>Unsupported</value></data>
+  <data name="Update" xml:space="preserve"><value>Update…</value></data>
+  <data name="UpdateTo" xml:space="preserve"><value>Update to {0}</value></data>
+  <data name="Updating" xml:space="preserve"><value>Updating</value></data>
+  <data name="Uptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="UptimePrefix" xml:space="preserve"><value>Uptime </value></data>
+  <data name="Use" xml:space="preserve"><value>Use</value></data>
+  <data name="UseLatinLettersDigitsOr" xml:space="preserve"><value>Use 1–64 Latin letters, digits or . _ - @</value></data>
+  <data name="UseSample" xml:space="preserve"><value>Use sample</value></data>
+  <data name="UseThisConfiguration" xml:space="preserve"><value>Use this configuration</value></data>
+  <data name="Username" xml:space="preserve"><value>Username</value></data>
+  <data name="UsernameAlreadyTaken" xml:space="preserve"><value>Username already taken</value></data>
+  <data name="VersionInfo" xml:space="preserve"><value>Rivulet {0}&#10;Core {1}&#10;Windows {2}</value></data>
+  <data name="View" xml:space="preserve"><value>View</value></data>
+  <data name="ViewInNodes" xml:space="preserve"><value>View in Nodes</value></data>
+  <data name="ViewTrafficForTheWholeDay" xml:space="preserve"><value>View traffic for the whole day</value></data>
+  <data name="WhereWouldYouLikeToStart" xml:space="preserve"><value>Where would you like to start?</value></data>
+  <data name="Whose" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="WindowsAllowsNotificationsFromRivulet" xml:space="preserve"><value>Windows allows notifications from Rivulet</value></data>
+  <data name="WindowsHasDisabledAllAppNotifications" xml:space="preserve"><value>Windows has disabled all app notifications</value></data>
+  <data name="WindowsHasDisabledNotificationsFromRivulet" xml:space="preserve"><value>Windows has disabled notifications from Rivulet</value></data>
+  <data name="WindowsSettingsSystemNotifications" xml:space="preserve"><value>Windows Settings › System › Notifications</value></data>
+  <data name="Wired" xml:space="preserve"><value>Wired</value></data>
+  <data name="WithDetail" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="YourAdministratorDisabledNotificationsViaGroupPolicy" xml:space="preserve"><value>Your administrator disabled notifications via Group Policy</value></data>
+  <data name="YourSubscriptionExpiresInDays" xml:space="preserve"><value>Your subscription expires in 3 days</value></data>
+</root>

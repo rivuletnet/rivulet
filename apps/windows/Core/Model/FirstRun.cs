@@ -82,8 +82,8 @@ public sealed class FirstFailure(FirstTrouble what, string? why = null, string? 
 
     public string Words => What switch
     {
-        FirstTrouble.Program => "Rivulet 的文件不完整，请重新安装。",
-        FirstTrouble.File => "文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。",
+        FirstTrouble.Program => L.Get("SomeRivuletFilesAreMissingReinstallRivulet"),
+        FirstTrouble.File => L.Get("CannotReadTheFileChooseAUTF"),
         _ => string.IsNullOrEmpty(said) ? ReasonText.Phrase("import.invalid_content", null)! : said,
     };
 }
@@ -341,17 +341,17 @@ public sealed class FirstRun
     public string Name => Source switch
     {
         FirstSource.Follow => Words.Text(TextTable.Message, "guide_follow"),
-        FirstSource.Example => "使用示例",
+        FirstSource.Example => L.Get("UseSample"),
         FirstSource.Picked p => Path.GetFileName(p.Path),
-        FirstSource.Existing => "现有配置",
+        FirstSource.Existing => L.Get("ExistingConfiguration"),
         FirstSource.Given { Name: { Length: > 0 } name } => name,
         { Address: { } url } => Found?.Name ?? ImportPlan.Host(url),
-        _ => Found?.NodesOnly == true ? Words.Node : "配置",
+        _ => Found?.NodesOnly == true ? Words.Node : L.Get("Configuration"),
     };
 
     /// <summary>What it holds: `Clash · 7 个节点 · 48 条规则`.</summary>
-    public string Holds => Found is not { Preview: { Fragment: var f } preview } ? Source is FirstSource.Example ? "仅直连" : ""
-        : Words.Join(Found.NodesOnly ? null : ConfigText.Format(preview.Format), f.Nodes.Count > 0 ? $"{f.Nodes.Count} 个节点" : null, f.Rules.Count > 0 ? $"{f.Rules.Count} 条规则" : null, ProviderPlan.Expired(preview.Userinfo, Clock.Now));
+    public string Holds => Found is not { Preview: { Fragment: var f } preview } ? Source is FirstSource.Example ? L.Get("DirectOnly") : ""
+        : Words.Join(Found.NodesOnly ? null : ConfigText.Format(preview.Format), f.Nodes.Count > 0 ? L.Count("Node", f.Nodes.Count) : null, f.Rules.Count > 0 ? L.Count("Rule", f.Rules.Count) : null, ProviderPlan.Expired(preview.Userinfo, Clock.Now));
 
     public IReadOnlyList<(string What, string Why)> Left => Found is { } found ? ImportPlan.Left(found.Preview.Report) : [];
 
@@ -388,7 +388,7 @@ public sealed class FirstRun
             }
             catch (Exception e) when (e is RpcException or JsonException or IOException)
             {
-                (Error, Why) = ("这份配置用不上。可以重试，或返回换一份。", ReasonText.Of(e));
+                (Error, Why) = (L.Get("ThisConfigurationCannotBeUsedTryAgain"), ReasonText.Of(e));
             }
         }
         Busy = false;
@@ -404,17 +404,17 @@ public sealed class FirstRun
         else if (asks == ServiceVerb.Start) await _service.Start();
         if (asks is not null && (_service.Refused || _service.Error is not null))
         {
-            (Error, Why) = (asks == ServiceVerb.Install ? "尚未安装，仍可重试。" : "尚未启动，仍可重试。", _service.Refused ? "没有得到管理员许可" : _service.Error);
+            (Error, Why) = (asks == ServiceVerb.Install ? L.Get("NotInstalledYetTryAgain") : L.Get("NotStartedYetTryAgain"), _service.Refused ? L.Get("AdministratorApprovalWasNotGranted") : _service.Error);
             return false;
         }
         for (var until = DateTime.UtcNow + Wake; !_store.Status.IsOpen || _store.Config is null; await Task.Delay(100))
         {
             if (DateTime.UtcNow < until) continue;
-            (Error, Why) = ("服务没有回应，仍可重试。", (_store.Status as ConnectionStatus.Retrying)?.Reason);
+            (Error, Why) = (L.Get("TheServiceDidNotRespondTryAgain"), (_store.Status as ConnectionStatus.Retrying)?.Reason);
             return false;
         }
         if (!_store.Standby || await _store.SetRunning(true)) return true;
-        (Error, Why) = ("尚未启动，仍可重试。", _store.ActionError);
+        (Error, Why) = (L.Get("NotStartedYetTryAgain"), _store.ActionError);
         _store.SetError(null);
         return false;
     }

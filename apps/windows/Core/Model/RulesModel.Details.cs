@@ -314,7 +314,7 @@ public sealed partial class RulesModel
                 if (e.Session.Life != life) e.Session.Life = life;
                 if (!await Finish(e.Session)) return false;
                 if (life == Life.Always) SayWritten(done);
-                else if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new(done, "撤销", () => End(added)));
+                else if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new(done, L.Get("Undo"), () => End(added)));
             }
             Rebuild();
             if (Rules.Where(r => JsonElement.DeepEquals(r.Rule, written)).MinBy(r => Math.Abs(r.Index - e.At)) is not { } now) Dismiss(false);
@@ -412,7 +412,7 @@ public sealed partial class RulesModel
             Did?.Invoke(new(text, "", () => Task.FromResult<string?>(null)));
             return;
         }
-        Say(new(written.Tell(text), "撤销", async () => await new EditDesk(store).TakeBack(written) is { } wrong ? wrong : then is null ? null : await then()));
+        Say(new(written.Tell(text), L.Get("Undo"), async () => await new EditDesk(store).TakeBack(written) is { } wrong ? wrong : then is null ? null : await then()));
     }
 
     /// <summary>Takes the last thing back.</summary>
@@ -485,7 +485,7 @@ public sealed partial class RulesModel
         if (forGood) return await Write(Remove(rule), "已删除");
         var before = Overlays;
         if (!await new EditDesk(store).Run(Remove(rule), Life.Hour)) return false;
-        if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new("已临时去掉", "撤销", () => End(added)));
+        if (store.Config?.Overlays.FirstOrDefault(o => !before.Contains(o.Id)) is { } added) Say(new("已临时去掉", L.Get("Undo"), () => End(added)));
         return true;
     }
 
@@ -602,7 +602,7 @@ public sealed partial class RulesModel
             }
             if ((e.Refused = await desk.Apply(edit, Life.Always, store.Config?.File.Path, overlay)) is not null) return null;
             var written = store.Written;
-            return new(written?.Tell("已写进配置") ?? "已写进配置", "撤销", async () => written is null ? Meanwhile : await desk.TakeBack(written) ?? await Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs));
+            return new(written?.Tell("已写进配置") ?? "已写进配置", L.Get("Undo"), async () => written is null ? Meanwhile : await desk.TakeBack(written) ?? await Put(overlay, overlay.Ops.GetRawText(), overlay.ExpiresAtMs));
         }
         var old = e.Of!.Rule;
         var ops = new JsonArray([.. overlay.Ops.EnumerateArray().Select(op =>
@@ -612,7 +612,7 @@ public sealed partial class RulesModel
             return o;
         })]);
         if ((e.Refused = await Swap(overlay, ops.ToJsonString(), e.Draft.Lasts?.Ms() is { } lasts ? Clock.Now + lasts : overlay.ExpiresAtMs)) is not null) return null;
-        return new("已保存", "撤销", () => RuleOrigin.List(store.Config!).FirstOrDefault(r => r.Overlay is not null && JsonElement.DeepEquals(r.Rule, rule))?.Overlay is { } now
+        return new("已保存", L.Get("Undo"), () => RuleOrigin.List(store.Config!).FirstOrDefault(r => r.Overlay is not null && JsonElement.DeepEquals(r.Rule, rule))?.Overlay is { } now
             ? Swap(now, overlay.Ops.GetRawText(), overlay.ExpiresAtMs) : Task.FromResult<string?>(Meanwhile));
     }
 

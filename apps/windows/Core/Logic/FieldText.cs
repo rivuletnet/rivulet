@@ -13,7 +13,7 @@ public static class FieldText
     {
         JsonValueKind.True => "是",
         JsonValueKind.False => "否",
-        JsonValueKind.Array => v.GetArrayLength() == 0 ? "无" : string.Join("、", v.EnumerateArray().Select(Of)),
+        JsonValueKind.Array => v.GetArrayLength() == 0 ? "无" : string.Join(L.Get("ListSeparator"), v.EnumerateArray().Select(Of)),
         _ => RuleText.Plain(v),
     };
 

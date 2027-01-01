@@ -9,7 +9,7 @@ namespace Rivulet.App;
 public sealed partial class ImportDialog : ContentDialog
 {
     private readonly ImportModel _model;
-    private readonly TextBox _input = new() { PlaceholderText = "订阅地址、节点链接或配置文本", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 132, IsSpellCheckEnabled = false };
+    private readonly TextBox _input = new() { PlaceholderText = L.Get("SubscriptionURLNodeLinkOrConfigurationText"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 132, IsSpellCheckEnabled = false };
     private readonly ComboBox _group = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private string[] _groups = [];
     private readonly ProgressRing _busy = new() { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 };
@@ -32,7 +32,7 @@ public sealed partial class ImportDialog : ContentDialog
     public ImportDialog(AppContext app, KernelStore store, string? file, string? into = null)
     {
         _model = new(store, into, app.Share);
-        CloseButtonText = "取消";
+        CloseButtonText = L.Get("Cancel");
         DefaultButton = ContentDialogButton.Primary;
         // The dialog drops its own accent when the button was off for a while.
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
@@ -42,9 +42,9 @@ public sealed partial class ImportDialog : ContentDialog
             // There is nothing to look over in what somebody shared: its passphrase is next.
             if (ShareText.Is(_input.Text)) Press(); else Update();
         };
-        _passphrase.Named("口令").TextChanged += (_, _) => Update();
-        _sealed = Labelled("口令", _passphrase);
-        var pick = new Button { Content = "选择文件…" };
+        _passphrase.Named(L.Get("Passphrase")).TextChanged += (_, _) => Update();
+        _sealed = Labelled(L.Get("Passphrase"), _passphrase);
+        var pick = new Button { Content = L.Get("ChooseFile") };
         pick.Click += (_, _) => Pick();
         _asking = Build.Column(10, _input, Build.Row(12, pick, _busy));
         // What somebody gives is a whole configuration, not nodes for one.
@@ -163,8 +163,8 @@ public sealed partial class ImportDialog : ContentDialog
                 if (found.Joins && !_model.There) DispatcherQueue.TryEnqueue(() => _group.Focus(FocusState.Programmatic));
             }
         }
-        PrimaryButtonText = asks ? "改" : closed ? "打开" : found is null ? "导入" : found.Joins ? "添加" : "继续导入";
-        SecondaryButtonText = found is null && !closed || asks ? "" : "返回";
+        PrimaryButtonText = asks ? "改" : closed ? L.Get("Open") : found is null ? "导入" : found.Joins ? L.Get("Add") : "继续导入";
+        SecondaryButtonText = found is null && !closed || asks ? "" : L.Get("Back");
         IsPrimaryButtonEnabled = !_model.Busy && (found is not null || (closed ? _passphrase : _input).Text.Trim().Length > 0);
         _problem.Text = _model.Error ?? "";
         _problem.Visibility = _problem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -19,7 +19,7 @@ public sealed partial class NodeDialog : EditorDialog
     protected override IReadOnlyList<string> Follows => _draft.Follows;
 
     private NodeDialog(FrameworkElement from, KernelStore store, ComponentDraft draft, string title)
-        : base(new(new(store), () => draft.Edit, () => draft.Problem), title, draft.Original is null ? "添加" : "保存", 540, new EditDesk(store).CanKeep("nodes", draft.Original))
+        : base(new(new(store), () => draft.Edit, () => draft.Problem), title, draft.Original is null ? L.Get("Add") : "保存", 540, new EditDesk(store).CanKeep("nodes", draft.Original))
     {
         (_from, _draft) = (from, draft);
         if (draft.Original is null)
@@ -47,7 +47,7 @@ public sealed partial class NodeDialog : EditorDialog
                 Fill();
                 Touch();
             }));
-        form.Text("名称", _draft.Name, "", t => _draft.Name = t);
+        form.Text(L.Get("Name"), _draft.Name, "", t => _draft.Name = t);
         if (_draft.Spec is { } spec)
         {
             foreach (var f in spec.Primary) form.Field(f, _draft.Value);
@@ -131,6 +131,6 @@ public sealed partial class NodeDialog : EditorDialog
     /// <param name="like">A node whose settings it starts with.</param>
     public static void Add(FrameworkElement from, KernelStore store, string? group, string? like = null)
     {
-        if ((like is null ? ComponentDraft.NewNode(store, group) : ComponentDraft.Like(store, like)) is { } draft) _ = new NodeDialog(from, store, draft, "添加" + Words.Node).Open(from);
+        if ((like is null ? ComponentDraft.NewNode(store, group) : ComponentDraft.Like(store, like)) is { } draft) _ = new NodeDialog(from, store, draft, L.Get("Add") + Words.Node).Open(from);
     }
 }

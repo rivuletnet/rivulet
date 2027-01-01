@@ -69,7 +69,7 @@ public sealed class EditDesk(KernelStore store)
     /// <summary>The question to the kernel what a change would do.</summary>
     private (PlanRequest.Patch Request, ulong Generation) Question(Edit edit, Life life)
     {
-        var view = store.Config ?? throw new Refusal("内核没有运行");
+        var view = store.Config ?? throw new Refusal(L.Get("CoreIsNotRunning"));
         var patch = Made(edit, view);
         var file = life == Life.Always ? patch.File : null;
         return (new PlanRequest.Patch { PatchValue = (file ?? patch.Effective).ToJsonString(), Target = file is null ? PlanTarget.Overlay : IsManaged ? PlanTarget.Takeover : PlanTarget.Write }, view.Generation);

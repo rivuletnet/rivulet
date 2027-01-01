@@ -17,7 +17,7 @@ public static partial class RuleText
     public static readonly IReadOnlyList<Field> Fields =
     [
         new("domain_suffix", "域名后缀"), new("domain", "域名"), new("domain_keyword", "域名关键字"), new("domain_wildcard", "域名通配"), new("domain_regex", "域名正则"),
-        new("rule_set", Words.RuleSet, Kind.Reference), new("ip_cidr", "IP 段"), new("ip_is_private", "私有地址", Kind.Bool), new("port", "端口", Kind.Port),
+        new("rule_set", Words.RuleSet, Kind.Reference), new("ip_cidr", "IP 段"), new("ip_is_private", "私有地址", Kind.Bool), new("port", L.Get("Port"), Kind.Port),
         new("port_range", "端口范围"), new("network", "协议", Kind.Network), new("ip_protocol", "IP 协议"), new("process_name", "进程名"), new("process_path", "进程路径"),
         new("package_name", "应用标识"), new("protocol", "应用协议"), new("inbound", "入站", Kind.Reference), new("mode", "模式", Kind.Reference), new("preferred_by", "属于", Kind.Reference),
         new("source_ip_cidr", "来源 IP 段"), new("source_ip_is_private", "来源是私有地址", Kind.Bool), new("source_port", "来源端口", Kind.Port),
@@ -64,7 +64,7 @@ public static partial class RuleText
         if (r.Field is not { } field || r.Values is not { Count: > 0 } values) return Words.Text(TextTable.Message, "history_rule_some");
         // A domain, an app or a rule set says itself what it is.
         bool plain = field.StartsWith("domain", StringComparison.Ordinal) || field is "rule_set" or "ip_cidr" or "process_name" or "process_path" or "package_name";
-        return $"{(plain ? "" : $"{Find(field)?.Label ?? field} ")}{string.Join("、", values)}{(r.Count > (ulong)values.Count ? $" 等 {r.Count} 个" : "")}";
+        return $"{(plain ? "" : $"{Find(field)?.Label ?? field} ")}{string.Join(L.Get("ListSeparator"), values)}{(r.Count > (ulong)values.Count ? $" 等 {r.Count} 个" : "")}";
     }
 
     public sealed record Condition(bool Negate, string Field, IReadOnlyList<string> Values);
@@ -125,8 +125,8 @@ public static partial class RuleText
         string label = field?.Label ?? c.Field, not = c.Negate ? "≠ " : "";
         if (field?.Kind == Kind.Bool) return (c.Values.FirstOrDefault() != "false") != c.Negate ? label : "非" + label;
         var shown = c.Values.Select(v => Shown(c.Field, v)).ToList();
-        if (Plainly(c.Field)) return not + string.Join("、", shown);
-        return $"{label} {not}{(shown.Count <= most ? string.Join("、", shown) : $"{string.Join("、", shown.Take(most))} 等 {shown.Count} 个")}";
+        if (Plainly(c.Field)) return not + string.Join(L.Get("ListSeparator"), shown);
+        return $"{label} {not}{(shown.Count <= most ? string.Join(L.Get("ListSeparator"), shown) : $"{string.Join(L.Get("ListSeparator"), shown.Take(most))} 等 {shown.Count} 个")}";
     }
 
     /// <summary>`域名后缀 example.com · UDP · 端口 ≠ 53`, or `… 或 …` where any one is enough.</summary>
@@ -143,8 +143,8 @@ public static partial class RuleText
     public static string Combined(string key, JsonElement? value)
     {
         List<string> parts = value switch { { ValueKind: JsonValueKind.Array } list => [.. list.EnumerateArray().Select(v => Summary(v))], { } one => [Summary(one)], _ => [] };
-        string shown = parts.Count <= 2 ? string.Join("、", parts) : $"{string.Join("、", parts.Take(2))} 等 {parts.Count} 项";
-        return key switch { "any" => "任一：" + shown, "all" => "同时：" + shown, "not" => "不满足：" + shown, _ => shown.Length > 0 ? $"{key}：{shown}" : key };
+        string shown = parts.Count <= 2 ? string.Join(L.Get("ListSeparator"), parts) : $"{string.Join(L.Get("ListSeparator"), parts.Take(2))} 等 {parts.Count} 项";
+        return key switch { "any" => "任一：" + shown, "all" => "同时：" + shown, "not" => "不满足：" + shown, _ => shown.Length > 0 ? L.F("WithDetail", key, shown) : key };
     }
 
     /// <summary>What to call a rule in one line: its name, or else its conditions.</summary>
@@ -296,7 +296,7 @@ public sealed record RouteAnswer(string Destination, int? Rule, bool Decided, IR
         if (note is null && DeviceShape.Get(record, "resolution") is { } resolution)
         {
             var addresses = DeviceShape.List(DeviceShape.Get(resolution, "result"), "addresses").Select(RuleText.Plain).ToList();
-            note = addresses.Count > 0 ? string.Join("、", addresses) : null;
+            note = addresses.Count > 0 ? string.Join(L.Get("ListSeparator"), addresses) : null;
         }
         return new(DeviceShape.Text(record, "destination") ?? "", DeviceShape.Get(decision, "rule") is { ValueKind: JsonValueKind.Number } rule ? rule.GetInt32() : null,
             decision is not null, way, rejected, note)

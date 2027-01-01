@@ -10,6 +10,7 @@ namespace Rivulet.App;
 /// </summary>
 public sealed record Options
 {
+    public string? Language { get; private init; }
     public bool Sample { get; private init; }
     public string? Scene { get; private init; }
     public PageKind? Page { get; private init; }
@@ -35,6 +36,7 @@ public sealed record Options
             string? Next() => i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[++i] : null;
             o = args[i] switch
             {
+                "--language" => o with { Language = Next() },
                 "--sample" => o with { Sample = true, Scene = Next() },
                 "--page" => Enum.TryParse(Next(), true, out PageKind page) ? o with { Page = page } : o,
                 "--target" => o with { Target = Next() },

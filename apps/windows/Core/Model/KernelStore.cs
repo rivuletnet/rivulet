@@ -252,7 +252,7 @@ public sealed partial class KernelStore
         }
         catch (Exception e) when (EditDesk.Expected(e))
         {
-            SetError($"{failure}：{ReasonText.Of(e)}");
+            SetError(L.F("WithDetail", failure, ReasonText.Of(e)));
             await LoadState();
             return false;
         }
@@ -262,7 +262,7 @@ public sealed partial class KernelStore
     public async Task<bool> Use(string profile)
     {
         var seen = DisplayDelay(Seen);
-        bool done = await Perform("切换失败", () => Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = Actor, Name = profile }));
+        bool done = await Perform(L.Get("SwitchFailed"), () => Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = Actor, Name = profile }));
         await seen;
         if (done) await Reload();
         return done;

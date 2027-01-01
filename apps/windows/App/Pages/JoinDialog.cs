@@ -31,7 +31,7 @@ public sealed partial class JoinDialog : ContentDialog
             model.Name = _name.Text;
             Update();
         };
-        var paste = new Button { Content = "粘贴" };
+        var paste = new Button { Content = L.Get("Paste") };
         paste.Click += async (_, _) =>
         {
             var there = Clipboard.GetContent();
@@ -104,7 +104,7 @@ public sealed partial class JoinDialog : ContentDialog
         PrimaryButtonText = asking ? "配对" : _model.Profiles is null && _model.Error is not null ? Words.Button(ConclusionButton.RetryManaged) : "";
         IsPrimaryButtonEnabled = asking ? _model.Ready : !_model.Busy;
         DefaultButton = PrimaryButtonText.Length > 0 ? ContentDialogButton.Primary : ContentDialogButton.None;
-        CloseButtonText = _model.Profiles is null || _model.WasPaired ? "取消" : "完成";
+        CloseButtonText = _model.Profiles is null || _model.WasPaired ? L.Get("Cancel") : L.Get("Done");
         if (_model.Profiles is { } profiles) List(profiles);
     }
 
@@ -116,7 +116,7 @@ public sealed partial class JoinDialog : ContentDialog
         {
             if (_list.Children.Count > 0) _list.Children.Add(Build.Rule());
             var words = Build.Column(1, Build.Text(profile.Name, 13.5).Whole());
-            if (profile.Current) words.Children.Add(Build.Text("使用中", 12, Theme.Caption));
+            if (profile.Current) words.Children.Add(Build.Text(L.Get("InUse"), 12, Theme.Caption));
             words.VerticalAlignment = VerticalAlignment.Center;
             FrameworkElement end;
             if (_model.Fetching == profile.Name) end = new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0, IsActive = true };

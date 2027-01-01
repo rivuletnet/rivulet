@@ -19,7 +19,7 @@ public sealed partial class TailscaleDialog : ContentDialog
         (_model, _join) = (model, new(model, existing));
         Title = "Tailscale";
         PrimaryButtonText = Words.Text(TextTable.Button, "login");
-        CloseButtonText = "取消";
+        CloseButtonText = L.Get("Cancel");
         DefaultButton = ContentDialogButton.Primary;
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
         _waiting = Build.Row(8, _busy, _state);

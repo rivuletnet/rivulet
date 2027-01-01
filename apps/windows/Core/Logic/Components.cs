@@ -129,7 +129,7 @@ public static class ComponentChange
             {
                 if (Name(c) is not { } other || other == name) continue;
                 var hit = Detours(c, section, catalog).Where(f => DeviceShape.Text(c, f.Key) == name).ToList();
-                if (hit.Count > 0) yield return Words.Whose(other, string.Join("、", hit.Select(f => f.Title)));
+                if (hit.Count > 0) yield return Words.Whose(other, string.Join(L.Get("ListSeparator"), hit.Select(f => f.Title)));
             }
     }
 
@@ -246,7 +246,7 @@ public sealed class ComponentRemoval
     }
 
     /// <summary>What is asked before.</summary>
-    public string Says => Places.Count > 0 ? Empty + Say("remove_first", "places", string.Join("、", Places))
+    public string Says => Places.Count > 0 ? Empty + Say("remove_first", "places", string.Join(L.Get("ListSeparator"), Places))
         : (_nodes ? Words.Text(TextTable.Message, "remove_nodes") : "") + Empty + Groups("remove_leaves", Leaving);
 
     /// <summary>What it says of the groups that go with it; empty when none does.</summary>

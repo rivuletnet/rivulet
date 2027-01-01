@@ -32,7 +32,7 @@ public sealed partial class SourceDialog : EditorDialog
                 draft.Set("url", t);
                 Named();
             });
-        else form.Row("文件", FileBox(this, FieldText.Text(draft.Value["path"]), t =>
+        else form.Row(L.Get("File"), FileBox(this, FieldText.Text(draft.Value["path"]), t =>
         {
             draft.Set("path", t);
             Touch();
@@ -43,10 +43,10 @@ public sealed partial class SourceDialog : EditorDialog
             Touch();
         };
         Named();
-        form.Row("名称", name);
+        form.Row(L.Get("Name"), name);
         if (draft.IsRemote) Downloads(form, store, FieldText.Text(draft.Value["update_interval"]), FieldText.Text(draft.Value["download_detour"]), draft.Name, draft.Set, Touch,
-            Words.Join("默认", every is { } given && FieldText.Empty(draft.Value["update_interval"]) ? Format.Interval(given) : null));
-        if (draft.IsRemote) form.Text("User-Agent", FieldText.Text(draft.Value["user_agent"]), "默认", t => draft.Set("user_agent", t));
+            Words.Join(L.Get("Default"), every is { } given && FieldText.Empty(draft.Value["update_interval"]) ? Format.Interval(given) : null));
+        if (draft.IsRemote) form.Text("User-Agent", FieldText.Text(draft.Value["user_agent"]), L.Get("Default"), t => draft.Set("user_agent", t));
         var own = new ToggleSwitch { IsOn = draft.OwnGroup, OnContent = "", OffContent = "", MinWidth = 0 };
         own.Toggled += (_, _) =>
         {

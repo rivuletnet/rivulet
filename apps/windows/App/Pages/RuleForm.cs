@@ -162,7 +162,7 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         var said = Build.Text().Whole();
         void Say()
         {
-            said.Text = row.Values.Count > 0 ? string.Join("、", row.Values.Select(v => RuleText.Shown(row.Field, v))) : "选一个";
+            said.Text = row.Values.Count > 0 ? string.Join(L.Get("ListSeparator"), row.Values.Select(v => RuleText.Shown(row.Field, v))) : "选一个";
             said.Foreground = (row.Values.Count > 0 ? Theme.T1 : Theme.Caption).Brush;
         }
         Say();

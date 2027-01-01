@@ -21,7 +21,7 @@ public sealed record OpenedShare
 /// <summary>What is said of a shared configuration, or a program, that does not do what it should.</summary>
 public sealed class ShareFailure(string words) : Exception(words)
 {
-    private const string Program = "Rivulet 的文件不完整，请重新安装。";
+    private static readonly string Program = L.Get("SomeRivuletFilesAreMissingReinstallRivulet");
 
     /// <summary>The program that does it is not there or does not run.</summary>
     public static ShareFailure NoProgram => new(Program);

@@ -79,7 +79,7 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
         if (capture is { Matches: false } && !held.Any(h => h is AttentionItem.CaptureExternal))
         {
             string which = CaptureLook.Label(!capture.SystemProxy.Matches, !capture.Tun.Matches);
-            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? "不一致"}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
+            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? L.Get("Mismatch")}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
         }
         return new(pending, current, Happened(timeline, [.. current.Select(c => c.Key)], network, names, now, history ?? [], role ?? (_ => null)));
     }

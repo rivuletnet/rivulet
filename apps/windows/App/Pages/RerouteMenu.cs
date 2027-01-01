@@ -21,7 +21,7 @@ public static class RerouteMenu
         async void Send(string to)
         {
             if (await reroute.Send(site.Key.Name, hosts, to) is not { } made) return;
-            app.Say(reroute.Said(site.Title, to, Life.Hour), "撤销", async () =>
+            app.Say(reroute.Said(site.Title, to, Life.Hour), L.Get("Undo"), async () =>
             {
                 if (await reroute.Undo(made)) app.Say(Words.Reason("change.undone"), null, null);
             });

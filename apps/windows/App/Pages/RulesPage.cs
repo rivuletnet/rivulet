@@ -208,7 +208,7 @@ public sealed partial class RulesPage : Page
             return;
         }
         bool note = _model.Noting?.Changed == true, set = _model.SetEditing is not null, added = !note && (set ? _model.SetEditing!.Name is null : _model.Editing?.IsNew == true);
-        string keep = note || set || _model.Usual == Life.Always ? added ? "添加" : "保存" : "临时 " + Life.Hour.Label();
+        string keep = note || set || _model.Usual == Life.Always ? added ? L.Get("Add") : "保存" : "临时 " + Life.Hour.Label();
         var answer = await new ContentDialog
         {
             XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = _model.Question, PrimaryButtonText = keep, SecondaryButtonText = added ? "不添加" : "不保存", CloseButtonText = "继续编辑",
@@ -225,7 +225,7 @@ public sealed partial class RulesPage : Page
 
     private async Task<bool> TakeAll() => EditorDialog.CanOpen(this) && await new ContentDialog
     {
-        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = RuleWords.Of("all_prompt"), PrimaryButtonText = "继续", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close,
+        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = RuleWords.Of("all_prompt"), PrimaryButtonText = L.Get("Continue"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
     }.ShowAsync() == ContentDialogResult.Primary;
 
     // The lists
@@ -254,7 +254,7 @@ public sealed partial class RulesPage : Page
     private void Turn()
     {
         bool rules = _views.Value == View.Rules;
-        _addLabel.Text = "添加" + (rules ? Words.Rule : Words.RuleSet);
+        _addLabel.Text = L.Get("Add") + (rules ? Words.Rule : Words.RuleSet);
         AutomationProperties.SetName(_add, _addLabel.Text);
         _rules.Visibility = rules ? Visibility.Visible : Visibility.Collapsed;
         _sets.Visibility = rules ? Visibility.Collapsed : Visibility.Visible;
@@ -411,7 +411,7 @@ public sealed partial class RulesPage : Page
         string passing = "临时去掉 " + Life.Hour.Label();
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = $"删除规则「{RuleText.Title(rule.Rule)}」？", PrimaryButtonText = owns ? "从配置文件删除" : passing, SecondaryButtonText = owns && _model.Runs ? passing : "", CloseButtonText = "取消",
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = $"删除规则「{RuleText.Title(rule.Rule)}」？", PrimaryButtonText = owns ? "从配置文件删除" : passing, SecondaryButtonText = owns && _model.Runs ? passing : "", CloseButtonText = L.Get("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         var answer = await dialog.ShowAsync();

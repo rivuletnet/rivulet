@@ -173,7 +173,7 @@ public sealed partial class LinkRow : Grid, IRow<LinkLine>
             _down.Width = Math.Max(1.5, _look.Meter * moved.Down / line.Limit);
             _up!.Width = Math.Max(1.5, _look.Meter * moved.Up / line.Limit);
         }
-        AutomationProperties.SetName(this, string.Join("，", new[] { line.Point.Title, troubled?.Words ?? said, line.Note, line.Value }.Where(s => !string.IsNullOrEmpty(s))));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { line.Point.Title, troubled?.Words ?? said, line.Note, line.Value }.Where(s => !string.IsNullOrEmpty(s))));
         if (line.Bytes is { } b) ToolTipService.SetToolTip(this, $"↓ {Format.Bytes(b.Down)}  ↑ {Format.Bytes(b.Up)}");
     }
 }

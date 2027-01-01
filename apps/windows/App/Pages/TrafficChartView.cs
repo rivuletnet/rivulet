@@ -229,7 +229,7 @@ public sealed partial class TrafficChartView : UserControl
     {
         double y = height + 4;
         _start.Text = _range == TrafficRange.Day ? "00:00" : _range.Label() + "前";
-        _end.Text = _range == TrafficRange.Day ? "24:00" : "现在";
+        _end.Text = _range == TrafficRange.Day ? "24:00" : L.Get("Now");
         _caption.Text = Caption();
         foreach (var label in new[] { _start, _end, _caption })
         {

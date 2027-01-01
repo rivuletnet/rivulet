@@ -65,7 +65,7 @@ public sealed partial class WireGuardPage : Page
     {
         if (_model.WireGuard(_name) is not { } w) return;
         _heading.Show(w.Status, !w.Works ? Theme.Reject : w.Error is not null ? Theme.Danger : w.Running ? Theme.Ok : Theme.T4,
-            w.Addresses.FirstOrDefault(), w.Works ? $"端口 {w.Port?.ToString() ?? "自动"}" : "缺" + string.Join("、", w.Missing.Select(Title)), w.Error);
+            w.Addresses.FirstOrDefault(), w.Works ? $"端口 {w.Port?.ToString() ?? "自动"}" : "缺" + string.Join(L.Get("ListSeparator"), w.Missing.Select(Title)), w.Error);
         _fill.Visibility = w.Works ? Visibility.Collapsed : Visibility.Visible;
         _numbers.Visibility = w.Running ? Visibility.Visible : Visibility.Collapsed;
         _traffic.Show(w.Traffic?.DownloadedBytes, w.Traffic?.UploadedBytes);
@@ -90,7 +90,7 @@ public sealed partial class WireGuardPage : Page
             new("允许的地址", [.. p.Allowed.Select(a => new Detail("", a))]),
             new("状态",
             [
-                new("连接", State(p), p.Online == true ? Theme.Ok.Mix(Theme.T1, 0.34, 0.1) : Theme.T3), new("最近握手", p.Live?.LastHandshakeMs is { } at ? Format.Ago(at, Clock.Now) : "—"),
+                new(L.Get("Connect"), State(p), p.Online == true ? Theme.Ok.Mix(Theme.T1, 0.34, 0.1) : Theme.T3), new("最近握手", p.Live?.LastHandshakeMs is { } at ? Format.Ago(at, Clock.Now) : "—"),
                 new("接收", p.Live is { } r ? Format.Bytes(r.RxBytes) : "—"), new("发送", p.Live is { } s ? Format.Bytes(s.TxBytes) : "—"),
             ]),
         ]);
@@ -129,7 +129,7 @@ public sealed partial class TunnelRow : Grid, IRow<WireGuardView.Peer>
     public void Show(WireGuardView.Peer p)
     {
         _name.Text = p.Title;
-        string allowed = string.Join("、", p.Allowed);
+        string allowed = string.Join(L.Get("ListSeparator"), p.Allowed);
         _line.Text = p.Endpoint is not null && _room.Width >= 480 ? Words.Join(WireGuardKey.Short(p.PublicKey), allowed) : allowed;
         ToolTipService.SetToolTip(_line, allowed);
         _state.Text = WireGuardPage.State(p);

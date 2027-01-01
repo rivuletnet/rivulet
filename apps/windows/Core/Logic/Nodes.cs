@@ -34,7 +34,7 @@ public static class Nodes
     /// <summary>What a group is called: common tags have a friendly name. <see cref="ConfigSummary.Label"/> tells the two apart.</summary>
     public static string GroupLabel(string tag) => tag.ToLowerInvariant() switch
     {
-        "proxy" or "proxies" or "select" or "selector" => "代理",
+        "proxy" or "proxies" or "select" or "selector" => L.Get("Proxy"),
         "udp" => "UDP",
         "auto" => Words.AutoGroup,
         "fallback" => "备用",
@@ -44,7 +44,7 @@ public static class Nodes
         _ => Label(tag),
     };
 
-    public static string Label(NodeOrder order) => order switch { NodeOrder.Latency => "延迟", NodeOrder.Name => "名称", _ => "原顺序" };
+    public static string Label(NodeOrder order) => order switch { NodeOrder.Latency => "延迟", NodeOrder.Name => L.Get("Name"), _ => "原顺序" };
 
     /// <summary>A subscription's node without the subscription's name before it.</summary>
     public static string Short(string tag, IReadOnlyList<string> sources) =>

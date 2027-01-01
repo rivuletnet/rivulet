@@ -7,15 +7,15 @@ public static class Pages
 {
     private static readonly Dictionary<PageKind, (string Title, Func<AppContext, Page> Make)> All = new()
     {
-        [PageKind.Home] = ("首页", app => new HomePage(app)),
+        [PageKind.Home] = (L.Get("Home"), app => new HomePage(app)),
         [PageKind.Nodes] = (Words.Node, app => new NodesPage(app)),
-        [PageKind.Rules] = (Words.Rule, app => new RulesPage(app)),
-        [PageKind.Config] = ("配置", app => new ConfigPage(app)),
-        [PageKind.Insight] = ("洞察", _ => throw new InvalidOperationException("It has a window of its own.")),
-        [PageKind.Logs] = ("日志", app => new LogsPage(app)),
+        [PageKind.Rules] = (L.Get("Rules"), app => new RulesPage(app)),
+        [PageKind.Config] = (L.Get("Configuration"), app => new ConfigPage(app)),
+        [PageKind.Insight] = (L.Get("Insights"), _ => throw new InvalidOperationException("It has a window of its own.")),
+        [PageKind.Logs] = (L.Get("Logs"), app => new LogsPage(app)),
         [PageKind.Tailscale] = ("Tailscale", app => new TailscalePage(app)),
         [PageKind.WireGuard] = ("WireGuard", app => new WireGuardPage(app)),
-        [PageKind.Settings] = ("设置", app => new SettingsPage(app)),
+        [PageKind.Settings] = (L.Get("Settings"), app => new SettingsPage(app)),
     };
 
     /// <summary>Where to look at what a conclusion is about; the home page when nothing shows it better.</summary>

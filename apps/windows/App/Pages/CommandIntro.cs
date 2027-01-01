@@ -26,7 +26,7 @@ public static class CommandIntro
         var dialog = new ContentDialog
         {
             XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Agents, Content = body, PrimaryButtonText = "打开命令行", IsPrimaryButtonEnabled = command.CanSet,
-            CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
+            CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
         };
         dialog.PrimaryButtonClick += (_, e) =>
         {
@@ -62,7 +62,7 @@ public static class CommandIntro
     private static Border Change() => new()
     {
         Background = Theme.Fill.Brush, CornerRadius = new(6), Padding = new(11, 7, 11, 8),
-        Child = Build.Columns("auto,*,auto", 9, Symbol.Edit.View(13, Theme.T2), Build.Text($"{AgentText.Known("claude-code")} {Text("change")}", 12), Build.Text("撤销", 12, Theme.AccentText)),
+        Child = Build.Columns("auto,*,auto", 9, Symbol.Edit.View(13, Theme.T2), Build.Text($"{AgentText.Known("claude-code")} {Text("change")}", 12), Build.Text(L.Get("Undo"), 12, Theme.AccentText)),
     };
 
     private static Button Sentence(string key)
@@ -73,7 +73,7 @@ public static class CommandIntro
         button.Height = 30;
         button.HorizontalAlignment = HorizontalAlignment.Stretch;
         button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        ToolTipService.SetToolTip(button, "复制");
+        ToolTipService.SetToolTip(button, L.Get("Copy"));
         button.Click += async (_, _) =>
         {
             Build.Copy(text);

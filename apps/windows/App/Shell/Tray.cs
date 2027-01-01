@@ -179,8 +179,8 @@ public sealed unsafe partial class Tray : IDisposable
     private string Status => _store.State switch
     {
         RunState.Running => _store.CaptureLook?.Status(_store.CaptureBusy) ?? "",
-        RunState.Starting => "正在连接内核",
-        _ => _store.Status.IsOpen ? "已停止" : "内核没有运行",
+        RunState.Starting => L.Get("ConnectingToCore"),
+        _ => _store.Status.IsOpen ? L.Get("Stopped") : L.Get("CoreIsNotRunning"),
     };
 
     private void Refresh()
@@ -226,7 +226,7 @@ public sealed unsafe partial class Tray : IDisposable
         }
         void Line() => AppendMenu(menu, MfSeparator, 0, null);
 
-        Item("打开 Rivulet", _open);
+        Item(L.Get("OpenRivulet"), _open);
         SetMenuDefaultItem(menu, 0, 1);
         Line();
         if (_store.State == RunState.Running)
@@ -253,7 +253,7 @@ public sealed unsafe partial class Tray : IDisposable
             {
                 Item(Words.SystemProxy, _store.CaptureBusy ? null : () => _ = _store.SetSystemProxy(!look.SystemProxy.On), look.SystemProxy.On);
                 Item(Words.Tun, _store.CaptureBusy ? null : () => _ = _store.SetTun(!look.Tun.On), look.Tun.On);
-                if (!look.Matches) Item($"{Words.Button(Control.ConclusionButton.RestoreCapture)}（{look.Tag ?? "不一致"}）", () => _ = _store.RestoreCapture());
+                if (!look.Matches) Item(L.F("Parentheses", Words.Button(Control.ConclusionButton.RestoreCapture), look.Tag ?? L.Get("Mismatch")), () => _ = _store.RestoreCapture());
                 Line();
             }
         }
@@ -265,7 +265,7 @@ public sealed unsafe partial class Tray : IDisposable
         if (_store.Status.IsOpen && _store.Loaded)
         {
             bool running = _store.State == RunState.Running;
-            Item(running ? "停止" : "启动", _store.RunBusy ? null : () => _ = _store.SetRunning(!running));
+            Item(running ? L.Get("Stop") : L.Get("Start"), _store.RunBusy ? null : () => _ = _store.SetRunning(!running));
         }
         Line();
         Item(Words.Text(Control.TextTable.Message, "quit"), _quit);

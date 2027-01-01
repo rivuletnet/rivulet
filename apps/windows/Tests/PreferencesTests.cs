@@ -36,6 +36,7 @@ public sealed class PreferencesTests : IDisposable
         foreach (var p in settings)
             p.SetValue(preferences, p.GetValue(preferences) switch
             {
+                "system" when p.Name == nameof(Preferences.Language) => "ru",
                 bool on => !on, double n => n / 2, Preferences.Looks => Preferences.Looks.Dark, TrafficRange => TrafficRange.Day, PageKind => PageKind.Logs,
                 Dictionary<NoticeTopic, bool> => new Dictionary<NoticeTopic, bool> { [NoticeTopic.Network] = false },
                 Dictionary<string, ReminderTime> => new Dictionary<string, ReminderTime> { ["subscription_expiring:机场A"] = new(1, ulong.MaxValue) },
@@ -50,7 +51,7 @@ public sealed class PreferencesTests : IDisposable
     [Fact]
     public void AValueOfANewerVersionCountsAsNotSetAndStays()
     {
-        const string text = """{"Look": "Sepia", "Page": "Map", "Range": 1, "Notices": {"Weather": false, "Update": false, "Network": "quiet"}, "SidebarWidth": 250, "ToldUpdate": "0.9.0"}""";
+        const string text = """{"Language": "fr", "Look": "Sepia", "Page": "Map", "Range": 1, "Notices": {"Weather": false, "Update": false, "Network": "quiet"}, "SidebarWidth": 250, "ToldUpdate": "0.9.0"}""";
         var preferences = Load(text);
         Assert.Equal((Preferences.Looks.System, PageKind.Home, TrafficRange.Minute), (preferences.Look, preferences.Page, preferences.Range));
         Assert.Equal([KeyValuePair.Create(NoticeTopic.Update, false)], preferences.Notices);

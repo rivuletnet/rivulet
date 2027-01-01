@@ -11,7 +11,7 @@ public sealed partial class GroupDialog : EditorDialog
 {
     private readonly ComponentDraft _draft;
     private readonly FrameworkElement _from;
-    private readonly TextBox _name = new() { IsSpellCheckEnabled = false, PlaceholderText = "名称" };
+    private readonly TextBox _name = new() { IsSpellCheckEnabled = false, PlaceholderText = L.Get("Name") };
     private readonly Rows<GroupRow> _members;
     private readonly Rows<PickItem> _picks;
     private readonly SearchBox _search = new("搜索", double.NaN);
@@ -26,7 +26,7 @@ public sealed partial class GroupDialog : EditorDialog
     private static TextBox Filter(NamePattern pattern) => new() { Text = pattern.Custom, IsSpellCheckEnabled = false, PlaceholderText = "正则", FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["CodeFont"] };
 
     private GroupDialog(FrameworkElement from, KernelStore store, ComponentDraft draft)
-        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original is null ? "添加分组" : Nodes.GroupLabel(draft.Original), draft.Original is null ? "添加" : "保存", 720, new EditDesk(store).CanKeep("groups", draft.Original))
+        : base(new(new(store), () => draft.Edit, () => draft.Problem), draft.Original is null ? "添加分组" : Nodes.GroupLabel(draft.Original), draft.Original is null ? L.Get("Add") : "保存", 720, new EditDesk(store).CanKeep("groups", draft.Original))
     {
         (_from, _draft) = (from, draft);
         _members = new(() => new MemberCells(this), m => m.Key) { Movable = true };
@@ -119,7 +119,7 @@ public sealed partial class GroupDialog : EditorDialog
         var group = _draft.Group;
         var members = group.Names;
         _given = group.Given;
-        _count.Text = $"{members.Count + _given.Values.Sum(g => g.Count)} 个";
+        _count.Text = L.F("ItemCount", members.Count + _given.Values.Sum(g => g.Count));
         _members.Show(group.Rows);
         _members.Refresh();
         _none.Visibility = group.Rows.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -135,7 +135,7 @@ public sealed partial class GroupDialog : EditorDialog
             if (q.Length > 0 && found.Count == 0 && !Found(source)) continue;
             var inside = group.Taken(source).ToHashSet();
             bool open = _open.Contains(source) || q.Length > 0 && found.Count > 0;
-            items.Add(new(source + "/", source, "", group.State(source), inside.Count > 0 && inside.Count < nodes.Count ? $"{inside.Count} / {nodes.Count} 个" : $"{nodes.Count} 个", open));
+            items.Add(new(source + "/", source, "", group.State(source), inside.Count > 0 && inside.Count < nodes.Count ? $"{inside.Count} / {nodes.Count} 个" : L.F("ItemCount", nodes.Count), open));
             if (open) foreach (string node in found.Distinct()) items.Add(new($"{source}/{node}", source, node, inside.Contains(node), "", false));
         }
         _picks.Show(items);
@@ -180,7 +180,7 @@ public sealed partial class GroupDialog : EditorDialog
             _fold.Visibility = whole ? Visibility.Visible : Visibility.Collapsed;
             _arrow.Glyph = (item.Open ? Symbol.Expand : Symbol.Right).Font;
             _fold.Tip(item.Open ? "收起" : "展开");
-            AutomationProperties.SetName(this, string.Join("，", new[] { _name.Text, item.About, item.On switch { true => "已选", null => "选了一部分", _ => "" } }.Where(t => t.Length > 0)));
+            AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _name.Text, item.About, item.On switch { true => "已选", null => "选了一部分", _ => "" } }.Where(t => t.Length > 0)));
         }
     }
 
@@ -214,7 +214,7 @@ public sealed partial class GroupDialog : EditorDialog
             string name = source?.Name ?? _dialog.Store.Summary.Label(member.Name);
             var given = _dialog._given.GetValueOrDefault(member.Key) ?? [];
             // The nodes tell one place of a subscription from another.
-            string nodes = string.Join("、", given);
+            string nodes = string.Join(L.Get("ListSeparator"), given);
             _name.Inlines.Clear();
             _name.Inlines.Add(new Run { Text = name });
             if (nodes.Length > 0) _name.Inlines.Add(new Run { Text = "  " + nodes, FontSize = 12, Foreground = Theme.Caption.Brush });
@@ -225,8 +225,8 @@ public sealed partial class GroupDialog : EditorDialog
             _funnel.Foreground = (source is { Include.Custom: "", Exclude.Custom: "" } ? Theme.T4 : Theme.AccentText).Brush;
             _star.Glyph = chosen ? "\uE735" : Symbol.Star.Font;
             _star.Foreground = (chosen ? Theme.AccentText : Theme.T4).Brush;
-            _first.Tip(chosen ? "默认" : "设为默认");
-            AutomationProperties.SetName(this, string.Join("，", new[] { name, _about.Text, nodes, chosen ? "默认" : "" }.Where(t => t.Length > 0)));
+            _first.Tip(chosen ? L.Get("Default") : "设为默认");
+            AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { name, _about.Text, nodes, chosen ? L.Get("Default") : "" }.Where(t => t.Length > 0)));
         }
     }
 

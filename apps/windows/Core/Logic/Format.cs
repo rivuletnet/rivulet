@@ -9,7 +9,7 @@ namespace Rivulet;
 public static class Format
 {
     private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB"];
-    private static readonly CultureInfo C = CultureInfo.InvariantCulture;
+    private static CultureInfo C => L.Current;
 
     /// <summary>`18.4 GB`, `512 B`.</summary>
     public static string Bytes(double value) => Join(SplitBytes(value));
@@ -33,7 +33,7 @@ public static class Format
     public static (string Number, string Unit) SplitRate(double bytesPerSecond)
     {
         var (number, unit) = SplitBytes(bytesPerSecond);
-        return (number, unit + "/s");
+        return (number, unit + "/" + L.Get("Second"));
     }
 
     private static string Significant(double v, bool whole) =>
@@ -42,9 +42,9 @@ public static class Format
     private static string Round(double v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("0", C);
 
     /// <summary>`8.4 ms`, `42 ms`, `&lt;0.1 ms`.</summary>
-    public static string Ms(double value) => !double.IsFinite(value) || value < 0 ? "—" : MsNumber(value) + " ms";
+    public static string Ms(double value) => !double.IsFinite(value) || value < 0 ? "—" : MsNumber(value) + " " + L.Get("Millisecond");
 
-    private static string MsNumber(double value) => value < 0.05 ? "<0.1" : value < 9.95 ? value.ToString("0.0", C) : Round(value);
+    public static string MsNumber(double value) => value < 0.05 ? "<" + 0.1.ToString("0.0", C) : value < 9.95 ? value.ToString("0.0", C) : Round(value);
 
     /// <summary>
     /// A duration the kernel reports twice, without its unit: in microseconds when it can
@@ -66,59 +66,64 @@ public static class Format
     /// <summary>`8 分钟前`, `刚刚`.</summary>
     public static string Ago(ulong ms, ulong now) => Seconds(ms, now) switch
     {
-        < 45 => "刚刚",
-        < 3600 and var s => $"{Round(s / 60)} 分钟前",
-        < 86400 and var s => $"{(int)(s / 3600)} 小时前",
-        var s => $"{(int)(s / 86400)} 天前",
+        < 45 => L.Get("JustNow"),
+        < 3600 and var s => L.F("MinutesAgo", Round(s / 60)),
+        < 86400 and var s => L.F("HoursAgo", (int)(s / 3600)),
+        var s => L.F("DaysAgo", (int)(s / 86400)),
     };
 
     /// <summary>`52 分钟`: how long is left.</summary>
-    public static string Left(ulong ms, ulong now) => Until(ms, now)[..^1];
+    public static string Left(ulong ms, ulong now) => Seconds(now, ms) switch
+    {
+        < 60 => L.Get("UnderMinute"),
+        <= 59 * 60 and var s => L.F("Minutes", Math.Ceiling(s / 60)),
+        var s => L.F("Hours", Math.Max(1, (int)(s / 3600))),
+    };
 
     /// <summary>`52 分钟后`, `2 小时后`.</summary>
     public static string Until(ulong ms, ulong now) => Seconds(now, ms) switch
     {
-        < 60 => "不到 1 分钟后",
-        <= 59 * 60 and var s => $"{Math.Ceiling(s / 60):0} 分钟后",
-        var s => $"{Math.Max(1, (int)(s / 3600))} 小时后",
+        < 60 => L.Get("InUnderMin"),
+        <= 59 * 60 and var s => L.F("InMinutes", Math.Ceiling(s / 60)),
+        var s => L.F("InHours", Math.Max(1, (int)(s / 3600))),
     };
 
     /// <summary>The time between two checks: `6 小时`, `1 天`, `90 分钟`.</summary>
     public static string Interval(ulong ms) => Math.Max(1, ms / 60_000) switch
     {
-        var m when m % 1440 == 0 => $"{m / 1440} 天",
-        var m when m % 60 == 0 => $"{m / 60} 小时",
-        var m => $"{m} 分钟",
+        var m when m % 1440 == 0 => L.F("Days", m / 1440),
+        var m when m % 60 == 0 => L.F("Hours", m / 60),
+        var m => L.F("Minutes", m),
     };
 
     /// <summary>How long since `ms`: `12 秒`, `3 分钟`, `2 小时 5 分`, `2 天 3 小时`.</summary>
     public static string Elapsed(ulong ms, ulong now) => (long)Seconds(ms, now) switch
     {
-        < 60 and var s => $"{s} 秒",
-        < 3600 and var s => $"{s / 60} 分钟",
-        < 86400 and var s => $"{s / 3600} 小时 {s % 3600 / 60} 分",
-        var s => $"{s / 86400} 天 {s % 86400 / 3600} 小时",
+        < 60 and var s => L.F("Seconds", s),
+        < 3600 and var s => L.F("Minutes", s / 60),
+        < 86400 and var s => L.F("HoursMinutes", s / 3600, s % 3600 / 60),
+        var s => L.F("DaysHours", s / 86400, s % 86400 / 3600),
     };
 
     /// <summary>`1 小时 2 分`, `3 分`, `40 秒`.</summary>
     public static string Duration(ulong ms) => (ms / 1000) switch
     {
-        >= 3600 and var s => $"{s / 3600} 小时" + (s % 3600 >= 60 ? $" {s % 3600 / 60} 分" : ""),
-        >= 60 and var s => $"{s / 60} 分",
-        var s => $"{s} 秒",
+        >= 3600 and var s => L.F("Hours", s / 3600) + (s % 3600 >= 60 ? L.F("MinuteSuffix", s % 3600 / 60) : ""),
+        >= 60 and var s => L.F("ShortMinutes", s / 60),
+        var s => L.F("Seconds", s),
     };
 
     public static DateTime Local(ulong ms) => TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds((long)ms), Rivulet.Clock.Zone).DateTime;
     /// <summary>The moment a local time stands for.</summary>
     public static ulong Unix(DateTime local) => (ulong)new DateTimeOffset(local, Rivulet.Clock.Zone.GetUtcOffset(local)).ToUnixTimeMilliseconds();
-    public static string Date(ulong ms) => Local(ms).ToString("yyyy-MM-dd", C);
+    public static string Date(ulong ms) => Local(ms).ToString(L.Language == "zh" ? "yyyy-MM-dd" : "d", C);
     public static string Clock(ulong ms) => Local(ms).ToString("HH:mm:ss", C);
     public static string HourMinute(ulong ms) => Local(ms).ToString("HH:mm", C);
     /// <summary>`10:16` today, `12月14日 10:16` on another day.</summary>
     public static string Moment(ulong ms, ulong now) =>
         Local(ms).Date == Local(now).Date ? HourMinute(ms) : $"{Day(ms)} {HourMinute(ms)}";
     /// <summary>`12月14日`.</summary>
-    public static string Day(ulong ms) => $"{Local(ms).Month}月{Local(ms).Day}日";
+    public static string Day(ulong ms) => Local(ms).ToString(L.Get("DayPattern"), C);
 }
 
 /// <summary>

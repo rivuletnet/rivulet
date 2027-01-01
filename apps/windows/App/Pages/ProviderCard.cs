@@ -195,7 +195,7 @@ public sealed partial class UpdateButton : Button
         int now = _done;
         _word.Opacity = _updating || done ? 0 : 1;
         _check.Opacity = done ? 1 : 0;
-        this.Named(_updating ? "正在更新" : done ? "已更新" : "更新");
+        this.Named(_updating ? L.Get("Updating") : done ? "已更新" : "更新");
         if (!done) return;
         await Task.Delay(Said);
         if (now == _done) Say(false);
@@ -262,6 +262,6 @@ public sealed partial class ProfileStrip : UserControl
         (button.Width, button.Height, button.IsEnabled) = (208, 52 * Math.Max(1, Build.TextScale), enabled);
         AutomationProperties.SetItemStatus(button, on ? "显示中" : "");
         button.Menu(() => _menu(p.Name));
-        return button.Named(string.Join("，", new[] { p.Name, Detail(p), p.Current ? _model.Store.State == RunState.Running ? "使用中" : "当前" : "" }.Where(t => t.Length > 0)));
+        return button.Named(string.Join(L.Get("Comma"), new[] { p.Name, Detail(p), p.Current ? _model.Store.State == RunState.Running ? L.Get("InUse") : L.Get("Current") : "" }.Where(t => t.Length > 0)));
     }
 }

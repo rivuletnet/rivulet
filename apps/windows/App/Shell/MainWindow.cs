@@ -25,7 +25,7 @@ public sealed partial class MainWindow : Window
     private bool _using;
     private readonly GuideView _guide;
     private readonly List<UIElement> _usual;
-    private readonly Grid _root = new() { Language = "zh-CN" }, _content = new(), _holder = new(), _place = new();
+    private readonly Grid _root = new() { Language = L.Current.Name }, _content = new(), _holder = new(), _place = new();
     /// <summary>Its content is there, which a dialog needs.</summary>
     private readonly TaskCompletionSource _there = new();
     private readonly WindowFrame _frame;
@@ -74,11 +74,11 @@ public sealed partial class MainWindow : Window
             _other?.SetError(null);
         });
         _toolbar = new(_app);
-        _arrived = new(Symbol.Download, "更新…", _app.ShowUpdate);
+        _arrived = new(Symbol.Download, L.Get("Update"), _app.ShowUpdate);
         _toolbar.HistoryOpens += _arrived.Go;
         _unavailable = new(app, first.Resume, () => Go(PageKind.Config, null));
 
-        _toggle = Build.IconButton(Symbol.Sidebar, "侧栏", ToggleSidebar, 15, 36);
+        _toggle = Build.IconButton(Symbol.Sidebar, L.Get("Sidebar"), ToggleSidebar, 15, 36);
         _brand = Build.Row(10, Signs.Rivulet.View(18, Theme.T1), Build.Text("Rivulet", 12.5));
         _brand.VerticalAlignment = VerticalAlignment.Center;
         _brand.Margin = new(Sidebar.Rail + 4, 0, 0, 0);
@@ -240,8 +240,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>What another device gave is among the configurations now, or did not come.</summary>
-    private void Taken(string said, string? made) => _foot.Say(said, made is null ? null : "使用", made is null ? null : () =>
-        _ = _store.Perform("切换失败", () => _store.Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = KernelStore.Actor, Name = made })));
+    private void Taken(string said, string? made) => _foot.Say(said, made is null ? null : L.Get("Use"), made is null ? null : () =>
+        _ = _store.Perform(L.Get("SwitchFailed"), () => _store.Connection.Call(Methods.ProfileSwitch, new ProfileSelection { Actor = KernelStore.Actor, Name = made })));
 
     /// <summary>What an agent changed, over the configuration's versions. One no longer listed leaves the versions alone.</summary>
     public async void ShowChange(ulong id)
@@ -260,7 +260,7 @@ public sealed partial class MainWindow : Window
         if (_app.Endpoints.All.FirstOrDefault(e => e.Name == name && e.Type == EndpointKind.Tailscale) is { } endpoint
             && _store.Attention.Any(a => a is AttentionItem.TailscaleNeedsLogin login && login.Data.Endpoint == name))
             EndpointDialog.Remove(_root, _app, endpoint);
-        else _foot.Say("这条登录通知已失效", null, null);
+        else _foot.Say(L.Get("ThisSignInNotificationHasExpired"), null, null);
     }
 
     /// <summary>It goes with the app.</summary>

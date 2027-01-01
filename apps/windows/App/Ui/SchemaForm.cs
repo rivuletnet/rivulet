@@ -168,7 +168,7 @@ public sealed partial class SchemaForm : StackPanel
     {
         // Two groups may have the same friendly name.
         var twice = options.GroupBy(o => o.Title).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemTemplate = (DataTemplate)Application.Current.Resources["Choice"], ItemsSource = options.Select(o => twice.Contains(o.Title) ? $"{o.Title}（{o.Key}）" : o.Title).ToList(), SelectedIndex = Math.Max(0, options.ToList().FindIndex(o => o.Key == now)) };
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemTemplate = (DataTemplate)Application.Current.Resources["Choice"], ItemsSource = options.Select(o => twice.Contains(o.Title) ? L.F("Parentheses", o.Title, o.Key) : o.Title).ToList(), SelectedIndex = Math.Max(0, options.ToList().FindIndex(o => o.Key == now)) };
         box.SelectionChanged += (_, _) =>
         {
             if (box.SelectedIndex >= 0) set(options[box.SelectedIndex].Key);

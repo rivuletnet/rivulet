@@ -151,7 +151,7 @@ public sealed partial class KernelStore
         }
         catch (Exception e) when (e is RpcException or JsonException or IOException)
         {
-            return $"{failure}：{ReasonText.Whole(e)}";
+            return L.F("WithDetail", failure, ReasonText.Whole(e));
         }
     }
 }

@@ -43,7 +43,7 @@ public sealed partial class ProblemPanel : Grid
         foreach (var title in new[] { _sitesTitle, _more, _appsTitle, _none }) title.Margin = new(10, 0, 10, 4);
         _apps = Lines(new(36, 24, 56));
         var effects = Build.Column(0, _sitesTitle, _sitesHolder, _more, _appsTitle, _apps, _none);
-        var open = Build.Quiet(Build.Columns("*,auto,auto", 8, Build.Text("连接"), _kept, Symbol.Right.View(9, Theme.Caption)), () =>
+        var open = Build.Quiet(Build.Columns("*,auto,auto", 8, Build.Text(L.Get("Connect")), _kept, Symbol.Right.View(9, Theme.Caption)), () =>
         {
             if (_problem is { } p) _ = model.ShowConnections(p);
         }, 10);
@@ -128,7 +128,7 @@ public sealed partial class ProblemPanel : Grid
             Build.Figure(figure, m.NowMs is { } ms ? Format.Ms(ms) : "—", 12);
             var meter = new Meter();
             meter.Show(m.NowMs, m.UsualMs, limit, m.Slow == true ? Theme.Reject : Theme.LegNode);
-            if (m.UsualMs is { } usual) ToolTipService.SetToolTip(meter, "平时 " + Format.Ms(usual));
+            if (m.UsualMs is { } usual) ToolTipService.SetToolTip(meter, L.Get("TypicalPrefix") + Format.Ms(usual));
             var all = Build.Column(3, name, figure, meter);
             all.MaxWidth = 200;
             return all;

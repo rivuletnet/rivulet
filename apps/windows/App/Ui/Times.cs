@@ -16,13 +16,13 @@ public sealed partial class WayTimes : StackPanel
         var parts = way.Segments ?? [];
         double now = parts.Sum(p => p.NowMs ?? 0), usual = parts.Sum(p => p.UsualMs ?? 0), limit = Math.Max(1, Math.Max(now, usual));
         Tint Of(InsightLeg leg) => leg == slowIn ? Theme.Reject : Leg(leg);
-        Children.Add(Line("现在", [.. parts.Select(p => (p.Leg, p.NowMs, Of(p.Leg)))], limit, way.Response.NowMs, true));
-        if (usual > 0) Children.Add(Line("平时", [.. parts.Select(p => (p.Leg, p.UsualMs, Leg(p.Leg).Fade(0.5)))], limit, way.Response.UsualMs, false));
+        Children.Add(Line(L.Get("Now"), [.. parts.Select(p => (p.Leg, p.NowMs, Of(p.Leg)))], limit, way.Response.NowMs, true));
+        if (usual > 0) Children.Add(Line(L.Get("Typical"), [.. parts.Select(p => (p.Leg, p.UsualMs, Leg(p.Leg).Fade(0.5)))], limit, way.Response.UsualMs, false));
         var legend = new Wrap { Margin = new(0, 4, 0, 0) };
         foreach (var part in parts)
         {
             var dot = new Border { Width = 7, Height = 7, CornerRadius = new(3.5), Background = Of(part.Leg).Brush, VerticalAlignment = VerticalAlignment.Center };
-            string ms = part.NowMs is { } v ? Format.Ms(v).Replace(" ms", "", StringComparison.Ordinal) : "—";
+            string ms = part.NowMs is { } v ? Format.MsNumber(v) : "—";
             legend.Children.Add(Build.Row(5, dot, Build.Text(ProblemWords.Leg(part.Leg), 12, Theme.Caption), Build.Text(ms, 12, Theme.T2)).Margin(0, 0, 6, 0));
         }
         Children.Add(legend);
@@ -48,7 +48,7 @@ public sealed partial class WayTimes : StackPanel
         if (left > 0) bar.ColumnDefinitions.Add(new() { Width = new(left, GridUnitType.Star) });
         var figure = Build.Text("", 13, null, now ? Build.Semibold : null).Align(HorizontalAlignment.Right);
         Build.Figure(figure, total is { } ms ? Format.Ms(ms) : "—", 11);
-        return Build.Columns("28,*,62", 10, Build.Text(name, 12, Theme.Caption), bar, figure);
+        return Build.Columns("auto,*,62", 10, Build.Text(name, 12, Theme.Caption), bar, figure);
     }
 }
 
@@ -61,7 +61,7 @@ public sealed partial class TroubledHosts : StackPanel
         foreach (var host in hosts)
         {
             var line = Build.Columns("*,auto,auto", 10, Build.Text(host.Host, 12.5, marked ? Theme.Danger : Theme.T1).Whole(), Build.Text(host.Stage, 12.5, Theme.Caption),
-                Build.Text($"{host.Attempts} 次", 12.5, Theme.Caption).Align(HorizontalAlignment.Right).Sized(36));
+                Build.Text(L.Count("Times", host.Attempts), 12.5, Theme.Caption).Align(HorizontalAlignment.Right));
             line.Height = 24;
             Children.Add(line);
         }
@@ -165,7 +165,7 @@ public sealed partial class CurveView : Grid
         }
         double foot = High + 4;
         Word(Format.HourMinute(_from), 0, foot, 0);
-        Word(_live ? "现在" : Format.HourMinute(_until), Wide, foot, 1);
+        Word(_live ? L.Get("Now") : Format.HourMinute(_until), Wide, foot, 1);
         if (_stretch is { } s && s.From > _from && X(s.From) is var start && start > 54 && start < Wide - 54) Word(Format.HourMinute(s.From), start, foot, 0.5);
     }
 

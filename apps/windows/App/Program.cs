@@ -9,6 +9,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is [Elevated.Switch or Setup.Switch, _, var language])
+        {
+            L.Start(L.Resolve(language, []));
+            args = args[..2];
+        }
         if (args is [Elevated.Switch, var pipe])
         {
             Elevated.Serve(pipe);

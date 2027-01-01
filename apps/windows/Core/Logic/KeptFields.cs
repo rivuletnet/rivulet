@@ -88,6 +88,12 @@ public sealed class KeptFields
         json.WriteEndArray();
     });
 
+    public string Language(string name, string value) => Pass(name, value, (JsonElement e, out string v) =>
+    {
+        v = e.ValueKind == JsonValueKind.String ? e.GetString()! : "";
+        return v is "system" or "zh" or "en" or "ru";
+    }, (json, v) => json.WriteStringValue(v));
+
     public T Choice<T>(string name, T value) where T : struct, Enum =>
         Pass(name, value, (JsonElement e, out T v) => Named(e.ValueKind == JsonValueKind.String ? e.GetString() : null, out v), (json, v) => json.WriteStringValue(v.ToString()));
 

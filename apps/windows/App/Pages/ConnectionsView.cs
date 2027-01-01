@@ -39,7 +39,7 @@ public sealed partial class ConnectionsView : Grid
             new(FlowColumn.Protocol, "协议", 42, Rank: 4),
             new(FlowColumn.Rule, "命中规则", 84, Rank: 5, Share: 0.5),
             new(FlowColumn.Exit, "出口", 88, Rank: 1, Share: 0.5),
-            new(FlowColumn.Reason, "原因", 130, Share: 0.7),
+            new(FlowColumn.Reason, L.Get("Reason"), 130, Share: 0.7),
             new(FlowColumn.DownRate, "↓ " + Words.Download, 74, Right: true),
             new(FlowColumn.UpRate, "↑ " + Words.Upload, 74, Right: true),
             new(FlowColumn.Bytes, "累计", 66, Rank: 6, Right: true),
@@ -246,7 +246,7 @@ public sealed partial class ConnectionsFoot : Grid
         Build.Figure(_down, Format.Rate(listing.Down), 11);
         Build.Figure(_up, Format.Rate(listing.Up), 11);
         ((FontIcon)_pause.Content).Glyph = (_model.Paused ? Symbol.Play : Symbol.Pause).Font;
-        _pause.Tip(_model.Paused ? "继续" : "暂停");
+        _pause.Tip(_model.Paused ? L.Get("Continue") : "暂停");
     }
 }
 
@@ -314,7 +314,7 @@ public sealed partial class FlowCells : Grid, IRow<FlowRow>
         else if (row.Outcome == FlowOutcome.FellBack) (_first.Text, _first.Foreground) = (Flows.FellBack, Theme.Caption.Brush);
         else Figure(_first, f.Timing?.FirstDownloadMs is { } ms ? Format.Ms(ms) : null, false);
         _length.Text = row.Length(_now()) is { } length ? Flows.Duration(length) : "—";
-        AutomationProperties.SetName(this, string.Join("，", row.Source, $"{row.Target} {row.Times}".TrimEnd(), row.Exit, row.Ending ?? "活动", $"{Words.Download} {Format.Bytes(f.DownloadedBytes)}"));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), row.Source, $"{row.Target} {row.Times}".TrimEnd(), row.Exit, row.Ending ?? "活动", $"{Words.Download} {Format.Bytes(f.DownloadedBytes)}"));
     }
 
     /// <summary>What it moves now. One that ended moves nothing, and nothing is said.</summary>

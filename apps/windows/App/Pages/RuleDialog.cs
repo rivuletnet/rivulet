@@ -13,7 +13,7 @@ public sealed partial class RuleDialog : EditorDialog
 
     /// <param name="at">The place it is put into.</param>
     public RuleDialog(RulesModel model, KernelStore store, int at, RuleDraft draft)
-        : base(new(new(store), () => model.Add(at, draft.Rule), () => draft.Problem(model.Names()), routes: true), "添加" + Words.Rule, "添加", 560, new EditDesk(store).CanKeep("rules", null))
+        : base(new(new(store), () => model.Add(at, draft.Rule), () => draft.Problem(model.Names()), routes: true), L.Get("Add") + Words.Rule, L.Get("Add"), 560, new EditDesk(store).CanKeep("rules", null))
     {
         (_draft, _start) = (draft, draft.Rule);
         var form = new SchemaForm(store.Catalog, [], Touch);
@@ -21,7 +21,7 @@ public sealed partial class RuleDialog : EditorDialog
         conditions.Show(draft, Touch);
         form.Children.Add(conditions);
         form.Row("走向", RuleParts.Way(model, draft, Touch));
-        form.Text("名称", draft.Name, "", t => draft.Name = t);
+        form.Text(L.Get("Name"), draft.Name, "", t => draft.Name = t);
         form.Row("先解析域名", RuleParts.Switch(draft.Resolve, on =>
         {
             draft.Resolve = on;

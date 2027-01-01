@@ -24,7 +24,7 @@ public sealed partial class SettingsPage : Page
     private readonly Ellipse _dot = new() { Width = 8, Height = 8 };
     private readonly StackPanel _panelMore = new(), _checks, _told = new();
     private readonly UpdateState _software;
-    private readonly Choice<bool> _reach = new("监听", [(false, Words.Kind(ConclusionObjectKind.Device)), (true, Words.Word("link_path", "lan"))], false);
+    private readonly Choice<bool> _reach = new(L.Get("ListenOn"), [(false, Words.Kind(ConclusionObjectKind.Device)), (true, Words.Word("link_path", "lan"))], false);
     private readonly PortField _port;
     private readonly TextBlock _service = Build.Text("", 12.5, Theme.Caption);
     private readonly TroubleLine _failed = new() { Margin = new(16, 0, 16, 10) };
@@ -39,21 +39,32 @@ public sealed partial class SettingsPage : Page
     public SettingsPage(AppContext app) : base(app)
     {
         var mine = app.Preferences;
-        var look = new Choice<Preferences.Looks>("外观", [(Preferences.Looks.System, "跟随系统"), (Preferences.Looks.Light, "浅色"), (Preferences.Looks.Dark, "深色")], mine.Look);
+        var language = new Choice<string>(L.Get("Language"),
+            [("system", L.Get("SystemDefault")), ("zh", "简体中文"), ("en", "English"), ("ru", "Русский")], mine.Language);
+        var restart = Build.Wrapping(L.Get("Restart"), 12, Theme.Caption).Margin(16, 0, 16, 8);
+        restart.Visibility = Visibility.Collapsed;
+        language.Picked += code =>
+        {
+            mine.Language = code;
+            mine.Save();
+            restart.Visibility = Visibility.Visible;
+            AutomationProperties.SetHelpText(language, restart.Text);
+        };
+        var look = new Choice<Preferences.Looks>(L.Get("Appearance"), [(Preferences.Looks.System, L.Get("SystemDefault")), (Preferences.Looks.Light, L.Get("Light")), (Preferences.Looks.Dark, L.Get("Dark"))], mine.Look);
         look.Picked += v =>
         {
             mine.Look = v;
             mine.Save();
             app.Repaint();
         };
-        _startup = Switch("登录时打开", mine.Kept && Startup.On, on =>
+        _startup = Switch(L.Get("OpenAtSignIn"), mine.Kept && Startup.On, on =>
         {
             Startup.On = on;
             Fill();
         });
         // A sample leaves the computer as it is.
         _startup.IsEnabled = mine.Kept;
-        var tray = Switch("关闭窗口后留在通知区域", mine.KeepInTray, on =>
+        var tray = Switch(L.Get("KeepInTrayWhenClosed"), mine.KeepInTray, on =>
         {
             mine.KeepInTray = on;
             mine.Save();
@@ -62,41 +73,43 @@ public sealed partial class SettingsPage : Page
         colors.Picked += color => Wash(mine.Wash with { Color = color });
         var strength = new WashStrength(mine.Wash.Strength) { Width = 204 };
         strength.Picked += v => Wash(mine.Wash with { Strength = v });
-        var strong = Line("明显程度", strength);
+        var strong = Line(L.Get("Intensity"), strength);
         strong.Height = 62;
-        _left.Children.Add(Card(Line("外观", look), Line("渐变", colors), strong, Line("登录时打开", _startup), Line("关闭窗口后留在通知区域", tray)));
+        _left.Children.Add(Card(Line(L.Get("Language"), language), restart, Line(L.Get("Appearance"), look), Line(L.Get("Gradient"), colors), strong, Line(L.Get("OpenAtSignIn"), _startup), Line(L.Get("KeepInTrayWhenClosed"), tray)));
 
-        var copied = Build.IconButton(Symbol.Copy, "复制版本信息", null, 14, 30);
+        var copied = Build.IconButton(Symbol.Copy, L.Get("CopyVersionInfo"), null, 14, 30);
         copied.Click += (_, _) =>
         {
-            Build.Copy($"Rivulet {Pages.Version}\n内核 {KernelVersion ?? "—"}\nWindows {Environment.OSVersion.Version}");
+            Build.Copy(L.F("VersionInfo", Pages.Version, KernelVersion ?? "—", Environment.OSVersion.Version));
             Mark(copied);
         };
         var icon = new Border { Width = 40, Height = 40, CornerRadius = new(8), Background = Theme.T1.Fade(0.06, 0.09).Brush, Child = Signs.Rivulet.View(22, Theme.T1).Align(HorizontalAlignment.Center) };
         _software = new(app);
         var about = Build.Columns("auto,*,auto,auto", 12, icon, Build.Column(2, Build.Row(8, Build.Text("Rivulet", 14, null, Build.Semibold), Build.Text(Pages.Version, 12.5, Theme.Caption)), _memory).Align(HorizontalAlignment.Left), _software, copied);
         about.Padding = new(16, 12, 12, 12);
-        var kernel = Build.Columns("auto,auto,auto,*", 8, Build.Text("内核", 13.5), _dot, _state, _version.Align(HorizontalAlignment.Right));
+        var kernel = Build.Columns("auto,auto,auto,*", 8, Build.Text(L.Get("Core"), 13.5), _dot, _state, _version.Align(HorizontalAlignment.Right));
         kernel.Height = 44;
         kernel.Padding = new(16, 0, 16, 0);
         _version.IsTextSelectionEnabled = true;
         var service = app.Service;
         _update = new() { Padding = new(10, 3, 10, 4) };
         _update.Click += (_, _) => _ = service.Replace();
-        _install = new() { Content = "安装…", Padding = new(10, 3, 10, 4) };
+        _install = new() { Content = L.Get("Install"), Padding = new(10, 3, 10, 4) };
         // The page that stands in for a missing kernel asks what to start with.
         _install.Click += (_, _) => app.Go(PageKind.Home, null);
-        _manage = Build.IconButton(Symbol.More, "系统服务", null, 14, 30);
+        _manage = Build.IconButton(Symbol.More, L.Get("SystemService"), null, 14, 30);
         _manage.Click += (_, _) => Manage().ShowAt(_manage);
-        var installed = Line("系统服务", Build.Row(10, _working, _service, _update, _install, _manage));
+        var installed = Line(L.Get("SystemService"), Build.Row(10, _working, _service, _update, _install, _manage));
         installed.Padding = new(16, 0, 10, 0);
-        _command = Switch("命令行", false, app.Command.Set);
+        _command = Switch(L.Get("CommandLine"), false, app.Command.Set);
         // Whether terminals, and the agents that work in them, can run `rivulet`.
-        var intro = Build.IconButton(Symbol.Info, "说明", null, 13, 26).Named("命令行的说明");
+        var intro = Build.IconButton(Symbol.Info, L.Get("About"), null, 13, 26).Named(L.Get("AboutTheCommandLine"));
         intro.Click += (_, _) => CommandIntro.Flyout().ShowAt(intro);
-        var command = Build.Columns("auto,auto,*,auto", 6, Build.Text("命令行", 13.5), _commandNote, intro.Align(HorizontalAlignment.Left), _command);
+        var command = Build.Columns("auto,auto,*,auto", 6, Build.Text(L.Get("CommandLine"), 13.5), _commandNote, intro.Align(HorizontalAlignment.Left), _command);
         command.Height = 44;
         command.Padding = new(16, 0, 16, 0);
+        var guide = Build.Link(L.Get("Manual"), () => Native.OpenLink(L.Manual));
+        guide.Margin = new(12, 4, 12, 4);
         var licenseTitle = Words.Text(TextTable.Message, "open_source_licenses");
         var licenses = Build.Quiet(Build.Columns("*,10", 8, Build.Text(licenseTitle, 13.5), Symbol.Right.View(9, Theme.T3)), ShowLicenses, 16);
         licenses.Margin = new(0);
@@ -105,23 +118,23 @@ public sealed partial class SettingsPage : Page
         licenses.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         _daily = Switch(Words.Text(TextTable.Message, "update.daily"), false, on => _ = app.Update.SetDaily(on));
         _checks = new() { Children = { Build.Rule().Margin(16, 0, 16, 0), Line(Words.Text(TextTable.Message, "update.daily"), _daily) } };
-        _left.Children.Add(Card(about, _checks, kernel, licenses, installed, _failed, command));
+        _left.Children.Add(Card(about, _checks, kernel, guide, licenses, installed, _failed, command));
 
-        _panel = Switch("远程面板", false, TogglePanel);
+        _panel = Switch(L.Get("RemotePanel"), false, TogglePanel);
         _port = new(Store.PanelPort, _panel, 84);
         _reach.Picked += wide => _port.Finish(listen: wide ? DeviceShape.AnyAddress : DeviceShape.Loopback);
-        var reach = Line("监听", Build.Row(12, _reach, Build.Text("端口", 13, Theme.Caption), _port.Box));
-        var people = Build.Columns("*,auto,10", 8, Build.Text("账户", 13.5), _accounts, Symbol.Right.View(9, Theme.T3));
+        var reach = Line(L.Get("ListenOn"), Build.Row(12, _reach, Build.Text(L.Get("Port"), 13, Theme.Caption), _port.Box));
+        var people = Build.Columns("*,auto,10", 8, Build.Text(L.Get("Accounts"), 13.5), _accounts, Symbol.Right.View(9, Theme.T3));
         var open = Build.Quiet(people, Accounts, 16);
         open.Margin = new(0);
         open.Height = 44;
         open.HorizontalAlignment = HorizontalAlignment.Stretch;
         open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        foreach (var part in new FrameworkElement[] { Build.Rule().Margin(16, 0, 16, 0), reach, Build.Rule().Margin(16, 0, 16, 0), open.Named("账户") }) _panelMore.Children.Add(part);
-        _left.Children.Add(Card(Line("远程面板", Build.Row(12, _listening, _panel)), _panelMore));
+        foreach (var part in new FrameworkElement[] { Build.Rule().Margin(16, 0, 16, 0), reach, Build.Rule().Margin(16, 0, 16, 0), open.Named(L.Get("Accounts")) }) _panelMore.Children.Add(part);
+        _left.Children.Add(Card(Line(L.Get("RemotePanel"), Build.Row(12, _listening, _panel)), _panelMore));
 
-        _noticeSettings = Build.Link("去设置", OpenNoticeSettings);
-        ToolTipService.SetToolTip(_noticeSettings, "Windows 设置 › 系统 › 通知");
+        _noticeSettings = Build.Link(L.Get("OpenSettings"), OpenNoticeSettings);
+        ToolTipService.SetToolTip(_noticeSettings, L.Get("WindowsSettingsSystemNotifications"));
         _right.Children.Add(Notices());
         _right.Children.Add(_devices = new(app));
 
@@ -182,7 +195,7 @@ public sealed partial class SettingsPage : Page
 
     private void Arrange(double width)
     {
-        bool wide = width >= 652;
+        bool wide = width >= (L.Language == "zh" ? 652 : 868);
         double whole = Math.Min(width, wide ? 968 : 568);
         _columns.Width = whole;
         _columns.Margin = new((width - whole) / 2, 0, 0, 0);
@@ -220,7 +233,7 @@ public sealed partial class SettingsPage : Page
     private Border Notices()
     {
         var column = new StackPanel { Padding = new(0, 8, 0, 4) };
-        var head = Build.Columns("auto,*,auto", 10, Build.Text("通知", 14, null, Build.Semibold),
+        var head = Build.Columns("auto,*,auto", 10, Build.Text(L.Get("Notifications"), 14, null, Build.Semibold),
             Build.Columns("auto,*", 5, _blocked, _permission).Align(HorizontalAlignment.Right), _noticeSettings);
         head.MinHeight = 32;
         head.Margin = new(16, 0, 12, 2);
@@ -239,19 +252,19 @@ public sealed partial class SettingsPage : Page
         }
         Group(Words.Level(ConclusionLevel.NeedsYou), NoticeTopics.NeedsYou);
         Group(null, NoticeTopic.TellsWhy);
-        Group("应用消息", NoticeTopics.Messages);
+        Group(L.Get("AppMessages"), NoticeTopics.Messages);
         return Build.Card(column);
     }
 
     private static (string Label, string Hint, bool Blocked, bool Settings) Permission(AppNotificationSetting? setting) => setting switch
     {
-        AppNotificationSetting.Enabled => ("系统已允许", "Windows 允许 Rivulet 发送通知", false, false),
-        AppNotificationSetting.DisabledForApplication => ("系统已关闭", "Windows 已关闭 Rivulet 的通知", true, true),
-        AppNotificationSetting.DisabledForUser => ("系统已关闭", "Windows 已关闭所有应用的通知", true, true),
-        AppNotificationSetting.DisabledByGroupPolicy => ("组策略已关闭", "管理员已通过组策略关闭通知", true, true),
-        AppNotificationSetting.DisabledByManifest => ("应用未启用通知", "应用清单未启用通知", true, false),
-        AppNotificationSetting.Unsupported => ("系统不支持", "当前环境不支持应用通知", false, false),
-        _ => ("无法获取权限状态", "无法读取 Windows 通知设置", false, true),
+        AppNotificationSetting.Enabled => (L.Get("Allowed"), L.Get("WindowsAllowsNotificationsFromRivulet"), false, false),
+        AppNotificationSetting.DisabledForApplication => (L.Get("OffInWindows"), L.Get("WindowsHasDisabledNotificationsFromRivulet"), true, true),
+        AppNotificationSetting.DisabledForUser => (L.Get("OffInWindows"), L.Get("WindowsHasDisabledAllAppNotifications"), true, true),
+        AppNotificationSetting.DisabledByGroupPolicy => (L.Get("BlockedByPolicy"), L.Get("YourAdministratorDisabledNotificationsViaGroupPolicy"), true, true),
+        AppNotificationSetting.DisabledByManifest => (L.Get("DisabledInApp"), L.Get("TheAppManifestDoesNotEnableNotifications"), true, false),
+        AppNotificationSetting.Unsupported => (L.Get("Unsupported"), L.Get("AppNotificationsAreUnavailableInThisEnvironment"), false, false),
+        _ => (L.Get("PermissionUnknown"), L.Get("CouldNotReadWindowsNotificationSettings"), false, true),
     };
 
     public void RefreshPermission()
@@ -275,15 +288,15 @@ public sealed partial class SettingsPage : Page
         {
             Debug.WriteLine(e);
         }
-        App.Say("请打开 Windows 设置 › 系统 › 通知", null, null);
+        App.Say(L.Get("OpenWindowsSettingsSystemNotifications"), null, null);
     }
 
     private static TextBlock Heading(string text) => Build.Text(text, 12, Theme.Caption, Build.Medium).Margin(16, 6, 16, 2);
 
     private static Grid Line(string name, FrameworkElement control)
     {
-        var row = Build.Columns("*,auto", 12, Build.Text(name, 13.5), control);
-        row.Height = 44;
+        var row = Build.Columns("*,auto", 12, Build.Wrapping(name, 13.5), control);
+        row.MinHeight = 44;
         row.Padding = new(16, 0, 16, 0);
         return row;
     }
@@ -304,14 +317,14 @@ public sealed partial class SettingsPage : Page
         var sign = Signs.Of(topic);
         string name = NoticeTopics.Title(topic);
         var control = Switch(name, App.Preferences.Allows(topic), on => App.Preferences.Allow(topic, on));
-        var row = Build.Columns("20,*,auto", 10, sign.View(sign.Beside(15), Theme.T2).Align(HorizontalAlignment.Center), Build.Text(name, 13.5), control);
+        var row = Build.Columns("20,*,auto", 10, sign.View(sign.Beside(15), Theme.T2).Align(HorizontalAlignment.Center), Build.Wrapping(name, 13.5), control);
         row.MinHeight = 42;
         row.Padding = new(16, 0, 16, 0);
         // Keep the example in the app, even when Windows allows notifications.
         string example = NoticeTopics.Example(topic);
-        AutomationProperties.SetHelpText(control, $"通知示例，{example}");
+        AutomationProperties.SetHelpText(control, L.F("SampleNotification", example));
         row.Background = Theme.T1.Fade(0).Brush;
-        var title = Build.Columns("*,auto", 8, Build.Text(name, 13, null, Build.Semibold), Build.Text("示例", 11.5, Theme.Caption));
+        var title = Build.Columns("*,auto", 8, Build.Text(name, 13, null, Build.Semibold), Build.Text(L.Get("Example"), 11.5, Theme.Caption));
         var preview = new ToolTip
         {
             Content = Build.Columns("auto,*", 10, Signs.Rivulet.View(24, Theme.AccentText), Build.Column(3, title, Build.Wrapping(example, 12.5))),
@@ -338,7 +351,7 @@ public sealed partial class SettingsPage : Page
         bool open = Store.Status.IsOpen;
         if (App.Preferences.Kept) _startup.IsOn = Startup.On;
         _dot.Fill = (Store.State == RunState.Running ? Theme.Ok : Theme.T3).Brush;
-        _state.Text = Store.State switch { RunState.Running => Words.Word("tailscale_state.running"), RunState.Starting => "正在连接", _ => open ? "已停止" : "没有连上" };
+        _state.Text = Store.State switch { RunState.Running => Words.Word("tailscale_state.running"), RunState.Starting => L.Get("Connecting"), _ => open ? L.Get("Stopped") : L.Get("NotConnected") };
         _version.Text = open ? KernelVersion ?? "" : "";
         _software.Fill();
         _checks.Visibility = _told.Visibility = App.Update.Look is null ? Visibility.Collapsed : Visibility.Visible;
@@ -350,7 +363,7 @@ public sealed partial class SettingsPage : Page
         _commandNote.Text = command.Error ?? command.Other ?? CommandIntro.Agents;
         _commandNote.Foreground = (command.Error is null ? Theme.Caption : Theme.Danger).Brush;
         _commandNote.IsTextSelectionEnabled = command.Error is not null || command.Other is not null;
-        ToolTipService.SetToolTip(_commandNote, command.Error ?? (command.Other is { } other ? $"已有 {other}" : null));
+        ToolTipService.SetToolTip(_commandNote, command.Error ?? (command.Other is { } other ? L.F("AlreadyInstalledAt", other) : null));
         var settings = open ? Store.Device?.Settings : null;
         var panel = settings is { } s ? DeviceShape.Panel(s) : null;
         // Not while a change is on its way: a switch that is off for a moment hands the focus to the next one.
@@ -363,7 +376,7 @@ public sealed partial class SettingsPage : Page
             _reach.Value = !panel.IsLocal;
             _port.Fill(panel.Port);
             int count = DeviceShape.Accounts(settings!.Value).Count;
-            _accounts.Text = count == 0 ? "没有账户" : $"{count} 个";
+            _accounts.Text = count == 0 ? L.Get("NoAccounts") : L.F("ItemCount", count);
         }
         _filling = false;
     }
@@ -378,11 +391,11 @@ public sealed partial class SettingsPage : Page
         _working.Visibility = On(busy);
         _service.Text = service.Busy switch
         {
-            ServiceVerb.Install => "正在安装", ServiceVerb.Start => "正在启动", ServiceVerb.Stop => "正在停止", ServiceVerb.Uninstall => "正在卸载",
-            _ => service.Phase switch { ServicePhase.Missing => "未安装", ServicePhase.Stopped => "已停止", _ => "已安装" },
+            ServiceVerb.Install => L.Get("Installing"), ServiceVerb.Start => L.Get("Starting"), ServiceVerb.Stop => L.Get("Stopping"), ServiceVerb.Uninstall => L.Get("Uninstalling"),
+            _ => service.Phase switch { ServicePhase.Missing => L.Get("NotInstalled"), ServicePhase.Stopped => L.Get("Stopped"), _ => L.Get("Installed") },
         };
         // The commit is what tells two builds of one version apart.
-        _update.Content = $"更新到 {service.Update?.Split('+')[^1]}";
+        _update.Content = L.F("UpdateTo", service.Update?.Split('+')[^1]);
         _update.Visibility = On(service.Update is not null);
         _install.Visibility = On(!busy && service.Phase == ServicePhase.Missing && service.CanInstall && !Store.Status.IsOpen);
         _manage.Visibility = On(!busy && service.Phase != ServicePhase.Missing);
@@ -393,11 +406,11 @@ public sealed partial class SettingsPage : Page
     {
         var service = App.Service;
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
-        if (service.Phase == ServicePhase.Stopped) menu.Items.Add(Build.Item("启动服务", () => _ = service.Start(), Symbol.Administrator));
-        else menu.Items.Add(Build.Item("停止服务", () => _ = service.Stop(), Symbol.Administrator));
-        if (service.CanInstall) menu.Items.Add(Build.Item("重新安装", () => _ = service.Replace(), Symbol.Administrator));
+        if (service.Phase == ServicePhase.Stopped) menu.Items.Add(Build.Item(L.Get("StartService"), () => _ = service.Start(), Symbol.Administrator));
+        else menu.Items.Add(Build.Item(L.Get("StopService"), () => _ = service.Stop(), Symbol.Administrator));
+        if (service.CanInstall) menu.Items.Add(Build.Item(L.Get("Reinstall"), () => _ = service.Replace(), Symbol.Administrator));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("卸载服务…", Uninstall, Symbol.Delete));
+        menu.Items.Add(Build.Item(L.Get("UninstallService"), Uninstall, Symbol.Delete));
         return menu;
     }
 
@@ -406,7 +419,7 @@ public sealed partial class SettingsPage : Page
         if (!EditorDialog.CanOpen(this)) return;
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = "卸载系统服务？", Content = "连接会断开，配置会留下。", PrimaryButtonText = "卸载", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = L.Get("UninstallTheSystemService"), Content = L.Get("ConnectionsWillCloseYourConfigurationWillBe"), PrimaryButtonText = L.Get("Uninstall"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await App.Service.Uninstall();
     }
@@ -414,7 +427,7 @@ public sealed partial class SettingsPage : Page
     private void Measure()
     {
         using var own = Process.GetCurrentProcess();
-        _memory.Text = $"App 内存 {Format.Bytes(own.PrivateMemorySize64)}";
+        _memory.Text = L.F("AppMemory", Format.Bytes(own.PrivateMemorySize64));
         RefreshPermission();
     }
 
@@ -454,8 +467,8 @@ public sealed partial class AccountsDialog : ContentDialog
     private readonly KernelStore _store;
     private readonly StackPanel _list = new() { Width = 420 };
     private readonly ScrollViewer _listed;
-    private readonly TextBox _name = new() { PlaceholderText = "用户名", IsSpellCheckEnabled = false };
-    private readonly PasswordBox _password = new() { PlaceholderText = "密码" };
+    private readonly TextBox _name = new() { PlaceholderText = L.Get("Username"), IsSpellCheckEnabled = false };
+    private readonly PasswordBox _password = new() { PlaceholderText = L.Get("Password") };
     private readonly ComboBox _level = Levels(DeviceShape.AccountLevels[0].Level);
     private readonly TextBlock _problem = Build.Wrapping("", 12.5, Theme.Danger);
     private readonly StackPanel _adding;
@@ -465,11 +478,11 @@ public sealed partial class AccountsDialog : ContentDialog
     public AccountsDialog(KernelStore store)
     {
         _store = store;
-        CloseButtonText = "完成";
+        CloseButtonText = L.Get("Done");
         _level.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _level.Named("权限");
-        _name.Named("用户名").TextChanged += (_, _) => Update();
-        _password.Named("密码").PasswordChanged += (_, _) => Update();
+        _level.Named(L.Get("Permissions"));
+        _name.Named(L.Get("Username")).TextChanged += (_, _) => Update();
+        _password.Named(L.Get("Password")).PasswordChanged += (_, _) => Update();
         _adding = Build.Column(10, _name, _password, _level);
         _adding.Width = 420;
         _listed = Build.Gutter(new() { Content = _list, MaxHeight = 300 });
@@ -502,9 +515,9 @@ public sealed partial class AccountsDialog : ContentDialog
         _add = add;
         _error = null;
         _name.Text = _password.Password = "";
-        Title = add ? "添加账户" : "面板账户";
-        PrimaryButtonText = add ? "添加" : "添加账户…";
-        SecondaryButtonText = add && Accounts.Count > 0 ? "返回" : "";
+        Title = add ? L.Get("AddAccount") : L.Get("PanelAccounts");
+        PrimaryButtonText = add ? L.Get("Add") : L.Get("AddAccountDialog");
+        SecondaryButtonText = add && Accounts.Count > 0 ? L.Get("Back") : "";
         DefaultButton = add ? ContentDialogButton.Primary : ContentDialogButton.Close;
         _adding.Visibility = add ? Visibility.Visible : Visibility.Collapsed;
         _listed.Visibility = add ? Visibility.Collapsed : Visibility.Visible;
@@ -514,8 +527,8 @@ public sealed partial class AccountsDialog : ContentDialog
     private void Update()
     {
         string name = _name.Text;
-        string? wrong = !_add ? null : KernelProgram.Path is null ? "找不到内核，不能生成密码哈希"
-            : name.Length > 0 && !DeviceShape.ValidUser(name) ? "1–64 位英文字母、数字或 . _ - @" : Accounts.Any(a => a.Name == name) ? "用户名已存在" : null;
+        string? wrong = !_add ? null : KernelProgram.Path is null ? L.Get("CoreNotFoundCannotHashThePassword")
+            : name.Length > 0 && !DeviceShape.ValidUser(name) ? L.Get("UseLatinLettersDigitsOr") : Accounts.Any(a => a.Name == name) ? L.Get("UsernameAlreadyTaken") : null;
         IsPrimaryButtonEnabled = !_busy && (!_add || wrong is null && name.Length > 0 && _password.Password.Length > 0);
         _problem.Text = _error ?? wrong ?? "";
         _problem.Visibility = _problem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -528,12 +541,12 @@ public sealed partial class AccountsDialog : ContentDialog
         foreach (var account in Accounts)
         {
             if (_list.Children.Count > 0) _list.Children.Add(Build.Rule());
-            var level = Levels(account.Level).Named(Words.Whose(account.Name, "权限"));
+            var level = Levels(account.Level).Named(Words.Whose(account.Name, L.Get("Permissions")));
             level.IsEnabled = !_busy;
             level.SelectionChanged += (_, _) => Save(d => DeviceShape.SetLevel(account.Name, DeviceShape.AccountLevels[level.SelectedIndex].Level, d));
-            var remove = Build.IconButton(Symbol.Delete, $"删除账户 {account.Name}", null, 14, 30);
-            var sure = new Button { Content = "删除" };
-            var ask = new Flyout { Content = Build.Row(12, Build.Text($"删除「{account.Name}」？"), sure) };
+            var remove = Build.IconButton(Symbol.Delete, L.F("DeleteAccount", account.Name), null, 14, 30);
+            var sure = new Button { Content = L.Get("Delete") };
+            var ask = new Flyout { Content = Build.Row(12, Build.Text(L.F("ConfirmDelete", account.Name)), sure) };
             sure.Click += (_, _) =>
             {
                 ask.Hide();
@@ -544,7 +557,7 @@ public sealed partial class AccountsDialog : ContentDialog
             row.Height = 48;
             _list.Children.Add(row);
         }
-        if (_list.Children.Count == 0) _list.Children.Add(Build.Text("没有账户", 13, Theme.Caption));
+        if (_list.Children.Count == 0) _list.Children.Add(Build.Text(L.Get("NoAccounts"), 13, Theme.Caption));
     }
 
     private async void Save(Func<JsonElement, Dictionary<string, JsonElement>> edit) => await Keep(edit);

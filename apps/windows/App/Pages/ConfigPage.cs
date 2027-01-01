@@ -205,7 +205,7 @@ public sealed partial class ConfigPage : Page
         // The strip above names it.
         _single.Visibility = On(_model.Profiles.Count <= 1);
         _state.Margin = new(_model.Profiles.Count <= 1 ? 0 : -14, 0, 0, 0);
-        _state.Text = _model.View is null ? "" : Words.Join(inUse ? Store.State == RunState.Running ? "使用中" : "已停止" : Words.Text(TextTable.Message, "profile_unused"), open ? DeviceLinks.Followed(_model.Shown, Store.Links) : null);
+        _state.Text = _model.View is null ? "" : Words.Join(inUse ? Store.State == RunState.Running ? L.Get("InUse") : L.Get("Stopped") : Words.Text(TextTable.Message, "profile_unused"), open ? DeviceLinks.Followed(_model.Shown, Store.Links) : null);
         _use.Show(!inUse, able);
         _add.IsEnabled = open;
         _changed.Show(inUse ? _model.FileNotice : null, null, able);
@@ -238,7 +238,7 @@ public sealed partial class ConfigPage : Page
         return menu;
     }
 
-    private MenuFlyoutItem Copying(string name) => Build.Item($"复制「{name}」…", () => Ask("复制配置", "复制", ImportPlan.Unique(name, _model.Names), to => _model.Copy(name, to)), Symbol.Copy);
+    private MenuFlyoutItem Copying(string name) => Build.Item($"复制「{name}」…", () => Ask("复制配置", L.Get("Copy"), ImportPlan.Unique(name, _model.Names), to => _model.Copy(name, to)), Symbol.Copy);
 
     private MenuFlyout MoreMenu(string? name)
     {
@@ -253,7 +253,7 @@ public sealed partial class ConfigPage : Page
         }
         if (name is not null && _model.Profiles.FirstOrDefault(p => p.Name == name) is { } shown)
         {
-            menu.Items.Add(Build.Item("改名…", () => Ask("配置改名", "改名", name, to => _model.Rename(name, to)), Symbol.Rename));
+            menu.Items.Add(Build.Item(L.Get("Rename"), () => Ask("配置改名", L.Get("RenameAction"), name, to => _model.Rename(name, to)), Symbol.Rename));
             menu.Items.Add(Copying(name));
             menu.Items.Add(Build.Item("分享…", () => ShareDialog.Show(this, App, name), Symbol.Send));
             menu.Items.Add(Build.Item(shown.Current ? "正在使用，不能删除" : "删除…", () => Delete(name), Symbol.Delete, !shown.Current));
@@ -279,12 +279,12 @@ public sealed partial class ConfigPage : Page
 
     private async void Ask(string title, string action, string name, Func<string, Task> act)
     {
-        var box = new TextBox { Text = name, PlaceholderText = "名称", SelectionStart = name.Length, Width = 320, IsSpellCheckEnabled = false };
+        var box = new TextBox { Text = name, PlaceholderText = L.Get("Name"), SelectionStart = name.Length, Width = 320, IsSpellCheckEnabled = false };
         var problem = Build.Text("", 12.5, Theme.Danger);
         var dialog = Dialog(title, Build.Column(8, box, problem), action);
         void Check()
         {
-            string? wrong = box.Text.Trim() == name && action == "改名" ? "" : _model.Problem(box.Text);
+            string? wrong = box.Text.Trim() == name && action == L.Get("RenameAction") ? "" : _model.Problem(box.Text);
             dialog.IsPrimaryButtonEnabled = wrong is null;
             problem.Text = box.Text.Length > 0 && wrong is not null ? wrong : "";
         }
@@ -295,12 +295,12 @@ public sealed partial class ConfigPage : Page
 
     private ContentDialog Dialog(string title, UIElement? content, string action, ContentDialogButton normal = ContentDialogButton.Primary) => new()
     {
-        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = title, Content = content, PrimaryButtonText = action, CloseButtonText = "取消", DefaultButton = normal,
+        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = title, Content = content, PrimaryButtonText = action, CloseButtonText = L.Get("Cancel"), DefaultButton = normal,
     };
 
     private async void Delete(string name)
     {
-        if (await Dialog($"删除「{name}」？", DeviceLinks.Followed(name, Store.Links) is { } followed ? Build.Wrapping(followed) : null, "删除", ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await _model.Delete(name);
+        if (await Dialog(L.F("ConfirmDelete", name), DeviceLinks.Followed(name, Store.Links) is { } followed ? Build.Wrapping(followed) : null, L.Get("Delete"), ContentDialogButton.Close).ShowAsync() == ContentDialogResult.Primary) await _model.Delete(name);
     }
 
     private async void StopFollowing(string name)
@@ -554,7 +554,7 @@ public sealed partial class ConfigOverview : UserControl
 
     private Grid Temporary(Overlay o)
     {
-        var undo = Build.Quiet(Build.Text("撤销", 12.5, Theme.AccentText), () => _ = _model.Undo(o.Id), 8);
+        var undo = Build.Quiet(Build.Text(L.Get("Undo"), 12.5, Theme.AccentText), () => _ = _model.Undo(o.Id), 8);
         undo.Height = 28;
         undo.Margin = new(0);
         var acts = Build.Row(4, undo);
@@ -588,9 +588,9 @@ public sealed partial class ConfigOverview : UserControl
         foreach (var e in _all ? entries : entries.Take(Few))
         {
             var end = Build.Row(8);
-            if (e == mine) end.Children.Add(Small("撤销", _takeBack));
+            if (e == mine) end.Children.Add(Small(L.Get("Undo"), _takeBack));
             // What never was in the file cannot be gone back to.
-            if (_model.History.Contains(e)) end.Children.Add(_model.IsNow(e) ? Build.Text("当前", 12.5, Theme.Caption) : Small("比较…", () => _compare(e)));
+            if (_model.History.Contains(e)) end.Children.Add(_model.IsNow(e) ? Build.Text(L.Get("Current"), 12.5, Theme.Caption) : Small("比较…", () => _compare(e)));
             var (title, detail) = ConfigText.Kept(e, e == _model.History[^1]);
             var words = Build.Column(3, Build.Wrapping(title), Aging(() => Words.Join(Format.Ago(e.AppliedAtMs, Clock.Now), detail)));
             var row = Build.Columns("*,auto", 12, words, end);

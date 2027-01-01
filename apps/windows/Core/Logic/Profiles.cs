@@ -53,13 +53,13 @@ public static class ConfigText
     /// <summary>What made a version.</summary>
     public static string Source(HistorySource? source) => source switch
     {
-        HistorySource.Startup => "启动",
+        HistorySource.Startup => L.Get("Start"),
         HistorySource.StartupChanged => "启动时配置变了",
         HistorySource.Apply => "重新读取配置文件",
         HistorySource.Write => "改了配置文件",
         HistorySource.Rollback => "回到以前的版本",
         HistorySource.OverlayAdded => Words.Word("state_store.overlays"),
-        HistorySource.OverlayRemoved => "撤销" + Words.Word("state_store.overlays"),
+        HistorySource.OverlayRemoved => L.Get("Undo") + Words.Word("state_store.overlays"),
         HistorySource.OverlayExpired => Words.Word("state_store.overlays") + "到期",
         HistorySource.ManagedUpdate => "订阅更新",
         HistorySource.FollowUpdate => "跟随更新",
@@ -86,7 +86,7 @@ public static class ConfigText
     public static (string Title, string Detail) Version(HistoryEntry e)
     {
         string changes = Changes(e), source = Source(e.Source), temporary = Words.Word("state_store.overlays");
-        string? Notes(string key) => (e.Ended ?? []).Select(o => o.Note).OfType<string>().ToList() is { Count: > 0 } notes ? string.Join("，", notes.Select(n => Said(key, [("note", n)]))) : null;
+        string? Notes(string key) => (e.Ended ?? []).Select(o => o.Note).OfType<string>().ToList() is { Count: > 0 } notes ? string.Join(L.Get("Comma"), notes.Select(n => Said(key, [("note", n)]))) : null;
         (string, string?) said = e switch
         {
             { Switched: true, Profile: { } profile } => (Said("history_switched", [("profile", profile)]), e.Source == HistorySource.ProfileSwitch ? null : source),
@@ -120,7 +120,7 @@ public static class ConfigText
         {
             var items = p.Items.Where(c => c.Change == change && c.Kind is not (HistoryKind.Rule or HistoryKind.Subscription)).ToList();
             ulong count = items.Aggregate(0UL, (sum, c) => sum + c.Count);
-            if (count > 0) o.Add($"{verb} {string.Join("、", items.SelectMany(c => c.Names).Take(3))}" + (count > 3 ? $" 等 {count} 个" : ""));
+            if (count > 0) o.Add($"{verb} {string.Join(L.Get("ListSeparator"), items.SelectMany(c => c.Names).Take(3))}" + (count > 3 ? $" 等 {count} 个" : ""));
         }
         var rules = p.Items.Where(i => i.Kind == HistoryKind.Rule).SelectMany(RulesSaid).ToList();
         o.AddRange(rules);
@@ -145,7 +145,7 @@ public static class ConfigText
             HistoryLayer.Managed => "订阅地址变了",
             _ => "配置变了",
         }).Distinct());
-        return o.Count == 0 ? Same : string.Join("，", o);
+        return o.Count == 0 ? Same : string.Join(L.Get("Comma"), o);
     }
 
     /// <summary>`加了「远山网络」的 6 个节点`.</summary>
@@ -207,7 +207,7 @@ public static class ConfigContents
     public static string Title(ConfigPart part) => part switch
     {
         ConfigPart.Subscriptions => "节点来源", ConfigPart.Nodes => Words.Node, ConfigPart.Groups => Words.Kind(ConclusionObjectKind.Group), ConfigPart.Rules => Words.Rule,
-        ConfigPart.RuleSets => Words.RuleSet, ConfigPart.Dns => "DNS", ConfigPart.Endpoints => "网络端点", ConfigPart.Final => "默认去向", ConfigPart.Managed => "订阅地址", _ => "其他设置",
+        ConfigPart.RuleSets => Words.RuleSet, ConfigPart.Dns => "DNS", ConfigPart.Endpoints => L.Get("NetworkEndpoints"), ConfigPart.Final => "默认去向", ConfigPart.Managed => "订阅地址", _ => "其他设置",
     };
 
     internal static string Key(ConfigPart part) => part switch
@@ -223,7 +223,7 @@ public static class ConfigContents
         ConfigCount Count(ConfigPart part, bool names, Func<JsonElement, bool>? keep = null)
         {
             var items = DeviceShape.List(config, Key(part)).Where(keep ?? (_ => true)).ToList();
-            return new(part, items.Count, names ? string.Join("、", items.Select(i => DeviceShape.Text(i, "name")).Where(n => n is not null).Take(4)) : "");
+            return new(part, items.Count, names ? string.Join(L.Get("ListSeparator"), items.Select(i => DeviceShape.Text(i, "name")).Where(n => n is not null).Take(4)) : "");
         }
         var own = Count(ConfigPart.Nodes, false, n => catalog.RoleOf(DeviceShape.Text(n, "type") ?? "") == Role.Node);
         var sources = Count(ConfigPart.Subscriptions, true);
@@ -435,7 +435,7 @@ public static class ImportPlan
 
     private static string Kind(string kind) => kind switch
     {
-        "node" => Words.Node, "group" => Words.Kind(ConclusionObjectKind.Group), "rule" => Words.Rule, "subscription" => "节点来源", "setting" => "设置",
+        "node" => Words.Node, "group" => Words.Kind(ConclusionObjectKind.Group), "rule" => Words.Rule, "subscription" => "节点来源", "setting" => L.Get("Settings"),
         "rule_set" or "rule-provider" => Words.RuleSet, "dns" => "DNS", _ => kind,
     };
 }

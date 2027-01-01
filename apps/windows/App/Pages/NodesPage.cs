@@ -71,7 +71,7 @@ public sealed partial class NodesPage : Page
             button.Margin = new(0);
             button.Height = 32;
         }
-        var add = Build.IconButton(Symbol.Add, "添加", null, 13);
+        var add = Build.IconButton(Symbol.Add, L.Get("Add"), null, 13);
         add.Click += (_, _) => Adding().ShowAt(add, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         var bar = Store.Runs ? Build.Row(2, _search, _options, Build.Divider(), _test, _update, Build.Divider(), add) : Build.Row(2, _search, _options, Build.Divider(), _update, add);
         bar.VerticalAlignment = VerticalAlignment.Center;
@@ -159,7 +159,7 @@ public sealed partial class NodesPage : Page
         var scope = _model.Scope;
         var shown = _model.Shown;
         int total = _model.Members.Count;
-        string count = shown.Count == total ? $"{total} 个" : $"{shown.Count} / {total} 个";
+        string count = shown.Count == total ? L.F("ItemCount", total) : $"{shown.Count} / {total} 个";
         (_title.Text, _caption.Text) = scope switch
         {
             NodeScope.Group g => (Nodes.GroupLabel(g.Tag), Words.Join(Store.TypeLabel(g.Tag), count, _model.AutoState(g.Tag))),
@@ -368,7 +368,7 @@ public sealed partial class NodeTile : Grid, IRow<string>
         _second.Visibility = two ? Visibility.Visible : Visibility.Collapsed;
         (two ? _beside : _latency).Visibility = Visibility.Collapsed;
         _plate.Style = Build.Style(on ? "ChosenTile" : "Tile");
-        AutomationProperties.SetName(this, string.Join("，", new[] { _name.Text, _subtitle.Text, caution ?? "", _way.Text, probe ? Rivulet.Latency.Short(_store.Latency(tag)) : "", on ? "在用" : "" }.Where(s => s.Length > 0)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _name.Text, _subtitle.Text, caution ?? "", _way.Text, probe ? Rivulet.Latency.Short(_store.Latency(tag)) : "", on ? "在用" : "" }.Where(s => s.Length > 0)));
     }
 }
 
@@ -523,7 +523,7 @@ public sealed partial class ScopeList : Grid
         entry.Second.Visibility = detail is null ? Visibility.Collapsed : Visibility.Visible;
         entry.View.Margin = detail is null ? new() : new(0, 7, 0, 7);
         entry.Latency.Show(latency, false, latency is not null);
-        _list.Call(scope, string.Join("，", new[] { title, detail, $"{count} 个" }.Where(s => !string.IsNullOrEmpty(s))));
+        _list.Call(scope, string.Join(L.Get("Comma"), new[] { title, detail, L.F("ItemCount", count) }.Where(s => !string.IsNullOrEmpty(s))));
     }
 
     private string Using(string group)

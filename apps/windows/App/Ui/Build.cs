@@ -365,7 +365,7 @@ public static class Build
         var icon = (FontIcon)Symbol.Copy.View(10, Theme.T4);
         var button = Quiet(Columns("*,auto", 5, text, icon), null, 4);
         button.HorizontalAlignment = HorizontalAlignment.Left;
-        ToolTipService.SetToolTip(button, "复制");
+        ToolTipService.SetToolTip(button, L.Get("Copy"));
         button.Click += async (_, _) =>
         {
             Copy(text.Text);
@@ -401,6 +401,6 @@ public sealed partial class WordedButton : Button
 
     private sealed partial class Peer(WordedButton button) : ButtonAutomationPeer(button)
     {
-        protected override string GetNameCore() => base.GetNameCore() is { Length: > 0 } given ? given : string.Join("，", Words(button.Content).Where(t => t.Length > 0));
+        protected override string GetNameCore() => base.GetNameCore() is { Length: > 0 } given ? given : string.Join(L.Get("Comma"), Words(button.Content).Where(t => t.Length > 0));
     }
 }

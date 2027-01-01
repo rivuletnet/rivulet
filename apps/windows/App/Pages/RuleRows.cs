@@ -173,7 +173,7 @@ public sealed partial class RuleCells : Grid
     {
         var rule = row.Origin?.Rule;
         bool off = rule is { } r && RuleText.Disabled(r);
-        string name = rule is { } n ? RuleText.Title(n) : "默认", second = (rule is { } s ? RuleText.Second(s, row.Beside, _model.AllSets) : "上面的规则都没命中的连接") ?? "";
+        string name = rule is { } n ? RuleText.Title(n) : L.Get("Default"), second = (rule is { } s ? RuleText.Second(s, row.Beside, _model.AllSets) : "上面的规则都没命中的连接") ?? "";
         _number.Text = row.Origin is not null ? $"{row.Place + 1}" : "";
         Shown(_rest, row.IsDefault);
         _name.Text = name;
@@ -207,7 +207,7 @@ public sealed partial class RuleCells : Grid
         Shown(_mark, row.Matched);
         Shown(_line, row.Parted);
         Fit(row, second.Length == 0, caught || row.Hits is null);
-        AutomationProperties.SetName(this, string.Join("，", new[] { _number.Text, name, written ? RuleLayout.Read(second) : second, _target.Text, off ? "已停用" : "", temporary ? "临时 " + _until.Text : "", row.Trouble?.Words, _hits.Text.Length > 0 ? $"命中 {_hits.Text}" : _last.Text }.Where(t => !string.IsNullOrEmpty(t))));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { _number.Text, name, written ? RuleLayout.Read(second) : second, _target.Text, off ? "已停用" : "", temporary ? "临时 " + _until.Text : "", row.Trouble?.Words, _hits.Text.Length > 0 ? $"命中 {_hits.Text}" : _last.Text }.Where(t => !string.IsNullOrEmpty(t))));
     }
 }
 
@@ -237,7 +237,7 @@ public sealed partial class RuleSeam : StackPanel
         _line.Visibility = _below.Visibility;
         _below.Margin = new(RuleCells.Before, 0, RuleCells.After, Below);
         _above.Margin = new(RuleCells.Before, seam.At == 0 ? 4 : seam.Above is null && !_above.Writes ? 1 : Apart, RuleCells.After, 0);
-        AutomationProperties.SetName(this, string.Join("，", new[] { seam.Below, seam.Above }.OfType<string>().Select(RuleLayout.Read)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { seam.Below, seam.Above }.OfType<string>().Select(RuleLayout.Read)));
     }
 
     public void Take()
@@ -316,7 +316,7 @@ public sealed partial class RuleNote : Grid
         }
         _whole = text;
         Tell();
-        _open.Named(none ? _words.Text : $"{Words.Text(TextTable.Message, "rule.edit_note")}，{RuleLayout.Read(said)}");
+        _open.Named(none ? _words.Text : L.F("CommaPair", Words.Text(TextTable.Message, "rule.edit_note"), RuleLayout.Read(said)));
     }
 
     /// <summary>Tells the whole of it while it is cut short or its lines are run together.</summary>
@@ -456,6 +456,6 @@ public sealed partial class RuleSetCells : Grid, IRow<RuleSetStatus>
         _state.Foreground = (RuleSetText.Failed(set) ? Theme.Danger : Theme.Caption).Brush;
         _update.Visibility = remote && !busy ? Visibility.Visible : Visibility.Collapsed;
         _busy.IsActive = busy;
-        AutomationProperties.SetName(this, string.Join("，", new[] { set.Name, _line.Text, _state.Text }.Where(t => t.Length > 0)));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), new[] { set.Name, _line.Text, _state.Text }.Where(t => t.Length > 0)));
     }
 }

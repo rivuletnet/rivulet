@@ -301,7 +301,7 @@ public sealed partial class RulesModel(KernelStore store)
         Raise();
     }
 
-    public string AnswerRule => Answer?.Rule is { } i && i < Rules.Count ? $"#{i + 1} {RuleText.Title(Rules[i].Rule)}" : "默认";
+    public string AnswerRule => Answer?.Rule is { } i && i < Rules.Count ? $"#{i + 1} {RuleText.Title(Rules[i].Rule)}" : L.Get("Default");
 
     // Changing
 

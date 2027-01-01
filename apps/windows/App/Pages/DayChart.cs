@@ -154,7 +154,7 @@ public sealed partial class DayChart : UserControl
         }
         foreach (var (ms, label) in DayMarks.Ticks(first, until, days, days ? width > 760 ? 1 : 2 : width > 1100 ? 3 : 6))
             if (width * ((ms - first) / (double)(until - first)) is var x && x > 22 && x < width - (live ? 48 : 26)) Word(label, x, 0.5);
-        if (live) Word("现在", width, 1);
+        if (live) Word(L.Get("Now"), width, 1);
     }
 
     // Looking at one

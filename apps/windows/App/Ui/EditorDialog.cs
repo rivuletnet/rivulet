@@ -44,7 +44,7 @@ public abstract partial class EditorDialog : ContentDialog
     {
         (_session, _action, _width) = (session, action, width);
         Title = _title = title;
-        CloseButtonText = "取消";
+        CloseButtonText = L.Get("Cancel");
         DefaultButton = ContentDialogButton.Primary;
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
         Resources["ContentDialogMaxWidth"] = width + 100;
@@ -150,7 +150,7 @@ public abstract partial class EditorDialog : ContentDialog
         _question.Visibility = asks ? Visibility.Visible : Visibility.Collapsed;
         _form.Visibility = asks ? Visibility.Collapsed : Visibility.Visible;
         PrimaryButtonText = asks ? "改" : _action;
-        CloseButtonText = _leaving && !asks ? "放弃更改" : "取消";
+        CloseButtonText = _leaving && !asks ? "放弃更改" : L.Get("Cancel");
         IsPrimaryButtonEnabled = _session.Ready && _session.Error is null;
         _holder.IsHitTestVisible = !_session.Busy;
         var (text, tint) = _session.Error is { } error ? (error, Theme.Danger)
@@ -208,7 +208,7 @@ public static class CustomizeDialog
         return await new ContentDialog
         {
             XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Words.Text(TextTable.Message, "customize_title"), Content = text,
-            PrimaryButtonText = "改", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
+            PrimaryButtonText = "改", CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"),
         }.ShowAsync() == ContentDialogResult.Primary;
     }
 }
@@ -235,7 +235,7 @@ public sealed partial class ChangeDialog : EditorDialog
         var desk = new EditDesk(store);
         var removal = section == "rule_sets" ? null : Removal.Look(store, section, name);
         IReadOnlyList<string> obstacles = removal?.Places ?? (section == "rule_sets" ? RuleSetDraft.Uses(store, name) : []);
-        return new ChangeDialog(desk, Removal.Of(store, section, name), $"删除「{(section == "groups" ? Nodes.GroupLabel(name) : name)}」？", "删除", desk.CanKeep(section, name), obstacles, false,
+        return new ChangeDialog(desk, Removal.Of(store, section, name), L.F("ConfirmDelete", (section == "groups" ? Nodes.GroupLabel(name) : name)), L.Get("Delete"), desk.CanKeep(section, name), obstacles, false,
             // What stands in the way is listed by itself.
             obstacles.Count > 0 ? removal?.Empty ?? "" : removal?.Says ?? "").Open(from);
     }

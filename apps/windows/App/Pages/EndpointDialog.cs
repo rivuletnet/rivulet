@@ -27,8 +27,8 @@ public sealed partial class EndpointDialog : ContentDialog
         string type = store.Catalog.Label(editor.Draft.Type);
         if (editor.OwnServer) type = Words.Text(TextTable.Message, "endpoint_own_server").TrimEnd('…');
         Title = endpoint is null ? "添加 " + type : $"{endpoint.Name} · {type}";
-        PrimaryButtonText = endpoint is null ? "添加" : "保存";
-        CloseButtonText = "取消";
+        PrimaryButtonText = endpoint is null ? L.Get("Add") : "保存";
+        CloseButtonText = L.Get("Cancel");
         DefaultButton = ContentDialogButton.Primary;
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
         Resources["ContentDialogMaxWidth"] = 640.0;
@@ -66,7 +66,7 @@ public sealed partial class EndpointDialog : ContentDialog
                 };
                 form.Children.Add(import);
             }
-            form.Text("名称", draft.Name, EndpointKind.BaseName(draft.Type), t => draft.Name = t);
+            form.Text(L.Get("Name"), draft.Name, EndpointKind.BaseName(draft.Type), t => draft.Name = t);
         }
         var (primary, more) = EndpointDraft.Layout(draft.Type, _store.Catalog, _editor.OwnServer);
         var own = _store.Catalog.DeviceFieldsOf(draft.Type).Select(f => f.Name).ToHashSet();
@@ -99,7 +99,7 @@ public sealed partial class EndpointDialog : ContentDialog
         });
         if (_endpoint is not null && !_editor.Theirs)
         {
-            var remove = Build.Quiet(Build.Text("删除端点…", 13, Theme.Danger), () =>
+            var remove = Build.Quiet(Build.Text(L.Get("DeleteEndpoint"), 13, Theme.Danger), () =>
             {
                 _removing = true;
                 Hide();
@@ -154,7 +154,7 @@ public sealed partial class EndpointDialog : ContentDialog
     {
         _public.Text = WireGuardKey.Public(FieldText.Text(_editor.Draft.Device["private_key"])) ?? "—";
         IsPrimaryButtonEnabled = _editor.Ready;
-        string? ignored = _editor.Ignored.Count > 0 ? "没有导入 " + string.Join("、", _editor.Ignored) : null;
+        string? ignored = _editor.Ignored.Count > 0 ? "没有导入 " + string.Join(L.Get("ListSeparator"), _editor.Ignored) : null;
         _problem.Text = _editor.Error ?? (_editor.Touched ? _editor.Problem : null) ?? (_leaving ? "有未保存的更改" : ignored) ?? "";
         _problem.Foreground = (_editor.Error is not null ? Theme.Danger : Theme.Caption).Brush;
         _problem.Visibility = _problem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -173,7 +173,7 @@ public sealed partial class EndpointDialog : ContentDialog
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
         {
-            _editor.Error = $"{file}：{e.Message}";
+            _editor.Error = L.F("WithDetail", file, e.Message);
         }
         Lay();
     }
@@ -240,7 +240,7 @@ public sealed partial class EndpointDialog : ContentDialog
         var dialog = new ContentDialog
         {
             XamlRoot = from.XamlRoot, RequestedTheme = from.ActualTheme, Title = Words.Text(TextTable.Message, "endpoint_remove", new Dictionary<string, string> { ["type"] = app.Store.Catalog.Label(endpoint.Type), ["endpoint"] = endpoint.Name }), Content = new Grid { Width = 380, Children = { said, busy } },
-            PrimaryButtonText = "删除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close, IsPrimaryButtonEnabled = false,
+            PrimaryButtonText = L.Get("Delete"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close, IsPrimaryButtonEnabled = false,
         };
         async void Check()
         {

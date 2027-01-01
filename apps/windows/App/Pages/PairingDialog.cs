@@ -87,7 +87,7 @@ public sealed partial class PairingDialog : ContentDialog
             PairingModel.Phase.Waiting => Words.Text(TextTable.Message, "link_copy_code"), PairingModel.Phase.Ended => Words.Text(TextTable.Message, "link_new_code"),
             PairingModel.Phase.Failed => Words.Button(ConclusionButton.RetryManaged), _ => "",
         };
-        CloseButtonText = _laid is PairingModel.Phase.Paired ? "完成" : "取消";
+        CloseButtonText = _laid is PairingModel.Phase.Paired ? L.Get("Done") : L.Get("Cancel");
         DefaultButton = _laid is PairingModel.Phase.Ended or PairingModel.Phase.Failed ? ContentDialogButton.Primary : _laid is PairingModel.Phase.Paired ? ContentDialogButton.Close : ContentDialogButton.None;
         FrameworkElement shown = _laid switch
         {

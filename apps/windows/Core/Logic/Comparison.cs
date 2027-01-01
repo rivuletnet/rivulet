@@ -84,8 +84,8 @@ public sealed record ConfigDifference(ConfigPart Part, IReadOnlyList<DifferenceL
             var names = which.Select(w => w.Key.Name).ToList();
             if (names.Count == 0) return;
             string Said(string text) => Words.Text(TextTable.Message, key, new Dictionary<string, string> { ["names"] = text });
-            string all = string.Join("、", names);
-            lines.Add(names.Count > Most ? new(Said($"{string.Join("、", names.Take(Most))} 等 {names.Count} 个"), all) : new(Said(all)));
+            string all = string.Join(L.Get("ListSeparator"), names);
+            lines.Add(names.Count > Most ? new(Said($"{string.Join(L.Get("ListSeparator"), names.Take(Most))} 等 {names.Count} 个"), all) : new(Said(all)));
         }
         Add("compare_more", now.Where(x => !a.ContainsKey(x.Key)));
         Add("compare_less", old.Where(x => !b.Contains(x.Key)));

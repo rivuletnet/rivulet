@@ -330,10 +330,10 @@ public sealed partial class CodeEditor : Grid
         bool some = _box.Document.Selection.Length != 0;
         menu.Items.Clear();
         menu.Items.Add(Build.Item("剪切", () => _box.Document.Selection.Cut(), new("\uE8C6"), some && !_readOnly));
-        menu.Items.Add(Build.Item("复制", () => _box.Document.Selection.Copy(), Symbol.Copy, some));
-        menu.Items.Add(Build.Item("粘贴", Paste, new("\uE77F"), !_readOnly));
+        menu.Items.Add(Build.Item(L.Get("Copy"), () => _box.Document.Selection.Copy(), Symbol.Copy, some));
+        menu.Items.Add(Build.Item(L.Get("Paste"), Paste, new("\uE77F"), !_readOnly));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("撤销", () => Step(_history.Undo), new("\uE7A7"), !_readOnly && _history.CanUndo));
+        menu.Items.Add(Build.Item(L.Get("Undo"), () => Step(_history.Undo), new("\uE7A7"), !_readOnly && _history.CanUndo));
         menu.Items.Add(Build.Item("重做", () => Step(_history.Redo), new("\uE7A6"), !_readOnly && _history.CanRedo));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Build.Item("全选", () => _box.Document.Selection.SetRange(0, _text.Length)));

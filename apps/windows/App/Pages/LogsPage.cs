@@ -121,7 +121,7 @@ public sealed partial class LogsPage : Page
         _filterLabel.Text = _model.Filter ?? "筛选";
         _filterLabel.Foreground = (_model.Filtered ? Theme.AccentText : Theme.T1).Brush;
         _pauseIcon.Glyph = (_model.Paused ? Symbol.Play : Symbol.Pause).Font;
-        _pauseLabel.Text = !_model.Paused ? "暂停" : _model.Arrived == 0 ? "继续" : $"继续 +{(_model.Arrived > 999 ? "999" : _model.Arrived)}";
+        _pauseLabel.Text = !_model.Paused ? "暂停" : _model.Arrived == 0 ? L.Get("Continue") : $"继续 +{(_model.Arrived > 999 ? "999" : _model.Arrived)}";
         // The count grows without pushing the search aside.
         _pauseLabel.MinWidth = _model.Paused ? 58 * Build.TextScale : 0;
         _pauseLabel.Foreground = (_model.Paused ? Theme.AccentText : Theme.T1).Brush;
@@ -183,7 +183,7 @@ public sealed partial class LogsPage : Page
     private MenuFlyout Menu(LogRow row)
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(Build.Item("复制", () => Build.Copy(_model.Raw || row.Event!.Raw ? LogLines.Raw(row.Entries) : $"{Format.Clock(row.Last!.TimeMs)} {row.Event.Text}"), Symbol.Copy));
+        menu.Items.Add(Build.Item(L.Get("Copy"), () => Build.Copy(_model.Raw || row.Event!.Raw ? LogLines.Raw(row.Entries) : $"{Format.Clock(row.Last!.TimeMs)} {row.Event.Text}"), Symbol.Copy));
         if (!_model.Raw) menu.Items.Add(Build.Item("复制原文", () => Build.Copy(LogLines.Raw(row.Entries))));
         menu.Items.Add(Build.Item("复制全部", () => Build.Copy(LogLines.Raw(_model.Rows.SelectMany(r => r.Entries)))));
         if (!_model.Narrowed) return menu;

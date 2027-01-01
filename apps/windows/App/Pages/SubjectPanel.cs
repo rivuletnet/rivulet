@@ -135,7 +135,7 @@ public sealed partial class SubjectPanel : Grid
         Build.Rows("auto,*", 4, Heading(live.Hosts.All(h => h.Broken) ? "传输中断的域名" : "没连上的域名"), new WholeScroll(new TroubledHosts(live.Hosts, live.Trouble is not null), new(0, 0, Build.Bar, 0)));
 
     private static Fact[] Blocked(SubjectLive live) => live.Blocked > 0 ? [new("DNS 拦截", $"{live.Blocked} 个域名")] : [];
-    private static Fact[] Rates(SubjectLive live) => [new("现在", Format.Rate(live.Down), Up: false), new("", Format.Rate(live.Up), Up: true)];
+    private static Fact[] Rates(SubjectLive live) => [new(L.Get("Now"), Format.Rate(live.Down), Up: false), new("", Format.Rate(live.Up), Up: true)];
     private static Fact[] Day(ulong down, ulong up) => [new("24 小时", Format.Bytes(down), Up: false), new("", Format.Bytes(up), Up: true)];
 
     private void List(string? title, IReadOnlyList<LinkLine> ways, IReadOnlyList<LinkLine> links)
@@ -199,7 +199,7 @@ public sealed partial class SubjectPanel : Grid
         if (problem is not null)
         {
             var words = _model.Discovery.Say(problem);
-            Status(string.Join("，", new[] { words.State, words.When(now) }.Where(s => s is not null)), Marks.Words(problem.Marked), () => _model.ShowProblem(problem.Id));
+            Status(string.Join(L.Get("Comma"), new[] { words.State, words.When(now) }.Where(s => s is not null)), Marks.Words(problem.Marked), () => _model.ShowProblem(problem.Id));
         }
         else if (live.Fails) Hosts(live);
         else if (use.Flows == 0 && live.Total == 0) Status("没有连接", Theme.Caption);
@@ -209,7 +209,7 @@ public sealed partial class SubjectPanel : Grid
         double? time = trouble?.Kind == InsightProblemKind.Failing ? null : use.Time.NowMs;
         List<Fact> facts =
         [
-            new("延迟", time is { } ms ? Format.Ms(ms) : "—", After: use.Time.UsualMs is { } usual ? "平时 " + Format.Ms(usual) : null),
+            new("延迟", time is { } ms ? Format.Ms(ms) : "—", After: use.Time.UsualMs is { } usual ? L.Get("TypicalPrefix") + Format.Ms(usual) : null),
             new("没连上", live.Hosts.Count > 0 ? $"{live.Hosts.Count} 个域名" : "无"),
         ];
         if (use.Udp is { } udp) facts.Add(new("UDP", udp ? "可用" : "不可用"));
@@ -272,7 +272,7 @@ public sealed partial class SubjectPanel : Grid
                 _plot.Children.Add(bar.Item1);
                 _plot.Children.Add(bar.Item2);
             }
-            var foot = Build.Columns("*,auto", 0, Build.Text(Format.HourMinute(hours[0].StartMs), 11, Theme.Caption), Build.Text("现在", 11, Theme.Caption));
+            var foot = Build.Columns("*,auto", 0, Build.Text(Format.HourMinute(hours[0].StartMs), 11, Theme.Caption), Build.Text(L.Get("Now"), 11, Theme.Caption));
             Children.Add(Build.Rows("auto,*,auto", 6, Build.Row(12, _title, _reading), _plot, foot));
             _plot.SizeChanged += (_, _) => Lay();
             _plot.PointerMoved += (_, e) => Read((int)Math.Clamp(e.GetCurrentPoint(_plot).Position.X / _plot.ActualWidth * _hours.Count, 0, _hours.Count - 1));

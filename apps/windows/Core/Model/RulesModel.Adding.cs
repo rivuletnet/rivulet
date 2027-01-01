@@ -31,7 +31,7 @@ public sealed record RuleChoice(string Title, string Value, string? Picture, boo
 /// <summary>A kind of connection people ask for by name. What the kernel cannot tell a connection to be goes by its port, and says so.</summary>
 public sealed record KnownProtocol(string Title, string Field, string Text)
 {
-    public string? Detail => Field == "port" ? "端口 " + Text.Replace(", ", "、", StringComparison.Ordinal) : null;
+    public string? Detail => Field == "port" ? "端口 " + Text.Replace(", ", L.Get("ListSeparator"), StringComparison.Ordinal) : null;
 
     public static readonly IReadOnlyList<IReadOnlyList<KnownProtocol>> All =
     [
@@ -238,7 +238,7 @@ public sealed partial class RulesModel
         var seen = Seen(Runs && store.Status.IsOpen ? await ReadFlows() : []).Apps;
         await Survey();
         var (running, installed) = Apart(seen);
-        return [("最近连接", Pictured(seen)), ("正在运行", running), ("已安装", installed)];
+        return [("最近连接", Pictured(seen)), ("正在运行", running), (L.Get("Installed"), installed)];
     }
 
     private async Task Survey()

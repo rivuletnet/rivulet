@@ -27,7 +27,7 @@ public sealed partial class WashColors : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         foreach (var (tint, name) in new[]
         {
-            (Theme.PresetBlue, "Rivulet 蓝"), (Theme.PresetTeal, "青"), (Theme.PresetAmber, "琥珀"), (Theme.PresetRose, "玫瑰"), (Theme.PresetViolet, "紫"), (Theme.PresetGraphite, "石墨"),
+            (Theme.PresetBlue, L.Get("RivuletBlue")), (Theme.PresetTeal, L.Get("Teal")), (Theme.PresetAmber, L.Get("Amber")), (Theme.PresetRose, L.Get("Rose")), (Theme.PresetViolet, L.Get("Purple")), (Theme.PresetGraphite, L.Get("Graphite")),
         })
         {
             uint rgb = tint.Color.Rgb();
@@ -36,7 +36,7 @@ public sealed partial class WashColors : StackPanel
             _offered.Add((rgb, dot));
             Children.Add(dot);
         }
-        _own = new("其他颜色");
+        _own = new(L.Get("OtherColor"));
         _own.Click += (_, _) => Choose();
         Children.Add(_own);
         Show(color);
@@ -133,7 +133,7 @@ public sealed partial class WashStrength : Grid
             }
             _stops.Add((stop, tick, text));
         }
-        AutomationProperties.SetName(_slider, "明显程度");
+        AutomationProperties.SetName(_slider, L.Get("Intensity"));
         _slider.Value = _strength * 100;
         _slider.ValueChanged += (_, e) =>
         {

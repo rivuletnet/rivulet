@@ -40,8 +40,8 @@ public sealed record LogEvent(LogKind Kind, IReadOnlyList<LogPart> Parts, IReadO
 
     public static string Title(LogKind kind) => kind switch
     {
-        LogKind.Config => "配置", LogKind.Node => "节点和选择组", LogKind.RuleSet => Words.RuleSet, LogKind.Tailscale => "Tailscale", LogKind.Dns => "DNS",
-        LogKind.System => "系统和服务", _ => "其他",
+        LogKind.Config => L.Get("Configuration"), LogKind.Node => "节点和选择组", LogKind.RuleSet => Words.RuleSet, LogKind.Tailscale => "Tailscale", LogKind.Dns => "DNS",
+        LogKind.System => "系统和服务", _ => L.Get("Other"),
     };
 }
 
@@ -118,11 +118,11 @@ public static class LogWords
     {
         // The source says it already: the subscription brought it.
         null or "" or "managed provider" => null,
-        "startup" => "启动",
+        "startup" => L.Get("Start"),
         "expiry" => "到期",
-        "SIGHUP" => "命令行",
+        "SIGHUP" => L.Get("CommandLine"),
         _ when actor == "App" || actor.EndsWith(" App", StringComparison.Ordinal) => "App",
-        _ when actor.StartsWith("rivulet ", StringComparison.Ordinal) => "命令行",
+        _ when actor.StartsWith("rivulet ", StringComparison.Ordinal) => L.Get("CommandLine"),
         _ when actor.StartsWith("rollback to ", StringComparison.Ordinal) => "回滚",
         _ => AgentText.Known(actor) ?? actor,
     };
@@ -130,7 +130,7 @@ public static class LogWords
     /// <summary>What made a generation of the configuration.</summary>
     public static string? Origin(HistorySource? source, string? actor, string? account) => source switch
     {
-        HistorySource.Startup or HistorySource.StartupChanged => "启动",
+        HistorySource.Startup or HistorySource.StartupChanged => L.Get("Start"),
         HistorySource.ManagedUpdate => Words.Subscription,
         HistorySource.Conversion => "导入",
         HistorySource.FollowUpdate => "跟随更新",
@@ -157,18 +157,18 @@ public static class LogWords
     {
         Event.FakeipChanged { Data: var d } => Line(LogKind.Dns, "fakeip_changed", With("reason", ReasonText.Of(d))),
         Event.FlowOpened { Data: var d } => Line(LogKind.Node, "flow_opened", With("destination", d.Destination).Put("outbound", Out(d.Route.Outbound)),
-            Facts(("来源", d.Source), ("入站", d.Inbound), ("连接", $"#{d.Id}"))),
+            Facts(("来源", d.Source), ("入站", d.Inbound), (L.Get("Connect"), $"#{d.Id}"))),
         Event.FlowClosed { Data: var d } => Line(LogKind.Node, "flow_closed", With("id", $"{d.Id}").Put("outbound", Out(d.Route.Outbound)),
             Facts((Words.Upload, Format.Bytes(d.UploadedBytes)), (Words.Download, Format.Bytes(d.DownloadedBytes)), ("错误", d.Error is null ? null : ReasonText.Of(d.Code, d.Params, d.Error)))),
         Event.FlowRejected { Data: var d } => Line(LogKind.Node, "flow_rejected", With("destination", d.Destination),
-            Facts(("来源", d.Source), ("入站", d.Inbound), ("原因", ReasonText.Of(d.Code, d.Params, d.Reason)))),
+            Facts(("来源", d.Source), ("入站", d.Inbound), (L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Reason)))),
         Event.ConfigApplied { Data: var d } => new(LogKind.Config, After(Say("config_applied"), Origin(d.Source, d.Actor, d.Account)),
-            Facts(("发起", Who(d.Actor, d.Account)), ("账户", d.Account))),
+            Facts(("发起", Who(d.Actor, d.Account)), (L.Get("Accounts"), d.Account))),
         Event.ProfileChanged { Data: var d } => Line(LogKind.Config, "profile_changed", With("name", d.Name)),
         Event.ProfileListChanged => Line(LogKind.Config, "profile_list_changed"),
         Event.AgentChanges => Line(LogKind.Config, "agent_changes"),
         Event.ComponentError { Data: var d } => Line(LogKind.Node, "component_error", With("name", Out(d.Name)).Put("error", Failure(d.Category)),
-            Facts(("目标", d.Target), ("原因", ReasonText.Of(d.Code, d.Params, Failure(d.Category))))),
+            Facts(("目标", d.Target), (L.Get("Reason"), ReasonText.Of(d.Code, d.Params, Failure(d.Category))))),
         Event.ComponentRebuilt { Data: var d } => Rebuilt(d),
         Event.SelectorChanged { Data: var d } => new(LogKind.Node,
             After(Say("selector_changed", With("group", Group(d.Group)).Put("member", Out(d.Member))), d.Replaced is { } gone ? $"{gone} 已不在" : null), []) { About = ConclusionObjectKind.Group },
@@ -178,30 +178,30 @@ public static class LogWords
             With("group", Group(d.Group)).Put("previous", d.Previous is { } was ? Out(was) : default(LogPart) with { Text = "" }).Put("member", d.Member is { } now ? Out(now) : new("—"))
                 .Put("reason", Words.Word("group_switch_reason", d.Reason.Name()))), d.Network == Network.Udp ? "UDP" : null), []) { About = ConclusionObjectKind.Group },
         Event.LatencyTested { Data: { Error: { } failed } d } => Line(LogKind.Node, "latency_tested/failed", With("outbound", Out(d.Outbound)),
-            Facts(("原因", ReasonText.Of(failed.Code, failed.Params, failed.Message)), ("网址", d.Url))),
+            Facts((L.Get("Reason"), ReasonText.Of(failed.Code, failed.Params, failed.Message)), ("网址", d.Url))),
         Event.LatencyTested { Data: var d } => Line(LogKind.Node, "latency_tested",
             With("outbound", Out(d.Outbound)).Put("latency", (d.UnifiedMs ?? d.ColdMs) is { } ms ? $"{ms} ms" : "—"),
             Facts(("新连接", d.ColdMs is { } cold ? $"{cold} ms" : null), ("网址", d.Url))),
         Event.RuleSetUpdated { Data: var d } => Line(LogKind.RuleSet, "rule_set_updated", With("tag", Set(d))),
         Event.RuleSetFailed { Data: var d } => Line(LogKind.RuleSet,
             d.Fallback switch { RuleSetFallback.Empty => "rule_set_failed/empty", RuleSetFallback.Previous => "rule_set_failed/previous", _ => "rule_set_failed" },
-            With("tag", Set(d.Name)), Facts(("原因", ReasonText.Of(d.Code, d.Params, d.Error)))),
+            With("tag", Set(d.Name)), Facts((L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Error)))),
         Event.SubscriptionUpdated { Data: var d } => Line(LogKind.Node, "subscription_updated",
             With("name", d.Name).Put("added", Some(d.Added)).Put("removed", Some(d.Removed)).Put("renamed", Some(d.Renamed))) with { About = ConclusionObjectKind.Subscription },
-        Event.SubscriptionFailed { Data: var d } => Line(LogKind.Node, "subscription_failed", With("name", d.Name), Facts(("原因", ReasonText.Of(d.Code, d.Params, d.Error)))) with { About = ConclusionObjectKind.Subscription },
-        Event.ManagedFailed { Data: var d } => Line(LogKind.Config, "managed_failed", null, Facts(("原因", ReasonText.Of(d.Code, d.Params, d.Error)))),
-        Event.ManagedPending { Data: var d } => Line(LogKind.Config, "managed_pending", null, Facts(("原因", ReasonText.Of(d.Code, d.Params, d.Reason)))),
+        Event.SubscriptionFailed { Data: var d } => Line(LogKind.Node, "subscription_failed", With("name", d.Name), Facts((L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Error)))) with { About = ConclusionObjectKind.Subscription },
+        Event.ManagedFailed { Data: var d } => Line(LogKind.Config, "managed_failed", null, Facts((L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Error)))),
+        Event.ManagedPending { Data: var d } => Line(LogKind.Config, "managed_pending", null, Facts((L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Reason)))),
         Event.LinkChanged => Line(LogKind.Config, "link_changed"),
         Event.LinkViewed { Data: var d } => Line(LogKind.Config, "link_viewed", With("device", d.Name).Put("viewer", d.Viewer)),
         Event.FollowChanged { Data: var d } => Line(LogKind.Config, d.Problem is null ? "follow_changed" : "follow_changed/problem",
             With("device", d.Source.DeviceName).Put("profile", d.Source.Profile).Put("reason", d.Problem is { } p ? ReasonText.Of(p.Code, p.Params, p.Error) : null)),
         Event.ModeChanged { Data: var d } => new(LogKind.Config,
-            After(Say("mode_changed", With("previous", Words.Mode(d.Previous)).Put("mode", Words.Mode(d.Mode))), Who(d.Actor, d.Account)), Facts(("账户", d.Account))),
+            After(Say("mode_changed", With("previous", Words.Mode(d.Previous)).Put("mode", Words.Mode(d.Mode))), Who(d.Actor, d.Account)), Facts((L.Get("Accounts"), d.Account))),
         Event.CaptureChanged { Data.Status: var s } => Captured(s),
         Event.OverlayAdded { Data: var d } => Modified("overlay_added", d),
         Event.OverlayRemoved { Data: var d } => Modified("overlay_removed", d),
         Event.OverlayExpired { Data: var d } => Modified("overlay_expired", d),
-        Event.OverlayInvalidated { Data: var d } => new(LogKind.Config, Temporary("overlay_invalidated", d.Overlay), Facts(("原因", ReasonText.Of(d.Code, d.Params, d.Reason)))),
+        Event.OverlayInvalidated { Data: var d } => new(LogKind.Config, Temporary("overlay_invalidated", d.Overlay), Facts((L.Get("Reason"), ReasonText.Of(d.Code, d.Params, d.Reason)))),
         Event.StateProblem { Data: var d } => State(d),
         Event.ConfigProblem { Data: var d } => Config(d),
         Event.ResourceProblem { Data: var d } => Resource(d),
@@ -211,7 +211,7 @@ public static class LogWords
         Event.RoutesChanged { Data: var d } => Routes(d),
         Event.SocketFailed { Data: var d } => new(LogKind.System, [new(ReasonText.Phrase(d.Code.Name(), d.Params) ?? Words.Text(TextTable.Event, "socket_failed"))], []),
         Event.SystemResumed { Data: var d } => Line(LogKind.System, "system_resumed", With("slept", Format.Duration(d.SleptMs)),
-            Facts(("此前短睡", d.ShortSleeps > 0 ? $"{d.ShortSleeps} 次" : null))),
+            Facts(("此前短睡", d.ShortSleeps > 0 ? L.Count("Times", d.ShortSleeps) : null))),
         Event.NetworkChanged { Data.Network: { } n } => Line(LogKind.System, "network_changed", With("network", Net(n.Id, NetworkNames.Label(n)))),
         Event.NetworkChanged => Line(LogKind.System, "network_changed/offline"),
         Event.ObservationAdded { Data: var d } => Observation(d, "observation_added"),
@@ -232,7 +232,7 @@ public static class LogWords
         Event.TaildropReceived { Data: var d } => Line(LogKind.Tailscale, "taildrop_received", With("from", Peer(d.From)).Put("filename", d.Filename), Facts(("大小", Format.Bytes(d.Size)))),
         Event.TaildropSending { Data: var d } => Line(LogKind.Tailscale,
             d.State is TaildropSendState.Done or TaildropSendState.Failed or TaildropSendState.Canceled ? "taildrop_sending/" + d.State.Name() : "taildrop_sending",
-            With("target", Peer(d.Target)).Put("filename", d.Filename), Facts(("大小", Format.Bytes(d.Size)), ("原因", d.Error is null ? null : ReasonText.Of(d.Code, d.Params, d.Error)))),
+            With("target", Peer(d.Target)).Put("filename", d.Filename), Facts(("大小", Format.Bytes(d.Size)), (L.Get("Reason"), d.Error is null ? null : ReasonText.Of(d.Code, d.Params, d.Error)))),
         // These never come as a line.
         _ => null,
     };
@@ -248,7 +248,7 @@ public static class LogWords
             _ when r.Kind.StartsWith("dns", StringComparison.Ordinal) => (LogKind.Dns, new(r.Name)),
             _ => (LogKind.System, new LogPart(r.Name)),
         };
-        return Line(kind, "component_rebuilt", With("name", name), Facts(("原因", ReasonText.Of(r.Code, r.Params, r.Reason))));
+        return Line(kind, "component_rebuilt", With("name", name), Facts((L.Get("Reason"), ReasonText.Of(r.Code, r.Params, r.Reason))));
     }
 
     private static LogEvent Captured(CaptureStatus s)
@@ -257,11 +257,11 @@ public static class LogWords
         // Standing by, nothing is wanted.
         string want = s.Standby && have is not null ? have : CaptureLook.Label(s.Desired.SystemProxy, s.Desired.Tun);
         return Line(LogKind.System, have is null || have == want ? "capture_changed" : "capture_changed/differs", With("desired", want).Put("actual", have),
-            Facts(("原因", s.Reason is null ? null : ReasonText.Of(s.Code, s.Params, s.Reason))));
+            Facts((L.Get("Reason"), s.Reason is null ? null : ReasonText.Of(s.Code, s.Params, s.Reason))));
     }
 
     private static LogEvent Modified(string key, Overlay o) =>
-        new(LogKind.Config, key == "overlay_expired" ? Temporary(key, o) : After(Temporary(key, o), Who(o.Actor, o.Account)), Facts(("账户", o.Account)));
+        new(LogKind.Config, key == "overlay_expired" ? Temporary(key, o) : After(Temporary(key, o), Who(o.Actor, o.Account)), Facts((L.Get("Accounts"), o.Account)));
 
     /// <summary>What became of a temporary change, by what it is for.</summary>
     private static List<LogPart> Temporary(string key, Overlay o)
@@ -337,11 +337,11 @@ public static class LogWords
             _ => [new(Words.Kind(ConclusionObjectKind.Network) + " "), Net(f.Network)],
         };
         var kind = f.Cause is { Kind: InsightCauseKind.Outbound, Outbound: not null } ? LogKind.Node : LogKind.System;
-        string slower = string.Join("、", (f.SlowerStages ?? []).Select(Words.Stage)), failing = string.Join("、", (f.FailureStages ?? []).Select(s => Words.Text(TextTable.Stage, s.Name())));
+        string slower = string.Join(L.Get("ListSeparator"), (f.SlowerStages ?? []).Select(Words.Stage)), failing = string.Join(L.Get("ListSeparator"), (f.FailureStages ?? []).Select(s => Words.Text(TextTable.Stage, s.Name())));
         var facts = Facts((Words.Text(TextTable.Conclusion, "slower"), slower), ("失败", failing), ("依据", $"{f.Evidence.Count} 组"));
         ConclusionObjectKind? about = f.Cause is { Kind: InsightCauseKind.Service, Service: not null } ? ConclusionObjectKind.Site : null;
         if (ended) return new(kind, Say("insight_finding_ended", With("subject", subject).Put("end", End(f))), facts) { About = about };
-        var said = Say("insight_finding_started", With("subject", subject).Put("states", string.Join("、", f.States.Select(s => Words.State(s.Name())))));
+        var said = Say("insight_finding_started", With("subject", subject).Put("states", string.Join(L.Get("ListSeparator"), f.States.Select(s => Words.State(s.Name())))));
         return new(kind, After(said, slower.Length > 0 ? slower : failing), facts) { About = about };
     }
 
@@ -411,12 +411,12 @@ public static class LogWords
         return p switch
         {
             ResourceProblem.RulesSkipped x => Say(LogKind.RuleSet, About(x.Name, $"跳过 {x.Skipped.Values.Aggregate(0UL, (a, b) => a + b)} 条"), ("识别", $"{x.Recognized} 条"),
-                ("跳过", string.Join("、", x.Skipped.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => $"{s.Key} {s.Value}"))), ("忽略 no-resolve", Some(x.NoResolve))),
+                ("跳过", string.Join(L.Get("ListSeparator"), x.Skipped.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => $"{s.Key} {s.Value}"))), ("忽略 no-resolve", Some(x.NoResolve))),
             ResourceProblem.NodesSkipped x => Say(LogKind.Node, [new($"{Words.Subscription} {x.Name} 跳过 {x.Count} 个{Words.Node}，{Words.Skipped(x.Cause)}")], ("例子", x.Example)) with { About = ConclusionObjectKind.Subscription },
-            ResourceProblem.CacheUnusable { Resource: CachedResource.RuleSet } x => Say(LogKind.RuleSet, About(x.Name ?? "", "缓存不能用，重新完整下载"), ("原因", ReasonText.Of(x.Reason)), ("错误", x.Error)),
-            ResourceProblem.CacheUnusable x => Say(LogKind.System, [new("服务目录缓存不能用，重新下载")], ("原因", ReasonText.Of(x.Reason)), ("错误", x.Error)),
-            ResourceProblem.CacheRestored x => Say(LogKind.RuleSet, About(x.Name, "已重新完整下载"), ("原因", ReasonText.Of(x.Reason))),
-            ResourceProblem.ServiceCatalogFailed x => Say(LogKind.System, [new("服务目录更新失败，稍后重试")], ("原因", ReasonText.Of(x.Reason.Code, x.Reason.Params, x.Error))),
+            ResourceProblem.CacheUnusable { Resource: CachedResource.RuleSet } x => Say(LogKind.RuleSet, About(x.Name ?? "", "缓存不能用，重新完整下载"), (L.Get("Reason"), ReasonText.Of(x.Reason)), ("错误", x.Error)),
+            ResourceProblem.CacheUnusable x => Say(LogKind.System, [new("服务目录缓存不能用，重新下载")], (L.Get("Reason"), ReasonText.Of(x.Reason)), ("错误", x.Error)),
+            ResourceProblem.CacheRestored x => Say(LogKind.RuleSet, About(x.Name, "已重新完整下载"), (L.Get("Reason"), ReasonText.Of(x.Reason))),
+            ResourceProblem.ServiceCatalogFailed x => Say(LogKind.System, [new("服务目录更新失败，稍后重试")], (L.Get("Reason"), ReasonText.Of(x.Reason.Code, x.Reason.Params, x.Error))),
             ResourceProblem.ServiceCatalogUrl x => Say(LogKind.System, [new("服务目录地址无效")], ("地址", x.Url), ("错误", x.Error)),
             _ => Say(LogKind.System, [new(Case(p))]),
         };
@@ -428,10 +428,10 @@ public static class LogWords
         return p switch
         {
             RoutingProblem.FlowLimit x => Say(LogKind.System, [new($"连接数到了上限 {x.Limit}，拒绝新连接")]),
-            RoutingProblem.ResolveFailed x => Say(LogKind.Dns, [new($"分流时解析 {x.Name} 失败")], ("原因", ReasonText.Of(x.Reason.Code, x.Reason.Params, Failure(x.Category)))),
+            RoutingProblem.ResolveFailed x => Say(LogKind.Dns, [new($"分流时解析 {x.Name} 失败")], (L.Get("Reason"), ReasonText.Of(x.Reason.Code, x.Reason.Params, Failure(x.Category)))),
             RoutingProblem.UdpUnsupported x => Say(LogKind.Node, [Out(x.Outbound), new($" 不支持 UDP，丢弃发往 {x.Destination} 的数据包")]),
-            RoutingProblem.UdpFailed x => Say(LogKind.Node, [new($"UDP 发不出去，丢弃发往 {x.Destination} 的数据包")], ("原因", Failure(x.Category))),
-            RoutingProblem.DirectRetry x => Say(LogKind.System, [new($"{x.Request} 失败，{Words.Direct}再试一次")], ("原因", ReasonText.Phrase(x.Cause, null) ?? x.Cause)),
+            RoutingProblem.UdpFailed x => Say(LogKind.Node, [new($"UDP 发不出去，丢弃发往 {x.Destination} 的数据包")], (L.Get("Reason"), Failure(x.Category))),
+            RoutingProblem.DirectRetry x => Say(LogKind.System, [new($"{x.Request} 失败，{Words.Direct}再试一次")], (L.Get("Reason"), ReasonText.Phrase(x.Cause, null) ?? x.Cause)),
             RoutingProblem.DnsSelfAnswer x => Say(LogKind.Dns, [new($"当前网络 DNS 答了隧道地址 {x.Address}，已拒绝")]),
             _ => Say(LogKind.System, [new(Case(p))]),
         };
@@ -473,7 +473,7 @@ public static class LogWords
     {
         LogEvent Say(string what, params (string, string?)[] facts) => Problem(LogKind.System, "routes_changed", what, facts);
         static string List(IReadOnlyList<string>? list, bool ipv6) =>
-            string.Join("、", ipv6 ? [.. list ?? [], "全局 IPv6"] : list ?? []) is { Length: > 0 } s ? s : "无";
+            string.Join(L.Get("ListSeparator"), ipv6 ? [.. list ?? [], "全局 IPv6"] : list ?? []) is { Length: > 0 } s ? s : "无";
         var closed = ("关闭连接", r.Closed > 0 ? $"{r.Closed} 条" : null);
         return r.Change switch
         {
@@ -486,7 +486,7 @@ public static class LogWords
                 ({ } was, { } now) => $"默认网卡从 {was.Name} 换成 {now.Name}",
             }, ("网关", r.Current?.Gateway), closed),
             RoutesChangeKind.Address => Say(r.Current is { } now ? $"{now.Name} 的地址变了" : "默认网卡的地址变了",
-                ("之前", List(r.PreviousAddresses, r.PreviousGlobalIpv6)), ("现在", List(r.Addresses, r.GlobalIpv6)), closed),
+                ("之前", List(r.PreviousAddresses, r.PreviousGlobalIpv6)), (L.Get("Now"), List(r.Addresses, r.GlobalIpv6)), closed),
             _ => Say("系统报告网络变化"),
         };
     }
@@ -499,8 +499,8 @@ public static class LogWords
         {
             Lifecycle.Started x => System($"Rivulet {x.Build} 启动", ("配置文件", x.Config), ("控制接口", x.ControlSocket)),
             Lifecycle.Stopping x => System($"收到 {x.Signal}，正在停止"),
-            Lifecycle.Stopped => System("已停止"),
-            Lifecycle.Draining x => System($"等 {x.Open} 条连接结束", ("最多等", $"{x.TimeoutS} 秒")),
+            Lifecycle.Stopped => System(L.Get("Stopped")),
+            Lifecycle.Draining x => System($"等 {x.Open} 条连接结束", ("最多等", L.F("Seconds", x.TimeoutS))),
             Lifecycle.ClosingFlows x => System((x.Cause switch
             {
                 ClosingCause.Timeout => "等待超时", ClosingCause.HandoverTimeout => "交接等待超时", _ => x.Signal is { } signal ? $"收到 {signal}" : "收到信号",
@@ -514,16 +514,16 @@ public static class LogWords
                 + (x.Keeping is null ? "" : "，沿用原配置"), ("配置文件", x.Config), ("错误", x.Error)),
             Lifecycle.UpgradeStarting x => System("开始升级", ("新程序", x.Binary)),
             Lifecycle.UpgradeSpawned x => System("新进程已启动", ("进程", $"{x.Pid}")),
-            Lifecycle.UpgradeTookOver x => System($"升级完成，{x.Build}", ("用时", $"{x.ElapsedMs} ms"), ("待结束连接", $"{x.DrainingValue}"), ("其中 " + Words.Tun, $"{x.Tun}"), ("最多等", $"{x.DrainTimeoutS} 秒")),
+            Lifecycle.UpgradeTookOver x => System($"升级完成，{x.Build}", ("用时", $"{x.ElapsedMs} ms"), ("待结束连接", $"{x.DrainingValue}"), ("其中 " + Words.Tun, $"{x.Tun}"), ("最多等", L.F("Seconds", x.DrainTimeoutS))),
             Lifecycle.UpgradeFailed x => System("升级失败，本进程继续运行", ("错误", x.Error)),
             Lifecycle.ControlStopped x => System(x.Error is null ? "控制接口已停止" : "控制接口出错，停止运行", ("错误", x.Error)),
             Lifecycle.LogLevelChanged x => System($"日志级别从{LogLines.Label(x.From)}换成{LogLines.Label(x.To)}"),
-            Lifecycle.NoSleepNotification x => System("收不到睡眠通知，改看时钟", ("原因", x.Reason)),
-            Lifecycle.NetworkWatchLimited x => System($"没有 {Words.Tun} 入站时察觉不到网络变化", ("原因", x.Error)),
+            Lifecycle.NoSleepNotification x => System("收不到睡眠通知，改看时钟", (L.Get("Reason"), x.Reason)),
+            Lifecycle.NetworkWatchLimited x => System($"没有 {Words.Tun} 入站时察觉不到网络变化", (L.Get("Reason"), x.Error)),
             Lifecycle.HandoverTunMissing x => System($"交接来的 {Words.Tun} 入站 {x.Inbound} 已不在配置里"),
             Lifecycle.HandoverUnconfirmed x => System("没能通知旧进程接手完成", ("错误", x.Error)),
             Lifecycle.UpgradeResumed => System("升级没有完成，本进程继续运行"),
-            Lifecycle.UpdateRestarting x => System("新内核不能原地交接，改为重启", ("原因", x.Error)),
+            Lifecycle.UpdateRestarting x => System("新内核不能原地交接，改为重启", (L.Get("Reason"), x.Error)),
             _ => System(Case(step)),
         };
     }

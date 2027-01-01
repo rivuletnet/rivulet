@@ -84,7 +84,7 @@ public sealed partial class UpdateDialog : ContentDialog
         if (GetTemplateChild("CloseButton") is Button close) close.IsEnabled = !_update.Busy;
         _ring.IsActive = _update.Busy;
         _ring.Visibility = _update.Busy ? Visibility.Visible : Visibility.Collapsed;
-        _said.Text = _update.Busy ? "正在更新" : _update.Error is { } error ? $"更新失败：{error}" : _update.NeedsConsent ? "许可条款有变化" : "";
+        _said.Text = _update.Busy ? L.Get("Updating") : _update.Error is { } error ? $"更新失败：{error}" : _update.NeedsConsent ? "许可条款有变化" : "";
         _said.Foreground = (_update.Error is null ? Theme.Caption : Theme.Danger).Brush;
         _state.Visibility = _said.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -142,9 +142,9 @@ public sealed partial class UpdateState : StackPanel
         _text.Visibility = look.Text is null ? Visibility.Collapsed : Visibility.Visible;
         _act.Content = look.Stage switch
         {
-            UpdateStage.Ready or UpdateStage.Failed => "更新…",
+            UpdateStage.Ready or UpdateStage.Failed => L.Get("Update"),
             UpdateStage.Found or UpdateStage.Incomplete => Words.Text(TextTable.Message, "update.download"),
-            UpdateStage.Downloading => "取消",
+            UpdateStage.Downloading => L.Get("Cancel"),
             _ => "检查更新",
         };
         _act.IsEnabled = update.CanAsk && look.Stage != UpdateStage.Checking;

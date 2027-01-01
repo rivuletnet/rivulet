@@ -22,13 +22,13 @@ public sealed partial class ShareDialog : ContentDialog
     private readonly TextBlock _trouble = Build.Wrapping("", 13, Theme.Danger), _problem = Build.Wrapping("", 12.5, Theme.Danger);
     private readonly TextBlock _passphrase = Build.Text("", 16);
     private readonly StackPanel _apart;
-    private readonly Button _send = new() { Content = "发送…", MinWidth = 88 }, _copy = new() { Content = "复制", MinWidth = 88 }, _save = new() { Content = "存成文件…" };
+    private readonly Button _send = new() { Content = "发送…", MinWidth = 88 }, _copy = new() { Content = L.Get("Copy"), MinWidth = 88 }, _save = new() { Content = "存成文件…" };
 
     private ShareDialog(ShareModel model)
     {
         _model = model;
         Title = model.Title;
-        CloseButtonText = "完成";
+        CloseButtonText = L.Get("Done");
         _passphrase.FontFamily = Code;
         _none = Build.Columns("*,auto", 12, Build.Text("让对方在「配置」里点「+」，打开「导入」", 13, Theme.Caption), new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 });
         _none.Height = NearbyRow.Tall;
@@ -49,7 +49,7 @@ public sealed partial class ShareDialog : ContentDialog
             await Outbox.Copy(_model);
             _copy.Content = "已复制";
             await Task.Delay(1400);
-            _copy.Content = "复制";
+            _copy.Content = L.Get("Copy");
         });
         _save.Click += (_, _) => Try(Save);
         static TextBlock Heading(string text) => Build.Text(text, 14, null, Build.Semibold);
