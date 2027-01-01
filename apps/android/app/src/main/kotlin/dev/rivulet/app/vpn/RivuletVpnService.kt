@@ -36,6 +36,7 @@ import dev.rivulet.app.model.KernelStore
 import dev.rivulet.app.system.ExpiryReminders
 import dev.rivulet.app.system.ScreenLight
 import dev.rivulet.app.ui.shortName
+import dev.rivulet.embed.NetworkSnapshot
 import dev.rivulet.embed.Platform
 import dev.rivulet.embed.StartOptions
 import dev.rivulet.embed.Startup
@@ -272,7 +273,7 @@ class RivuletVpnService : VpnService(), Platform {
             val plan = kernelTunPlan(paths.config.path, paths.state.path, network)
             val apps = plan?.let { it.appScope.on { p -> AppIdentities.installed(this, p) } }
             if (requested != generation) return
-            val fd = plan?.let { establish(it, apps!!) }
+            val fd = plan?.let { establish(it, apps!!, network) }
             opened = plan?.let { it to apps!! }
             val startedMs = System.currentTimeMillis()
             val started = attempt.start(
@@ -309,7 +310,7 @@ class RivuletVpnService : VpnService(), Platform {
 
     /** Opens the interface anew when the routes [snapshot] asks for differ: they leave out the
      * subnet the phone is on. The system swaps it in place, and the kernel keeps every connection. */
-    private fun reroute(network: Network?, snapshot: dev.rivulet.embed.NetworkSnapshot, requested: Int) {
+    private fun reroute(snapshot: NetworkSnapshot, requested: Int) {
         val (plan, apps) = opened ?: return
         // Between two networks the routes stay as they are: the next one is about to come.
         if (snapshot.`interface` == null) return
@@ -319,7 +320,7 @@ class RivuletVpnService : VpnService(), Platform {
         if (routes == plan.routes || requested != generation) return
         val next = plan.copy(routes = routes)
         try {
-            kernelTunReplaced(establish(next, apps, network))
+            kernelTunReplaced(establish(next, apps, snapshot))
             opened = next to apps
         } catch (e: Exception) {
             Log.w("Rivulet", "cannot open the interface anew", e)
@@ -330,7 +331,7 @@ class RivuletVpnService : VpnService(), Platform {
     }
 
     /** Declares the interface to the system as [plan] says, for [apps], and returns its descriptor. */
-    private fun establish(plan: TunPlan, apps: AppScope, network: Network? = null): Int {
+    private fun establish(plan: TunPlan, apps: AppScope, network: NetworkSnapshot): Int {
         val b = Builder().setSession(plan.interfaceName ?: getString(R.string.app_name)).setMtu(plan.mtu.toInt())
         for (a in plan.addresses) b.addAddress(a.address, a.prefixLength.toInt())
         for (r in plan.routes) b.addRoute(r.address, r.prefixLength.toInt())
@@ -354,7 +355,7 @@ class RivuletVpnService : VpnService(), Platform {
             throw VpnFailure(VpnFailure.APP_REMOVED, e.message)
         }
         // Metering follows the network underneath, as [networkChanged] says while it runs.
-        network?.let { b.setUnderlyingNetworks(arrayOf(it)) }
+        network.underlyingNetworks?.let { b.setUnderlyingNetworks(it) }
         b.setConfigureIntent(openApp(this))
         val pfd = b.establish() ?: throw VpnFailure(VpnFailure.NOT_ALLOWED)
         return pfd.detachFd()
@@ -482,14 +483,17 @@ class RivuletVpnService : VpnService(), Platform {
         stopSelf(last)
     }
 
-    private fun networkChanged(network: Network?, snapshot: dev.rivulet.embed.NetworkSnapshot) {
-        // Metering and "no Internet" follow the network underneath.
-        setUnderlyingNetworks(network?.let { arrayOf(it) })
+    private val NetworkSnapshot.underlyingNetworks: Array<Network>?
+        get() = connection?.let { arrayOf(Network.fromNetworkHandle(it)) }
+
+    private fun networkChanged(snapshot: NetworkSnapshot) {
         val requested = generation
         onKernel {
             if (!running || requested != generation || !side.settings.wantRunning) return@onKernel
+            // A change during establish() must reach the new VPN, not the one being replaced.
+            setUnderlyingNetworks(snapshot.underlyingNetworks)
             kernelNetworkChanged(snapshot)
-            reroute(network, snapshot, requested)
+            reroute(snapshot, requested)
         }
     }
 
