@@ -22,7 +22,7 @@ public sealed partial class RulesPage : Page
     private const double Said = 76;
 
     private readonly RulesModel _model;
-    private readonly Segments<View> _views = new(Words.Rule, [(View.Rules, Words.Rule), (View.Sets, Words.RuleSet)], View.Rules);
+    private readonly Segments<View> _views = new(L.Get("Rules"), [(View.Rules, L.Get("Rules")), (View.Sets, L.Get("RuleSets"))], View.Rules);
     private readonly SearchBox _search;
     private readonly Rows<RuleRow> _rules;
     private readonly Rows<RuleSetStatus> _sets;
@@ -269,8 +269,8 @@ public sealed partial class RulesPage : Page
     {
         Stand(_model.Ready);
         // Until it is read there is no telling how many there are.
-        _views.SetLabel(View.Rules, Store.Config is null ? Words.Rule : $"{Words.Rule} {_model.Rules.Count}");
-        _views.SetLabel(View.Sets, _model.SetsKnown ? $"{Words.RuleSet} {_model.SetCount}" : Words.RuleSet);
+        _views.SetLabel(View.Rules, Store.Config is null ? L.Get("Rules") : $"{L.Get("Rules")} {_model.Rules.Count}");
+        _views.SetLabel(View.Sets, _model.SetsKnown ? $"{L.Get("RuleSets")} {_model.SetCount}" : L.Get("RuleSets"));
         var rules = _model.Shown;
         var sets = _model.Sets;
         void Lay()

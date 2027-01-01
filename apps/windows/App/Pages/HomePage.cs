@@ -214,7 +214,7 @@ public sealed partial class TrafficReadouts : Grid
         public void Show(double? rate, bool average, string? peak)
         {
             string direction = _upload ? Words.Upload : Words.Download;
-            _label.Text = average ? L.F("AverageRate", direction) : direction;
+            _label.Text = average ? L.F("AverageRate", direction) : _upload ? L.Get("Upload") : L.Get("Download");
             _peak.Text = peak ?? "";
             Build.Figure(_number, rate is { } r ? Format.Rate(r) : "—", 12, gap: "  ");
         }
@@ -347,8 +347,8 @@ public sealed partial class HomeTotals : Grid
             var (down, up) = _model.Today;
             var classes = _model.TodayClasses;
             details.Children.Add(Build.Text(L.Get("TrafficToday"), 14, null, Build.Semibold));
-            details.Children.Add(Build.Fact(Words.Download, Format.Bytes(down)));
-            details.Children.Add(Build.Fact(Words.Upload, Format.Bytes(up)));
+            details.Children.Add(Build.Fact(L.Get("Download"), Format.Bytes(down)));
+            details.Children.Add(Build.Fact(L.Get("Upload"), Format.Bytes(up)));
             if (classes.Total > 0) details.Children.Add(Build.Rule());
             void Share(string name, ulong bytes, bool always = false)
             {

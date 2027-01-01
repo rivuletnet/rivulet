@@ -20,6 +20,7 @@
   <data name="AddAccountDialog" xml:space="preserve"><value>Add account…</value></data>
   <data name="AddAnother" xml:space="preserve"><value>Add another</value></data>
   <data name="AddCondition" xml:space="preserve"><value>Add condition</value></data>
+  <data name="AddDevice" xml:space="preserve"><value>Add a device</value></data>
   <data name="AddGroup" xml:space="preserve"><value>Add group</value></data>
   <data name="AddNamedRule" xml:space="preserve"><value>Add rule “{0}”</value></data>
   <data name="AddNode" xml:space="preserve"><value>Add node</value></data>
@@ -103,6 +104,7 @@
   <data name="BypassedSuffix" xml:space="preserve"><value> bypassed</value></data>
   <data name="Call" xml:space="preserve"><value>Call</value></data>
   <data name="CanBeAnExitNode" xml:space="preserve"><value>Can be an exit node</value></data>
+  <data name="CanViewDevice" xml:space="preserve"><value>You can view this device</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="CannotAccessTheLocalNetwork" xml:space="preserve"><value>Cannot access the local network</value></data>
   <data name="CannotChangeTheControlInterfaceHTTPPort" xml:space="preserve"><value>Cannot change the control interface HTTP port. Keeping the old port.</value></data>
@@ -364,6 +366,7 @@
   <data name="DonTAdd" xml:space="preserve"><value>Don’t add</value></data>
   <data name="DonTSave" xml:space="preserve"><value>Don’t save</value></data>
   <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
   <data name="DownloadVia" xml:space="preserve"><value>Download via</value></data>
   <data name="DownloadedAFreshCopy" xml:space="preserve"><value>Downloaded a fresh copy</value></data>
   <data name="DrainingConnections" xml:space="preserve"><value>Draining connections</value></data>
@@ -471,6 +474,7 @@
   <data name="GlobalNode" xml:space="preserve"><value>Global node</value></data>
   <data name="GoToHome" xml:space="preserve"><value>Go to Home</value></data>
   <data name="Gradient" xml:space="preserve"><value>Gradient</value></data>
+  <data name="GradientOff" xml:space="preserve"><value>Off</value></data>
   <data name="Graphite" xml:space="preserve"><value>Graphite</value></data>
   <data name="Group" xml:space="preserve"><value>Group…</value></data>
   <data name="GroupName" xml:space="preserve"><value>Groups: {0}</value></data>
@@ -582,6 +586,7 @@
   <data name="ListenOn" xml:space="preserve"><value>Listen on</value></data>
   <data name="Loading" xml:space="preserve"><value>Loading…</value></data>
   <data name="Local" xml:space="preserve"><value>Local</value></data>
+  <data name="LocalAreaNetwork" xml:space="preserve"><value>Local network</value></data>
   <data name="LocalFile" xml:space="preserve"><value>Local file</value></data>
   <data name="LocalNetwork" xml:space="preserve"><value>Local network</value></data>
   <data name="LocalNetworkDetails" xml:space="preserve"><value>Local network details</value></data>
@@ -647,8 +652,10 @@
   <data name="Nearby" xml:space="preserve"><value>Nearby</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>Nearby devices can share with this device</value></data>
   <data name="NearbyImportHint" xml:space="preserve"><value>Ask the recipient to open Configuration, select + and choose Import.</value></data>
+  <data name="NeedsAttention" xml:space="preserve"><value>Needs attention</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>Resolve domain first</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>Not: </value></data>
+  <data name="Network" xml:space="preserve"><value>Network</value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>Network and addresses</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>Network endpoints</value></data>
   <data name="NetworkName" xml:space="preserve"><value>Network name</value></data>
@@ -922,6 +929,7 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} rule set</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} rule sets</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>Rule set update failed</value></data>
+  <data name="RuleSets" xml:space="preserve"><value>Rule sets</value></data>
   <data name="Rules" xml:space="preserve"><value>Rules</value></data>
   <data name="Running" xml:space="preserve"><value>Running</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>Running version differs from the file</value></data>
@@ -988,7 +996,9 @@
   <data name="SkippedLabel" xml:space="preserve"><value>Skipped</value></data>
   <data name="SkippedResources" xml:space="preserve"><value>{0} {1} skipped {2} ({3}), {4}</value></data>
   <data name="SleepNotificationsUnavailableUsingClockInstead" xml:space="preserve"><value>Sleep notifications unavailable. Using clock instead.</value></data>
+  <data name="SlowdownsAndFailures" xml:space="preserve"><value>Slowdowns and failures</value></data>
   <data name="SlowerSites" xml:space="preserve"><value>Slower sites</value></data>
+  <data name="SoftwareUpdate" xml:space="preserve"><value>Software update</value></data>
   <data name="SomeConditionsAreIncomplete" xml:space="preserve"><value>Some conditions are incomplete</value></data>
   <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Some Rivulet files are missing. Reinstall Rivulet.</value></data>
   <data name="Sort" xml:space="preserve"><value>Sort</value></data>
@@ -1027,6 +1037,7 @@
   <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>Subscription URL, node link or configuration text</value></data>
   <data name="SubscriptionUpdate" xml:space="preserve"><value>Subscription update</value></data>
   <data name="SubscriptionUpdateFailed" xml:space="preserve"><value>Subscription update failed: {0}</value></data>
+  <data name="Subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
   <data name="SurgeDomainList" xml:space="preserve"><value>Surge · Domain list</value></data>
   <data name="SwitchAfterExistingConnectionsEnd" xml:space="preserve"><value>Switch after existing connections end</value></data>
   <data name="SwitchAllOf" xml:space="preserve"><value>Switch all of {0}</value></data>
@@ -1172,6 +1183,7 @@
   <data name="UpgradeComplete" xml:space="preserve"><value>Upgrade complete, {0}</value></data>
   <data name="UpgradeFailedCurrentProcessStillRunning" xml:space="preserve"><value>Upgrade failed. Current process still running.</value></data>
   <data name="UpgradeIncompleteCurrentProcessStillRunning" xml:space="preserve"><value>Upgrade incomplete. Current process still running.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Upload</value></data>
   <data name="Uptime" xml:space="preserve"><value>Uptime</value></data>
   <data name="UptimePrefix" xml:space="preserve"><value>Uptime </value></data>
   <data name="Use" xml:space="preserve"><value>Use</value></data>

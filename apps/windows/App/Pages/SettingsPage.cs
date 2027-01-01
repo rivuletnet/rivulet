@@ -24,7 +24,7 @@ public sealed partial class SettingsPage : Page
     private readonly Ellipse _dot = new() { Width = 8, Height = 8 };
     private readonly StackPanel _panelMore = new(), _checks, _told = new();
     private readonly UpdateState _software;
-    private readonly Choice<bool> _reach = new(L.Get("ListenOn"), [(false, Words.Kind(ConclusionObjectKind.Device)), (true, Words.Word("link_path", "lan"))], false);
+    private readonly Choice<bool> _reach = new(L.Get("ListenOn"), [(false, Words.Kind(ConclusionObjectKind.Device)), (true, L.Get("LocalAreaNetwork"))], false);
     private readonly PortField _port;
     private readonly TextBlock _service = Build.Text("", 12.5, Theme.Caption);
     private readonly TroubleLine _failed = new() { Margin = new(16, 0, 16, 10) };
@@ -250,7 +250,7 @@ public sealed partial class SettingsPage : Page
                 column.Children.Add(part);
             }
         }
-        Group(Words.Level(ConclusionLevel.NeedsYou), NoticeTopics.NeedsYou);
+        Group(L.Get("NeedsAttention"), NoticeTopics.NeedsYou);
         Group(null, NoticeTopic.TellsWhy);
         Group(L.Get("AppMessages"), NoticeTopics.Messages);
         return Build.Card(column);
@@ -351,7 +351,7 @@ public sealed partial class SettingsPage : Page
         bool open = Store.Status.IsOpen;
         if (App.Preferences.Kept) _startup.IsOn = Startup.On;
         _dot.Fill = (Store.State == RunState.Running ? Theme.Ok : Theme.T3).Brush;
-        _state.Text = Store.State switch { RunState.Running => Words.Word("tailscale_state.running"), RunState.Starting => L.Get("Connecting"), _ => open ? L.Get("Stopped") : L.Get("NotConnected") };
+        _state.Text = Store.State switch { RunState.Running => L.Get("Running"), RunState.Starting => L.Get("Connecting"), _ => open ? L.Get("Stopped") : L.Get("NotConnected") };
         _version.Text = open ? KernelVersion ?? "" : "";
         _software.Fill();
         _checks.Visibility = _told.Visibility = App.Update.Look is null ? Visibility.Collapsed : Visibility.Visible;

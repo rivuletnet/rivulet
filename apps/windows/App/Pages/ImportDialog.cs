@@ -181,11 +181,11 @@ public sealed partial class ImportDialog : ContentDialog
             if (ConfigText.Format(p.Format) is { } format) _found.Children.Add(Labelled(L.Get("Format"), Build.Text(format)));
             string holds = Words.Join(new (string Name, int Count)[]
             {
-                (Words.Node, f.Nodes.Count), (L.Get("NodeSources"), f.Subscriptions.Count), (Words.Kind(ConclusionObjectKind.Group), f.Groups.Count), (Words.Rule, f.Rules.Count), (Words.RuleSet, f.RuleSets.Count),
+                (L.Get("Nodes"), f.Nodes.Count), (L.Get("NodeSources"), f.Subscriptions.Count), (Words.Kind(ConclusionObjectKind.Group), f.Groups.Count), (L.Get("Rules"), f.Rules.Count), (L.Get("RuleSets"), f.RuleSets.Count),
             }.Where(c => c.Count > 0).Select(c => $"{c.Name} {c.Count}"));
             _found.Children.Add(Labelled(L.Get("Contents"), Build.Wrapping(holds)));
         }
-        else _found.Children.Add(Labelled(L.Get("Contents"), Build.Text($"{Words.Node} {found.Nodes.Count}")));
+        else _found.Children.Add(Labelled(L.Get("Contents"), Build.Text($"{L.Get("Nodes")} {found.Nodes.Count}")));
         if (found.Expired is { } expired) _found.Children.Add(Build.Row(7, Symbol.WarningFilled.View(13, Theme.Danger), Build.Text(expired, 13, Theme.Danger)));
         if (found.Left.Count > 0)
         {

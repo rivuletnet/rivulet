@@ -33,7 +33,7 @@ public static class RerouteMenu
         foreach (string to in ways[true]) menu.Items.Add(Way(to));
         if (ways[false].Any())
         {
-            var nodes = new MenuFlyoutSubItem { Text = Words.Node };
+            var nodes = new MenuFlyoutSubItem { Text = L.Get("Nodes") };
             foreach (string to in ways[false]) nodes.Items.Add(Way(to));
             menu.Items.Add(nodes);
         }

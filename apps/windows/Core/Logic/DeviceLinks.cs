@@ -28,7 +28,7 @@ public static class DeviceLinks
     /// <summary>`已连接 · 局域网`, or when it last was and why it is away.</summary>
     public static string State(LinkedDevice d, ulong now)
     {
-        if (d.State == LinkState.Connected) return Words.Join(L.Get("Connected"), d.Via switch { LinkPath.Lan => Words.Word("link_path", "lan"), LinkPath.Tailnet => "Tailscale", _ => null });
+        if (d.State == LinkState.Connected) return Words.Join(L.Get("Connected"), d.Via switch { LinkPath.Lan => L.Get("LocalAreaNetwork"), LinkPath.Tailnet => "Tailscale", _ => null });
         string key = "link_state." + d.State.Name();
         // A computer has no VPN to turn off: its kernel stops.
         if (d.State == LinkState.Stopped && d.Platform is not (LinkPlatform.Ios or LinkPlatform.Android)) key += "/computer";
@@ -36,7 +36,7 @@ public static class DeviceLinks
     }
 
     /// <summary>That a device lets this computer look at it; null when it does not.</summary>
-    public static string? Lets(LinkedDevice d) => d.LetsLook == true && d.State != LinkState.Removed ? Said("link_may_look") : null;
+    public static string? Lets(LinkedDevice d) => d.LetsLook == true && d.State != LinkState.Removed ? L.Get("CanViewDevice") : null;
 
     /// <summary>That a device may look at this computer, and that it does or when it last did, and whether it may change it too; null when it may not.</summary>
     public static string? May(LinkedDevice d, bool looks, ulong now) => d.Access is not { } access || d.State == LinkState.Removed ? null
