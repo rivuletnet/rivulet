@@ -31,12 +31,12 @@ public struct ProfileDifference: Equatable, Sendable {
         /// What it has more, less and otherwise, a line each; the names it leaves out are in `all`.
         public func lines(all: Bool = false) -> [String] {
             if let hands {
-                let own = TextTable.text(.message, "profile_own"), provider = "跟随机场"
+                let own = TextTable.text(.message, "profile_own"), provider = L("跟随机场")
                 return [hands == .own ? "\(provider) → \(own)" : "\(own) → \(provider)"]
             }
             if moved.count == 2 { return [moved.map(Labels.outbound).joined(separator: " → ")] }
             var lines = [("compare_more", added), ("compare_less", removed), ("compare_other", edited)].compactMap { key, names in
-                names.isEmpty ? nil : TextTable.text(.message, key, ["names": all ? names.joined(separator: "、") : Explanation.short(names, max: 3)])
+                names.isEmpty ? nil : TextTable.text(.message, key, ["names": all ? names.joined(separator: L("、")) : Explanation.short(names, max: 3)])
             }
             if lines.isEmpty { lines = [TextTable.text(.message, reordered ? "compare_order" : "compare_differs")] }
             return lines

@@ -20,7 +20,7 @@ struct PairedDevices: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text("设备").font(.headline)
+                Text(L("设备")).font(.headline)
                 Spacer()
                 if devices.busy { ProgressView().controlSize(.mini) }
                 Menu {
@@ -51,17 +51,17 @@ struct PairedDevices: View {
         .padding(.horizontal, 16).padding(.vertical, 9)
         // A sheet's content is not told that it goes away, so closing it is what takes the code back.
         .sheet(item: Binding(get: { pairing }, set: { if $0 == nil { pairing?.close() }; pairing = $0 })) { PairingSheet(model: $0) }
-        .alert("改名", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { device in
+        .alert(L("改名"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { device in
             TextField(device.name, text: $draft)
-            Button("好") { devices.rename(device.id, draft) }
-            Button("取消", role: .cancel) {}
+            Button(L("好")) { devices.rename(device.id, draft) }
+            Button(L("取消"), role: .cancel) {}
         }
         .confirmationDialog(
             TextTable.text(.message, "link_remove", ["device": removing?.name ?? ""]),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing
         ) { device in
-            Button("移除", role: .destructive) { devices.remove(device.id) }
-            Button("取消", role: .cancel) {}
+            Button(L("移除"), role: .destructive) { devices.remove(device.id) }
+            Button(L("取消"), role: .cancel) {}
         } message: { _ in
             Text(TextTable.text(.message, "link_remove/body"))
         }
@@ -111,7 +111,7 @@ struct PairedDevices: View {
             if access != nil { CopyCommand(command: command(device, in: links)) }
             Menu {
                 if let host = peer.host, host.state != .removed {
-                    Button("跟随配置…") { store.window?.follow(from: host) }
+                    Button(L("跟随配置…")) { store.window?.follow(from: host) }
                 }
                 if device.state != .removed {
                     Toggle(DevicesModel.Permission.look.title, isOn: devices.switched(.look, device))
@@ -120,18 +120,18 @@ struct PairedDevices: View {
                     }
                     Divider()
                 }
-                Button("改名…") {
+                Button(L("改名…")) {
                     draft = device.name
                     renaming = device
                 }
                 Divider()
-                Button("移除…", role: .destructive) { removing = device }
+                Button(L("移除…"), role: .destructive) { removing = device }
             } label: {
                 Image(systemName: "ellipsis.circle").font(.system(size: 15))
                     .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .menuStyle(.button).menuIndicator(.hidden).buttonStyle(OverviewButtonStyle(horizontalInset: 0))
-            .help("管理 \(device.name)").accessibilityLabel("管理 \(device.name)")
+            .help(L("管理 %@", device.name)).accessibilityLabel(L("管理 %@", device.name))
         }
         .padding(.vertical, plain ? 0 : 7).frame(minHeight: plain ? 38 : 50)
     }

@@ -52,11 +52,11 @@ public enum ConclusionText {
         }
         if args["outbounds"] != nil { out["outbound_count"] = "\(list("outbounds").count)" }
         if args["states"] != nil {
-            out["states"] = list("states").map { TextTable.text(.word, "insight_state.\($0)") }.joined(separator: "、")
+            out["states"] = list("states").map { TextTable.text(.word, "insight_state.\($0)") }.joined(separator: L("、"))
         }
         if let which = args["which"] { out["which"] = TextTable.text(.word, "capture_way.\(which)") }
         if args["stores"] != nil {
-            out["stores"] = list("stores").map { TextTable.text(.word, "state_store.\($0)") }.joined(separator: "、")
+            out["stores"] = list("stores").map { TextTable.text(.word, "state_store.\($0)") }.joined(separator: L("、"))
         }
         if let ms = args["expire_ms"].flatMap(UInt64.init) { out["expire_day"] = day(ms) }
         if let used = args["used_bytes"].flatMap(UInt64.init), let total = args["total_bytes"].flatMap(UInt64.init) {
@@ -80,7 +80,7 @@ public enum ConclusionText {
     /// `12月14日`: when a subscription expires, in local time.
     static func day(_ ms: UInt64) -> String {
         let d = Calendar.current.dateComponents([.month, .day], from: Date(timeIntervalSince1970: Double(ms) / 1000))
-        return "\(d.month ?? 0)月\(d.day ?? 0)日"
+        return L("%@月%@日", d.month ?? 0, d.day ?? 0)
     }
 
     /// The sentence the kernel names in the `text` of a conclusion or an attention item
@@ -127,7 +127,7 @@ public enum ConclusionText {
     /// A conclusion the kernel handles, in one line: `IPv6 不通，改走 IPv4`.
     public static func handled(_ headline: String, action: String?) -> String {
         guard let action else { return headline }
-        return headline + "，" + self.action(action)
+        return headline + L("，") + self.action(action)
     }
 }
 

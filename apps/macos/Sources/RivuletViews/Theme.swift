@@ -55,7 +55,7 @@ public struct LatencyLabel: View {
         let content = HStack(spacing: 5) {
             if testing {
                 ProgressView().controlSize(.mini).frame(width: 7, height: 7)
-                Text("测量中").foregroundStyle(Theme.t3)
+                Text(L("测量中")).foregroundStyle(Theme.t3)
             } else {
                 Dot(color: Theme.tone(LatencyTone(result)))
                 Text(LatencyText.short(result)).foregroundStyle(result == nil ? Theme.t4 : Theme.t2)
@@ -64,7 +64,7 @@ public struct LatencyLabel: View {
         .font(Self.font.monospacedDigit())
         .lineLimit(1)
         .frame(minWidth: compact ? nil : 64, alignment: .trailing)
-        .help(testing ? "正在测速" : LatencyText.detail(result, now: Date()))
+        .help(testing ? L("正在测速") : LatencyText.detail(result, now: Date()))
         if let onTest {
             Button(action: onTest) { content }.buttonStyle(.plain).disabled(testing)
         } else {

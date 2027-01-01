@@ -7,9 +7,9 @@ package struct LibraryFilter: Hashable {
 
         package var title: String {
             switch self {
-            case .local: "本地节点"
-            case .groups: "其他组"
-            case .builtins: "内置出口"
+            case .local: L("本地节点")
+            case .groups: L("其他组")
+            case .builtins: L("内置出口")
             case .subscription(let source): source
             }
         }
@@ -58,7 +58,7 @@ package struct LibraryIndex {
             tags.compactMap { tag in
                 guard !excluded.contains(tag) else { return nil }
                 let name = source.map { NodeName.short(tag, source: $0) } ?? Labels.outbound(tag)
-                let detail = selectorNames.contains(tag) ? "订阅组" : NodePresentation.subtitle(tag, in: store)
+                let detail = selectorNames.contains(tag) ? L("订阅组") : NodePresentation.subtitle(tag, in: store)
                 let protocolName = detail.range(of: " · ").map { String(detail[..<$0.lowerBound]) } ?? detail
                 return Entry(id: tag, name: name, detail: detail, searchDetail: protocolName)
             }
@@ -108,9 +108,9 @@ package struct LibraryIndex {
             try draft.setNodes(picked, of: source, selected: selected) { names[$0] ?? [] }
             return nil
         } catch GroupPick.SelectionError.sharedName {
-            return "另一个订阅有同名节点，这次选择会影响它。"
+            return L("另一个订阅有同名节点，这次选择会影响它。")
         } catch {
-            return "与本组订阅筛选冲突，请先调整筛选规则。"
+            return L("与本组订阅筛选冲突，请先调整筛选规则。")
         }
     }
 }
@@ -132,9 +132,9 @@ extension [GroupSource.ID: [String]] {
 extension GroupKind {
     package var strategyName: String {
         switch self {
-        case .selector: "手动选择"
-        case .urltest: "延迟优选"
-        case .fallback: "故障转移"
+        case .selector: L("手动选择")
+        case .urltest: L("延迟优选")
+        case .fallback: L("故障转移")
         case .unknown(let name): name
         }
     }

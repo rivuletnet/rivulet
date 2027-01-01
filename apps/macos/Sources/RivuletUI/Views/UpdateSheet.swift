@@ -34,11 +34,11 @@ struct UpdateSheet: View {
             HStack(spacing: 10) {
                 if update.busy { ProgressView().controlSize(.small) }
                 if let error = update.error {
-                    Text("更新失败：\(error)").font(.callout).foregroundStyle(Theme.danger).lineLimit(2)
+                    Text(L("更新失败：%@", error)).font(.callout).foregroundStyle(Theme.danger).lineLimit(2)
                 }
                 Spacer(minLength: 0)
-                Button("以后") { dismiss() }.keyboardShortcut(.cancelAction).disabled(update.busy)
-                Button("更新") { model.installUpdate() }.keyboardShortcut(.defaultAction)
+                Button(L("以后")) { dismiss() }.keyboardShortcut(.cancelAction).disabled(update.busy)
+                Button(L("更新")) { model.installUpdate() }.keyboardShortcut(.defaultAction)
                     .disabled(update.busy || !ready)
             }
             .padding(18)

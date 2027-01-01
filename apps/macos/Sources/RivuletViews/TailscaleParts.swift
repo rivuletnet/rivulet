@@ -8,13 +8,13 @@ extension TailscaleStatus {
     public var deviceFacts: [(String, String)] {
         var rows: [(String, String)] = []
         if let suffix = magicDnsSuffix { rows.append(("MagicDNS", suffix)) }
-        if let files = taildrop { rows.append(("文件", TailscaleText.taildrop(files))) }
-        if let exit = exitNode, exitNodeOff != true { rows.append(("本地网络", exit.allowLanAccess ? TextTable.text(.word, "mode.direct") : "经出口节点")) }
-        if let m = portMapping { rows.append(("端口映射", ExitNodeText.portMapping(m))) }
-        if let relay = homeRelayName ?? homeRelay { rows.append(("主中继", relay)) }
-        if let user = node?.user { rows.append(("账号", user)) }
-        if let exp = node?.keyExpiryMs { rows.append(("密钥到期", Format.date(exp))) }
-        if let wake = wakeRelay { rows.append(("唤醒后", ReasonText.text(wake.code, wake.params, message: wake.code.rawValue))) }
+        if let files = taildrop { rows.append((L("文件"), TailscaleText.taildrop(files))) }
+        if let exit = exitNode, exitNodeOff != true { rows.append((L("本地网络"), exit.allowLanAccess ? TextTable.text(.word, "mode.direct") : L("经出口节点"))) }
+        if let m = portMapping { rows.append((L("端口映射"), ExitNodeText.portMapping(m))) }
+        if let relay = homeRelayName ?? homeRelay { rows.append((L("主中继"), relay)) }
+        if let user = node?.user { rows.append((L("账号"), user)) }
+        if let exp = node?.keyExpiryMs { rows.append((L("密钥到期"), Format.date(exp))) }
+        if let wake = wakeRelay { rows.append((L("唤醒后"), ReasonText.text(wake.code, wake.params, message: wake.code.rawValue))) }
         return rows
     }
 
@@ -35,10 +35,10 @@ extension PeerPing {
 
     /// Tooltip: when, and the address the answer came from.
     public func detail(now: Date) -> String {
-        var s = "\(Format.clock(atMs))（\(Format.ago(atMs, now: now))）"
+        var s = L("%@（%@）", Format.clock(atMs), Format.ago(atMs, now: now))
         if case .answered(let r) = state {
             s += "\n\(r.peer)  \(r.ip)"
-            if let d = r.directAddress { s += "\n直连端点 \(d)" }
+            if let d = r.directAddress { s += L("\n直连端点 %@", d) }
         }
         return s
     }
@@ -74,9 +74,9 @@ public struct TransferCell: View {
             .help(
                 t.error == nil
                     ? "\(t.name)  \(Format.bytes(Double(t.sent))) / \(Format.bytes(Double(t.size)))"
-                    : ["\(t.name)：\(t.reasonText)", t.reasonHelp].compactMap { $0 }.joined(separator: "\n"))
+                    : [L("%@：%@", t.name, t.reasonText), t.reasonHelp].compactMap { $0 }.joined(separator: "\n"))
         } else {
-            Text(peer.taildropTarget == true ? "可发送" : "—").foregroundStyle(.tertiary)
+            Text(peer.taildropTarget == true ? L("可发送") : "—").foregroundStyle(.tertiary)
         }
     }
 }

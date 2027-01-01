@@ -16,8 +16,8 @@ struct Tag: View {
         switch store.status {
         case .open:
             return TextTable.text(.word, "tailscale_state.running")
-        case .connecting: return "连接中…"
-        case .retrying(let reason): return store.stoppedOnPurpose ? "已停止" : reason
+        case .connecting: return L("连接中…")
+        case .retrying(let reason): return store.stoppedOnPurpose ? L("已停止") : reason
         case .stopped: return TextTable.text(.word, "io_kind.not connected")
         }
     }

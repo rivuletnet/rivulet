@@ -57,8 +57,8 @@ package final class LinkInvestigation {
             switch self {
             case .source: TextTable.text(.objectKind, "app")
             case .site: TextTable.text(.objectKind, "site")
-            case .host: "目标"
-            case .exit: "出口"
+            case .host: L("目标")
+            case .exit: L("出口")
             }
         }
 
@@ -71,8 +71,17 @@ package final class LinkInvestigation {
             }
         }
     }
-    package enum Rank: String, CaseIterable {
-        case count = "连接数", rate = "实时速率", bytes = "累计流量", name = "名称"
+    package enum Rank: Hashable, CaseIterable {
+        case count, rate, bytes, name
+
+        package var title: String {
+            switch self {
+            case .count: L("连接数")
+            case .rate: L("实时速率")
+            case .bytes: L("累计流量")
+            case .name: L("名称")
+            }
+        }
     }
     package enum Order: CaseIterable, Hashable {
         case recent, ended, downRate, upRate, bytes, latency
@@ -82,12 +91,12 @@ package final class LinkInvestigation {
 
         package var label: String {
             switch self {
-            case .recent: "最近开始"
-            case .ended: "最近结束"
-            case .downRate: "下载速率"
-            case .upRate: "上传速率"
-            case .bytes: "累计流量"
-            case .latency: "首字节耗时"
+            case .recent: L("最近开始")
+            case .ended: L("最近结束")
+            case .downRate: L("下载速率")
+            case .upRate: L("上传速率")
+            case .bytes: L("累计流量")
+            case .latency: L("首字节耗时")
             }
         }
 

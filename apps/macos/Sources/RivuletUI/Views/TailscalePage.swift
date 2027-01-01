@@ -57,7 +57,7 @@ struct TailscalePage: View {
         return EndpointDirectory(
             search: $model.search, scope: $model.filter.scope,
             scopes: [.all, .online, .direct, .relay, .offline], counts: directory.counts,
-            prompt: "搜索设备、地址或标签", inspecting: selected != nil
+            prompt: L("搜索设备、地址或标签"), inspecting: selected != nil
         ) {
             PeerFilterMenu(model: model)
         } rows: { room in
@@ -95,10 +95,10 @@ private struct PeerFilterMenu: View {
     var body: some View {
         let filtered = model.filter.exit || model.filter.files
         Menu {
-            Toggle("能当出口节点", isOn: $model.filter.exit)
-            Toggle("能收文件", isOn: $model.filter.files)
+            Toggle(L("能当出口节点"), isOn: $model.filter.exit)
+            Toggle(L("能收文件"), isOn: $model.filter.files)
             Divider()
-            Button("清除筛选") {
+            Button(L("清除筛选")) {
                 model.search = ""
                 model.filter = TailscaleFilter()
             }
@@ -110,8 +110,8 @@ private struct PeerFilterMenu: View {
                 .frame(width: 28, height: 28).contentShape(Rectangle())
         }
         .menuStyle(.button).buttonStyle(OverviewButtonStyle(horizontalInset: 0)).menuIndicator(.hidden)
-        .help(model.filter.summary ?? "按设备能力筛选")
-        .accessibilityLabel("按设备能力筛选")
+        .help(model.filter.summary ?? L("按设备能力筛选"))
+        .accessibilityLabel(L("按设备能力筛选"))
     }
 }
 
@@ -144,15 +144,15 @@ private struct PeerList: View {
             let picked = shown.filter { ids.contains($0.id) }
             if picked.count == 1, let p = picked.first {
                 if p.taildropTarget == true {
-                    Button("发送文件…", systemImage: "square.and.arrow.up") { chooseFiles(for: p, store: store, endpoint: status.name) }
+                    Button(L("发送文件…"), systemImage: "square.and.arrow.up") { chooseFiles(for: p, store: store, endpoint: status.name) }
                 }
                 if p.exitNode && p.exitNodeInUse != true {
-                    Button { store.useExitNode(p, in: status) } label: { Label(menu: "设为出口节点", .site) }
+                    Button { store.useExitNode(p, in: status) } label: { Label(menu: L("设为出口节点"), .site) }
                 }
                 if store.pingResult(p, endpoint: status.name)?.state == .running {
-                    Button("停止探测", systemImage: "stop.circle") { store.stopPing(p, endpoint: status.name) }
+                    Button(L("停止探测"), systemImage: "stop.circle") { store.stopPing(p, endpoint: status.name) }
                 } else {
-                    Button("探测路径", systemImage: "dot.radiowaves.left.and.right") {
+                    Button(L("探测路径"), systemImage: "dot.radiowaves.left.and.right") {
                         model.selection = p.id
                         store.ping(p, endpoint: status.name)
                     }
@@ -160,12 +160,12 @@ private struct PeerList: View {
                 }
                 Divider()
             }
-            Button("拷贝地址", systemImage: "doc.on.doc") { copy(picked.compactMap(\.addresses.first)) }
-            Button("拷贝名字", systemImage: "tag") { copy(picked.map(\.name)) }
+            Button(L("拷贝地址"), systemImage: "doc.on.doc") { copy(picked.compactMap(\.addresses.first)) }
+            Button(L("拷贝名字"), systemImage: "tag") { copy(picked.map(\.name)) }
         }
         .overlay {
             if shown.isEmpty {
-                PeerEmptyState(empty: status.peers.isEmpty, kind: "设备") {
+                PeerEmptyState(empty: status.peers.isEmpty, kind: L("设备")) {
                     model.filter = TailscaleFilter()
                     model.search = ""
                 }
@@ -181,8 +181,8 @@ func chooseFiles(for peer: TailscalePeer, store: KernelStore, endpoint: String) 
     panel.canChooseFiles = true
     panel.canChooseDirectories = false
     panel.allowsMultipleSelection = true
-    panel.prompt = "发送"
-    panel.message = "发送到 \(peer.hostname.isEmpty ? peer.name : peer.hostname)"
+    panel.prompt = L("发送")
+    panel.message = L("发送到 %@", peer.hostname.isEmpty ? peer.name : peer.hostname)
     guard panel.runModal() == .OK else { return }
     store.sendFiles(panel.urls, to: peer, endpoint: endpoint)
 }
@@ -208,7 +208,7 @@ private struct TailnetHeading: View {
                             .frame(width: 17, height: 17).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("本机网络详情").accessibilityLabel("本机网络详情")
+                    .help(L("本机网络详情")).accessibilityLabel(L("本机网络详情"))
                 }
             } actions: {
                 exitMenu
@@ -233,7 +233,7 @@ private struct TailnetHeading: View {
                 .frame(maxHeight: 130)
                 .scrollBounceBehavior(.basedOnSize)
                 .modifier(FocusSurface())
-                .contextMenu { Button("拷贝") { copy(facts.map { "\($0.0) \($0.1)" }) } }
+                .contextMenu { Button(L("拷贝")) { copy(facts.map { "\($0.0) \($0.1)" }) } }
             }
         }
     }
@@ -244,22 +244,22 @@ private struct TailnetHeading: View {
         let configured = ExitNodeText.restorable(status)
         if !choices.isEmpty || current != nil || configured != nil {
             let active = status.exitNodeOff != true ? status.exitNode : nil
-            let name = active.map { shortTailnetName($0.peer ?? $0.selector, suffix: status.magicDnsSuffix) } ?? "不用"
+            let name = active.map { shortTailnetName($0.peer ?? $0.selector, suffix: status.magicDnsSuffix) } ?? L("不用")
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 9) {
                     if let active, !active.usable {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.reject)
-                            .help(active.problem ?? "出口节点不可用")
+                            .help(active.problem ?? L("出口节点不可用"))
                     }
-                    Text("出口节点").font(.callout).foregroundStyle(.secondary).fixedSize()
+                    Text(L("出口节点")).font(.callout).foregroundStyle(.secondary).fixedSize()
                     Menu {
-                        Picker("出口节点", selection: Binding(get: { current ?? "" }, set: { id in
+                        Picker(L("出口节点"), selection: Binding(get: { current ?? "" }, set: { id in
                             guard id != (current ?? "") else { return }
                             let peer = choices.first { $0.id == id }
                             guard id.isEmpty || peer != nil else { return }
                             model.store.chooseExitNode(peer, in: status)
                         })) {
-                            Text("不用").tag("")
+                            Text(L("不用")).tag("")
                             Divider()
                             ForEach(choices) { peer in
                                 Text(shortTailnetName(peer.name, suffix: status.magicDnsSuffix)).tag(peer.id)
@@ -279,12 +279,12 @@ private struct TailnetHeading: View {
                         .contentShape(Capsule())
                     }
                     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                    .help(name).accessibilityLabel("出口节点，\(name)")
+                    .help(name).accessibilityLabel(L("出口节点，%@", name))
                 }
                 if let configured {
-                    Button("恢复 \(configured)") { model.store.setExitNode(nil, endpoint: status.name) }
+                    Button(L("恢复 %@", configured)) { model.store.setExitNode(nil, endpoint: status.name) }
                         .buttonStyle(.link).font(.caption).lineLimit(1).truncationMode(.middle)
-                        .help("回到本机设置里的出口节点 \(configured)")
+                        .help(L("回到本机设置里的出口节点 %@", configured))
                 }
             }
             .frame(maxWidth: 255, alignment: .trailing)
@@ -331,7 +331,7 @@ private struct TailnetRow: View {
     }
 
     @ViewBuilder private func pingIndicator(_ ping: PeerPing, dense: Bool) -> some View {
-        let presence = peer.online.map { $0 ? "控制端在线" : "控制端离线" } ?? "控制端状态未知"
+        let presence = peer.online.map { $0 ? L("控制端在线") : L("控制端离线") } ?? L("控制端状态未知")
         HStack(spacing: 5) {
             switch ping.state {
             case .running:
@@ -341,11 +341,11 @@ private struct TailnetRow: View {
                 Text("\(ping.samples.count + 1)/\(PeerPing.limit)").foregroundStyle(Theme.accentText)
             case .noReply:
                 if !dense { Text(presence).foregroundStyle(Theme.t3) }
-                Text("探测无响应").foregroundStyle(Theme.temporary)
+                Text(L("探测无响应")).foregroundStyle(Theme.temporary)
             case .failed:
-                Text("探测出错").foregroundStyle(Theme.temporary)
+                Text(L("探测出错")).foregroundStyle(Theme.temporary)
             case .answered(let result):
-                Text(result.directAddress != nil ? TextTable.text(.word, "mode.direct") : result.relay != nil ? "中继" : "已响应")
+                Text(result.directAddress != nil ? TextTable.text(.word, "mode.direct") : result.relay != nil ? L("中继") : L("已响应"))
                 Text(Format.ms(result.latencyMs)).foregroundStyle(Theme.t2)
             case .stopped:
                 EmptyView()
@@ -365,7 +365,7 @@ private struct TailnetRow: View {
             } else if peer.online == false {
                 Text(PeerText.lastOnline(peer, now: Date())).foregroundStyle(.secondary)
             } else if peer.online == nil {
-                Text("状态未知").foregroundStyle(.secondary)
+                Text(L("状态未知")).foregroundStyle(.secondary)
             } else {
                 layout {
                     HStack(spacing: 5) {

@@ -9,11 +9,11 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
 
         public var title: String {
             switch self {
-            case .capture: "接管"
+            case .capture: L("接管")
             case .dns: "DNS"
-            case .route: "路由"
-            case .probe: "试连"
-            case .events: "事件"
+            case .route: L("路由")
+            case .probe: L("试连")
+            case .events: L("事件")
             }
         }
     }
@@ -55,7 +55,7 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
         var rows = [capture(d.capture), dns(d.dns), route(d.route), probe(d.probe, network: d.network), events(d.events)]
         // A failed step without a result to show leads with why it failed.
         for i in rows.indices {
-            if let f = failures[i], ["—", TextTable.text(.reason, "dns.no_addresses"), "未连上"].contains(rows[i].value) {
+            if let f = failures[i], ["—", TextTable.text(.reason, "dns.no_addresses"), L("未连上")].contains(rows[i].value) {
                 rows[i].value = ReasonText.text(f.code, f.params, message: failureLabel(f.class))
             }
         }
@@ -78,16 +78,16 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
         if let failure { out.append(Detail(label: failureLabel(failure.class), value: failure.reasonText, help: failure.reasonHelp)) }
         if let skipped {
             let text = ReasonText.text(code, params, message: skipped)
-            out.append(Detail(label: "跳过", value: text, help: text == skipped ? nil : skipped))
+            out.append(Detail(label: L("跳过"), value: text, help: text == skipped ? nil : skipped))
         }
         if let details, !details.isEmpty {
             for d in details {
                 let text = ReasonText.text(d.code, d.params, message: d.message)
-                out.append(Detail(label: "前提", value: text, help: text == d.message ? nil : d.message))
+                out.append(Detail(label: L("前提"), value: text, help: text == d.message ? nil : d.message))
             }
         } else {
             // Kernels older than the coded assumptions only send the English words.
-            for a in assumptions { out.append(Detail(label: "前提", value: a)) }
+            for a in assumptions { out.append(Detail(label: L("前提"), value: a)) }
         }
         return out
     }
@@ -99,28 +99,28 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
         if let c = s.result {
             let desired = CaptureLook.label(c.desired)
             if c.standby {
-                value = "待机"
+                value = L("待机")
             } else if c.actual.systemProxy == c.desired.systemProxy && c.actual.tun == c.desired.tun {
                 value = desired
             } else {
                 let look = CaptureLook(c)
-                value = "\(desired) · \(look.tag ?? "不一致")"
+                value = "\(desired) · \(look.tag ?? L("不一致"))"
                 // A mismatch is worth a look; it does not stop the other steps.
                 if state == .ok { state = .warning }
             }
-            details.append(Detail(label: "想要", value: desired + (c.desired.inbound.map { " · \($0)" } ?? "")))
-            details.append(Detail(label: "实际", value: CaptureLook.label(c.actual) ?? "无法读取"))
+            details.append(Detail(label: L("想要"), value: desired + (c.desired.inbound.map { " · \($0)" } ?? "")))
+            details.append(Detail(label: L("实际"), value: CaptureLook.label(c.actual) ?? L("无法读取")))
             if let tun = c.tun {
-                if let wake = tun.wakeDns { details.append(Detail(label: "唤醒后 DNS", value: ReasonText.text(wake.code, wake.params, message: wake.code.rawValue))) }
-                details.append(Detail(label: "网卡", value: "\(tun.interface) · \(tun.interfacePresent == true ? "在" : "缺失")"))
+                if let wake = tun.wakeDns { details.append(Detail(label: L("唤醒后 DNS"), value: ReasonText.text(wake.code, wake.params, message: wake.code.rawValue))) }
+                details.append(Detail(label: L("网卡"), value: "\(tun.interface) · \(tun.interfacePresent == true ? L("在") : L("缺失"))"))
                 if let missing = tun.routesMissing, !missing.isEmpty {
-                    details.append(Detail(label: "缺少路由", value: missing.joined(separator: "、")))
+                    details.append(Detail(label: L("缺少路由"), value: missing.joined(separator: L("、"))))
                 }
             }
             if let http = c.systemProxy?.http, http.enabled {
                 details.append(Detail(label: TextTable.text(.word, "capture_way.system_proxy"), value: "\(http.host ?? "—"):\(http.port.map(String.init) ?? "—")"))
             }
-            if c.code != nil || c.reason != nil { details.append(Detail(label: "原因", value: c.reasonText, help: c.reasonHelp)) }
+            if c.code != nil || c.reason != nil { details.append(Detail(label: L("原因"), value: c.reasonText, help: c.reasonHelp)) }
         }
         details += common(s.assumptions, details: s.assumptionDetails, failure: s.failure, skipped: s.skipped, code: s.code, params: s.params)
         return DiagnoseRow(step: .capture, state: state, value: value, elapsedMs: s.elapsedMs, elapsedUs: s.elapsedUs, details: details)
@@ -128,17 +128,17 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
 
     static func dns(_ s: DiagnoseStep2) -> DiagnoseRow {
         var details: [Detail] = []
-        var value = s.skipped == nil ? "—" : "跳过"
+        var value = s.skipped == nil ? "—" : L("跳过")
         if let r = s.result {
-            let first = r.addresses.prefix(2).joined(separator: "、")
-            let more = r.addresses.count > 2 ? " 等 \(r.addresses.count) 个" : ""
+            let first = r.addresses.prefix(2).joined(separator: L("、"))
+            let more = r.addresses.count > 2 ? L(" 等 %@ 个", r.addresses.count) : ""
             let source = r.queries.first { !$0.addresses.isEmpty }.map(Self.answerSource)
             value = r.addresses.isEmpty ? TextTable.text(.reason, "dns.no_addresses") : first + more + (source.map { " · \($0)" } ?? "")
             for q in r.queries {
                 var parts: [String] = []
                 // A failed query says why at the end instead of `没有地址`.
                 if !q.addresses.isEmpty {
-                    parts.append(q.addresses.joined(separator: "、"))
+                    parts.append(q.addresses.joined(separator: L("、")))
                 } else if let rcode = q.rcode {
                     parts.append(rcode)
                 } else if q.failure == nil {
@@ -171,10 +171,10 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
 
     static func cacheLabel(_ c: DiagnoseDnsCache) -> String {
         switch c {
-        case .hit: "缓存"
-        case .miss: "查询"
-        case .stale: "过期缓存"
-        case .merged: "合并查询"
+        case .hit: L("缓存")
+        case .miss: L("查询")
+        case .stale: L("过期缓存")
+        case .merged: L("合并查询")
         case .unknown(let raw): raw
         }
     }
@@ -183,15 +183,15 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
         var details: [Detail] = []
         var value = "—"
         if let r = s.result {
-            let rule = r.rule.map { i in "#\(i + 1)" + (r.ruleName.map { " \($0)" } ?? "") } ?? "默认"
+            let rule = r.rule.map { i in "#\(i + 1)" + (r.ruleName.map { " \($0)" } ?? "") } ?? L("默认")
             // Worded as the connections page does: the groups by their page names, then the node.
             let chain = r.chain.isEmpty ? [r.outbound ?? "—"] : r.chain
-            let target = r.reject != nil ? "拦截" : chain.map(Labels.outbound).joined(separator: " → ")
+            let target = r.reject != nil ? L("拦截") : chain.map(Labels.outbound).joined(separator: " → ")
             value = "\(rule) → \(target)"
-            details.append(Detail(label: TextTable.text(.word, "mode.rule"), value: rule))
-            if !r.chain.isEmpty { details.append(Detail(label: "链路", value: r.chain.map(Labels.outbound).joined(separator: " › "))) }
-            if let o = r.outbound { details.append(Detail(label: "出站", value: o)) }
-            if let reject = r.reject { details.append(Detail(label: "拦截", value: reject.rawValue)) }
+            details.append(Detail(label: L("规则"), value: rule))
+            if !r.chain.isEmpty { details.append(Detail(label: L("链路"), value: r.chain.map(Labels.outbound).joined(separator: " › "))) }
+            if let o = r.outbound { details.append(Detail(label: L("出站"), value: o)) }
+            if let reject = r.reject { details.append(Detail(label: L("拦截"), value: reject.rawValue)) }
         }
         details += common(s.assumptions, details: s.assumptionDetails, failure: s.failure, skipped: s.skipped, code: s.code, params: s.params)
         return DiagnoseRow(
@@ -200,13 +200,13 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
 
     static func probe(_ s: DiagnoseStep4, network: DiagnoseNetwork) -> DiagnoseRow {
         var details: [Detail] = []
-        var value = s.skipped == nil ? "—" : "跳过"
+        var value = s.skipped == nil ? "—" : L("跳过")
         if let p = s.result {
             if network == .udp {
-                value = p.udpSupported == true ? "支持 UDP" : p.udpSupported == false ? "不支持 UDP" : "—"
+                value = p.udpSupported == true ? L("支持 UDP") : p.udpSupported == false ? L("不支持 UDP") : "—"
             } else {
                 // Reaching the address is not much when the handshake then failed.
-                value = p.tcpConnected && s.failure == nil ? (p.tlsHandshake ? "已连接 · TLS" : "已连接") : "未连上"
+                value = p.tcpConnected && s.failure == nil ? (p.tlsHandshake ? L("已连接 · TLS") : L("已连接")) : L("未连上")
             }
             if let seg = p.segments {
                 for p in LatencyText.segments(seg) { details.append(Detail(label: p.label, value: Format.ms(us: p.us, ms: p.ms))) }
@@ -222,7 +222,7 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
         let problems = list.filter { $0.kind == .componentError || $0.kind == .dnsFailed }.count
         var state = state(failure: s.failure, skipped: s.skipped)
         if state == .ok && problems > 0 { state = .warning }
-        let value = list.isEmpty ? "无" : problems > 0 ? "\(list.count) 条 · \(problems) 条出错" : "\(list.count) 条"
+        let value = list.isEmpty ? L("无") : problems > 0 ? L("%@ 条 · %@ 条出错", list.count, problems) : L("%@ 条", list.count)
         return DiagnoseRow(
             step: .events, state: state, value: value, elapsedMs: s.elapsedMs, elapsedUs: s.elapsedUs,
             details: common(s.assumptions, details: s.assumptionDetails, failure: s.failure, skipped: s.skipped, code: s.code, params: s.params))
@@ -232,11 +232,11 @@ public struct DiagnoseRow: Identifiable, Equatable, Sendable {
     public static func failureLabel(_ c: DiagnoseFailureClass) -> String {
         switch c {
         case .captureUnknown: TextTable.text(.reason, "capture.read_failed")
-        case .captureMismatch: "接管不一致"
+        case .captureMismatch: L("接管不一致")
         case .dns: TextTable.text(.reason, "latency.resolve")
         case .noAddresses: TextTable.text(.reason, "dns.no_addresses")
         case .timeout: TextTable.text(.word, "io_kind.timed out")
-        case .rejected: "被拦截"
+        case .rejected: L("被拦截")
         case .noRoute: TextTable.text(.reason, "route.no_route")
         case .outboundUnavailable: TextTable.text(.reason, "route.outbound_unavailable")
         case .unsupported: TextTable.text(.reason, "import.unsupported")
@@ -259,19 +259,19 @@ package struct DiagnoseVerdict: Equatable, Sendable {
     package init(_ d: Diagnosis) {
         way = d.probe.result?.way
         if d.route.result?.reject != nil {
-            (state, text) = (.failed, "被拦截")
+            (state, text) = (.failed, L("被拦截"))
         } else if let f = d.probe.failure ?? d.route.failure ?? (d.probe.skipped == nil ? nil : d.dns.failure) {
             let why = ReasonText.text(f.code, f.params, message: DiagnoseRow.failureLabel(f.class))
             (state, text) = (.failed, ReasonText.join(TextTable.text(.word, "probe.fails"), why))
         } else if d.network == .udp {
             let carried = d.probe.result?.udpSupported == true
-            (state, text) = (carried ? .ok : .failed, carried ? "支持 UDP" : "不支持 UDP")
+            (state, text) = (carried ? .ok : .failed, carried ? L("支持 UDP") : L("不支持 UDP"))
         } else {
             let asked = d.probe.result?.tlsHandshake == true
             var parts = [TextTable.text(.word, asked ? "probe.opens" : "probe.connects")]
             if let ms = way?.response.nowMs { parts[0] += " " + Format.ms(ms) }
             if let slowest = way?.slowest { parts.append(TextTable.text(.word, "probe.slowest", ["leg": slowest.title])) }
-            (state, text) = (.ok, parts.joined(separator: "，"))
+            (state, text) = (.ok, parts.joined(separator: L("，")))
         }
     }
 }
@@ -291,9 +291,9 @@ public enum DiagnoseEventGroup: String, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .network: TextTable.text(.objectKind, "network")
-        case .capture: "接管"
-        case .outbound: "出站"
-        case .group: "组"
+        case .capture: L("接管")
+        case .outbound: L("出站")
+        case .group: L("组")
         case .dns: "DNS"
         }
     }
@@ -312,13 +312,13 @@ public enum DiagnoseEventGroup: String, CaseIterable, Sendable {
     public static func label(_ k: DiagnoseEventKind) -> String {
         if k == .captureChanged { return TextTable.text(.reason, "capture.changed") }
         switch k {
-        case .componentError: return "出错"
-        case .componentRebuilt: return "重建"
-        case .selectorChanged: return "手动切换"
-        case .groupSwitched: return "自动切换"
+        case .componentError: return L("出错")
+        case .componentRebuilt: return L("重建")
+        case .selectorChanged: return L("手动切换")
+        case .groupSwitched: return L("自动切换")
         case .latencyTested: return TextTable.text(.word, "group_switch_reason.probe")
         case .dnsFailed: return TextTable.text(.reason, "latency.resolve")
-        case .networkChanged: return "网络变化"
+        case .networkChanged: return L("网络变化")
         case .unknown(let raw): return raw
         }
     }
@@ -332,7 +332,7 @@ public enum DiagnoseEventGroup: String, CaseIterable, Sendable {
         switch e.kind {
         case .captureChanged:
             guard let c = e.capture else { return why ?? e.message }
-            var parts = ["想要 \(CaptureLook.label(c.desired))", "实际 \(CaptureLook.label(c.actual) ?? "无法读取")"]
+            var parts = [L("想要 %@", CaptureLook.label(c.desired)), L("实际 %@", CaptureLook.label(c.actual) ?? L("无法读取"))]
             if e.code == .captureExternalChange { parts.insert(TextTable.text(.reason, "capture.external_change"), at: 0) }
             if e.code?.rawValue.hasPrefix("capture.dns_wake_") == true, let why { parts.insert(why, at: 0) }
             if let m = c.mismatch, let t = ReasonText.phrase(m.code, m.params) { parts.append(t) }
@@ -351,7 +351,7 @@ public enum DiagnoseEventGroup: String, CaseIterable, Sendable {
             // A result rather than a reason: `86 ms`.
             return ReasonText.join(e.names.first, e.message)
         default:
-            subject = e.names.isEmpty ? nil : e.names.joined(separator: "、")
+            subject = e.names.isEmpty ? nil : e.names.joined(separator: L("、"))
         }
         guard let why else { return e.message }
         return ReasonText.join(subject, why)

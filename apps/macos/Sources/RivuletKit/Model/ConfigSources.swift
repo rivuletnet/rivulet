@@ -21,9 +21,9 @@ public final class ConfigSources {
     /// Why the last update of `source` failed, in a few words and in all of them.
     public func failure(_ source: SubscriptionStatus) -> (text: String, help: String)? {
         if updating.contains(source.name) { return nil }
-        if let why = unasked[source.name] { return ("更新失败：\(why)", why) }
+        if let why = unasked[source.name] { return (L("更新失败：%@", why), why) }
         guard source.failed else { return nil }
-        return ("更新失败：\(RuleSetText.briefly(source, category: source.category))", RuleSetText.failure(source, category: source.category))
+        return (L("更新失败：%@", RuleSetText.briefly(source, category: source.category)), RuleSetText.failure(source, category: source.category))
     }
 
     public func load() async {

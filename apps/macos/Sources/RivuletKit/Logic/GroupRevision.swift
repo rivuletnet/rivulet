@@ -156,14 +156,14 @@ public struct GroupRevision: Equatable, Sendable {
     }
 
     public func nameProblem(in config: JSONValue) -> String? {
-        if tag.isEmpty { return "请输入组名" }
+        if tag.isEmpty { return L("请输入组名") }
         if tag == original { return nil }
-        if tag.lowercased() == "direct" || tag.lowercased() == "block" { return "「\(tag)」是内置出口" }
+        if tag.lowercased() == "direct" || tag.lowercased() == "block" { return L("「%@」是内置出口", tag) }
         let occupied = Profile.names(config).union(Profile.builtins.map(\.name)).subtracting([original].compactMap { $0 })
         if occupied.contains(tag) {
-            return "「\(tag)」已经在使用"
+            return L("「%@」已经在使用", tag)
         }
-        if tag.contains(where: \.isNewline) { return "组名不能换行" }
+        if tag.contains(where: \.isNewline) { return L("组名不能换行") }
         return nil
     }
 
@@ -187,9 +187,9 @@ public struct GroupRevision: Equatable, Sendable {
 
     public func problem(in config: JSONValue) -> String? {
         if let problem = nameProblem(in: config) { return problem }
-        if rows.isEmpty { return "请至少添加一个成员" }
-        if !Set(members).isDisjoint(with: excluded(in: config)) { return "成员会形成循环引用" }
-        if let preferred, manual, !members.contains(preferred), sources.isEmpty { return "请重新选择默认成员" }
+        if rows.isEmpty { return L("请至少添加一个成员") }
+        if !Set(members).isDisjoint(with: excluded(in: config)) { return L("成员会形成循环引用") }
+        if let preferred, manual, !members.contains(preferred), sources.isEmpty { return L("请重新选择默认成员") }
         return nil
     }
 
@@ -201,20 +201,20 @@ public struct GroupRevision: Equatable, Sendable {
         var refs = Profile.groups(config).enumerated().compactMap { index, group -> String? in
             guard Profile.name(group) != original, Profile.members(group).contains(original) || group["default"] == used
             else { return nil }
-            return "分组 · " + (Profile.name(group) ?? "\(index + 1)")
+            return L("分组 · ") + (Profile.name(group) ?? "\(index + 1)")
         }
         func find(_ list: JSONValue?, key: String, label: String) {
             for (index, row) in (list?.arrayValue ?? []).enumerated() where row[key] == used {
-                refs.append(label + " · " + (Profile.name(row) ?? "第 \(index + 1) 项"))
+                refs.append(label + " · " + (Profile.name(row) ?? L("第 %@ 项", index + 1)))
             }
         }
-        find(config["rules"], key: "to", label: TextTable.text(.word, "mode.rule"))
+        find(config["rules"], key: "to", label: L("规则"))
         find(config["nodes"], key: "detour", label: TextTable.text(.objectKind, "node"))
         find(config["endpoints"], key: "detour", label: TextTable.text(.objectKind, "endpoint"))
         find(config["subscriptions"], key: "download_detour", label: TextTable.text(.objectKind, "subscription"))
         find(config["rule_sets"], key: "download_detour", label: TextTable.text(.objectKind, "rule_set"))
         find(config["dns"]?["servers"], key: "detour", label: "DNS")
-        if config["final"] == used { refs.append("默认出口") }
+        if config["final"] == used { refs.append(L("默认出口")) }
         return refs
     }
 }

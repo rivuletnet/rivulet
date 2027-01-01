@@ -24,15 +24,15 @@ struct ConfigCard: View {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.reject)
                             .help(ManagedText.failure(f, now: Date()) + "\n" + f.error)
                     }
-                    Button("更新") { store.updateManaged() }
+                    Button(L("更新")) { store.updateManaged() }
                         .disabled(store.managedBusy)
                 } else {
-                    Button("导入…") { model.beginImport() }
+                    Button(L("导入…")) { model.beginImport() }
                 }
             }
             .padding(6)
         } label: {
-            Text("配置")
+            Text(L("配置"))
         }
     }
 
@@ -58,7 +58,7 @@ struct AttentionBar: View {
             HStack(spacing: 10) {
                 Image(systemName: m.pending != nil ? "hourglass" : "exclamationmark.triangle.fill")
                     .foregroundStyle(m.pending != nil ? Theme.temporary : Theme.reject)
-                Text(m.pending != nil ? "\(ConfigText.provider(m)) 首次下载中" : "\(ConfigText.provider(m)) 更新失败")
+                Text(m.pending != nil ? L("%@ 首次下载中", ConfigText.provider(m)) : L("%@ 更新失败", ConfigText.provider(m)))
                     .fontWeight(.medium)
                     .help(m.pending?.reasonMessage ?? m.failure.map { RuleSetText.failure($0, category: $0.category) + "\n" + $0.error } ?? "")
                 Spacer()

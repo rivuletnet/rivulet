@@ -5,16 +5,16 @@ import SwiftUI
 extension LinkKey.Axis {
     package var label: String {
         switch self {
-        case .source: "应用与来源"
-        case .inlet: "入口"
-        case .rule: "命中规则"
-        case .group: "策略组"
-        case .exit: "实际出口"
-        case .host: "目标"
-        case .target: "目标"
+        case .source: L("应用与来源")
+        case .inlet: L("入口")
+        case .rule: L("命中规则")
+        case .group: L("策略组")
+        case .exit: L("实际出口")
+        case .host: L("目标")
+        case .target: L("目标")
         case .site: TextTable.text(.objectKind, "site")
         case .network: TextTable.text(.objectKind, "network")
-        case .failureStage: "失败阶段"
+        case .failureStage: L("失败阶段")
         }
     }
 
@@ -44,8 +44,8 @@ package struct LinkPinButton: View {
     package var body: some View {
         let pinned = state.watches(points)
         Button { state.toggleWatch(points) } label: {
-            Label(pinned ? "取消固定" : "固定", systemImage: pinned ? "pin.fill" : "pin")
-        }.help((pinned ? "取消固定 " : "固定 ") + points.map(\.title).joined(separator: " → "))
+            Label(pinned ? L("取消固定") : L("固定"), systemImage: pinned ? "pin.fill" : "pin")
+        }.help((pinned ? L("取消固定 ") : L("固定 ")) + points.map(\.title).joined(separator: " → "))
     }
 }
 
@@ -113,7 +113,7 @@ package struct LinkStatus: View {
         let ending = Text(words.text).foregroundStyle(words.color)
         let text = trace.slow.map { Text("\(ending)\(Text(" · " + $0).foregroundStyle(Theme.reject))") } ?? ending
         switch trace.status {
-        case .failed: text.help(trace.row.disconnect ?? trace.row.ending ?? "失败")
+        case .failed: text.help(trace.row.disconnect ?? trace.row.ending ?? L("失败"))
         case .rejected, .all: text
         case .active:
             HStack(spacing: 6) {
@@ -126,10 +126,10 @@ package struct LinkStatus: View {
     package static func words(_ trace: LinkTrace) -> (text: String, color: Color) {
         switch trace.status {
         case .failed: (FlowFacts.failureWords(trace.row, direct: trace.direct), trace.trouble == nil ? Theme.t2 : Theme.danger)
-        case .rejected: ("已拦截", Theme.reject)
+        case .rejected: (L("已拦截"), Theme.reject)
         case .active: (trace.row.resultLabel, Theme.t2)
         case .all where trace.row.fellBack: (trace.row.fallback, Theme.t3)
-        case .all: (trace.row.ending ?? "已结束", Theme.t3)
+        case .all: (trace.row.ending ?? L("已结束"), Theme.t3)
         }
     }
 }

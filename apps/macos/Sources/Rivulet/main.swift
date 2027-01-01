@@ -1,6 +1,7 @@
 import AppKit
 import RivuletUI
 
+RivuletLanguage.configure()
 let app = NSApplication.shared
 let controller = AppController()
 if UserDefaults.standard.bool(forKey: "e2eHeadless") {

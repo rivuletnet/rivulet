@@ -1,3 +1,4 @@
+import RivuletKit
 #if os(macOS)
 import AppKit
 #else
@@ -19,7 +20,7 @@ public struct CloseButton: View {
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.cancelAction)
-        .help("关闭（Esc）")
+        .help(L("关闭（Esc）"))
     }
 }
 

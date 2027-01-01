@@ -109,22 +109,22 @@ private struct OverviewTotals: View {
         let caption = model.stats.map { HomeData.activeCaption($0.outbounds, roles: model.store.summary.roles) } ?? ""
         HStack(spacing: spacing) {
             Button { showTotals.toggle() } label: {
-                OverviewMetric(symbol: "chart.pie", title: "今日流量",
+                OverviewMetric(symbol: "chart.pie", title: L("今日流量"),
                                value: model.historyRead ? Format.bytes(Double(today.down + today.up)) : "—",
                                detail: model.historyRead ? directions : "")
             }
             .buttonStyle(OverviewButtonStyle(presented: showTotals))
-            .help("查看今日流量分类")
+            .help(L("查看今日流量分类"))
             .popover(isPresented: $showTotals) {
                 DailyTraffic(model: model) { showTotals = false }
             }
             Button { model.openActiveConnections() } label: {
-                OverviewMetric(symbol: "link", title: "活动连接",
+                OverviewMetric(symbol: "link", title: L("活动连接"),
                                value: model.stats.map { String($0.usersFlows) } ?? "—", detail: caption)
             }
             .buttonStyle(OverviewButtonStyle())
-            .help(caption + "\n一条连接可能没有出口，也可能计入多个出口。")
-            .accessibilityHint("查看活动连接。各出口单独计数。")
+            .help(caption + L("\n一条连接可能没有出口，也可能计入多个出口。"))
+            .accessibilityHint(L("查看活动连接。各出口单独计数。"))
         }
     }
 }
@@ -142,7 +142,7 @@ private struct OverviewMetric: View {
             Image(systemName: symbol)
                 .font(.system(size: 12.5, weight: .medium)).foregroundStyle(OverviewCaption())
                 .frame(width: 16).padding(.trailing, 6)
-            Text(title).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.73))
+            Text(title).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.73)).layoutPriority(1)
             Text(parts.first.map(String.init) ?? "—")
                 .font(.system(size: 14, weight: .medium)).padding(.leading, 10)
             if parts.count == 2 {
@@ -161,6 +161,6 @@ private struct OverviewMetric: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + " " + value + "，" + detail)
+        .accessibilityLabel(title + " " + value + L("，") + detail)
     }
 }

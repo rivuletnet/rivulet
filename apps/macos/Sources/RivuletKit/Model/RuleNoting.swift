@@ -67,7 +67,7 @@ extension RulesModel {
         begin(RuleNoting(side: .above, at: range.lowerBound, rules: Array(layout.ids[range]), parts: true, was: "", text: ""))
         guard noting?.parts == true, let first = list[range.lowerBound].fileIndex, let last = list[range.upperBound].fileIndex else { return }
         // The file may have more between them than the list shows: said before it is written.
-        let patch = RuleChange.json(RuleChange.note("注释", .above, of: first...last, parts: true)), connection = store.calls, ids = noting?.rules
+        let patch = RuleChange.json(RuleChange.note(L("注释"), .above, of: first...last, parts: true)), connection = store.calls, ids = noting?.rules
         Task {
             do { _ = try await connection.call(Methods.configPlan, PlanRequest(variant: .patch(patch), target: store.isManaged ? .takeover : .write)) } catch {
                 if noting?.rules == ids, !notingBusy, let reason = Self.commentReason(error) { noting?.error = reason }
@@ -107,13 +107,13 @@ extension RulesModel {
         let done: @MainActor (RulesModel, UInt64?) async -> Void = { model, made in
             await model.loadConfig()
             (model.noting, model.notingBusy, model.leaving) = (nil, false, nil)
-            if let made { await model.tell(note.was.isEmpty ? "已加注释" : note.written.isEmpty ? "已去掉注释" : "已保存", undoing: base, made: made) }
+            if let made { await model.tell(note.was.isEmpty ? L("已加注释") : note.written.isEmpty ? L("已去掉注释") : L("已保存"), undoing: base, made: made) }
             next?.next(model)
             await model.reload()
         }
         noting?.error = nil
         if store.isManaged {
-            return takeOver(RuleChange(overlay: [], write: ops), doing: "改规则的注释", failed: { $0.refuse($1) }, then: { await done($0, nil) })
+            return takeOver(RuleChange(overlay: [], write: ops), doing: L("改规则的注释"), failed: { $0.refuse($1) }, then: { await done($0, nil) })
         }
         notingBusy = true
         Task {

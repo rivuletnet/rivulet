@@ -171,7 +171,7 @@ public final class JoinModel: Identifiable {
     /// The camera did not open, or another app took it.
     public func cameraFailed() {
         scanning = false
-        error = Obstacle("相机打不开")
+        error = Obstacle(L("相机打不开"))
     }
 
     /// A code the camera read; anything but a pairing code is said and the camera goes on.
@@ -313,7 +313,7 @@ public final class DevicesModel {
                     }
                     _ = try await calls.call(method, LinkTarget(device: id))
                 } catch {
-                    refused = (key, Obstacle(error, doing: on ? "打开失败" : "关闭失败"))
+                    refused = (key, Obstacle(error, doing: on ? L("打开失败") : L("关闭失败")))
                     switched[key] = nil
                 }
                 await load()
@@ -355,18 +355,18 @@ public final class DevicesModel {
     /// An empty name goes back to the one the device gives itself.
     public func rename(_ id: String, _ name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        run("改名失败") { [calls] in _ = try await calls.call(Methods.linkRename, LinkRename(device: id, name: name)) }
+        run(L("改名失败")) { [calls] in _ = try await calls.call(Methods.linkRename, LinkRename(device: id, name: name)) }
     }
 
     public func remove(_ id: String) {
-        run("移除失败") { [calls] in _ = try await calls.call(Methods.linkRemove, LinkTarget(device: id)) }
+        run(L("移除失败")) { [calls] in _ = try await calls.call(Methods.linkRemove, LinkTarget(device: id)) }
     }
 
     /// Follows a configuration of `device`; `done` gets its name here.
     public func follow(_ device: LinkedDevice, _ profile: LinkProfile, done: @escaping @MainActor (String) -> Void) {
         guard !busy, profile.followedBy == nil else { return }
         following = profile.name
-        run("跟随失败") { [calls] in
+        run(L("跟随失败")) { [calls] in
             defer { self.following = nil }
             done(try await calls.follow(device, profile.name))
             await self.loadProfiles(of: device.id)

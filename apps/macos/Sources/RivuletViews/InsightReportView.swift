@@ -19,7 +19,7 @@ package struct StatisticsReport: View {
                     .frame(maxWidth: 690).frame(maxWidth: .infinity, alignment: .leading)
             }.environment(\.archiveSession, session).id(session)
         } else {
-            ArchiveNote("连接中断，重连后请重新生成预览。")
+            ArchiveNote(L("连接中断，重连后请重新生成预览。"))
         }
     }
 }
@@ -61,8 +61,17 @@ private struct ReportDocument: FileDocument {
 }
 
 private struct InsightReportView: View {
-    private enum Period: String, CaseIterable {
-        case hour = "1 小时", today = "今天", week = "7 天", custom = "自选"
+    private enum Period: Hashable, CaseIterable {
+        case hour, today, week, custom
+
+        var title: String {
+            switch self {
+            case .hour: L("1 小时")
+            case .today: L("今天")
+            case .week: L("7 天")
+            case .custom: L("自选")
+            }
+        }
     }
 
     let connection: any KernelConnection
@@ -74,13 +83,13 @@ private struct InsightReportView: View {
 
     private func label(_ c: ReportCategory) -> String {
         switch c {
-        case .addresses: "地址与端口"
-        case .domains: "域名"
-        case .networks: "网络与 Wi-Fi 名称"
-        case .nodes: "节点、组与订阅"
-        case .services: "服务"
-        case .apps: "应用与进程"
-        case .unknown: "未知类别"
+        case .addresses: L("地址与端口")
+        case .domains: L("域名")
+        case .networks: L("网络与 Wi-Fi 名称")
+        case .nodes: L("节点、组与订阅")
+        case .services: L("服务")
+        case .apps: L("应用与进程")
+        case .unknown: L("未知类别")
         }
     }
 
@@ -110,18 +119,18 @@ private struct InsightReportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ArchiveSection {
-                Text("报告时段").font(.headline)
-                Picker("报告时段", selection: $period) {
-                    ForEach(Period.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                Text(L("报告时段")).font(.headline)
+                Picker(L("报告时段"), selection: $period) {
+                    ForEach(Period.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.pickerStyle(.segmented).labelsHidden()
                 if period == .custom {
-                    DatePicker("开始", selection: $start, in: ...Date())
-                    DatePicker("结束", selection: $end, in: ...Date())
+                    DatePicker(L("开始"), selection: $start, in: ...Date())
+                    DatePicker(L("结束"), selection: $end, in: ...Date())
                 }
-                ArchiveNote("最长 35 天。逐条连接与事件只覆盖近一小时，服务汇总最多 48 小时。")
+                ArchiveNote(L("最长 35 天。逐条连接与事件只覆盖近一小时，服务汇总最多 48 小时。"))
                 Divider()
-                Text("保留原名").font(.headline)
-                ArchiveNote("关闭的项目会替换为代号。开启的项目会在文件中显示原值。")
+                Text(L("保留原名")).font(.headline)
+                ArchiveNote(L("关闭的项目会替换为代号。开启的项目会在文件中显示原值。"))
                 #if os(macOS)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 166), alignment: .leading)], spacing: 12) {
                     categories
@@ -130,14 +139,14 @@ private struct InsightReportView: View {
                 categories
                 #endif
                 HStack {
-                    Button("全部脱敏") { keep = []; query = nil }.disabled(keep.isEmpty)
+                    Button(L("全部脱敏")) { keep = []; query = nil }.disabled(keep.isEmpty)
                     Spacer()
-                    Button(query == nil ? "生成预览" : "重新生成", action: preview)
+                    Button(query == nil ? L("生成预览") : L("重新生成"), action: preview)
                         .buttonStyle(.borderedProminent)
                         .disabled(period == .custom && (start >= end || end.timeIntervalSince(start) > 35 * 86400))
                 }
                 if period == .custom && (start >= end || end.timeIntervalSince(start) > 35 * 86400) {
-                    ArchiveNote("开始时间需早于结束时间，间隔最多 35 天。")
+                    ArchiveNote(L("开始时间需早于结束时间，间隔最多 35 天。"))
                 }
             }
             if let query {
@@ -162,33 +171,33 @@ private struct ReportSave: View {
     var body: some View {
         let name = "rivulet-\(query.untilMs ?? 0).jsonl"
         ArchiveSection {
-            LayerTitle("报告预览", symbol: "doc.text.magnifyingglass")
+            LayerTitle(L("报告预览"), symbol: "doc.text.magnifyingglass")
             ArchiveNote(TimelineRows.clock(query.sinceMs ?? 0, day: true) + " – " + TimelineRows.clock(query.untilMs ?? 0, day: true))
             ForEach(preview.categories, id: \.category) { category in
                 HStack {
                     Text(label(category.category))
                     Spacer()
-                    Text(category.kept ? "保留 \(category.values) 项" : "替换 \(category.values) 项")
+                    Text(category.kept ? L("保留 %@ 项", category.values) : L("替换 %@ 项", category.values))
                         .foregroundStyle(category.kept && category.values > 0 ? Theme.reject : Theme.t3)
                 }.font(.callout)
             }
             if preview.omitted > 0 {
-                ArchiveNote("超过报告条数上限，少列了 \(preview.omitted) 条连接或日志。")
+                ArchiveNote(L("超过报告条数上限，少列了 %@ 条连接或日志。", preview.omitted))
             }
             if !preview.excerpt.isEmpty {
-                RowDisclosure("预览首条记录（最多 800 字）") {
+                RowDisclosure(L("预览首条记录（最多 800 字）")) {
                     Text(verbatim: preview.excerpt).font(.caption.monospaced()).textSelection(.enabled)
                 }
             }
-            ArchiveNote("\(name) · \(Format.bytes(Double(preview.data.count))) · \(preview.lines) 行")
-            Button("存储文件…") { status = nil; exporting = true }.buttonStyle(.borderedProminent)
+            ArchiveNote(L("%@ · %@ · %@ 行", name, Format.bytes(Double(preview.data.count)), preview.lines))
+            Button(L("存储文件…")) { status = nil; exporting = true }.buttonStyle(.borderedProminent)
             if let status { ArchiveNote(status) }
         }
         .fileExporter(isPresented: $exporting, document: ReportDocument(preview.data),
                       contentType: ReportDocument.type, defaultFilename: name) { result in
             switch result {
-            case .success: status = "文件已保存"
-            case .failure: status = "保存未完成"
+            case .success: status = L("文件已保存")
+            case .failure: status = L("保存未完成")
             }
         }
     }
@@ -230,14 +239,14 @@ private struct ArchiveRead<Key: Equatable, Value: Sendable, Content: View>: View
         let request = Request(key: key, session: session)
         Group {
             if !session.online {
-                ArchiveNote("连接中断，重连后重新读取。")
+                ArchiveNote(L("连接中断，重连后重新读取。"))
             } else if let (loaded, result) = answer, loaded == request {
                 switch result {
                 case .success(let value): content(value)
                 case .failure(let error): ArchiveNote(Self.message(error))
                 }
             } else {
-                ProgressView("正在读取…").controlSize(.small)
+                ProgressView(L("正在读取…")).controlSize(.small)
             }
         }.task(id: request) {
             guard session.online else { answer = nil; return }
@@ -252,12 +261,12 @@ private struct ArchiveRead<Key: Equatable, Value: Sendable, Content: View>: View
 
     private static func message(_ error: Error) -> String {
         if let rpc = error as? RpcError, rpc.code == -32601 || rpc.code == ErrorCode.unsupported {
-            return "当前平台或版本不支持此项。"
+            return L("当前平台或版本不支持此项。")
         }
         switch error {
-        case ReportError.invalidReport: return "报告内容与预览选项不一致，已停止生成。"
-        case ReportError.tooLarge: return "报告超过 16 MB，请缩短时段。"
-        default: return "暂时无法读取，请刷新后重试。"
+        case ReportError.invalidReport: return L("报告内容与预览选项不一致，已停止生成。")
+        case ReportError.tooLarge: return L("报告超过 16 MB，请缩短时段。")
+        default: return L("暂时无法读取，请刷新后重试。")
         }
     }
 }

@@ -12,13 +12,13 @@ public struct LogEvent: Equatable, Sendable {
 
         public var title: String {
             switch self {
-            case .config: "配置"
-            case .node: "\(TextTable.text(.objectKind, "node"))和\(TextTable.text(.objectKind, "group"))"
+            case .config: L("配置")
+            case .node: L("%@和%@", TextTable.text(.objectKind, "node"), TextTable.text(.objectKind, "group"))
             case .ruleSet: TextTable.text(.objectKind, "rule_set")
             case .tailscale: "Tailscale"
             case .dns: "DNS"
-            case .system: "系统和服务"
-            case .other: "其他"
+            case .system: L("系统和服务")
+            case .other: L("其他")
             }
         }
 
@@ -104,9 +104,9 @@ public struct LogEvent: Equatable, Sendable {
     /// `1 小时 2 分`, `1 小时`, `3 分`, `40 秒`.
     package static func duration(_ ms: UInt64) -> String {
         let s = Int(ms / 1000)
-        if s >= 3600 { return s % 3600 < 60 ? "\(s / 3600) 小时" : "\(s / 3600) 小时 \(s % 3600 / 60) 分" }
-        if s >= 60 { return "\(s / 60) 分" }
-        return "\(s) 秒"
+        if s >= 3600 { return s % 3600 < 60 ? L("%@ 小时", s / 3600) : L("%@ 小时 %@ 分", s / 3600, s % 3600 / 60) }
+        if s >= 60 { return L("%@ 分", s / 60) }
+        return L("%@ 秒", s)
     }
 
     package static func reason(_ code: ReasonCode?, _ params: [String: JSONValue]?, _ message: String) -> String {

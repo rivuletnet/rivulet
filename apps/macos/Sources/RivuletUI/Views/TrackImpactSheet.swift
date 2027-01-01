@@ -36,44 +36,44 @@ package struct TrackImpactSheet: View {
         let impact = TrackImpact(rows: frame.rows, bounds: bounds, anchor: anchor, group: group, destination: target)
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("改道预览").font(.system(size: 17, weight: .semibold))
+                Text(L("改道预览")).font(.system(size: 17, weight: .semibold))
                 Spacer()
                 Text(TimelineRows.range(bounds)).monospacedDigit().foregroundStyle(Theme.t2)
-                if frame.incomplete { Text("部分记录").foregroundStyle(Theme.reject) }
+                if frame.incomplete { Text(L("部分记录")).foregroundStyle(Theme.reject) }
             }
             HStack(spacing: 10) {
                 if anchor.selectors.isEmpty {
                     Text(anchor.host).fontWeight(.medium).help(anchor.host)
                 } else {
-                    Picker("匹配范围", selection: $group) {
-                        if !anchor.host.isEmpty { Text("仅 \(anchor.host)").tag(nil as String?) }
+                    Picker(L("匹配范围"), selection: $group) {
+                        if !anchor.host.isEmpty { Text(L("仅 %@", anchor.host)).tag(nil as String?) }
                         ForEach(anchor.selectors, id: \.group) { choice in
-                            Text("整个组 · " + choice.group).tag(Optional(choice.group))
+                            Text(L("整个组 · ") + choice.group).tag(Optional(choice.group))
                         }
                     }.labelsHidden()
                 }
                 Image(systemName: "arrow.right").foregroundStyle(Theme.t3)
                 if let target {
-                    Picker("假设出口", selection: Binding(get: { target }, set: { destination = $0 })) {
+                    Picker(L("假设出口"), selection: Binding(get: { target }, set: { destination = $0 })) {
                         ForEach(choices, id: \.self) { tag in
                             Text(store.outboundName(tag)).tag(tag)
                         }
                     }.labelsHidden()
                 } else {
-                    Text("仅查看匹配范围").foregroundStyle(Theme.t2)
+                    Text(L("仅查看匹配范围")).foregroundStyle(Theme.t2)
                 }
             }.lineLimit(1).truncationMode(.middle)
             HStack(spacing: 30) {
-                metric("匹配的新建连接", impact.matches)
-                if target != nil { metric("出口会变化", impact.different) }
-                metric(target == nil ? "匹配来源" : "涉及来源", impact.sources)
+                metric(L("匹配的新建连接"), impact.matches)
+                if target != nil { metric(L("出口会变化"), impact.different) }
+                metric(target == nil ? L("匹配来源") : L("涉及来源"), impact.sources)
             }
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    Text("来源").frame(width: 138, alignment: .leading)
-                    Text("目标").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("原出口").frame(width: 115, alignment: .leading)
-                    Text(target == nil ? "匹配" : "变化 / 匹配").frame(width: 76, alignment: .trailing)
+                    Text(L("来源")).frame(width: 138, alignment: .leading)
+                    Text(L("目标")).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("原出口")).frame(width: 115, alignment: .leading)
+                    Text(target == nil ? L("匹配") : L("变化 / 匹配")).frame(width: 76, alignment: .trailing)
                 }.padding(12).font(.system(size: 11.5)).foregroundStyle(Theme.t2)
                 Divider()
                 ScrollView {
@@ -84,14 +84,14 @@ package struct TrackImpactSheet: View {
                     }
                 }.id(group)
                 .overlay {
-                    if impact.entries.isEmpty { Text("这段时间没有匹配的新建连接").foregroundStyle(Theme.t2) }
+                    if impact.entries.isEmpty { Text(L("这段时间没有匹配的新建连接")).foregroundStyle(Theme.t2) }
                 }
             }
             .background(Theme.homeCard, in: RoundedRectangle(cornerRadius: 11))
             HStack {
-                Text("仅按留存记录试算，不修改规则或已有连接").font(.system(size: 12)).foregroundStyle(Theme.t2)
+                Text(L("仅按留存记录试算，不修改规则或已有连接")).font(.system(size: 12)).foregroundStyle(Theme.t2)
                 Spacer()
-                Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("完成")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }.padding(20).frame(width: 606, height: 440)
         .onExitCommand { dismiss() }
@@ -108,7 +108,7 @@ package struct TrackImpactSheet: View {
     private func entry(_ item: TrackImpact.Entry, comparing: Bool) -> some View {
         let row = item.row
         let app = row.origin.map { InsightConnections.name($0, appName: { AppIdentities.shared.identity($0)?.name }) }
-            ?? row.app ?? "未知进程"
+            ?? row.app ?? L("未知进程")
         return HStack(spacing: 12) {
             HStack(spacing: 7) {
                 OriginIcon(origin: row.origin, name: app, size: 19)

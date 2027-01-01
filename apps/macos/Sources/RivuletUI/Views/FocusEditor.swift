@@ -38,7 +38,7 @@ struct FocusEditor: View {
     private var changed: Bool { draft != initial || initial.original == nil }
     private var invalid: String? {
         if let old = initial.original, Profile.group(old, in: baseline) != Profile.group(old, in: model.effective) {
-            return "这个组已在别处修改，请取消后重新打开"
+            return L("这个组已在别处修改，请取消后重新打开")
         }
         guard let edit = model.editing, edit.id == initialID else { return nil }
         return model.problem(draft.updating(edit))
@@ -64,10 +64,10 @@ struct FocusEditor: View {
                         Label(message, systemImage: "exclamationmark.circle").foregroundStyle(Theme.danger)
                             .font(.system(size: 13)).lineLimit(2).help(message)
                     } else if changed && model.previewTooLarge {
-                        Label("预演结果过大，保存时校验", systemImage: "info.circle")
+                        Label(L("预演结果过大，保存时校验"), systemImage: "info.circle")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                     } else if changed && issue == nil, let plan = model.plan, plan.affectedFlows > 0 {
-                        Text("影响 \(plan.affectedFlows) 条连接").foregroundStyle(.secondary).font(.system(size: 12))
+                        Text(L("影响 %@ 条连接", plan.affectedFlows)).foregroundStyle(.secondary).font(.system(size: 12))
                     }
                 }
                 .padding(.horizontal, narrow ? 24 : 50)
@@ -94,15 +94,15 @@ struct FocusEditor: View {
         .navigationTitle("")
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button(action: cancel) { Text("取消").frame(minWidth: 46) }.keyboardShortcut(choosing ? nil : .cancelAction).disabled(busy)
+                Button(action: cancel) { Text(L("取消")).frame(minWidth: 46) }.keyboardShortcut(choosing ? nil : .cancelAction).disabled(busy)
             }
             ToolbarItem(placement: .principal) {
-                Text(initial.original == nil ? "新建组" : "编辑组").font(.system(size: 14, weight: .semibold))
+                Text(initial.original == nil ? L("新建组") : L("编辑组")).font(.system(size: 14, weight: .semibold))
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .primaryAction) {
-                Button { confirmReset = true } label: { Label("还原所有更改", systemImage: "arrow.uturn.backward") }
-                    .help("还原所有更改").disabled(draft == initial || busy)
+                Button { confirmReset = true } label: { Label(L("还原所有更改"), systemImage: "arrow.uturn.backward") }
+                    .help(L("还原所有更改")).disabled(draft == initial || busy)
             }
             ToolbarItem(placement: .primaryAction) {
                 saveControls
@@ -130,29 +130,29 @@ struct FocusEditor: View {
     var body: some View {
         controls
         .confirmLargePreview($largeSave) { save($0, confirmed: true) }
-        .confirmationDialog("还原本次编辑的所有更改？", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("还原", role: .destructive) {
+        .confirmationDialog(L("还原本次编辑的所有更改？"), isPresented: $confirmReset, titleVisibility: .visible) {
+            Button(L("还原"), role: .destructive) {
                 draft = initial
                 library = LibraryFilter()
                 renaming = initial.original == nil
                 choosing = false
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         }
-        .confirmationDialog("删除「\(initial.name)」？", isPresented: $deleting, titleVisibility: .visible) {
+        .confirmationDialog(L("删除「%@」？", initial.name), isPresented: $deleting, titleVisibility: .visible) {
             if let tag = initial.original, model.deleteProblem(tag).isEmpty {
                 if model.canWriteDelete(tag) {
-                    Button("从配置文件删除", role: .destructive) { model.delete(tag, mode: .write) }
+                    Button(L("从配置文件删除"), role: .destructive) { model.delete(tag, mode: .write) }
                 }
-                if model.store.runs { Button("临时去掉 1 小时") { model.delete(tag, mode: .temporary) } }
+                if model.store.runs { Button(L("临时去掉 1 小时")) { model.delete(tag, mode: .temporary) } }
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         } message: {
             Text(initial.original.map(model.deleteMessage) ?? "")
         }
-        .confirmationDialog("要放弃对「\(draft.tag)」的更改吗？", isPresented: $confirmClose, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { exit(initial.original) }
-            Button("继续编辑", role: .cancel) {}
+        .confirmationDialog(L("要放弃对「%@」的更改吗？", draft.tag), isPresented: $confirmClose, titleVisibility: .visible) {
+            Button(L("放弃更改"), role: .destructive) { exit(initial.original) }
+            Button(L("继续编辑"), role: .cancel) {}
         }
     }
 
@@ -163,7 +163,7 @@ struct FocusEditor: View {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 9) {
                     if renaming {
-                        TextField("组名", text: $draft.name)
+                        TextField(L("组名"), text: $draft.name)
                             .textFieldStyle(.plain).font(.system(size: narrow ? 21 : 25, weight: .semibold))
                             .focused($inName)
                             .onSubmit { finishRename() }
@@ -172,15 +172,15 @@ struct FocusEditor: View {
                                 Rectangle().fill(nameProblem == nil ? Theme.accent : Theme.danger).frame(height: 1)
                             }
                             .frame(maxWidth: 385)
-                        Button("完成", action: finishRename).disabled(nameProblem != nil)
+                        Button(L("完成"), action: finishRename).disabled(nameProblem != nil)
                     } else {
                         Button { renaming = true } label: {
-                            Text(draft.tag.isEmpty ? "未命名组" : draft.tag)
+                            Text(draft.tag.isEmpty ? L("未命名组") : draft.tag)
                                 .font(.system(size: narrow ? 21 : 26, weight: .semibold))
                                 .lineLimit(1).truncationMode(.middle)
-                        }.buttonStyle(.plain).help("改组名 · " + draft.name)
+                        }.buttonStyle(.plain).help(L("改组名 · ") + draft.name)
                         Button { renaming = true } label: {
-                            Label("改名", systemImage: "pencil").font(.system(size: 12))
+                            Label(L("改名"), systemImage: "pencil").font(.system(size: 12))
                                 .foregroundStyle(.secondary).fixedSize().padding(4).contentShape(Rectangle())
                         }.buttonStyle(OverviewButtonStyle(horizontalInset: -1))
                         .keyboardShortcut("r", modifiers: .command)
@@ -191,12 +191,12 @@ struct FocusEditor: View {
                         Label(problem, systemImage: "exclamationmark.circle")
                             .foregroundStyle(Theme.danger).lineLimit(1).truncationMode(.middle)
                     } else {
-                        Text("\(total) 个成员").monospacedDigit().lineLimit(1)
+                        Text(RivuletLanguage.current.count(.members, total)).monospacedDigit().lineLimit(1)
                         if !references.isEmpty {
                             Text("·")
                             Button { showReferences.toggle() } label: {
                                 HStack(spacing: 3) {
-                                    Text(draft.renamed ? "将同步更新 \(references.count) 处引用" : "\(references.count) 处引用")
+                                    Text(draft.renamed ? L("将同步更新 %@ 处引用", references.count) : L("%@ 处引用", references.count))
                                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                                 }.lineLimit(1)
                             }
@@ -216,7 +216,7 @@ struct FocusEditor: View {
                 }.font(.system(size: 13, weight: .medium)).foregroundStyle(.primary).padding(.horizontal, 5).frame(height: 25)
             }
             .controlSize(.large).buttonStyle(.glass).fixedSize()
-            .help("选择策略与切换设置").accessibilityLabel("组设置，" + draft.kind.strategyName)
+            .help(L("选择策略与切换设置")).accessibilityLabel(L("组设置，") + draft.kind.strategyName)
             .popover(isPresented: $settings) {
                 FocusSettings(draft: $draft) {
                     settings = false
@@ -230,7 +230,7 @@ struct FocusEditor: View {
 
     private var referenceList: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(draft.renamed ? "改名时同步更新" : "使用这个组的位置").font(.headline)
+            Text(draft.renamed ? L("改名时同步更新") : L("使用这个组的位置")).font(.headline)
             if draft.renamed, let old = initial.original {
                 Text(old + " → " + draft.tag).lineLimit(1).truncationMode(.middle)
                     .foregroundStyle(Theme.accentText)
@@ -239,7 +239,7 @@ struct FocusEditor: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(references.indices, id: \.self) { i in
-                        Label(references[i], systemImage: references[i] == "默认出口" ? "arrow.up.right" : "arrow.triangle.branch")
+                        Label(references[i], systemImage: references[i] == L("默认出口") ? "arrow.up.right" : "arrow.triangle.branch")
                             .lineLimit(2).help(references[i])
                     }
                 }
@@ -267,7 +267,7 @@ struct FocusEditor: View {
 
     private var saveControls: some View {
         let writable = model.fromFile && initial.original.map(model.inFile) ?? true
-        return EditorSave(title: "保存", writable: writable, temporary: model.store.runs, enabled: canSave, busy: busy) { mode, duration in
+        return EditorSave(title: L("保存"), writable: writable, temporary: model.store.runs, enabled: canSave, busy: busy) { mode, duration in
             if let duration { model.editing?.duration = duration }
             save(mode)
         }

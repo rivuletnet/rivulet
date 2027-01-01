@@ -25,7 +25,7 @@ struct TailscaleSetupSheet: View {
             HStack(spacing: 10) {
                 Spacer(minLength: 0)
                 if setup.waiting { ProgressView().controlSize(.small) }
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(TextTable.text(.button, "login")) {
                     if let address = setup.address { NSWorkspace.shared.open(address) }
                     else { Task { if let url = await setup.login(reusing: guide) { NSWorkspace.shared.open(url) } } }

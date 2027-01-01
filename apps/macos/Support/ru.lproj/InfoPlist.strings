@@ -1,0 +1,4 @@
+"NSLocationUsageDescription" = "Rivulet считывает имя Wi-Fi для названия текущей сети. Данные о местоположении не используются.";
+"NSLocationWhenInUseUsageDescription" = "Rivulet считывает имя Wi-Fi для названия текущей сети. Данные о местоположении не используются.";
+"NSLocalNetworkUsageDescription" = "Отправка конфигураций на устройства поблизости и получение конфигураций с них.";
+"Rivulet 分享的配置" = "Общая конфигурация Rivulet";

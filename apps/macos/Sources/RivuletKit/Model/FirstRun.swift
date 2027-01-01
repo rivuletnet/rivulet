@@ -15,7 +15,7 @@ public final class FirstRun {
             switch self {
             case .proxy: TextTable.text(.word, "capture_way.system_proxy")
             case .tun: TextTable.text(.word, "capture_way.tun")
-            case .manual: "仅启动服务"
+            case .manual: L("仅启动服务")
             }
         }
 
@@ -83,7 +83,7 @@ public final class FirstRun {
     }
 
     public func preview(_ candidate: FirstProfile.Source, service: ServiceController) {
-        guard let kernel = service.env.bundledKernel else { error = "安装包不完整，请重新安装 Rivulet"; return }
+        guard let kernel = service.env.bundledKernel else { error = L("安装包不完整，请重新安装 Rivulet"); return }
         leave(.input)
         if case .text(let text) = candidate, let broken = WebAddress.broken(text) { error = broken; return }
         if candidate.path == nil || candidate.fileName != nil, let text = try? candidate.input().text {
@@ -134,7 +134,7 @@ public final class FirstRun {
 
     /// Reviews what someone gave.
     public func take(_ given: ShareOpened, service: ServiceController) {
-        guard let kernel = service.env.bundledKernel else { error = "安装包不完整，请重新安装 Rivulet"; return }
+        guard let kernel = service.env.bundledKernel else { error = L("安装包不完整，请重新安装 Rivulet"); return }
         leave(.input)
         loading = true
         request = Task {
@@ -180,7 +180,7 @@ public final class FirstRun {
         guard let source, !installing, !service.busy else { return }
         error = nil
         guard !service.hasConfig else {
-            error = "已有系统配置，为避免覆盖，请回到首页。"
+            error = L("已有系统配置，为避免覆盖，请回到首页。")
             return
         }
         let profile = profile, legacy = legacy, follow = following
@@ -207,12 +207,12 @@ public final class FirstRun {
                     service.env.openAtLogin()
                 } else if service.hasConfig {
                     leave(.confirm)
-                    error = "配置已写入，请修正检查报告中的问题后重试。"
+                    error = L("配置已写入，请修正检查报告中的问题后重试。")
                 } else if step == .review {
-                    error = service.note ?? "尚未安装，仍可重试。"
+                    error = service.note ?? L("尚未安装，仍可重试。")
                 }
             } catch {
-                if step == .review { self.error = "配置检查未通过或文件已变动。请核对内容与引用的文件，重新预览。" }
+                if step == .review { self.error = L("配置检查未通过或文件已变动。请核对内容与引用的文件，重新预览。") }
             }
         }
     }

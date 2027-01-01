@@ -70,7 +70,7 @@ package enum UpdatePackage {
     static func install(
         _ release: AppRelease, over running: URL, take: @Sendable (Int32) async throws -> Void, accepts: SoftwareUpdate.Accepts
     ) async throws {
-        guard running.pathExtension == "app" else { throw Failure("不是从 App 包运行") }
+        guard running.pathExtension == "app" else { throw Failure(L("不是从 App 包运行")) }
         // A folder of its own that nobody else can enter.
         var template = Array(FileManager.default.temporaryDirectory.appending(path: folder + "XXXXXX").path.utf8CString)
         guard mkdtemp(&template) != nil else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
@@ -87,10 +87,10 @@ package enum UpdatePackage {
         try hdiutil("attach", "-quiet", "-nobrowse", "-noautoopen", "-noverify", "-readonly", "-mountpoint", mount.path, image.path)
         defer { try? hdiutil("detach", "-quiet", "-force", mount.path) }
         let new = InstallPlace(bundle: mount.appending(path: "Rivulet.app", directoryHint: .isDirectory))
-        guard accepts(new, running, release) else { throw Failure("安装包的签名或版本不符") }
+        guard accepts(new, running, release) else { throw Failure(L("安装包的签名或版本不符")) }
         try requireSystem(new.bundle)
         try new.copy(to: running) { copy in
-            guard try Self.state(of: image) == state, accepts(InstallPlace(bundle: copy), running, release) else { throw Failure("安装包已被更改") }
+            guard try Self.state(of: image) == state, accepts(InstallPlace(bundle: copy), running, release) else { throw Failure(L("安装包已被更改")) }
         }
     }
 
@@ -113,7 +113,7 @@ package enum UpdatePackage {
             size += UInt64(part.count)
         }
         let digest = hash.finalize().map { String(format: "%02x", $0) }.joined()
-        guard size == release.size, digest == release.sha256.lowercased() else { throw Failure("安装包校验失败") }
+        guard size == release.size, digest == release.sha256.lowercased() else { throw Failure(L("安装包校验失败")) }
     }
 
     /// An app this macOS cannot open must not take the place of one it can.
@@ -122,7 +122,7 @@ package enum UpdatePackage {
         guard let needed = info?["LSMinimumSystemVersion"] as? String else { return }
         let v = ProcessInfo.processInfo.operatingSystemVersion
         guard "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)".compare(needed, options: .numeric) != .orderedAscending else {
-            throw Failure("需要 macOS \(needed) 或更高版本")
+            throw Failure(L("需要 macOS %@ 或更高版本", needed))
         }
     }
 
@@ -135,7 +135,7 @@ package enum UpdatePackage {
         p.standardError = FileHandle.nullDevice
         try p.run()
         p.waitUntilExit()
-        guard p.terminationStatus == 0 else { throw Failure("无法打开安装包") }
+        guard p.terminationStatus == 0 else { throw Failure(L("无法打开安装包")) }
     }
 }
 #endif

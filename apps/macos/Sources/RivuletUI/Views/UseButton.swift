@@ -22,21 +22,21 @@ struct UseButton: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: shown)
         }
         .allowsHitTesting(!using && !used)
-        .accessibilityLabel(using ? "正在切换" : used ? "使用中" : "使用这份配置")
+        .accessibilityLabel(using ? L("正在切换") : used ? L("使用中") : L("使用这份配置"))
     }
 
     @ViewBuilder private func words(_ line: Line) -> some View {
         switch line {
-        case .use: Text("使用这份配置")
+        case .use: Text(L("使用这份配置"))
         case .using:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("正在切换")
+                Text(L("正在切换"))
             }
         case .used:
             HStack(spacing: 5) {
                 Image(systemName: "checkmark").fontWeight(.semibold)
-                Text("使用中")
+                Text(L("使用中"))
             }
         }
     }

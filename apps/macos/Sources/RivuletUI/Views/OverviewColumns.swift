@@ -18,14 +18,14 @@ struct OverviewColumns: View {
                         panel { direct }
                     } else {
                         column(
-                            readings.global ? "全局节点" : TextTable.text(.objectKind, "node"), metric: "往返延迟",
+                            readings.global ? L("全局节点") : L("节点"), metric: L("往返延迟"),
                             entries: readings.nodes, total: nil, service: false,
-                            help: "近 15 分钟的节点路径和测速结果，点按查看全部节点"
+                            help: L("近 15 分钟的节点路径和测速结果，点按查看全部节点")
                         ) { model.openConfigTarget(.members(.all)) }
                     }
                     column(
-                        "常用服务", metric: "首字节时间", entries: readings.services, total: readings.serviceCount, service: true,
-                        help: "近 15 分钟已结束的连接，点按查看统计"
+                        L("常用服务"), metric: L("首字节时间"), entries: readings.services, total: readings.serviceCount, service: true,
+                        help: L("近 15 分钟已结束的连接，点按查看统计")
                     ) {
                         model.showDiscoveries(network: model.store.info?.network?.id)
                     }
@@ -64,7 +64,7 @@ struct OverviewColumns: View {
                 .lineLimit(1).frame(height: layout.heading)
                 if entries.isEmpty {
                     let read = service ? readings.servicesRead : readings.nodesRead
-                    Text(read ? "暂无记录" : "").foregroundStyle(OverviewCaption()).frame(height: layout.row)
+                    Text(read ? L("暂无记录") : "").foregroundStyle(OverviewCaption()).frame(height: layout.row)
                 }
                 ForEach(entries.prefix(layout.rowLimit)) { entry in
                     OverviewRow(model: model, entry: entry, layout: layout, limit: readings.limit)
@@ -85,14 +85,14 @@ struct OverviewColumns: View {
             Label(TextTable.text(.word, "mode.direct"), systemImage: "arrow.up.right")
                 .font(.system(size: layout.heading < 40 ? 13.5 : 14.5, weight: .semibold))
                 .frame(height: layout.heading)
-            OverviewValue("直连延迟", n.direct.map { Format.ms($0.median) } ?? "—").frame(height: layout.row)
+            OverviewValue(L("直连延迟"), n.direct.map { Format.ms($0.median) } ?? "—").frame(height: layout.row)
             if let value = n.direct?.reference {
-                OverviewValue("平时", Format.ms(value)).frame(height: layout.row)
+                OverviewValue(L("平时"), Format.ms(value)).frame(height: layout.row)
             }
             if let share = n.share {
-                OverviewValue("近 15 分钟直连流量占比", OverviewReadings.percent(share)).frame(height: layout.row)
+                OverviewValue(L("近 15 分钟直连流量占比"), OverviewReadings.percent(share)).frame(height: layout.row)
             }
-            OverviewValue("近 15 分钟连接", "TCP \(n.tcpFlows)   UDP \(n.udpFlows)").frame(height: layout.row)
+            OverviewValue(L("近 15 分钟连接"), "TCP \(n.tcpFlows)   UDP \(n.udpFlows)").frame(height: layout.row)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -137,7 +137,7 @@ private struct OverviewRow: View {
         .buttonStyle(OverviewButtonStyle(presented: showDetail, verticalInset: 1.5))
         .help(entry.hint)
         .accessibilityLabel(entry.hint)
-        .accessibilityHint("查看读数详情")
+        .accessibilityHint(L("查看读数详情"))
         .popover(isPresented: $showDetail, arrowEdge: entry.service == nil ? .trailing : .leading) {
             ReadingDetails(model: model, entry: entry)
         }

@@ -45,15 +45,15 @@ package struct SourceOverview {
     package var failed: Bool { status?.failed == true }
     package var directoryCaption: String? {
         if status?.usingCache == true { return caption }
-        if !failed, let q = Cleaning.allowance(status?.userinfo) { return "剩余 \(q.remaining)" }
+        if !failed, let q = Cleaning.allowance(status?.userinfo) { return L("剩余 %@", q.remaining) }
         return caption
     }
 
     package var caption: String? {
         if let note = cachedDownload(status?.code, updated: status?.updatedMs, now: Date()) { return note }
-        if failed { return "更新失败" }
-        if let updated = status?.currentMs { return "\(Format.ago(updated, now: Date()))更新" }
-        if local { return "本地文件" }
+        if failed { return L("更新失败") }
+        if let updated = status?.currentMs { return L("%@更新", Format.ago(updated, now: Date())) }
+        if local { return L("本地文件") }
         return nil
     }
 }
@@ -135,10 +135,10 @@ public struct SourceRefreshLabel: View {
                         do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
                     }
                 }
-            if !compact { Text("更新") }
+            if !compact { Text(L("更新")) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(updating ? "正在更新订阅" : "更新订阅")
+        .accessibilityLabel(updating ? L("正在更新订阅") : L("更新订阅"))
     }
 }
 #endif
@@ -184,7 +184,7 @@ public struct SourceInspector: View {
                     if model.updating.contains(tag) {
                         ProgressView().controlSize(.small)
                     } else if !own {
-                        Button("更新") { model.updateSource(tag) }
+                        Button(L("更新")) { model.updateSource(tag) }
                             .disabled(s?.type == .local)
                     }
                     #endif
@@ -200,7 +200,7 @@ public struct SourceInspector: View {
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
-                    .help("关闭（Esc）")
+                    .help(L("关闭（Esc）"))
                     #endif
                 }
                 .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
@@ -233,14 +233,14 @@ public struct SourceInspector: View {
         .scrollContentBackground(.hidden)
         #endif
         .disabled(model.inspectorBusy)
-        .confirmationDialog("放弃未保存的订阅更改？", isPresented: $discarding, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) {
+        .confirmationDialog(L("放弃未保存的订阅更改？"), isPresented: $discarding, titleVisibility: .visible) {
+            Button(L("放弃更改"), role: .destructive) {
                 model.resetSource()
                 model.resetCleaning()
                 if let nextTab { model.sourceTab = nextTab }
                 else { model.selection = nil }
             }
-            Button("继续编辑", role: .cancel) {}
+            Button(L("继续编辑"), role: .cancel) {}
         }
     }
 }
@@ -257,7 +257,7 @@ public struct SourceSettings: View {
     }
     @State private var deleting = false
 
-    static let intervals: [(String, String)] = [("6h", "6 小时"), ("12h", "12 小时"), ("1d", "1 天"), ("3d", "3 天"), ("7d", "7 天")]
+    static let intervals: [(String, String)] = [("6h", L("6 小时")), ("12h", L("12 小时")), ("1d", L("1 天")), ("3d", L("3 天")), ("7d", L("7 天"))]
 
     public var body: some View {
         let original = model.sourceValue(tag)?.objectValue ?? [:]
@@ -265,22 +265,22 @@ public struct SourceSettings: View {
         VStack(spacing: 0) {
             WorkspaceForm {
                 if model.inspectorStale {
-                    Label("来源已更改，请还原后重新编辑", systemImage: "exclamationmark.triangle")
+                    Label(L("来源已更改，请还原后重新编辑"), systemImage: "exclamationmark.triangle")
                 } else if original.isEmpty {
-                    Text("这个来源跟着订阅更新。请先在配置页改成自定义。").foregroundStyle(.secondary)
+                    Text(L("这个来源跟着订阅更新。请先在配置页改成自定义。")).foregroundStyle(.secondary)
                 } else {
                     Section {
-                        field("名字", key: "name")
+                        field(L("名字"), key: "name")
                         if model.store.catalog.supportsUngroupedSource(remote: remote) {
-                            Toggle("创建同名组", isOn: Binding(
+                            Toggle(L("创建同名组"), isOn: Binding(
                                 get: { draft["create_group"] != .bool(false) },
                                 set: { draft["create_group"] = $0 ? nil : .bool(false) }
                             ))
                         }
                         if remote {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("订阅地址")
-                                TextField("订阅地址", text: text("url"), prompt: Text("https://"), axis: .vertical)
+                                Text(L("订阅地址"))
+                                TextField(L("订阅地址"), text: text("url"), prompt: Text("https://"), axis: .vertical)
                                     .labelsHidden().textFieldStyle(.roundedBorder).lineLimit(1...5)
                                     #if os(iOS)
                                     .keyboardType(.URL).textInputAutocapitalization(.never)
@@ -288,28 +288,28 @@ public struct SourceSettings: View {
                                     .autocorrectionDisabled()
                                 if let problem = WebAddress.problem(draft["url"]?.stringValue ?? "") { ErrorLine(text: problem) }
                             }
-                            Picker("多久检查一次", selection: text("update_interval")) {
+                            Picker(L("多久检查一次"), selection: text("update_interval")) {
                                 // What the provider asks for, which shows while it is in use.
                                 let given = original["update_interval"] == nil ? model.status(tag)?.updateIntervalMs : nil
-                                Text(["默认", given.map(Format.interval)].compactMap { $0 }.joined(separator: " · ")).tag("")
+                                Text([L("默认"), given.map(Format.interval)].compactMap { $0 }.joined(separator: " · ")).tag("")
                                 ForEach(Self.intervals, id: \.0) { Text($0.1).tag($0.0) }
                                 let v = draft["update_interval"]?.stringValue ?? ""
                                 if !v.isEmpty, !Self.intervals.contains(where: { $0.0 == v }) { Text(v).tag(v) }
                             }
-                            Picker("下载出口", selection: text("download_detour")) {
-                                Text("按规则").tag("")
+                            Picker(L("下载出口"), selection: text("download_detour")) {
+                                Text(L("按规则")).tag("")
                                 ForEach(model.referable(except: tag).filter { $0 != "block" }, id: \.self) { Text(Labels.outbound($0)).tag($0) }
                             }
-                            field("User-Agent", key: "user_agent", prompt: "默认（兼容 mihomo）")
+                            field("User-Agent", key: "user_agent", prompt: L("默认（兼容 mihomo）"))
                         } else {
-                            field("文件", key: "path")
+                            field(L("文件"), key: "path")
                         }
                     }
                     let takenBy = model.sourceGroups(tag)
                     if !takenBy.isEmpty {
                         // And any the followed device has no more, to take it out of.
                         let groups = model.groupTags.filter { takenBy[$0] != nil } + takenBy.keys.filter { !model.groupTags.contains($0) }.sorted()
-                        Section(header: EditorHeading("在这些组里")) {
+                        Section(header: EditorHeading(L("在这些组里"))) {
                             ForEach(groups, id: \.self) { g in
                                 Toggle(g, isOn: Binding(
                                     get: { model.sourceGroups(tag)[g] ?? false },
@@ -319,12 +319,12 @@ public struct SourceSettings: View {
                         }
                     }
                     Section {
-                        Button("删除这个来源…", role: .destructive) { deleting = true }
-                            .confirmationDialog("删除来源「\(tag)」？", isPresented: $deleting, titleVisibility: .visible) {
+                        Button(L("删除这个来源…"), role: .destructive) { deleting = true }
+                            .confirmationDialog(L("删除来源「%@」？", tag), isPresented: $deleting, titleVisibility: .visible) {
                                 if model.deleteProblem(tag).isEmpty {
-                                    Button("删除", role: .destructive) { model.deleteSource(tag) }
+                                    Button(L("删除"), role: .destructive) { model.deleteSource(tag) }
                                 }
-                                Button("取消", role: .cancel) {}
+                                Button(L("取消"), role: .cancel) {}
                             } message: {
                                 Text(model.deleteMessage(tag))
                             }
@@ -336,12 +336,12 @@ public struct SourceSettings: View {
                     if let e = model.sourceError {
                         Label(e, systemImage: "xmark.octagon.fill").foregroundStyle(Theme.danger).lineLimit(2)
                     } else if taken {
-                        Label("名称已被使用", systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
+                        Label(L("名称已被使用"), systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     if model.sourceSaving { ProgressView().controlSize(.small) }
-                    Button("还原") { model.resetSource() }
-                    Button("保存") { save() }
+                    Button(L("还原")) { model.resetSource() }
+                    Button(L("保存")) { save() }
                         .buttonStyle(.borderedProminent)
                         .disabled(!changed || !valid || model.sourceSaving || model.inspectorStale)
                 }
@@ -406,20 +406,20 @@ public struct SourceNodes: View {
         let current = store.profile == nil ? store.selected(tag) : nil
         WorkspaceForm {
             Section {
-                LabeledContent(TextTable.text(.objectKind, "node"), value: "\(status?.nodes ?? UInt(members.count))")
+                LabeledContent(L("节点"), value: "\(status?.nodes ?? UInt(members.count))")
                 if let note = cachedDownload(status?.code, updated: status?.updatedMs, now: Date()) {
                     Text(note).foregroundStyle(Theme.t3)
                 } else if let u = status?.currentMs {
-                    LabeledContent("更新于", value: Format.ago(u, now: Date()))
+                    LabeledContent(L("更新于"), value: Format.ago(u, now: Date()))
                 }
                 if let n = status?.nextUpdateMs {
-                    LabeledContent("下次", value: Format.until(n, now: Date()))
+                    LabeledContent(L("下次"), value: Format.until(n, now: Date()))
                 }
                 if let every = status?.updateIntervalMs {
-                    LabeledContent("多久检查一次", value: Format.interval(every))
+                    LabeledContent(L("多久检查一次"), value: Format.interval(every))
                 }
                 if let s = status, s.failed {
-                    LabeledContent("上次更新") {
+                    LabeledContent(L("上次更新")) {
                         Label(RuleSetText.failure(s, category: s.category), systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(Theme.reject)
                             .help(RuleSetText.failureHelp(s, category: s.category) ?? "")
@@ -434,7 +434,7 @@ public struct SourceNodes: View {
                     }
                 }
                 ForEach(status?.skipped ?? [], id: \.reason) { k in
-                    LabeledContent("跳过 · \(k.reasonText)", value: "\(k.count)")
+                    LabeledContent(L("跳过 · %@", k.reasonText), value: "\(k.count)")
                         .help(k.example)
                 }
             }
@@ -451,7 +451,7 @@ public struct SourceNodes: View {
                 }
             } header: {
                 HStack {
-                    Text(TextTable.text(.objectKind, "node"))
+                    Text(L("节点"))
                     Spacer()
                     if store.runs {
                         Button(TextTable.text(.word, "group_switch_reason.probe")) {
@@ -479,7 +479,7 @@ public struct CleaningEditor: View {
             WorkspaceForm {
                 if model.cleaning.isEmpty {
                     Section {
-                        Text("无").foregroundStyle(.secondary)
+                        Text(L("无")).foregroundStyle(.secondary)
                     }
                 }
                 ForEach(Array(model.cleaning.enumerated()), id: \.offset) { i, step in
@@ -494,14 +494,14 @@ public struct CleaningEditor: View {
                                 Button(k.title) { model.cleaning.append(CleaningStep(kind: k)) }
                             }
                         } label: {
-                            Label("添加", systemImage: "plus")
+                            Label(L("添加"), systemImage: "plus")
                         }
                         .menuIndicator(.hidden).fixedSize()
                         Spacer(minLength: 0)
                         if model.savingCleaning { ProgressView().controlSize(.small) }
-                        Button("还原") { model.resetCleaning() }
+                        Button(L("还原")) { model.resetCleaning() }
                             .fixedSize().disabled(!model.cleaningEdited || model.savingCleaning)
-                        Button("写进配置文件") { model.saveCleaning() }
+                        Button(L("写进配置文件")) { model.saveCleaning() }
                         .buttonStyle(.borderedProminent).fixedSize()
                         .disabled(!model.cleaningEdited || model.savingCleaning || !model.fromFile
                             || model.cleaning.contains { $0.problem != nil })
@@ -546,10 +546,10 @@ public struct CleaningStepSection: View {
                     Text(p).foregroundStyle(Theme.reject)
                 }
                 Menu {
-                    Button("上移") { move(index - 1) }.disabled(index == 0)
-                    Button("下移") { move(index + 1) }.disabled(index == count - 1)
+                    Button(L("上移")) { move(index - 1) }.disabled(index == 0)
+                    Button(L("下移")) { move(index + 1) }.disabled(index == count - 1)
                     Divider()
-                    Button("删除", role: .destructive, action: remove)
+                    Button(L("删除"), role: .destructive, action: remove)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -561,15 +561,15 @@ public struct CleaningStepSection: View {
             }
             switch step.kind {
             case .include, .exclude:
-                TextField("正则", text: $step.pattern, prompt: Text("港|HK"))
+                TextField(L("正则"), text: $step.pattern, prompt: Text(L("港|HK")))
                     .font(.body.monospaced())
             case .rename:
                 ForEach(step.renames) { r in
                     let row = $step.renames.row(r)
                     HStack(spacing: 6) {
-                        TextField("正则", text: row.pattern, prompt: Text("^🇭🇰 香港"))
+                        TextField(L("正则"), text: row.pattern, prompt: Text(L("^🇭🇰 香港")))
                         Image(systemName: "arrow.right").foregroundStyle(.secondary)
-                        TextField("替换", text: row.replace, prompt: Text("HK"))
+                        TextField(L("替换"), text: row.replace, prompt: Text("HK"))
                         Button {
                             step.renames.removeAll { $0.id == r.id }
                         } label: {
@@ -584,11 +584,11 @@ public struct CleaningStepSection: View {
                 Button {
                     step.renames.append(.init())
                 } label: {
-                    Label("替换", systemImage: "plus")
+                    Label(L("替换"), systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
                 if let effect, !Cleaning.renamed(effect).isEmpty {
-                    RowDisclosure("改名前后", isExpanded: $showNames) {
+                    RowDisclosure(L("改名前后"), isExpanded: $showNames) {
                         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 4) {
                             ForEach(Array(Cleaning.renamed(effect).enumerated()), id: \.offset) { _, c in
                                 GridRow {
@@ -603,9 +603,9 @@ public struct CleaningStepSection: View {
                     }
                 }
             case .sort:
-                Picker("顺序", selection: $step.order) {
-                    Text("名字").tag(RivuletControl.SortOrder.name)
-                    Text("原顺序").tag(RivuletControl.SortOrder.original)
+                Picker(L("顺序"), selection: $step.order) {
+                    Text(L("名字")).tag(RivuletControl.SortOrder.name)
+                    Text(L("原顺序")).tag(RivuletControl.SortOrder.original)
                 }
                 .pickerStyle(.segmented)
             case .dedupe:

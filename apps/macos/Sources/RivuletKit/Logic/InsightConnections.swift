@@ -10,10 +10,10 @@ public enum InsightConnections {
 
         public var title: String {
             switch self {
-            case .all: "全部"
-            case .active: "活动"
-            case .failed: "失败"
-            case .rejected: "拦截"
+            case .all: L("全部")
+            case .active: L("活动")
+            case .failed: L("失败")
+            case .rejected: L("拦截")
             }
         }
 
@@ -34,7 +34,7 @@ public enum InsightConnections {
     public static func name(_ o: FlowOrigin, appName: (String) -> String? = { _ in nil }) -> String {
         switch o.kind {
         case .app: appName(o.key) ?? o.name ?? o.key
-        case .system: o.key == "unknown" ? "未知进程" : o.key
+        case .system: o.key == "unknown" ? L("未知进程") : o.key
         case .device: o.key
         case .local: TextTable.text(.objectKind, "device")
         case .rivulet: "Rivulet · " + purpose(o.key)
@@ -45,14 +45,14 @@ public enum InsightConnections {
     /// What the kernel's own connections were for (`origin.key` of `rivulet`).
     public static func purpose(_ key: String) -> String {
         switch key {
-        case "endpoints": "网络端点"
-        case "icons": "网站图标"
+        case "endpoints": L("网络端点")
+        case "icons": L("网站图标")
         case "subscriptions": TextTable.text(.objectKind, "subscription")
         case "rule_sets": TextTable.text(.objectKind, "rule_set")
-        case "diagnostics": "测速和诊断"
+        case "diagnostics": L("测速和诊断")
         case "dns": "DNS"
-        case "nodes": "节点连接"
-        case "other": "其他"
+        case "nodes": L("节点连接")
+        case "other": L("其他")
         default: key
         }
     }
@@ -86,7 +86,7 @@ public enum InsightConnections {
 
     /// The way out a row names: the node, 直连, the endpoint; 拦截 for a refused one.
     public static func exit(_ r: FlowRow, role: Catalog.Role?) -> String {
-        if !r.hasExit || role == .block { return "拦截" }
-        return r.outbound.isEmpty ? "未路由" : Labels.outbound(r.outbound)
+        if !r.hasExit || role == .block { return L("拦截") }
+        return r.outbound.isEmpty ? L("未路由") : Labels.outbound(r.outbound)
     }
 }

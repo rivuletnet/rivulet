@@ -18,11 +18,11 @@ package struct LinkRuleCheck: View {
 
     package var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("当时命中  " + model.rule(trace).title + " → " + trace.exit.title)
+            Text(L("当时命中  ") + model.rule(trace).title + " → " + trace.exit.title)
                 .foregroundStyle(Theme.t2).padding(16)
             Divider()
             if let explanation {
-                RuleQueryCard.trace(explanation, title: "当前配置试算 · " + trace.host.title)
+                RuleQueryCard.trace(explanation, title: L("当前配置试算 · ") + trace.host.title)
             } else if let error {
                 Text(error).foregroundStyle(Theme.danger).padding()
             } else {

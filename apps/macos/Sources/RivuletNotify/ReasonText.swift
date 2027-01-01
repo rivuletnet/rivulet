@@ -58,7 +58,7 @@ public enum ReasonText {
             if let s = p.string(name) ?? p.list(name) { out[name] = s }
         }
         out["timeout"] = p.timeout
-        out["elapsed"] = p.int("elapsed_ms").map { "\($0) ms" }
+        out["elapsed"] = p.int("elapsed_ms").map { "\($0) \(Format.msUnit)" }
         out["seen"] = p.int("last_seen_ms").map { "\(ConclusionText.day(UInt64($0))) \(Format.clock(UInt64($0)).prefix(5))" }
         out["ago"] = p.int("last_seen_ms").map { Format.ago(UInt64($0), now: Date()) }
         out["here_word"] = p.string("here").map(shellWord)
@@ -78,10 +78,10 @@ public enum ReasonText {
         if key == "route.unsupported" { out["network"] = p.string("network")?.uppercased() }
         if case .object(let scopes)? = p.values["scopes"] {
             let rows = scopes.keys.sorted().map { domain in
-                let servers = scopes[domain]?.arrayValue?.compactMap(\.stringValue).joined(separator: "、") ?? ""
-                return "\(domain == "." ? "默认域" : domain) → \(servers)"
+                let servers = scopes[domain]?.arrayValue?.compactMap(\.stringValue).joined(separator: L("、")) ?? ""
+                return "\(domain == "." ? L("默认域") : domain) → \(servers)"
             }
-            out["scopes"] = rows.isEmpty ? nil : rows.joined(separator: "，")
+            out["scopes"] = rows.isEmpty ? nil : rows.joined(separator: L("，"))
         }
         return out
     }
@@ -97,7 +97,7 @@ public enum ReasonText {
     /// `#4 ads`, `#4`, or the default rule's word without either.
     static func rule(_ p: Params) -> String? {
         guard p.values["rule"] != nil || p.values["rule_name"] != nil else { return nil }
-        guard let i = p.int("rule") else { return p.string("rule_name") ?? "默认" }
+        guard let i = p.int("rule") else { return p.string("rule_name") ?? L("默认") }
         return "#\(i + 1)" + (p.string("rule_name").map { " \($0)" } ?? "")
     }
 
@@ -122,25 +122,20 @@ public enum ReasonText {
         /// A list of strings, joined with `、`.
         func list(_ key: String) -> String? {
             let items = values[key]?.arrayValue?.compactMap(\.stringValue) ?? []
-            return items.isEmpty ? nil : items.joined(separator: "、")
+            return items.isEmpty ? nil : items.joined(separator: L("、"))
         }
 
         /// `5 s`, `1.5 s`, `800 ms`, from `timeout_ms`.
         var timeout: String? {
             guard let ms = int("timeout_ms") else { return nil }
-            if ms < 1000 { return "\(ms) ms" }
-            if ms % 1000 == 0 { return "\(ms / 1000) s" }
-            return String(format: "%.1f s", Double(ms) / 1000)
+            if ms < 1000 { return "\(ms) \(Format.msUnit)" }
+            if ms % 1000 == 0 { return "\(ms / 1000) " + L("s") }
+            return String(format: "%.1f", locale: RivuletLanguage.current.locale, Double(ms) / 1000) + " " + L("s")
         }
     }
 
     /// Joins the parts that are present with ` · `.
     package static func join(_ parts: String?...) -> String {
         parts.compactMap { $0 }.joined(separator: " · ")
-    }
-
-    /// `latency.timeout`'s stage, as the latency details name it.
-    package static func latencyStage(_ s: String?) -> String {
-        s.flatMap { TextTable.phrase(.word, "latency_stage.\($0)") } ?? ""
     }
 }

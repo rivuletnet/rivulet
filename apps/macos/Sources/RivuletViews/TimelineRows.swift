@@ -1,12 +1,13 @@
+import RivuletKit
 import Foundation
 
 /// The time of day as the insight pages write it.
 public enum TimelineRows {
     // A single table can format dozens of timestamps per scroll. Configure
     // each formatter once and follow the system time zone across changes.
-    private static let clocks: [DateFormatter] = ["HH:mm", "HH:mm:ss", "d日 HH:mm", "d日 HH:mm:ss"].map { format in
+    private static let clocks: [DateFormatter] = ["HH:mm", "HH:mm:ss", L("d日 HH:mm"), L("d日 HH:mm:ss")].map { format in
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.locale = RivuletLanguage.current.locale
         formatter.timeZone = .autoupdatingCurrent
         formatter.dateFormat = format
         return formatter

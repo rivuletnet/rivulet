@@ -171,7 +171,7 @@ package struct SubjectFacts: View {
                     row(fact.name) {
                         HStack(spacing: 6) {
                             Milliseconds(value: now, size: 12, weight: .semibold)
-                            if let usual { Text("平时 " + Format.ms(usual)).foregroundStyle(Theme.t3).minimumScaleFactor(0.85) }
+                            if let usual { Text(L("平时 ") + Format.ms(usual)).foregroundStyle(Theme.t3).minimumScaleFactor(0.85) }
                         }
                     }
                 case .bytes(let down, let up): both(fact.name, Format.bytes(Double(down)), Format.bytes(Double(up)))
@@ -232,11 +232,11 @@ private struct SiteMiddle: View {
             if live.fails {
                 TroubledHosts(hosts: live.troubled, marked: live.trouble != nil)
             } else if let way = detail.outbounds.first, way.response.nowMs != nil, way.segments?.isEmpty == false {
-                PanelTitle("打开 " + (detail.usage.site.name ?? detail.usage.site.key) + " 要多久")
+                PanelTitle(L("打开 %@ 要多久", detail.usage.site.name ?? detail.usage.site.key))
                 WayTimes(way: way, slowIn: detail.slowIn)
             } else {
-                PanelTitle("打开 " + (detail.usage.site.name ?? detail.usage.site.key) + " 要多久")
-                Text("样本太少").foregroundStyle(Theme.t3)
+                PanelTitle(L("打开 %@ 要多久", detail.usage.site.name ?? detail.usage.site.key))
+                Text(L("样本太少")).foregroundStyle(Theme.t3)
             }
             if !live.fails, !live.troubled.isEmpty { TroubledHosts(hosts: live.troubled, marked: live.trouble != nil).padding(.top, 6) }
         }
@@ -250,7 +250,7 @@ private struct ExitMiddle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelTitle(use.direct == true ? "连接延迟" : InsightLeg.node.title)
+            PanelTitle(use.direct == true ? L("连接延迟") : InsightLeg.node.title)
             if let curve, let last = curve.points.last, curve.points.contains(where: { $0.medianMs != nil }) {
                 let end = last.startMs + last.durationMs
                 let problem = window.discovery.running(use.problem)
@@ -260,7 +260,7 @@ private struct ExitMiddle: View {
                 MeasureCurve(curve: curve, range: start..<max(start + 1, end), stretch: problem.map { $0.startedMs..<max($0.startedMs + 1, $0.lastMs) }, live: true)
                     .padding(.trailing, 4)
             } else {
-                Text("样本太少").foregroundStyle(Theme.t3)
+                Text(L("样本太少")).foregroundStyle(Theme.t3)
             }
         }
     }
@@ -274,7 +274,7 @@ private struct AppMiddle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                PanelTitle("24 小时流量")
+                PanelTitle(L("24 小时流量"))
                 if let hover, hours.indices.contains(hover) {
                     let hour = hours[hover]
                     Text(TimelineRows.clock(hour.startMs, seconds: false)).foregroundStyle(Theme.t3)
@@ -309,7 +309,7 @@ private struct AppMiddle: View {
                 HStack {
                     Text(TimelineRows.clock(hours.first?.startMs ?? 0, seconds: false))
                     Spacer()
-                    Text("现在")
+                    Text(L("现在"))
                 }.font(.overview(11, .caption2)).monospacedDigit().foregroundStyle(Theme.t3).padding(.top, -5)
             }
         }.padding(.trailing, 4)
@@ -333,7 +333,7 @@ package struct RerouteSiteButton: View {
 
     package var body: some View {
         if case .site(let key) = point.id, !flows.store.followed {
-            Button("更改走向…", systemImage: "arrow.triangle.branch") {
+            Button(L("更改走向…"), systemImage: "arrow.triangle.branch") {
                 flows.beginReroute(site: SiteKey(key: key, name: point.title == key ? nil : point.title), domains: domains)
             }
         }
@@ -373,7 +373,7 @@ private struct SwitchTo<First: View>: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
-            Text("换到 " + MenuText.fitting(name, width: 110)).foregroundStyle(Theme.t3).padding(.leading, 4).help(name)
+            Text(L("换到 ") + MenuText.fitting(name, width: 110)).foregroundStyle(Theme.t3).padding(.leading, 4).help(name)
             first
         }.fixedSize()
     }
@@ -387,9 +387,9 @@ private struct SwitchGroup: View {
 
     var body: some View {
         let name = Labels.asGroup(group), short = MenuText.fitting(name, width: 90), to = window.store.outboundName(self.to)
-        Button(back ? short + "换回 " + MenuText.fitting(to, width: 110) : (short.first?.isASCII == true ? "换整个 " : "换整个") + short) {
+        Button(back ? short + L("换回 ") + MenuText.fitting(to, width: 110) : (short.first?.isASCII == true ? L("换整个 ") : L("换整个")) + short) {
             window.subjects.switchGroup(group, from: from, to: self.to)
-        }.fixedSize().help(name + (back ? "换回 " : "换到 ") + to).accessibilityLabel(name + (back ? "换回 " : "换到 ") + to)
+        }.fixedSize().help(name + (back ? L("换回 ") : L("换到 ")) + to).accessibilityLabel(name + (back ? L("换回 ") : L("换到 ")) + to)
     }
 }
 
@@ -406,7 +406,7 @@ package struct TestNodes: View {
     package var body: some View {
         let testing = tags.contains(where: store.isTesting)
         Button { store.test(tags) } label: {
-            if testing { ProgressView().controlSize(.mini).frame(minWidth: 40) } else { Text("测一下") }
+            if testing { ProgressView().controlSize(.mini).frame(minWidth: 40) } else { Text(L("测一下")) }
         }.disabled(testing || !store.status.isOpen)
     }
 }
@@ -440,10 +440,10 @@ private struct SiteActions: View {
     var body: some View {
         let name = detail.usage.site.name ?? detail.usage.site.key
         FlowLayout(spacing: 8, lineSpacing: 7) {
-            Button("测一下") { window.examine(detail.testTarget.isEmpty ? detail.usage.site.key : detail.testTarget) }
+            Button(L("测一下")) { window.examine(detail.testTarget.isEmpty ? detail.usage.site.key : detail.testTarget) }
             let current = detail.outbounds.first { $0.current == true }?.outbound
             if let reroute = window.subjects.reroute(of: detail.usage.site, live: live) {
-                Button(MenuText.fitting(reroute.target, width: 110) + " 换回去") { window.subjects.takeBack(reroute.id) }.fixedSize().help(reroute.target)
+                Button(MenuText.fitting(reroute.target, width: 110) + L(" 换回去")) { window.subjects.takeBack(reroute.id) }.fixedSize().help(reroute.target)
             } else if let change = window.subjects.standing.first(where: { $0.group == detail.group }) {
                 SwitchGroup(window: window, group: change.group, from: change.to, to: change.from, back: true)
             } else if let way = window.subjects.better(detail, udp: live.usesUDP) {
@@ -457,7 +457,7 @@ private struct SiteActions: View {
                 // A rule of its own cannot be added to a followed configuration.
                 if !window.store.followed, live.latest != nil || !model.flows.loaded {
                     SwitchTo(name: window.store.outboundName(way.outbound)) {
-                        Button("只换 " + MenuText.fitting(name, width: 90) + "…") {
+                        Button(L("只换 ") + MenuText.fitting(name, width: 90) + "…") {
                             guard let row = live.latest else { return }
                             model.flows.beginReroute(row, to: way.outbound, site: Reroute.Site(detail.usage.site, domains: detail.domains))
                         }.buttonStyle(.borderedProminent).help(name).disabled(live.latest == nil)

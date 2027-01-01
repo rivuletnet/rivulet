@@ -13,16 +13,16 @@ public enum RuleText {
 
     /// Condition fields and their names, in the order the panel's field menu lists them.
     public static let fields: [(key: String, label: String, kind: Kind)] = [
-        ("domain_suffix", "域名后缀", .text), ("domain", "域名", .text), ("domain_keyword", "域名关键字", .text),
-        ("domain_wildcard", "域名通配", .text), ("domain_regex", "域名正则", .text), ("rule_set", TextTable.text(.objectKind, "rule_set"), .ref),
-        ("ip_cidr", "IP 段", .text), ("ip_is_private", "私有地址", .bool), ("port", "端口", .port),
-        ("port_range", "端口范围", .text), ("network", "协议", .network), ("ip_protocol", "IP 协议", .text),
-        ("process_name", "进程名", .text), ("process_path", "进程路径", .text), ("package_name", "应用标识", .text),
-        ("protocol", "应用协议", .text), ("inbound", "入站", .ref),
-        ("mode", "模式", .ref), ("preferred_by", "属于", .ref), ("source_ip_cidr", "来源 IP 段", .text),
-        ("source_ip_is_private", "来源是私有地址", .bool), ("source_port", "来源端口", .port),
-        ("source_port_range", "来源端口范围", .text), ("auth_user", "认证用户", .text),
-        ("network_type", "网络类型", .networkType), ("wifi_ssid", "Wi-Fi 名", .text),
+        ("domain_suffix", L("域名后缀"), .text), ("domain", L("域名"), .text), ("domain_keyword", L("域名关键字"), .text),
+        ("domain_wildcard", L("域名通配"), .text), ("domain_regex", L("域名正则"), .text), ("rule_set", TextTable.text(.objectKind, "rule_set"), .ref),
+        ("ip_cidr", L("IP 段"), .text), ("ip_is_private", L("私有地址"), .bool), ("port", L("端口"), .port),
+        ("port_range", L("端口范围"), .text), ("network", L("协议"), .network), ("ip_protocol", L("IP 协议"), .text),
+        ("process_name", L("进程名"), .text), ("process_path", L("进程路径"), .text), ("package_name", L("应用标识"), .text),
+        ("protocol", L("应用协议"), .text), ("inbound", L("入站"), .ref),
+        ("mode", L("模式"), .ref), ("preferred_by", L("属于"), .ref), ("source_ip_cidr", L("来源 IP 段"), .text),
+        ("source_ip_is_private", L("来源是私有地址"), .bool), ("source_port", L("来源端口"), .port),
+        ("source_port_range", L("来源端口范围"), .text), ("auth_user", L("认证用户"), .text),
+        ("network_type", L("网络类型"), .networkType), ("wifi_ssid", L("Wi-Fi 名"), .text),
     ]
     public static let fieldIndex = Dictionary(uniqueKeysWithValues: fields.enumerated().map { ($1.key, $0) })
     /// Fields whose values can hold commas and spaces: the editor takes one a line.
@@ -37,7 +37,7 @@ public enum RuleText {
         // A domain, an app or a rule set says itself what it is.
         let plain = field.hasPrefix("domain") || ["rule_set", "ip_cidr", "process_name", "process_path", "package_name"].contains(field)
         let label = plain ? "" : "\(fieldIndex[field].map { fields[$0].label } ?? field) "
-        return "\(label)\(values.joined(separator: "、"))\(Int(r.count) > values.count ? " 等 \(r.count) 个" : "")"
+        return "\(label)\(values.joined(separator: L("、")))\(Int(r.count) > values.count ? L(" 等 %@ 个", r.count) : "")"
     }
 
     struct Row {
@@ -149,9 +149,9 @@ public enum RuleText {
         let field = fieldIndex[row.field].map { fields[$0] }
         let label = field?.label ?? row.field
         if field?.kind == .bool {
-            return row.values.first == "false" ? "非\(label)" : label
+            return row.values.first == "false" ? L("非%@", label) : label
         }
-        let values = shown(row.field, row.values).joined(separator: "、")
+        let values = shown(row.field, row.values).joined(separator: L("、"))
         return plain.contains(row.field) ? values : "\(label) \(values)"
     }
 
@@ -160,9 +160,9 @@ public enum RuleText {
         let (rows, extra) = rows(rule)
         var parts = rows.filter { !$0.negate }.map(rowText)
         let negative = rows.filter(\.negate)
-        if !negative.isEmpty { parts.append("不含" + negative.map(rowText).joined(separator: "、")) }
+        if !negative.isEmpty { parts.append(L("不含") + negative.map(rowText).joined(separator: L("、"))) }
         parts += extra.map { combo($0, rule[$0]) }
-        return parts.isEmpty ? "所有连接" : parts.joined(separator: "，")
+        return parts.isEmpty ? L("所有连接") : parts.joined(separator: L("，"))
     }
 
     /// What to call a rule in one line: its name, or else its conditions. With `index`, its
@@ -170,7 +170,7 @@ public enum RuleText {
     public static func title(_ rule: JSONValue, index: Int? = nil) -> String {
         if let name = rule["name"]?.stringValue, !name.isEmpty { return name }
         let conditions = tokens(rule).joined(separator: " · ")
-        return index.map { "规则 \($0 + 1) · " + conditions } ?? conditions
+        return index.map { L("规则 %@ · ", $0 + 1) + conditions } ?? conditions
     }
 
     /// The rule's conditions as short tokens for capsules: `域名后缀 example.com`,
@@ -180,24 +180,24 @@ public enum RuleText {
         func values(_ row: Row) -> String {
             let shown = shown(row.field, row.values)
             return shown.count <= maxValues
-                ? shown.joined(separator: "、") : shown.prefix(maxValues).joined(separator: "、") + " 等 \(shown.count) 个"
+                ? shown.joined(separator: L("、")) : shown.prefix(maxValues).joined(separator: L("、")) + L(" 等 %@ 个", shown.count)
         }
         func token(_ row: Row) -> String {
             let field = fieldIndex[row.field].map { fields[$0] }
             if field?.kind == .bool {
                 let yes = (row.values.first != "false") != row.negate
-                return yes ? (field?.label ?? row.field) : "非\(field?.label ?? row.field)"
+                return yes ? (field?.label ?? row.field) : L("非%@", field?.label ?? row.field)
             }
             if plain.contains(row.field) {
-                let v = shown(row.field, row.values).joined(separator: "、")
+                let v = shown(row.field, row.values).joined(separator: L("、"))
                 return row.negate ? "≠ \(v)" : v
             }
             return "\(field?.label ?? row.field) \(row.negate ? "≠ " : "")\(values(row))"
         }
-        if let either = alternatives(rule) { return [either.map(token).joined(separator: " 或 ")] }
+        if let either = alternatives(rule) { return [either.map(token).joined(separator: L(" 或 "))] }
         var out = rows.map(token)
         out += extra.map { combo($0, rule[$0]) }
-        return out.isEmpty ? ["所有连接"] : out
+        return out.isEmpty ? [L("所有连接")] : out
     }
 
     /// The rule sets a rule asks for.
@@ -223,18 +223,18 @@ public enum RuleText {
         case let v?: parts = [conditions(v)]
         case nil: parts = []
         }
-        let shown = parts.count <= 2 ? parts.joined(separator: "、") : parts.prefix(2).joined(separator: "、") + " 等 \(parts.count) 项"
+        let shown = parts.count <= 2 ? parts.joined(separator: L("、")) : parts.prefix(2).joined(separator: L("、")) + L(" 等 %@ 项", parts.count)
         switch key {
-        case "any": return "任一：" + shown
-        case "all": return "同时：" + shown
-        case "not": return "不满足：" + shown
-        default: return shown.isEmpty ? key : "\(key)：\(shown)"
+        case "any": return L("任一：") + shown
+        case "all": return L("同时：") + shown
+        case "not": return L("不满足：") + shown
+        default: return shown.isEmpty ? key : L("%@：%@", key, shown)
         }
     }
 
     /// Where the rule sends a connection: the outbound, `拦截` or `丢弃`.
     public static func target(_ rule: JSONValue) -> String {
-        if rule["action"]?.stringValue == "reject" { return rule["method"]?.stringValue == "drop" ? "丢弃" : "拦截" }
+        if rule["action"]?.stringValue == "reject" { return rule["method"]?.stringValue == "drop" ? L("丢弃") : L("拦截") }
         return rule["to"]?.stringValue ?? "—"
     }
 
@@ -355,8 +355,8 @@ extension RuleSetText {
         let remote = sets.contains { $0.type != .local }, local = sets.contains { $0.type == .local }
         let domains = sets.contains { r in r.items.map { $0.domain + $0.domainSuffix + $0.domainKeyword + $0.domainRegex > 0 } == true }
         let ips = sets.contains { r in r.items.map { $0.ipCidr + $0.sourceIpCidr > 0 } == true }
-        let origin = remote && local ? "远程和本地" : remote ? "远程" : "本地"
-        let what = domains && ips ? "域名和 IP" : domains ? "域名" : ips ? "IP" : nil
+        let origin = remote && local ? L("远程和本地") : remote ? L("远程") : L("本地")
+        let what = domains && ips ? L("域名和 IP") : domains ? L("域名") : ips ? "IP" : nil
         return [origin, what].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -364,48 +364,48 @@ extension RuleSetText {
     public static func line(_ r: RuleSetStatus) -> String {
         let items = r.items.map { $0.domain + $0.domainSuffix + $0.domainKeyword + $0.domainRegex + $0.ipCidr + $0.sourceIpCidr } ?? 0
         let count = items > 0 ? items : r.entries
-        return [kind([r]), count > 0 ? "\(count.formatted()) 条" : nil].compactMap { $0 }.joined(separator: " · ")
+        return [kind([r]), count > 0 ? L("%@ 条", count.formatted(.number.locale(RivuletLanguage.current.locale))) : nil].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// What a rule set holds by kind of value: `12,480 个域名 · 230 个 IP 段`.
     public static func items(_ r: RuleSetStatus) -> String {
-        guard let i = r.items else { return r.entries > 0 || r.type == .local ? "\(r.entries.formatted()) 条" : "—" }
+        guard let i = r.items else { return r.entries > 0 || r.type == .local ? L("%@ 条", r.entries.formatted(.number.locale(RivuletLanguage.current.locale))) : "—" }
         let domains = i.domain + i.domainSuffix + i.domainKeyword + i.domainRegex
         let ips = i.ipCidr + i.sourceIpCidr
-        let parts = [domains > 0 ? "\(domains.formatted()) 个域名" : nil, ips > 0 ? "\(ips.formatted()) 个 IP 段" : nil].compactMap { $0 }
+        let parts = [domains > 0 ? L("%@ 个域名", domains.formatted(.number.locale(RivuletLanguage.current.locale))) : nil, ips > 0 ? L("%@ 个 IP 段", ips.formatted(.number.locale(RivuletLanguage.current.locale))) : nil].compactMap { $0 }
         if !parts.isEmpty { return parts.joined(separator: " · ") }
-        return r.entries > 0 ? "\(r.entries.formatted()) 条" : r.type == .local ? "空" : "—"
+        return r.entries > 0 ? L("%@ 条", r.entries.formatted(.number.locale(RivuletLanguage.current.locale))) : r.type == .local ? L("空") : "—"
     }
 
     public static func view(_ r: RuleSetStatus, now: Date, errorKind: RuleSetErrorKind? = nil) -> View {
         let entries = items(r)
         if r.type == .local {
             return View(
-                kind: "本地", entries: entries,
-                status: r.updatedAtMs.map { "文件修改于 \(Format.ago($0, now: now))" } ?? "本地文件", tone: .muted, next: nil)
+                kind: L("本地"), entries: entries,
+                status: r.updatedAtMs.map { L("文件修改于 %@", Format.ago($0, now: now)) } ?? L("本地文件"), tone: .muted, next: nil)
         }
-        let next = r.nextUpdateMs.map { "下次检查 \(Format.until($0, now: now))" } ?? "正在检查"
+        let next = r.nextUpdateMs.map { L("下次检查 %@", Format.until($0, now: now)) } ?? L("正在检查")
         switch r.result {
         case .failed?:
             if let note = cachedDownload(r.code, updated: r.updatedAtMs, now: now) {
-                return View(kind: "远程", entries: entries, status: note, tone: .muted, next: next, short: note)
+                return View(kind: L("远程"), entries: entries, status: note, tone: .muted, next: next, short: note)
             }
-            let meanwhile = r.updatedAtMs.map { "用 \(Format.ago($0, now: now))的内容" } ?? "按空规则集"
+            let meanwhile = r.updatedAtMs.map { L("用 %@的内容", Format.ago($0, now: now)) } ?? L("按空规则集")
             // The tooltip ends with the kernel's English.
-            let status = "更新失败：\(failure(r, category: r.category ?? errorKind))，\(meanwhile)" + (failureHelp(r, category: r.category ?? errorKind).map { "\n\($0)" } ?? "")
+            let status = L("更新失败：%@，%@", failure(r, category: r.category ?? errorKind), meanwhile) + (failureHelp(r, category: r.category ?? errorKind).map { "\n\($0)" } ?? "")
             return View(
-                kind: "远程", entries: entries, status: status, tone: .danger, next: next,
-                short: "更新失败：\(shortError(r, kind: errorKind))", detail: meanwhile)
+                kind: L("远程"), entries: entries, status: status, tone: .danger, next: next,
+                short: L("更新失败：%@", shortError(r, kind: errorKind)), detail: meanwhile)
         case .notModified?:
-            let checked = r.checkedAtMs.map { " · 检查于\(Format.ago($0, now: now))" } ?? ""
-            return View(kind: "远程", entries: entries, status: "已是最新\(checked)", tone: .ok, next: next)
+            let checked = r.checkedAtMs.map { L(" · 检查于%@", Format.ago($0, now: now)) } ?? ""
+            return View(kind: L("远程"), entries: entries, status: L("已是最新%@", checked), tone: .ok, next: next)
         case .updated?:
             let at = r.updatedAtMs ?? r.checkedAtMs ?? UInt64(now.timeIntervalSince1970 * 1000)
-            return View(kind: "远程", entries: entries, status: "更新于\(Format.ago(at, now: now))", tone: .ok, next: next)
+            return View(kind: L("远程"), entries: entries, status: L("更新于%@", Format.ago(at, now: now)), tone: .ok, next: next)
         default:
             return View(
-                kind: "远程", entries: entries,
-                status: r.updatedAtMs.map { "内容下载于\(Format.ago($0, now: now))" } ?? TextTable.text(.reason, "rule_set.not_downloaded"), tone: .muted, next: next)
+                kind: L("远程"), entries: entries,
+                status: r.updatedAtMs.map { L("内容下载于%@", Format.ago($0, now: now)) } ?? TextTable.text(.reason, "rule_set.not_downloaded"), tone: .muted, next: next)
         }
     }
 }

@@ -16,14 +16,14 @@ public enum RunState: Equatable, Sendable {
             if service?.waitingForKernel == true, store.info == nil { return .connecting }
             return .running
         }
-        if service?.state == .awaitingApproval { return .starting("等待在“系统设置 > 通用 > 登录项与扩展”里允许") }
+        if service?.state == .awaitingApproval { return .starting(L("等待在“系统设置 > 通用 > 登录项与扩展”里允许")) }
         if store.stoppedOnPurpose || store.standby || service?.state == .off { return .stopped(nil) }
         let reason: String? = if case .retrying(let r) = store.status { r } else { nil }
         if service?.state == .on {
             // launchd and the kernel take a moment; after that a missing kernel is a failure.
-            if let since = service?.startedAt, Date().timeIntervalSince(since) < 30 { return .starting("正在启动") }
+            if let since = service?.startedAt, Date().timeIntervalSince(since) < 30 { return .starting(L("正在启动")) }
             if service?.waitingForKernel == true { return .connecting }
-            return .failed(reason ?? "服务在运行，但没有应答")
+            return .failed(reason ?? L("服务在运行，但没有应答"))
         }
         if store.reaching { return .connecting }
         return .stopped(reason)
@@ -32,10 +32,10 @@ public enum RunState: Equatable, Sendable {
     var title: String {
         switch self {
         case .running: TextTable.text(.word, "tailscale_state.running")
-        case .connecting: "正在连接"
-        case .starting: "正在启动"
-        case .stopped: "已停止"
-        case .failed: "出错"
+        case .connecting: L("正在连接")
+        case .starting: L("正在启动")
+        case .stopped: L("已停止")
+        case .failed: L("出错")
         }
     }
 
@@ -137,9 +137,9 @@ public enum KernelControl: Equatable, CaseIterable, Sendable {
     /// The button's title and symbol, for the states that show them.
     public var face: (title: String, symbol: String)? {
         switch self {
-        case .start: ("启动", "play.fill")
-        case .stop: ("停止", "stop.fill")
-        case .approval: ("打开系统设置", "gearshape")
+        case .start: (L("启动"), "play.fill")
+        case .stop: (L("停止"), "stop.fill")
+        case .approval: (L("打开系统设置"), "gearshape")
         case .connecting, .starting, .updating, .hidden: nil
         }
     }
@@ -148,9 +148,9 @@ public enum KernelControl: Equatable, CaseIterable, Sendable {
     @MainActor
     public static func upgradeNote(_ store: KernelStore) -> String? {
         switch store.service?.upgrade {
-        case .running?: "正在更新…"
-        case .done(let build)?: "已更新到 \(build)"
-        case .failed?: "更新失败"
+        case .running?: L("正在更新…")
+        case .done(let build)?: L("已更新到 %@", build)
+        case .failed?: L("更新失败")
         case nil: nil
         }
     }
@@ -158,11 +158,11 @@ public enum KernelControl: Equatable, CaseIterable, Sendable {
     /// Why there is no button, in a few words for the subtitle.
     @MainActor
     public static func unavailableReason(_ store: KernelStore) -> String? {
-        guard let service = store.service else { return "由别的方式启动" }
+        guard let service = store.service else { return L("由别的方式启动") }
         if service.busy || service.switchable || service.state == .awaitingApproval { return nil }
         switch service.state {
-        case .commandLine: return "由命令行装的服务运行"
-        case .unavailable: return service.env.inBundle ? "安装包不完整" : "不是从 Rivulet.app 运行的"
+        case .commandLine: return L("由命令行装的服务运行")
+        case .unavailable: return service.env.inBundle ? L("安装包不完整") : L("不是从 Rivulet.app 运行的")
         default: return nil
         }
     }
@@ -195,16 +195,16 @@ public struct KernelButton: View {
             Button(action: action) { face }
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.glassProminent)
-                .help("启动（系统服务，开机自动运行）")
+                .help(L("启动（系统服务，开机自动运行）"))
         case .stop:
             Button(action: action) { face }
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.glass)
-                .help("停止，撤销对网络的改动")
+                .help(L("停止，撤销对网络的改动"))
         case .connecting, .starting, .updating:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text(control == .updating ? "正在更新…" : control == .connecting ? "正在连接…" : "正在启动…")
+                Text(control == .updating ? L("正在更新…") : control == .connecting ? L("正在连接…") : L("正在启动…"))
                     .foregroundStyle(Theme.t2)
             }
             .padding(.horizontal, 8)
@@ -213,7 +213,7 @@ public struct KernelButton: View {
             Button(action: action) { face }
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.glass)
-                .help("在“系统设置 > 通用 > 登录项与扩展”里允许 Rivulet 在后台运行")
+                .help(L("在“系统设置 > 通用 > 登录项与扩展”里允许 Rivulet 在后台运行"))
         case .hidden:
             EmptyView()
         }
@@ -244,7 +244,7 @@ struct KernelUnavailable: View {
                 ProgressView().controlSize(.small)
             }
             if let service, service.firstRun.step == .later, !service.hasConfig {
-                Button("继续设置") { service.firstRun.resume() }
+                Button(L("继续设置")) { service.firstRun.resume() }
             } else if case .stopped = state, let startup {
                 Button(action: openStartup) {
                     StartupLabel(name: startup).padding(.horizontal, 8).frame(minHeight: 32).contentShape(Capsule())
@@ -252,7 +252,7 @@ struct KernelUnavailable: View {
                 .buttonStyle(.plain).workspaceGlass(Capsule()).padding(.vertical, 6)
             }
             if let open = store.openSettings {
-                Button("系统服务设置…") { open(.service) }
+                Button(L("系统服务设置…")) { open(.service) }
                     .buttonStyle(.link)
             }
         }
@@ -262,8 +262,8 @@ struct KernelUnavailable: View {
         switch state {
         case .running: TextTable.text(.word, "tailscale_state.running")
         case .connecting, .starting: state.title
-        case .stopped: store.standby || store.stoppedOnPurpose ? "已停止" : "没有运行"
-        case .failed: "没有应答"
+        case .stopped: store.standby || store.stoppedOnPurpose ? L("已停止") : L("没有运行")
+        case .failed: L("没有应答")
         }
     }
 
@@ -279,7 +279,7 @@ struct KernelUnavailable: View {
     /// What starting asks the password for, when it does.
     private var password: String? {
         guard let service = store.service, service.state == .off, service.adminMode else { return nil }
-        return "管理员密码用来\(ServiceFailure.Step.install.purpose)"
+        return L("管理员密码用来%@", ServiceFailure.Step.install.purpose)
     }
 
     private var description: String {
@@ -287,7 +287,7 @@ struct KernelUnavailable: View {
         switch state {
         case .running, .connecting: break
         case .starting(let why), .failed(let why): lines.append(why)
-        case .stopped(let why): lines.append(why ?? password ?? "流量现在不经过 Rivulet")
+        case .stopped(let why): lines.append(why ?? password ?? L("流量现在不经过 Rivulet"))
         }
         if let m = store.service?.note { lines.append(m) }
         if let service = store.service, !service.switchable, !service.busy { lines.append(service.help) }

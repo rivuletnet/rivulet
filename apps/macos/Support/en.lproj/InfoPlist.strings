@@ -1,0 +1,4 @@
+"NSLocationUsageDescription" = "Rivulet reads the Wi-Fi name to identify the current network. It does not read your location.";
+"NSLocationWhenInUseUsageDescription" = "Rivulet reads the Wi-Fi name to identify the current network. It does not read your location.";
+"NSLocalNetworkUsageDescription" = "Send configurations to nearby devices or receive configurations from them.";
+"Rivulet 分享的配置" = "Rivulet shared configuration";

@@ -12,7 +12,7 @@ enum MoveToApplications {
     /// Whether the launch ends here: the moved app opens instead, or the user quits.
     static func run(_ place: InstallPlace = InstallPlace(bundle: Bundle.main.bundleURL)) -> Bool {
         guard place.mustMove else { return false }
-        let moved = ask("将 \(name) 移到“应用程序”文件夹", "移动并打开", TextTable.text(.message, "quit")) {
+        let moved = ask(L("将 %@ 移到“应用程序”文件夹", name), L("移动并打开"), TextTable.text(.message, "quit")) {
             quitOthers()
             try install(place, at: place.destination(name: name))
         }
@@ -32,7 +32,7 @@ enum MoveToApplications {
                 // work of the main actor runs.
                 RunLoop.main.perform {
                     MainActor.assumeIsolated {
-                        _ = ask("更新 \(name)", "更新", "以后") { try install(new, at: running) }
+                        _ = ask(L("更新 %@", name), L("更新"), L("以后")) { try install(new, at: running) }
                     }
                 }
             }

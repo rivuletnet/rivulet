@@ -51,7 +51,7 @@ package struct LinkPoint: Hashable, Codable, Sendable, Identifiable {
 
     package init(site target: FlowTarget) {
         let shown = target.kind == .domain ? target.site?.name ?? target.site?.key ?? target.key : InsightConnections.name(target)
-        self.init(.site(target.site?.key ?? target.key), shown.isEmpty ? "目标未知" : shown)
+        self.init(.site(target.site?.key ?? target.key), shown.isEmpty ? L("目标未知") : shown)
     }
 
     package init(site: SiteKey) {
@@ -94,12 +94,12 @@ package final class LinkNames: Equatable, Sendable {
         self.naming = naming
         let from = row.poolOrigin
         source = LinkPoint(.source(from.kind.rawValue, from.key), InsightConnections.name(from, appName: app))
-        inlet = LinkPoint(.inlet(row.inbound), row.inbound.isEmpty ? "入口未知" : row.inbound)
+        inlet = LinkPoint(.inlet(row.inbound), row.inbound.isEmpty ? L("入口未知") : row.inbound)
         let caption = ruleTitle ?? row.rule
-        rule = LinkPoint(.rule(row.generation, row.kind == .rejected ? row.rule : row.reason), caption.isEmpty ? "规则未知" : caption)
+        rule = LinkPoint(.rule(row.generation, row.kind == .rejected ? row.rule : row.reason), caption.isEmpty ? L("规则未知") : caption)
         exit = LinkPoint(row.hasExit ? .exit(row.outbound) : .blocked,
                          InsightConnections.exit(row, role: role))
-        host = LinkPoint(.host(row.host.lowercased()), row.host.isEmpty ? "目标未知" : row.host)
+        host = LinkPoint(.host(row.host.lowercased()), row.host.isEmpty ? L("目标未知") : row.host)
         site = LinkPoint(site: row.poolTarget)
         direct = role == .direct
         if row.fellBack { status = .all }

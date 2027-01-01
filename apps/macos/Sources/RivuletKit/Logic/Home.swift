@@ -83,16 +83,16 @@ public enum HomeData {
         for o in outbounds where o.activeFlows > 0 {
             let label: String = switch roles[o.name] {
             case .direct?: TextTable.text(.word, "mode.direct")
-            case .endpoint?: "组网"
-            case .block?: "阻断"
-            case .node?, .group?, nil: "代理"
+            case .endpoint?: L("组网")
+            case .block?: L("阻断")
+            case .node?, .group?, nil: L("代理")
             }
             counts[label, default: 0] += o.activeFlows
         }
-        let parts = ["代理", TextTable.text(.word, "mode.direct"), "组网", "阻断"].compactMap { label in
+        let parts = [L("代理"), TextTable.text(.word, "mode.direct"), L("组网"), L("阻断")].compactMap { label in
             counts[label].map { "\(label) \($0)" }
         }
-        return parts.isEmpty ? "暂无出口计数" : (named ? "按出口 " : "") + parts.joined(separator: separator)
+        return parts.isEmpty ? L("暂无出口计数") : (named ? L("按出口 ") : "") + parts.joined(separator: separator)
     }
 
     /// The latency tile's caption: the node, when it was tested, and the next group's
@@ -101,7 +101,7 @@ public enum HomeData {
         node: String?, result: LatencyResult?, others: [(group: String, result: LatencyResult?)], now: Date
     ) -> String {
         var parts = [node ?? "—"]
-        parts.append(result.map { Format.ago($0.testedAtMs, now: now) } ?? "还没有测过")
+        parts.append(result.map { Format.ago($0.testedAtMs, now: now) } ?? L("还没有测过"))
         for o in others { parts.append("\(o.group) \(LatencyText.short(o.result))") }
         return parts.joined(separator: " · ")
     }
@@ -116,10 +116,10 @@ public enum HomeData {
     /// `3 小时 12 分`, `5 分钟`, `2 天 3 小时`.
     public static func uptime(since ms: UInt64, now: Date) -> String {
         let s = Int(max(0, now.timeIntervalSince1970 - Double(ms) / 1000))
-        if s < 60 { return "不到 1 分钟" }
-        if s < 3600 { return "\(s / 60) 分钟" }
-        if s < 86400 { return "\(s / 3600) 小时 \(s % 3600 / 60) 分" }
-        return "\(s / 86400) 天 \(s % 86400 / 3600) 小时"
+        if s < 60 { return L("不到 1 分钟") }
+        if s < 3600 { return L("%@ 分钟", s / 60) }
+        if s < 86400 { return L("%@ 小时 %@ 分", s / 3600, s % 3600 / 60) }
+        return L("%@ 天 %@ 小时", s / 86400, s % 86400 / 3600)
     }
 }
 
@@ -129,15 +129,18 @@ extension Labels {
     public static func outbound(_ tag: String) -> String {
         switch tag {
         case "direct": TextTable.text(.word, "mode.direct")
-        case "block": "拦截"
+        case "block": L("拦截")
         default: tag
         }
     }
 
     /// `媒体组`, `Proxy 组`: a group's name where it stands among other things.
     public static func asGroup(_ tag: String) -> String {
-        if tag.hasSuffix("组") { return tag }
-        return tag + (tag.last?.isASCII == true ? " 组" : "组")
+        if RivuletLanguage.current == .zh {
+            if tag.hasSuffix("组") { return tag }
+            if tag.last?.isASCII != true { return L("%@组", tag) }
+        }
+        return L("%@ 组", tag)
     }
 }
 
@@ -151,10 +154,10 @@ extension Attention {
         var out = held.filter { $0.conclusionLevel == .needsYou }.map { of($0, networkName) }
         let captureHeld = held.contains { if case .captureExternal = $0.payload { true } else { false } }
         if let c = capture, !c.matches, !captureHeld {
-            out.append(Attention(id: "capture", tone: .problem, text: "\(c.mismatched) \(c.tag ?? "不一致")", actions: [.restoreCapture]))
+            out.append(Attention(id: "capture", tone: .problem, text: "\(c.mismatched) \(c.tag ?? L("不一致"))", actions: [.restoreCapture]))
         }
         if let m = managed, m.pending != nil {
-            out.append(Attention(id: "managed", tone: .waiting, text: "\(ConfigText.provider(m)) 首次下载中", actions: []))
+            out.append(Attention(id: "managed", tone: .waiting, text: L("%@ 首次下载中", ConfigText.provider(m)), actions: []))
         }
         return out
     }

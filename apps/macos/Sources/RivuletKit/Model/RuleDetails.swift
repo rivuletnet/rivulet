@@ -178,15 +178,15 @@ extension RulesModel {
                     guard let base = self.generation, let made = try await self.writeKept(o, rule: rule, overlay, base: base) else { return }
                     await self.reload()
                     self.savedInPlace(e)
-                    await self.tell("已写进配置", undoing: base, made: made) { try? await $0.put(overlay, until: overlay.expiresAtMs) }
+                    await self.tell(L("已写进配置"), undoing: base, made: made) { try? await $0.put(overlay, until: overlay.expiresAtMs) }
                 } else {
                     var end = overlay.expiresAtMs
                     if case .more(let d) = e.draft.lasts { end = d.milliseconds.map { UInt64(Date().timeIntervalSince1970 * 1000) + $0 } }
                     try await self.swap(overlay, for: ops, until: end)
                     await self.reload()
                     self.savedInPlace(e)
-                    self.store.said?.tell("已保存", undo: { [weak self] in
-                        self?.run("没有撤销") { model in
+                    self.store.said?.tell(L("已保存"), undo: { [weak self] in
+                        self?.run(L("没有撤销")) { model in
                             guard let now = model.list.first(where: { RuleText.canonical($0.rule) == RuleText.canonical(rule) })?.overlay else { throw RuleConflict() }
                             try await model.swap(now, for: overlay.ops.arrayValue ?? [], until: overlay.expiresAtMs)
                         }
@@ -295,7 +295,7 @@ extension RulesModel {
 
     private func takeBack(to generation: UInt64, from made: UInt64, then: @escaping @MainActor (RulesModel) async -> Void) {
         let connection = store.calls
-        run("没有撤销") { model in
+        run(L("没有撤销")) { model in
             var target = generation
             if generation == 0 {
                 // The first write to an unused profile gives its original file a history entry.
@@ -321,15 +321,15 @@ extension RulesModel {
         noting = nil
         let base = generation
         if store.isManaged {
-            return takeOver(c, doing: "移动规则「\(RuleText.title(o.rule))」", failed: { $0.store.actionError = "移动失败：\($1)" })
+            return takeOver(c, doing: L("移动规则「%@」", RuleText.title(o.rule)), failed: { $0.store.actionError = L("移动失败：%@", $1) })
         }
         arrange(from, to: place)
         Task {
             do {
                 let made = try await apply(c, mode: .write, duration: .hour, note: "", base: base)
-                if let made { await tell("已移到第 \(place.at + 1) 条", undoing: base, made: made) }
+                if let made { await tell(L("已移到第 %@ 条", place.at + 1), undoing: base, made: made) }
             } catch {
-                store.actionError = "移动失败：\(KernelStore.message(error))"
+                store.actionError = L("移动失败：%@", KernelStore.message(error))
             }
             await arranged()
         }
@@ -341,11 +341,11 @@ extension RulesModel {
         Task {
             do {
                 _ = try await store.calls.call(Methods.overlayRemove, RemoveOverlay(actor: KernelStore.actor, id: overlay.id))
-                store.said?.tell("已撤销临时规则", undo: { [weak self] in
-                    self?.run("没有找回", done: "已找回") { try await $0.put(overlay, until: overlay.expiresAtMs) }
-                }, undoing: "找回")
+                store.said?.tell(L("已撤销临时规则"), undo: { [weak self] in
+                    self?.run(L("没有找回"), done: L("已找回")) { try await $0.put(overlay, until: overlay.expiresAtMs) }
+                }, undoing: L("找回"))
             } catch {
-                store.actionError = "撤销失败：\(KernelStore.message(error))"
+                store.actionError = L("撤销失败：%@", KernelStore.message(error))
             }
         }
     }
@@ -368,7 +368,7 @@ extension RulesModel {
             throw RuleConflict()
         }
         if store.isManaged {
-            takeOver(RuleChange(overlay: [], write: ops), doing: "写进规则「\(RuleText.title(rule))」", replacing: [overlay.id],
+            takeOver(RuleChange(overlay: [], write: ops), doing: L("写进规则「%@」", RuleText.title(rule)), replacing: [overlay.id],
                      failed: { ($0.commitError, $0.leaving) = ($1, nil) })
             return nil
         }
@@ -388,7 +388,7 @@ extension RulesModel {
                 store.said?.tell(done)
             } catch {
                 let other = (error as? RpcError)?.code == ErrorCode.generationConflict
-                store.actionError = other ? "\(failure)：之后又有别的改动" : "\(failure)：\(KernelStore.message(error))"
+                store.actionError = other ? L("%@：之后又有别的改动", failure) : L("%@：%@", failure, KernelStore.message(error))
             }
         }
     }

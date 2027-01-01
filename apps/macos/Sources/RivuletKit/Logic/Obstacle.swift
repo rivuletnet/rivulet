@@ -20,7 +20,7 @@ public struct Obstacle: Equatable, Sendable {
     @MainActor init(_ error: any Error, doing: String? = nil) {
         let refused = error as? RpcError
         self.init(
-            [doing, KernelStore.message(error)].compactMap { $0 }.joined(separator: "："),
+            [doing, KernelStore.message(error)].compactMap { $0 }.joined(separator: L("：")),
             next: refused.flatMap { ReasonText.next($0.reasonCode, $0.params) })
     }
 }

@@ -102,14 +102,14 @@ struct ProblemPanel: View {
                             .padding(.horizontal, 10).padding(.bottom, 5)
                         ForEach(sites, id: \.site.key) { site($0, scale: width > 640 ? scale : nil) }
                         if problem.sitesTotal > sites.count {
-                            Text("还有 \(problem.sitesTotal - UInt64(sites.count)) 个").foregroundStyle(OverviewCaption()).padding(.horizontal, 10).padding(.top, 5)
+                            Text(L("还有 %@ 个", problem.sitesTotal - UInt64(sites.count))).foregroundStyle(OverviewCaption()).padding(.horizontal, 10).padding(.top, 5)
                         }
                     }
                     if let apps = problem.apps, !apps.isEmpty {
-                        PanelTitle("当时在用网的应用").padding(.horizontal, 10).padding(.top, sites.isEmpty ? 0 : 16).padding(.bottom, 5)
+                        PanelTitle(L("当时在用网的应用")).padding(.horizontal, 10).padding(.top, sites.isEmpty ? 0 : 16).padding(.bottom, 5)
                         ForEach(apps, id: \.key) { app($0) }
                     }
-                    if sites.isEmpty, problem.apps?.isEmpty != false { Text("没有网站受影响").foregroundStyle(OverviewCaption()).padding(.horizontal, 10) }
+                    if sites.isEmpty, problem.apps?.isEmpty != false { Text(L("没有网站受影响")).foregroundStyle(OverviewCaption()).padding(.horizontal, 10) }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.top, 16).padding(.bottom, 8)
             }.scrollBounceBehavior(.basedOnSize)
             if window.discovery.kept > 0 {
@@ -118,7 +118,7 @@ struct ProblemPanel: View {
                     HStack {
                         Text(InsightMode.links.title)
                         Spacer()
-                        Text("\(window.discovery.kept) 条").foregroundStyle(OverviewCaption()).monospacedDigit()
+                        Text(L("%@ 条", window.discovery.kept)).foregroundStyle(OverviewCaption()).monospacedDigit()
                         Image(systemName: "chevron.forward").font(.system(size: 10, weight: .semibold)).foregroundStyle(OverviewCaption())
                     }.padding(.horizontal, 10).frame(height: 34).contentShape(Rectangle())
                 }.buttonStyle(OverviewButtonStyle(horizontalInset: 0)).padding(.horizontal, 8).padding(.vertical, 5)
@@ -134,7 +134,7 @@ struct ProblemPanel: View {
                 Text(point.title).truncationMode(.middle)
                 Spacer(minLength: 0)
                 if item.condition == .failing {
-                    Text("\(item.failed) / \(item.flows) 条失败").foregroundStyle(Theme.danger).monospacedDigit().fixedSize()
+                    Text(L("%@ / %@ 条失败", item.failed, item.flows)).foregroundStyle(Theme.danger).monospacedDigit().fixedSize()
                 } else if item.condition != .fine {
                     Milliseconds(value: item.response.nowMs)
                     if let scale { MeasureMeter(time: item.response, scale: scale, slow: true).frame(width: 58) }

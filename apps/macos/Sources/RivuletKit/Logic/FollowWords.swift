@@ -89,7 +89,7 @@ extension DeviceLinks {
         switch kind {
         case .node: TextTable.text(.objectKind, "node")
         case .endpoint: TextTable.text(.objectKind, "endpoint")
-        case .subscription: "节点来源"
+        case .subscription: L("节点来源")
         case .unknown(let kind): kind
         }
     }

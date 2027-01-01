@@ -65,11 +65,11 @@ extension RpcError {
         }
         // What is wrong with a configuration is in its diagnostics; the message only says that it is.
         if reasonCode == .rpcInvalidConfig, let d = diagnostics.first {
-            return "\(phrase)：\(d.reasonText)"
+            return L("%@：%@", phrase, d.reasonText)
         }
         switch reasonCode {
         case .rpcInvalidConfig, .rpcInvalidParams, .rpcInternal, .rpcInvalidRequest, .configInvalidValue, .overlayInvalid:
-            return message.isEmpty ? phrase : "\(phrase)：\(message)"
+            return message.isEmpty ? phrase : L("%@：%@", phrase, message)
         default:
             return phrase
         }

@@ -203,7 +203,7 @@ public final class ImportModel: Identifiable {
             let limit = 32 << 20
             let data = try handle.read(upToCount: limit + 1) ?? Data()
             guard data.count <= limit, let text = String(data: data, encoding: .utf8) else {
-                self.error = "请选择 32 MB 以内的 UTF-8 文本文件。"
+                self.error = L("请选择 32 MB 以内的 UTF-8 文本文件。")
                 return
             }
             if let ask = SealedAsk(text, by: share) {
@@ -465,7 +465,7 @@ public final class ImportModel: Identifiable {
 
     private func failed(_ why: String, ours: Bool = false) {
         if reader != nil { detail = why }
-        error = ours || reader == nil && Self.address(input) == nil ? why : "导入失败，请检查连接后重试。"
+        error = ours || reader == nil && Self.address(input) == nil ? why : L("导入失败，请检查连接后重试。")
     }
 
     private func create(_ p: ConfigImportPreview, url: String?, beside view: ConfigView) async throws {
@@ -540,7 +540,7 @@ public final class ImportModel: Identifiable {
         guard !ops.isEmpty else { return true }
         if store.isManaged {
             asked = true
-            store.requestTakeover(with: ops, base: view.generation, doing: "添加节点") { [weak self] in
+            store.requestTakeover(with: ops, base: view.generation, doing: L("添加节点")) { [weak self] in
                 self?.asked = false
                 self?.failed($0)
             } then: { [weak self] in
@@ -569,8 +569,8 @@ public final class ImportModel: Identifiable {
         case noFile, changed
         var errorDescription: String? {
             switch self {
-            case .changed: "配置已变，请重新预览。"
-            case .noFile: "Rivulet 不是从配置文件启动的"
+            case .changed: L("配置已变，请重新预览。")
+            case .noFile: L("Rivulet 不是从配置文件启动的")
             }
         }
     }

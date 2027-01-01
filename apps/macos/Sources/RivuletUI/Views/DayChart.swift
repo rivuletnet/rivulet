@@ -21,7 +21,7 @@ struct DayChart: View {
                     BigBytes(up: true, bytes: selected?.uploadedBytes ?? report.overview?.uploadedBytes)
                 }
                 Spacer(minLength: 12)
-                WorkspaceSegments(title: "时段", options: DiscoveryReport.Span.allCases,
+                WorkspaceSegments(title: L("时段"), options: DiscoveryReport.Span.allCases,
                                   selection: Binding(get: { report.span }, set: { report.choose($0) })) { span, active in
                     Text(span.title).fontWeight(active ? .semibold : .medium).frame(width: 64, height: 26)
                 }
@@ -86,11 +86,11 @@ private struct BarDetail: View {
                 if ways.count > Self.most {
                     let rest = ways.dropFirst(Self.most)
                     GridRow {
-                        Text("其余 \(rest.count) 个").foregroundStyle(Theme.t3).frame(height: 26)
+                        Text(L("其余 %@ 个", rest.count)).foregroundStyle(Theme.t3).frame(height: 26)
                         amounts(rest.reduce(0) { $0 &+ $1.downloadedBytes }, rest.reduce(0) { $0 &+ $1.uploadedBytes })
                     }
                 }
-                if ways.isEmpty { GridRow { Text("没有流量").foregroundStyle(Theme.t3).frame(height: 26) } }
+                if ways.isEmpty { GridRow { Text(L("没有流量")).foregroundStyle(Theme.t3).frame(height: 26) } }
             }.padding(.horizontal, 8)
             if !problems.isEmpty {
                 Divider().padding(.vertical, 3)

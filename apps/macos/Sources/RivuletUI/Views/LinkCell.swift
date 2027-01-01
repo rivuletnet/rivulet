@@ -37,7 +37,7 @@ struct LinkCell: Equatable {
             text = String(row.id)
             size = 12
             color = selected ? primary : Theme.t2
-            help = "连接编号 " + text
+            help = L("连接编号 ") + text
         case .time:
             text = (columns.order == .ended ? row.endedMs : row.startedMs).map(columns.stamp) ?? "—"
             size = 12
@@ -89,7 +89,7 @@ struct LinkCell: Equatable {
             if let ms = row.timing?.firstDownloadMs {
                 text = FlowFacts.ms(ms).text
             } else if trace.status == .failed {
-                text = row.failure ?? "失败"
+                text = row.failure ?? L("失败")
                 color = selected ? primary : trace.trouble == nil ? Theme.t2 : Theme.danger
             } else {
                 text = "—"
@@ -105,7 +105,7 @@ struct LinkCell: Equatable {
             size = 12
             color = selected ? Theme.onAccent : words.color
             if trace.status == .active { mark = .dot(Theme.ok) }
-            if trace.status == .failed { help = row.disconnect ?? row.ending ?? "失败" }
+            if trace.status == .failed { help = row.disconnect ?? row.ending ?? L("失败") }
         }
     }
 
@@ -113,7 +113,7 @@ struct LinkCell: Equatable {
         switch trace.status {
         case .active: ("circle.fill", Theme.ok, trace.row.resultLabel)
         case .all: ("checkmark.circle", Theme.t4, LinkStatus.words(trace).text)
-        case .rejected: ("minus.circle.fill", Theme.reject, "已拦截")
+        case .rejected: ("minus.circle.fill", Theme.reject, L("已拦截"))
         case .failed: (trace.trouble == nil ? "xmark.circle" : "exclamationmark.circle.fill", trace.trouble == nil ? Theme.t3 : Theme.danger,
                        FlowFacts.failureWords(trace.row, direct: trace.direct))
         }

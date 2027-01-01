@@ -24,7 +24,7 @@ public struct EndpointRemovalSheet: View {
                     Text(TextTable.text(.message, "endpoint_remove", ["type": EndpointKind.title(removal.type), "endpoint": removal.name]))
                         .font(.headline).lineLimit(2).truncationMode(.middle)
                         .help(removal.name)
-                    Text(removal.type == EndpointKind.tailscale ? "保留本机的 Tailscale 登录身份" : "保留本机的 WireGuard 密钥")
+                    Text(removal.type == EndpointKind.tailscale ? L("保留本机的 Tailscale 登录身份") : L("保留本机的 WireGuard 密钥"))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -37,11 +37,11 @@ public struct EndpointRemovalSheet: View {
                     .frame(maxHeight: 126, alignment: .topLeading)
                     .textSelection(.enabled)
                 } else if let count = removal.affectedFlows {
-                    Text(count == 0 ? "当前没有连接使用此端点。" : "当前有 \(count) 条相关连接。删除后保留已建立的连接。")
+                    Text(count == 0 ? L("当前没有连接使用此端点。") : L("当前有 %@ 条相关连接。删除后保留已建立的连接。", count))
                 } else {
                     HStack {
                         ProgressView().controlSize(.small)
-                        Text("正在检查引用和连接…")
+                        Text(L("正在检查引用和连接…"))
                     }
                 }
             }
@@ -49,11 +49,11 @@ public struct EndpointRemovalSheet: View {
             HStack(spacing: 10) {
                 Spacer()
                 if removal.saving { ProgressView().controlSize(.small) }
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction)
                 if removal.error != nil {
-                    Button("重新检查") { attempt += 1 }
+                    Button(L("重新检查")) { attempt += 1 }
                 } else {
-                    Button("删除", role: .destructive) {
+                    Button(L("删除"), role: .destructive) {
                         Task { if await removal.remove() { dismiss() } }
                     }
                     .disabled(removal.affectedFlows == nil)

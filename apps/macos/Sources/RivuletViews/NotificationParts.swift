@@ -16,11 +16,11 @@ package struct NotificationPermissionLabel: View {
     package var body: some View {
         switch status {
         case .denied:
-            Label("系统已关闭", systemImage: "bell.slash").foregroundStyle(Theme.reject)
-                .help("系统设置 › 通知 › Rivulet")
-        case .notDetermined: Text("尚未授权")
-        case .provisional: Text("静默送达")
-        case .authorized, .ephemeral: Text("系统已允许")
+            Label(L("系统已关闭"), systemImage: "bell.slash").foregroundStyle(Theme.reject)
+                .help(L("系统设置 › 通知 › Rivulet"))
+        case .notDetermined: Text(L("尚未授权"))
+        case .provisional: Text(L("静默送达"))
+        case .authorized, .ephemeral: Text(L("系统已允许"))
         @unknown default: EmptyView()
         }
     }
@@ -94,12 +94,12 @@ public struct NotificationOffer: View {
                             #endif
                             .contentShape(Rectangle())
                     }
-                    Button("不用了", systemImage: "xmark") { offered = true }
+                    Button(L("不用了"), systemImage: "xmark") { offered = true }
                         .labelStyle(.iconOnly).font(.overview(11, .footnote, weight: .semibold)).foregroundStyle(Theme.t3)
                         #if os(iOS)
                         .frame(width: 44, height: 44)
                         #else
-                        .frame(width: 28, height: 32).help("不用了")
+                        .frame(width: 28, height: 32).help(L("不用了"))
                         #endif
                         .contentShape(Rectangle())
                 }

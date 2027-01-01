@@ -14,7 +14,7 @@ public enum AgentChangeText {
     public static func agent(_ actor: String) -> String? { TextTable.phrase(.word, "agent.\(actor)") }
 
     public static func title(_ c: AgentChange) -> String {
-        "\(name(c.actor)) \(parts(c).first ?? "改了配置文件")"
+        "\(name(c.actor)) \(parts(c).first ?? L("改了配置文件"))"
     }
 
     /// Why it does not hold any more, if so, and what it changed besides what the title says.
@@ -26,48 +26,48 @@ public enum AgentChangeText {
 
     static func parts(_ c: AgentChange) -> [String] {
         var out: [String] = []
-        if let name = c.profile { out.append("换用配置「\(name)」") }
-        out += (c.sections ?? []).map { "改了\(section($0))" }
-        if c.file == true, out.isEmpty { out.append("改了配置文件") }
-        out += (c.temporary ?? []).map { "临时改了\(section($0))" }
-        if let n = c.removedOverlays, n > 0 { out.append("撤销了 \(n) 项临时修改") }
-        if let on = c.standby { out.append(on ? "让 Rivulet 待机" : "结束了待机") }
+        if let name = c.profile { out.append(L("换用配置「%@」", name)) }
+        out += (c.sections ?? []).map { L("改了%@", section($0)) }
+        if c.file == true, out.isEmpty { out.append(L("改了配置文件")) }
+        out += (c.temporary ?? []).map { L("临时改了%@", section($0)) }
+        if let n = c.removedOverlays, n > 0 { out.append(L("撤销了 %@ 项临时修改", n)) }
+        if let on = c.standby { out.append(on ? L("让 Rivulet 待机") : L("结束了待机")) }
         if let capture = c.capture { out.append(self.capture(capture)) }
-        if let mode = c.mode { out.append("切到\(ModeText.name(mode))模式") }
+        if let mode = c.mode { out.append(L("切到%@模式", ModeText.name(mode))) }
         let selections = c.selections ?? []
         if selections.count == 1 {
-            out.append("把\(quoted(selections[0].group))换到\(quoted(selections[0].member))")
+            out.append(L("把%@换到%@", quoted(selections[0].group), quoted(selections[0].member)))
         } else if !selections.isEmpty {
-            out.append("换了 \(selections.count) 个组的节点")
+            out.append(L("换了 %@ 个组的节点", selections.count))
         }
-        if !(c.device ?? []).isEmpty { out.append("改了本机设置") }
+        if !(c.device ?? []).isEmpty { out.append(L("改了本机设置")) }
         return out
     }
 
-    private static func quoted(_ name: String) -> String { "「\(name)」" }
+    private static func quoted(_ name: String) -> String { L("「%@」", name) }
 
     static func capture(_ c: CaptureSettings) -> String {
         let ways = [
             c.systemProxy == true ? TextTable.text(.word, "capture_way.system_proxy") : nil,
             c.tun == true ? TextTable.text(.word, "capture_way.tun") : nil,
         ].compactMap { $0 }
-        return ways.isEmpty ? "关闭了接管" : "打开了\(ways.joined(separator: "和 "))"
+        return ways.isEmpty ? L("关闭了接管") : L("打开了%@", ways.joined(separator: L("和 ")))
     }
 
     /// ` 2 条规则`, ` DNS`: with the space a number or a Latin word takes after Chinese.
     private static func section(_ s: SectionChange) -> String {
         let n = s.changed
         return switch s.section {
-        case .nodes: " \(n) 个节点"
-        case .groups: " \(n) 个组"
-        case .subscriptions: " \(n) 个节点来源"
-        case .endpoints: " \(n) 个网络端点"
-        case .ruleSets: " \(n) 个规则集"
-        case .rules: " \(n) 条规则"
-        case .final: "默认去向"
+        case .nodes: L(" %@ 个节点", n)
+        case .groups: L(" %@ 个组", n)
+        case .subscriptions: L(" %@ 个节点来源", n)
+        case .endpoints: L(" %@ 个网络端点", n)
+        case .ruleSets: L(" %@ 个规则集", n)
+        case .rules: L(" %@ 条规则", n)
+        case .final: L("默认去向")
         case .dns: " DNS"
-        case .managed: "订阅地址"
-        case .latencyTest: "测速设置"
+        case .managed: L("订阅地址")
+        case .latencyTest: L("测速设置")
         case .unknown(let raw): " \(raw)"
         }
     }
@@ -128,7 +128,7 @@ public struct ConfigChangeLine: Identifiable, Equatable, Sendable {
             }
             for v in fresh { add(.added, section, RuleText.title(v), section == "rules" ? RuleText.target(v) : nil) }
             for v in left { add(.removed, section, RuleText.title(v), section == "rules" ? RuleText.target(v) : nil) }
-            if fresh.isEmpty, left.isEmpty, old != new { add(.edited, section, "顺序变化") }
+            if fresh.isEmpty, left.isEmpty, old != new { add(.edited, section, L("顺序变化")) }
         }
         rules("rules", a["rules"], b["rules"])
         if a["final"] != b["final"] { add(.edited, "final", Profile.final(before) ?? "—", Profile.final(after) ?? "—") }

@@ -10,12 +10,12 @@ public enum ToolbarDemo {
 
     public static func show() {
         let states: [(KernelControl, String, String)] = [
-            (.start, "已停止", "启动：醒目的玻璃按钮"),
-            (.stop, "运行中 · 规则模式", "停止：普通的玻璃按钮"),
-            (.starting, "正在启动…", "启动中：转圈，不能点"),
-            (.updating, "运行中 · 正在更新…", "更新中：转圈，不能点"),
-            (.approval, "正在启动…", "等待批准：打开系统设置"),
-            (.hidden, "运行中 · 由命令行装的服务运行", "不能控制：没有按钮，副标题说原因"),
+            (.start, L("已停止"), L("启动：醒目的玻璃按钮")),
+            (.stop, L("运行中 · 规则模式"), L("停止：普通的玻璃按钮")),
+            (.starting, L("正在启动…"), L("启动中：转圈，不能点")),
+            (.updating, L("运行中 · 正在更新…"), L("更新中：转圈，不能点")),
+            (.approval, L("正在启动…"), L("等待批准：打开系统设置")),
+            (.hidden, L("运行中 · 由命令行装的服务运行"), L("不能控制：没有按钮，副标题说原因")),
         ]
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         for (i, (control, subtitle, note)) in states.enumerated() {
@@ -23,7 +23,7 @@ public enum ToolbarDemo {
                 Text(note)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .navigationTitle("首页")
+                    .navigationTitle(L("首页"))
                     .navigationSubtitle(subtitle)
                     .toolbar {
                         if control != .hidden {

@@ -29,7 +29,7 @@ public enum TrafficChart {
     package static func overviewGap(_ slots: Int) -> Double { slots <= 24 ? 3 : 2 }
     /// Their labels under the chart's two ends.
     package static func overviewAxis(_ range: TrafficRange) -> (start: String, end: String) {
-        range == .day ? ("00:00", "24:00") : (range.label + "前", "现在")
+        range == .day ? ("00:00", "24:00") : (range.label + L("前"), L("现在"))
     }
 
     /// The kernel's seconds don't line up with the clock. Follow the last sample to its
@@ -136,8 +136,8 @@ public enum TrafficChart {
     /// Under the chart's left edge; the right one is `现在`.
     public static func start(_ range: TrafficRange) -> String {
         switch range {
-        case .minute: "−60 秒"
-        case .hour: "−1 小时"
+        case .minute: L("−60 秒")
+        case .hour: L("−1 小时")
         case .day: "0:00"
         }
     }

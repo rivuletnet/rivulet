@@ -29,11 +29,11 @@ struct LinkList: View {
             if window.store.status.isOpen { ProgressView().controlSize(.small) } else { Color.clear }
         } else {
             VStack(spacing: 7) {
-                Text(model.flows.unavailable ?? (state.restricted ? "没有匹配的连接" : "这段时间没有连接")).foregroundStyle(Theme.t3)
+                Text(model.flows.unavailable ?? (state.restricted ? L("没有匹配的连接") : L("这段时间没有连接"))).foregroundStyle(Theme.t3)
                 if let host = LinkInvestigation.host(in: state.search) {
-                    Button("测一下 " + host) { window.examine(host) }.buttonStyle(.link)
+                    Button(L("测一下 ") + host) { window.examine(host) }.buttonStyle(.link)
                 }
-                if state.restricted { Button("清除筛选") { state.follow([]) }.buttonStyle(.link) }
+                if state.restricted { Button(L("清除筛选")) { state.follow([]) }.buttonStyle(.link) }
             }.font(.callout)
         }
     }
@@ -48,16 +48,16 @@ struct LinkMenu: View {
 
     var body: some View {
         let pinned = state.scenes.contains { $0.id == trace.id }
-        Button(pinned ? "取消固定连接" : "固定此连接", systemImage: pinned ? "pin.slash" : "pin") {
+        Button(pinned ? L("取消固定连接") : L("固定此连接"), systemImage: pinned ? "pin.slash" : "pin") {
             state.toggleScene(.init(trace: trace, at: at))
         }
         Divider()
-        Menu("只看相关连接", systemImage: "line.3.horizontal.decrease.circle") {
+        Menu(L("只看相关连接"), systemImage: "line.3.horizontal.decrease.circle") {
             ForEach(Array(trace.path.enumerated()), id: \.offset) { _, point in
                 Button { state.narrow(to: point) } label: { point.menuLabel }
             }
         }
-        Menu("固定对象", systemImage: "pin") {
+        Menu(L("固定对象"), systemImage: "pin") {
             ForEach(Array(trace.path.enumerated()), id: \.offset) { _, point in
                 Toggle(isOn: Binding(
                     get: { state.watches([point]) },
@@ -85,14 +85,14 @@ struct FlowActions: View {
 
     var body: some View {
         if let target = row.targetAddress {
-            Button("拷贝目标", systemImage: "doc.on.doc") { copy([target]) }
+            Button(L("拷贝目标"), systemImage: "doc.on.doc") { copy([target]) }
             if row.kind != .rejected && !model.store.followed {
-                Button("更改走向…", systemImage: "arrow.triangle.branch") { model.beginReroute(row) }
+                Button(L("更改走向…"), systemImage: "arrow.triangle.branch") { model.beginReroute(row) }
             }
         }
         if live && row.kind == .active {
             Divider()
-            Button("关闭连接", systemImage: "xmark.circle", role: .destructive) { model.close([row]) }
+            Button(L("关闭连接"), systemImage: "xmark.circle", role: .destructive) { model.close([row]) }
         }
     }
 }

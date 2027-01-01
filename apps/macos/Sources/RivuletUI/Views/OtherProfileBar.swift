@@ -39,7 +39,7 @@ struct OtherProfileBar: View {
                             UseButton(using: model.switching, used: model.switched != nil) { model.useOther() }
                                 .disabled(busy || store?.status.isOpen == false)
                         }
-                        Button("完成") { model.finishOther() }.disabled(model.switching || busy).opacity(store == nil ? 0 : 1)
+                        Button(L("完成")) { model.finishOther() }.disabled(model.switching || busy).opacity(store == nil ? 0 : 1)
                     }
                     .fixedSize()
                 }

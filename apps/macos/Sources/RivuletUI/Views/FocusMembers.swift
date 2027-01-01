@@ -41,7 +41,7 @@ struct FocusMembers: View {
                 .frame(maxHeight: max(rowHeight * 2, CGFloat(draft.rows.count) * rowHeight))
                 .overlay {
                     if draft.rows.isEmpty {
-                        Label("还没有成员", object: .node).foregroundStyle(.secondary)
+                        Label(L("还没有成员"), object: .node).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -50,24 +50,24 @@ struct FocusMembers: View {
                 Button { choosing.toggle() } label: {
                     HStack(spacing: 7) {
                         Image(systemName: choosing ? "sidebar.right" : "plus.circle.fill").font(.system(size: 16))
-                        Text(choosing ? "收起成员库" : "添加成员").font(.system(size: 13, weight: .medium))
+                        Text(choosing ? L("收起成员库") : L("添加成员")).font(.system(size: 13, weight: .medium))
                     }.foregroundStyle(Theme.accentText).frame(height: 30)
                 }.buttonStyle(OverviewButtonStyle())
                 .keyboardShortcut("a", modifiers: [.command, .shift])
                 Spacer()
                 if draft.renamed, draft.manual, let current, let target = draft.initial, target != current {
-                    Label("改名后可能切换到 " + NodeName.short(target, sources: model.store.summary.subscriptions),
+                    Label(L("改名后可能切换到 ") + NodeName.short(target, sources: model.store.summary.subscriptions),
                           object: .group)
                         .font(.system(size: 12.5)).foregroundStyle(Theme.homeCaption)
                         .lineLimit(1).truncationMode(.middle)
-                        .help("线路选择按组名保存。当前为「" + current + "」，新组名的默认成员为「" + target + "」。")
+                        .help(L("线路选择按组名保存。当前为「%@」，新组名的默认成员为「%@」。", current, target))
                 } else if let old = draft.original, let original = Profile.group(old, in: model.effective) {
                     let before = Set(Profile.members(original))
                     let after = Set(draft.members)
                     if after != before {
                         let add = after.subtracting(before).count
                         let remove = before.subtracting(after).count
-                        Text([add > 0 ? "加入 \(add) 个" : nil, remove > 0 ? "移出 \(remove) 个" : nil].compactMap { $0 }.joined(separator: " · "))
+                        Text([add > 0 ? L("加入 %@ 个", add) : nil, remove > 0 ? L("移出 %@ 个", remove) : nil].compactMap { $0 }.joined(separator: " · "))
                             .foregroundStyle(.secondary).font(.system(size: 12.5))
                     }
                 }
@@ -80,10 +80,10 @@ struct FocusMembers: View {
     private var columns: some View {
         HStack(spacing: 12) {
             Color.clear.frame(width: 18)
-            Text("成员").frame(maxWidth: .infinity, alignment: .leading)
-            if !compact { Text("协议").frame(width: 180, alignment: .leading) }
-            if model.store.runs { Text("延迟").frame(width: 85, alignment: .trailing) }
-            if draft.manual { Text("默认").frame(width: compact ? 51 : 95) }
+            Text(L("成员")).frame(maxWidth: .infinity, alignment: .leading)
+            if !compact { Text(L("协议")).frame(width: 180, alignment: .leading) }
+            if model.store.runs { Text(L("延迟")).frame(width: 85, alignment: .trailing) }
+            if draft.manual { Text(L("默认")).frame(width: compact ? 51 : 95) }
             Color.clear.frame(width: 24)
         }
         .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.homeCaption)
@@ -107,7 +107,7 @@ struct FocusMembers: View {
                 Image(systemName: "minus.circle").font(.system(size: 15))
                     .foregroundStyle(hovered == row.id ? Theme.danger : Theme.t4)
                     .frame(width: 24, height: 29).contentShape(Rectangle())
-            }.buttonStyle(.plain).help("从组中移出 " + name).accessibilityLabel("从组中移出 " + name)
+            }.buttonStyle(.plain).help(L("从组中移出 ") + name).accessibilityLabel(L("从组中移出 ") + name)
         }
         .frame(height: rowHeight)
         .padding(.horizontal, padding)
@@ -123,12 +123,12 @@ struct FocusMembers: View {
         .contentShape(Rectangle())
         .onHover { on in if on { hovered = row.id } else if hovered == row.id { hovered = nil } }
         .contextMenu {
-            if draft.manual, let tag { Button("设为默认成员") { draft.preferred = tag } }
-            Button("移至顶部") { draft.move(row.id, to: 0) }.disabled(i == 0)
-            Button("上移") { draft.move(row.id, to: i - 1) }.disabled(i == 0)
-            Button("下移") { draft.move(row.id, to: i + 1) }.disabled(i + 1 == draft.rows.count)
+            if draft.manual, let tag { Button(L("设为默认成员")) { draft.preferred = tag } }
+            Button(L("移至顶部")) { draft.move(row.id, to: 0) }.disabled(i == 0)
+            Button(L("上移")) { draft.move(row.id, to: i - 1) }.disabled(i == 0)
+            Button(L("下移")) { draft.move(row.id, to: i + 1) }.disabled(i + 1 == draft.rows.count)
             Divider()
-            Button("从组中移出") { remove(row) }
+            Button(L("从组中移出")) { remove(row) }
         }
         .offset(y: active ? translation : displacement(at: i))
         .animation(active ? nil : motion, value: displacement(at: i))
@@ -142,14 +142,14 @@ struct FocusMembers: View {
     }
 
     @ViewBuilder private func member(_ tag: String, _ name: String) -> some View {
-        let kind = model.store.summary.subscriptions.contains(tag) ? "订阅组" : NodePresentation.subtitle(tag, in: model.store)
+        let kind = model.store.summary.subscriptions.contains(tag) ? L("订阅组") : NodePresentation.subtitle(tag, in: model.store)
         HStack(spacing: 9) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.system(size: 14, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 if compact { Text(kind).foregroundStyle(.secondary).font(.system(size: 11.5)).lineLimit(1) }
             }
             if tag == current {
-                Text("在用").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.accentText)
+                Text(L("在用")).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.accentText)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Theme.accent.opacity(0.095), in: Capsule()).fixedSize()
             }
@@ -167,9 +167,9 @@ struct FocusMembers: View {
                     .foregroundStyle(selected ? Color.accentColor : Color.secondary.opacity(0.46))
                     .frame(width: compact ? 51 : 95, height: 33).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel("设为默认成员，" + name)
+            .buttonStyle(.plain).accessibilityLabel(L("设为默认成员，") + name)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .help(selected ? "默认成员" : "设为默认成员")
+            .help(selected ? L("默认成员") : L("设为默认成员"))
         }
     }
 
@@ -199,9 +199,9 @@ struct FocusMembers: View {
                     }
                 }
             }
-            .help("拖动排序").accessibilityLabel("调整 " + name + " 的顺序")
-            .accessibilityAction(named: "上移") { draft.move(row, to: i - 1) }
-            .accessibilityAction(named: "下移") { draft.move(row, to: i + 1) }
+            .help(L("拖动排序")).accessibilityLabel(L("调整 %@ 的顺序", name))
+            .accessibilityAction(named: L("上移")) { draft.move(row, to: i - 1) }
+            .accessibilityAction(named: L("下移")) { draft.move(row, to: i + 1) }
     }
 }
 
@@ -251,18 +251,18 @@ private struct FocusSource: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(source.name).font(.system(size: 14, weight: .medium)).lineLimit(1)
-            Text("订阅 · " + (selected.isEmpty ? "没有匹配的节点" : selected.prefix(4).joined(separator: "、")))
+            Text(L("订阅 · ") + (selected.isEmpty ? L("没有匹配的节点") : selected.prefix(4).joined(separator: L("、"))))
                 .lineLimit(1).foregroundStyle(.secondary).font(.system(size: 11.5))
         }
         Spacer(minLength: 0)
         Text("\(selected.count) / \(model.store.members(source.name).count)").monospacedDigit().foregroundStyle(.secondary).fixedSize()
-        Button("选节点", action: choose).buttonStyle(.borderless).fixedSize()
-            .help("在成员库中勾选 " + source.name + " 的节点")
+        Button(L("选节点"), action: choose).buttonStyle(.borderless).fixedSize()
+            .help(L("在成员库中勾选 %@ 的节点", source.name))
         Button { filters = true } label: {
             Image(systemName: "line.3.horizontal.decrease.circle").font(.system(size: 15)).frame(width: 19)
         }
         .buttonStyle(.plain).foregroundStyle(.secondary)
-        .help("按名称筛选组内订阅").accessibilityLabel("编辑订阅筛选规则")
+        .help(L("按名称筛选组内订阅")).accessibilityLabel(L("编辑订阅筛选规则"))
         .popover(isPresented: $filters) {
             VStack(alignment: .leading, spacing: 10) {
                 SourceFilters(model: model, draft: $draft, source: source)

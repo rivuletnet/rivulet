@@ -76,7 +76,7 @@ public final class CommandLink {
     /// none, where the user may write already, as with Homebrew on Intel.
     public func purpose(_ on: Bool) -> String? {
         guard !FileManager.default.isWritableFile(atPath: directory) else { return nil }
-        return on ? "让终端里能用 rivulet 命令" : "去掉终端里的 rivulet 命令"
+        return on ? L("让终端里能用 rivulet 命令") : L("去掉终端里的 rivulet 命令")
     }
 
     /// Takes the link away, in the shell.

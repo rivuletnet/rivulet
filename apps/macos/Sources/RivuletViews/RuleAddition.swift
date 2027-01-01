@@ -16,7 +16,7 @@ struct RuleAddition: View {
             RuleConditions(model: model, draft: $draft)
         } else {
             Section(footer: others) {
-                Picker("条件", selection: Binding(get: { adding.what }, set: { model.choose($0) })) {
+                Picker(L("条件"), selection: Binding(get: { adding.what }, set: { model.choose($0) })) {
                     ForEach(kinds(adding), id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
@@ -42,7 +42,7 @@ struct RuleAddition: View {
         Section {
             InspectorMore(open: $open) {
                 RuleWords(draft: $draft, commented: model.writes)
-                Toggle("先解析域名", isOn: $draft.resolve).help("让 IP 条件也能判断域名")
+                Toggle(L("先解析域名"), isOn: $draft.resolve).help(L("让 IP 条件也能判断域名"))
                 RuleReach(model: model)
             }
         }
@@ -67,24 +67,24 @@ struct RuleAddition: View {
         switch adding.what {
         case .site:
             #if os(iOS)
-            LabeledContent("域名或 IP") {
-                TextField("域名或 IP", text: typed, prompt: Text("example.com"))
+            LabeledContent(L("域名或 IP")) {
+                TextField(L("域名或 IP"), text: typed, prompt: Text("example.com"))
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().multilineTextAlignment(.trailing)
             }
             #else
-            TextField("域名或 IP", text: typed, prompt: Text("example.com")).autocorrectionDisabled().focused($focused, equals: .site)
+            TextField(L("域名或 IP"), text: typed, prompt: Text("example.com")).autocorrectionDisabled().focused($focused, equals: .site)
             #endif
         case .app:
             #if os(iOS)
-            LabeledContent("进程名") {
-                TextField("进程名", text: typed).textInputAutocapitalization(.never).autocorrectionDisabled().multilineTextAlignment(.trailing)
+            LabeledContent(L("进程名")) {
+                TextField(L("进程名"), text: typed).textInputAutocapitalization(.never).autocorrectionDisabled().multilineTextAlignment(.trailing)
             }
             #else
-            TextField("进程名", text: typed).autocorrectionDisabled().focused($focused, equals: .app)
+            TextField(L("进程名"), text: typed).autocorrectionDisabled().focused($focused, equals: .app)
             #endif
         case .ruleSet:
             Picker(adding.what.label, selection: typed) {
-                if adding.typed.isEmpty { Text("选一个").tag("") }
+                if adding.typed.isEmpty { Text(L("选一个")).tag("") }
                 ForEach(model.ruleSets) { set in Text(set.name).tag(set.name) }
             }
             #if os(iOS)
@@ -96,7 +96,7 @@ struct RuleAddition: View {
             Picker(adding.what.label, selection: Binding(get: { adding.typed }, set: { id in
                 if let known = RuleAdding.Known.all.joined().first(where: { $0.id == id }) { model.choose(known) }
             })) {
-                if adding.typed.isEmpty { Text("选一个").tag("") }
+                if adding.typed.isEmpty { Text(L("选一个")).tag("") }
                 ForEach(RuleAdding.Known.all.indices, id: \.self) { i in
                     if i > 0 { Divider() }
                     ForEach(RuleAdding.Known.all[i]) { known in
@@ -117,7 +117,7 @@ struct RuleAddition: View {
     @ViewBuilder private func lately(_ adding: RuleAdding) -> some View {
         let shown = adding.suggestions
         if !shown.isEmpty {
-            Section(header: EditorHeading("最近连接")) {
+            Section(header: EditorHeading(L("最近连接"))) {
                 ForEach(shown) { choice in
                     Button { model.choose(choice) } label: {
                         LabeledContent {
@@ -136,7 +136,7 @@ struct RuleAddition: View {
     private func place(_ adding: RuleAdding) -> some View {
         let at: Int = if case .new(let at)? = model.editing?.kind { at } else { model.list.count }
         let places = Set([0, adding.natural ?? model.list.count, at, model.list.count]).sorted()
-        return Picker("位置", selection: Binding(get: { at }, set: { model.place(at: $0) })) {
+        return Picker(L("位置"), selection: Binding(get: { at }, set: { model.place(at: $0) })) {
             ForEach(places, id: \.self) { Text(model.placeText($0)).tag($0) }
         }
     }

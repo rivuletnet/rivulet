@@ -54,13 +54,13 @@ package struct SourceRow<Actions: View>: View {
     }
 
     private var facts: some View {
-        let left = Cleaning.allowance(info).map { Text("剩余 \($0.remaining)") }
+        let left = Cleaning.allowance(info).map { Text(L("剩余 %@", $0.remaining)) }
         let ends = Cleaning.ending(info).map { Text($0.text).foregroundStyle($0.near ? Theme.reject : Theme.t3) }
         return Group {
             if let left, let ends { Text.run(left, Text(" · "), ends) } else { left ?? ends ?? Text(read ?? " ") }
         }
         .monospacedDigit()
-        .help(Cleaning.allowance(info).map { "共 \($0.total)" } ?? "")
+        .help(Cleaning.allowance(info).map { L("共 %@", $0.total) } ?? "")
     }
 
     private func trouble(_ failure: Failure) -> some View {
@@ -70,7 +70,7 @@ package struct SourceRow<Actions: View>: View {
             Text.run(Text(Image(systemName: "exclamationmark.triangle.fill")).foregroundStyle(Theme.reject), Text(" \(failure.text)").foregroundStyle(Theme.t2))
                 .fixedSize(horizontal: false, vertical: true).help(failure.help)
             if let correct {
-                Button("修改网址…", action: correct).buttonStyle(.borderless).tint(Theme.accentText).fixedSize()
+                Button(L("修改网址…"), action: correct).buttonStyle(.borderless).tint(Theme.accentText).fixedSize()
             }
         }
         .font(Self.small)
@@ -139,7 +139,7 @@ package struct UpdateButton: View {
         #if os(iOS)
         .buttonStyle(.bordered).buttonBorderShape(.circle).tint(.secondary)
         #endif
-        .disabled(updating).accessibilityLabel(updating ? "正在更新" : done ? "已更新" : "更新")
+        .disabled(updating).accessibilityLabel(updating ? L("正在更新") : done ? L("已更新") : L("更新"))
         .onChange(of: updating) { _, now in done = !now && !failed }
         .task(id: done) {
             guard done else { return }
@@ -150,7 +150,7 @@ package struct UpdateButton: View {
 
     @ViewBuilder private var label: some View {
         #if os(macOS)
-        Text("更新").opacity(done ? 0 : 1).overlay { if done { Image(systemName: "checkmark").foregroundStyle(Theme.ok) } }
+        Text(L("更新")).opacity(done ? 0 : 1).overlay { if done { Image(systemName: "checkmark").foregroundStyle(Theme.ok) } }
         #else
         Image(systemName: done ? "checkmark" : "arrow.clockwise").contentTransition(.symbolEffect(.replace))
             .font(.subheadline.weight(.medium)).foregroundStyle(done ? Theme.ok : Theme.t2).frame(width: 20, height: 20)

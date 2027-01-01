@@ -30,7 +30,7 @@ public enum DeviceLinks {
             case .tailnet: "Tailscale"
             case .unknown, nil: nil
             }
-            return ["已连接", path].compactMap { $0 }.joined(separator: " · ")
+            return [L("已连接"), path].compactMap { $0 }.joined(separator: " · ")
         }
         var key = "link_state.\(device.state.rawValue)"
         // A computer has no VPN to turn off: its kernel stops.
@@ -69,7 +69,7 @@ public enum DeviceLinks {
     public static func followed(by devices: [LinkedDevice]) -> String? {
         switch devices.count {
         case 0: nil
-        case 1, 2: TextTable.text(.message, "link_followed", ["devices": devices.map(\.name).joined(separator: "、")])
+        case 1, 2: TextTable.text(.message, "link_followed", ["devices": devices.map(\.name).joined(separator: L("、"))])
         default: TextTable.text(.message, "link_followed/many", ["count": String(devices.count)])
         }
     }

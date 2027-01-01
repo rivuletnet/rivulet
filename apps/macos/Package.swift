@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Rivulet",
+    defaultLocalization: "en",
     platforms: [.macOS("27.0"), .iOS("27.0")],
     products: [
         .executable(name: "Rivulet", targets: ["Rivulet"]),
@@ -15,7 +16,7 @@ let package = Package(
     ],
     targets: [
         // The generated protocol types the attention items need, and `JSONValue`.
-        .target(name: "RivuletControlBase"),
+        .target(name: "RivuletControlBase", resources: [.process("Resources")]),
         // The control protocol: generated types, JSON-RPC client, kernel connections. No UI.
         // Re-exports RivuletControlBase.
         .target(name: "RivuletControl", dependencies: ["RivuletControlBase"]),

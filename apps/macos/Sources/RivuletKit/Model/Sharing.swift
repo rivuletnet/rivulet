@@ -41,13 +41,13 @@ public final class Sharing {
         public var words: String? {
             switch self {
             case .asking: nil
-            case .waiting: "等对方接收"
-            case .sent: "已发给对方"
-            case .declined: "对方没有接收"
+            case .waiting: L("等对方接收")
+            case .sent: L("已发给对方")
+            case .declined: L("对方没有接收")
             case .failed(.unreachable): TextTable.text(.reason, "latency.connect")
-            case .failed(.busy): "对方正在看别人的分享"
-            case .failed(.version): "对方的版本不同，更新后再试"
-            case .failed(.lost): "断开了"
+            case .failed(.busy): L("对方正在看别人的分享")
+            case .failed(.version): L("对方的版本不同，更新后再试")
+            case .failed(.lost): L("断开了")
             }
         }
     }
@@ -279,7 +279,7 @@ public final class ShareModel: Identifiable {
         self.sharing = sharing
     }
 
-    public var title: String { "分享「\(given.name)」" }
+    public var title: String { L("分享「%@」", given.name) }
 
     public func appear() async {
         sharing.look(true)
@@ -302,7 +302,7 @@ public final class ShareModel: Identifiable {
     static func parcel(_ sealed: String, name: String, in folder: URL = FileManager.default.temporaryDirectory.appending(path: "share")) throws -> Parcel {
         // What was sent before is long read by whoever got it.
         try? FileManager.default.removeItem(at: folder)
-        let message = "用 Rivulet 打开：复制整段，粘贴到「导入」\n" + sealed
+        let message = L("用 Rivulet 打开：复制整段，粘贴到「导入」\n") + sealed
         guard message.count > longestMessage else { return .text(message) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: name + ".rivulet")
@@ -321,9 +321,9 @@ extension WindowModel {
             _ = try await store.calls.call(Methods.profileCreate, NewProfile(config: given.text, name: name))
             await store.loadStopped()
             await config?.load()
-            said.tell("已存为「\(name)」", undo: { [weak self] in Task { await self?.use(name, then: used) } }, undoing: "使用")
+            said.tell(L("已存为「%@」", name), undo: { [weak self] in Task { await self?.use(name, then: used) } }, undoing: L("使用"))
         } catch {
-            said.fail("新建失败：\(KernelStore.message(error))")
+            said.fail(L("新建失败：%@", KernelStore.message(error)))
         }
     }
 
@@ -332,7 +332,7 @@ extension WindowModel {
         do {
             _ = try await store.calls.call(Methods.profileSwitch, ProfileSelection(actor: KernelStore.actor, name: name))
         } catch {
-            return said.fail("切换失败：\(KernelStore.message(error))")
+            return said.fail(L("切换失败：%@", KernelStore.message(error)))
         }
         await store.loadStopped()
         await config?.load()

@@ -160,7 +160,7 @@ public final class Notifier {
         case .disconnected(let reason):
             guard allows(.disconnect) else { return }
             center.add(PostedNotification(
-                id: Self.disconnectedID, title: "Rivulet 已断开", body: reason, level: .active, sound: true, category: nil,
+                id: Self.disconnectedID, title: L("Rivulet 已断开"), body: reason, level: .active, sound: true, category: nil,
                 thread: NotificationTopic.disconnect.rawValue, userInfo: [:]))
         case .reconnected:
             center.remove([Self.disconnectedID])

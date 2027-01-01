@@ -56,13 +56,13 @@ public struct TailscaleFilter: Equatable, Sendable {
         var parts: [String] = []
         switch scope {
         case .all: break
-        case .online: parts.append("只看在线")
+        case .online: parts.append(L("只看在线"))
         case .direct: parts.append(TextTable.text(.word, "mode.direct"))
-        case .relay: parts.append("中继")
-        case .offline: parts.append("离线")
+        case .relay: parts.append(L("中继"))
+        case .offline: parts.append(L("离线"))
         }
-        if exit { parts.append("出口节点") }
-        if files { parts.append("能收文件") }
+        if exit { parts.append(L("出口节点")) }
+        if files { parts.append(L("能收文件")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
@@ -214,9 +214,9 @@ extension PeerText {
 
     /// An offline device's right side: `3 小时前在线`, or `离线`.
     public static func lastOnline(_ p: TailscalePeer, now: Date) -> String {
-        guard let seen = p.lastSeenMs else { return "离线" }
+        guard let seen = p.lastSeenMs else { return L("离线") }
         let ago = Format.ago(seen, now: now)
-        return ago == "刚刚" ? "刚刚在线" : "\(ago)在线"
+        return ago == L("刚刚") ? L("刚刚在线") : L("%@在线", ago)
     }
 
     /// A role a device has beside its name: a symbol and what it says on hover.
@@ -231,10 +231,10 @@ extension PeerText {
         var out: [Role] = []
         if p.exitNode {
             let inUse = p.exitNodeInUse == true
-            out.append(Role(symbol: "arrow.up.forward.circle", text: inUse ? "出口节点，正在用" : "可当出口节点", active: inUse))
+            out.append(Role(symbol: "arrow.up.forward.circle", text: inUse ? L("出口节点，正在用") : L("可当出口节点"), active: inUse))
         }
         if !p.subnets.isEmpty {
-            let text = "子网 " + p.subnets.joined(separator: "、") + (p.subnetsAccepted ? "" : "（本机未接受）")
+            let text = L("子网 ") + p.subnets.joined(separator: L("、")) + (p.subnetsAccepted ? "" : L("（本机未接受）"))
             out.append(Role(symbol: "point.3.filled.connected.trianglepath.dotted", text: text, active: false))
         }
         return out

@@ -67,7 +67,7 @@ package struct MeasureMeter: View {
             }
         }
         .frame(height: 13)
-        .help(time.usualMs.map { "平时 " + Format.ms($0) } ?? "")
+        .help(time.usualMs.map { L("平时 ") + Format.ms($0) } ?? "")
         .accessibilityHidden(true)
     }
 }
@@ -88,14 +88,14 @@ package struct WayTimes: View {
         let now = parts.reduce(0) { $0 + ($1.nowMs ?? 0) }, usual = parts.reduce(0) { $0 + ($1.usualMs ?? 0) }
         let scale = max(1, now, usual)
         VStack(alignment: .leading, spacing: 7) {
-            row("现在", parts, \.nowMs, scale: scale, total: way.response.nowMs, now: true)
-            if usual > 0 { row("平时", parts, \.usualMs, scale: scale, total: way.response.usualMs, now: false) }
+            row(L("现在"), parts, \.nowMs, scale: scale, total: way.response.nowMs, now: true)
+            if usual > 0 { row(L("平时"), parts, \.usualMs, scale: scale, total: way.response.usualMs, now: false) }
             FlowLayout(spacing: 12, lineSpacing: 4) {
                 ForEach(parts, id: \.leg) { part in
                     HStack(spacing: 5) {
                         Circle().fill(color(part.leg)).frame(width: 6, height: 6)
                         Text(part.leg.title).foregroundStyle(Theme.t3)
-                        Text(part.nowMs.map { Format.ms($0).replacingOccurrences(of: " ms", with: "") } ?? "—").foregroundStyle(Theme.t2)
+                        Text(part.nowMs.map { Format.msFigure($0) } ?? "—").foregroundStyle(Theme.t2)
                     }
                 }
             }.font(.overview(11.5, .caption)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85).padding(.top, 3)
@@ -137,18 +137,18 @@ package struct TroubledHosts: View {
 
     package var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelTitle(hosts.allSatisfy(\.broken) ? "传输中断的域名" : "没连上的域名").padding(.bottom, 4)
+            PanelTitle(hosts.allSatisfy(\.broken) ? L("传输中断的域名") : L("没连上的域名")).padding(.bottom, 4)
             ForEach(hosts.prefix(4)) { host in
                 HStack(spacing: 10) {
                     Text(host.host).foregroundStyle(marked ? Theme.danger : Theme.t1).truncationMode(.middle).help(host.host)
                     Spacer(minLength: 0)
                     Text(host.stage).foregroundStyle(Theme.t3).fixedSize()
-                    Text("\(host.attempts) 次").monospacedDigit().foregroundStyle(Theme.t3).fixedSize()
+                    Text(L("%@ 次", host.attempts)).monospacedDigit().foregroundStyle(Theme.t3).fixedSize()
                         .frame(minWidth: 36 * unit, alignment: .trailing)
                 }.font(.overview(12, .footnote)).lineLimit(1).frame(height: 24 * unit).accessibilityElement(children: .combine)
             }
             if hosts.count > 4 {
-                Text("还有 \(hosts.count - 4) 个").font(.overview(12, .footnote)).monospacedDigit().foregroundStyle(Theme.t3).frame(height: 24 * unit)
+                Text(L("还有 %@ 个", hosts.count - 4)).font(.overview(12, .footnote)).monospacedDigit().foregroundStyle(Theme.t3).frame(height: 24 * unit)
             }
         }
     }
@@ -278,7 +278,7 @@ package struct MeasureCurve: View {
             let width = area.size.width - 56
             let start = TimelineRows.clock(range.lowerBound, seconds: false)
             Text(start).position(x: 16, y: 7)
-            Text(live ? "现在" : TimelineRows.clock(range.upperBound, seconds: false)).position(x: width - 16, y: 7)
+            Text(live ? L("现在") : TimelineRows.clock(range.upperBound, seconds: false)).position(x: width - 16, y: 7)
             if let stretch, stretch.lowerBound > range.lowerBound {
                 let at = x(stretch.lowerBound, width)
                 if at > 54, at < width - 54 { Text(TimelineRows.clock(stretch.lowerBound, seconds: false)).position(x: at, y: 7) }

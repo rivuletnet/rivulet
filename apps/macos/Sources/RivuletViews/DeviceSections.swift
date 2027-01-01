@@ -20,7 +20,7 @@ public struct LocalProxySections: View {
             }
         } else {
             Section {
-                LabeledContent("本机设置", value: store.status.isOpen || store.reaching ? "读取中" : "没有连上")
+                LabeledContent(L("本机设置"), value: store.status.isOpen || store.reaching ? L("读取中") : L("没有连上"))
             }
         }
     }
@@ -33,7 +33,7 @@ private struct ProxySection: View {
     var body: some View {
         let port = DeviceShape.proxyPort(settings)
         Section {
-            Toggle("本机代理", isOn: Binding(
+            Toggle(L("本机代理"), isOn: Binding(
                 get: { port != nil },
                 set: { on in store.finishPort(.proxy, enabled: on) }))
             if let port {
@@ -142,8 +142,8 @@ public struct PortField: View {
 
     public var body: some View {
         let text = Binding(get: { store.portDraft[listener] ?? String(port) }, set: { store.portDraft[listener] = $0 })
-        FieldRow(label: Text("端口")) {
-            TextField("端口", text: text, prompt: Text(String(port)))
+        FieldRow(label: Text(L("端口"))) {
+            TextField(L("端口"), text: text, prompt: Text(String(port)))
                 .monospacedDigit()
                 .focused($focused)
                 .background {
