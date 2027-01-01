@@ -109,7 +109,13 @@
     <string name="mode">Режим</string>
     <string name="hide_peak">Скрыть пик</string>
     <string name="show_peak">Показать пик</string>
-    <string name="average">Средняя</string>
+    <string name="vpn_system_settings">В системе</string>
+    <string name="rule_sets">Наборы правил</string>
+    <string name="nodes">Узлы</string>
+    <string name="download_label">Получение</string>
+    <string name="upload_label">Отправка</string>
+    <string name="average_download">Ср. приём</string>
+    <string name="average_upload">Ср. отправка</string>
     <string name="traffic_today">Трафик за сегодня</string>
     <string name="active_connections">Активные подключения</string>
     <string name="proxy">Прокси</string>

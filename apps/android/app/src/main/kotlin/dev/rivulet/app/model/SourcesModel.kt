@@ -2,7 +2,6 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
-import dev.rivulet.app.logic.Phrase
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,7 +43,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class SourcesModel(val store: KernelStore, private val scope: CoroutineScope) {
     enum class Tab(private val localized: () -> String) {
-        Nodes({ Phrase.kind("node") }), Cleaning({ tr(S.filters_tab) }), Settings({ tr(S.settings) });
+        Nodes({ tr(S.nodes) }), Cleaning({ tr(S.filters_tab) }), Settings({ tr(S.settings) });
 
         val title: String get() = localized()
     }

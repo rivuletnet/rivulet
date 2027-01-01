@@ -732,7 +732,7 @@ internal data class ConfigTile(val icon: ImageVector, val label: String, val cou
  * ([profile]) pages of its own. */
 internal fun configTiles(c: ConfigText.Contents, profile: String? = null): List<ConfigTile> = listOf(
     ConfigTile(ObjectIcons.Subscription, tr(S.node_sources), c.sources, listOfNotNull(c.provider?.let { it to MembersRoute(NodeScope.Provider, null, profile) }) + c.sourceNames.map { it to MembersRoute(NodeScope.Source(it), null, profile) }),
-    ConfigTile(ObjectIcons.Node, Phrase.kind("node"), c.nodes, listOf(tr(S.all_nodes) to if (profile == null) NodesRoute else ProfileNodesRoute(profile))),
+    ConfigTile(ObjectIcons.Node, tr(S.nodes), c.nodes, listOf(tr(S.all_nodes) to if (profile == null) NodesRoute else ProfileNodesRoute(profile))),
     ConfigTile(ObjectIcons.Group, tr(S.group), c.groups, c.groupNames.map { it to MembersRoute(NodeScope.Group(it), null, profile) }),
     ConfigTile(ObjectIcons.Rule, Phrase.rule, c.rules, listOf(Phrase.rule to if (profile == null) RulesRoute() else ProfileRulesRoute(profile))),
     ConfigTile(ObjectIcons.RuleSet, Phrase.kind("rule_set"), c.ruleSets, listOf(Phrase.kind("rule_set") to if (profile == null) RulesRoute(sets = true) else ProfileRulesRoute(profile, sets = true))),

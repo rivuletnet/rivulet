@@ -417,8 +417,10 @@ private fun LiveTraffic(model: HomeModel) {
     val (peakDown, peakUp) = model.peak(range, nowMs)
     val known = slots.any { it != null }
     val still = selected != null
-    val down = @Composable { modifier: Modifier -> Rate(point?.down, peakDown.takeIf { known }, peaks, Phrase.download, still, modifier) }
-    val up = @Composable { modifier: Modifier -> Rate(point?.up, peakUp.takeIf { known }, peaks, Phrase.upload, still, modifier) }
+    val downLabel = tr(if (average) S.average_download else S.download_label)
+    val upLabel = tr(if (average) S.average_upload else S.upload_label)
+    val down = @Composable { modifier: Modifier -> Rate(point?.down, peakDown.takeIf { known }, peaks, downLabel, still, modifier) }
+    val up = @Composable { modifier: Modifier -> Rate(point?.up, peakUp.takeIf { known }, peaks, upLabel, still, modifier) }
     val picker = @Composable { Segments(TrafficRange.entries, range, { it.label }, compact = true) { model.range = it } }
     Column(Modifier.padding(horizontal = BarGutter).padding(top = 14.dp)) {
         BoxWithConstraints(
@@ -432,8 +434,8 @@ private fun LiveTraffic(model: HomeModel) {
                 val column = RateColumn * scale
                 Column {
                     Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RateLabel(true, average, Modifier.width(column))
-                        RateLabel(false, average, Modifier.weight(1f))
+                        RateLabel(true, downLabel, Modifier.width(column))
+                        RateLabel(false, upLabel, Modifier.weight(1f))
                         picker()
                     }
                     Row {
@@ -445,11 +447,11 @@ private fun LiveTraffic(model: HomeModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     picker()
                     if (narrow) {
-                        Column { RateLabel(true, average); down(Modifier) }
-                        Column { RateLabel(false, average); up(Modifier) }
+                        Column { RateLabel(true, downLabel); down(Modifier) }
+                        Column { RateLabel(false, upLabel); up(Modifier) }
                     } else Row {
-                        Column(Modifier.weight(1f)) { RateLabel(true, average); down(Modifier) }
-                        Column(Modifier.weight(1f)) { RateLabel(false, average); up(Modifier) }
+                        Column(Modifier.weight(1f)) { RateLabel(true, downLabel); down(Modifier) }
+                        Column(Modifier.weight(1f)) { RateLabel(false, upLabel); up(Modifier) }
                     }
                 }
             }
@@ -462,11 +464,11 @@ private fun LiveTraffic(model: HomeModel) {
 private val RateColumn = 130.dp
 
 @Composable
-private fun RateLabel(download: Boolean, average: Boolean, modifier: Modifier = Modifier) {
+private fun RateLabel(download: Boolean, label: String, modifier: Modifier = Modifier) {
     val color = if (download) Data.colors.downText else Data.colors.upText
     Row(modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(if (download) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-        Text((if (download) Phrase.download else Phrase.upload) + if (average) tr(S.average) else "", style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
     }
 }
 
@@ -534,8 +536,8 @@ private fun TodaySheet(model: HomeModel, now: Long, close: () -> Unit) {
     Sheet(close, sheet) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr(S.traffic_today), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            SheetValue(Phrase.download, Format.bytes(down))
-            SheetValue(Phrase.upload, Format.bytes(up))
+            SheetValue(tr(S.download_label), Format.bytes(down))
+            SheetValue(tr(S.upload_label), Format.bytes(up))
             if (split.total > 0) {
                 Hairline()
                 listOf(tr(S.proxy) to split.proxy, Phrase.direct to split.direct, tr(S.mesh) to split.mesh, tr(S.unclassified) to split.unknown).filter { it.second > 0 }.forEach { (name, bytes) ->

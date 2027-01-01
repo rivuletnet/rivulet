@@ -47,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rivulet.app.Language
 import dev.rivulet.app.logic.Phrase
 import dev.rivulet.app.logic.WashChoice
 import kotlin.math.roundToInt
@@ -105,7 +107,8 @@ internal fun Appearance(wash: WashChoice, change: (WashChoice) -> Unit) {
         val strength = @Composable { modifier: Modifier -> Strength(wash.strength, modifier) { change(wash.copy(strength = it)) } }
         FormRow(vertical = 0.dp) {
             // Large words need the row's whole width to stand apart under their places.
-            if (LocalDensity.current.fontScale > 1.3f) Column(Modifier.padding(top = 10.dp)) {
+            val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() >= 440.dp * fontScale }
+            if (LocalDensity.current.fontScale > 1.3f || (!wide && Language.locale.language != "zh")) Column(Modifier.padding(top = 10.dp)) {
                 title(Modifier)
                 strength(Modifier.fillMaxWidth())
             } else {
@@ -162,22 +165,28 @@ private fun Strength(strength: Float, modifier: Modifier = Modifier, change: (Fl
                         Phrase.word(word),
                         Modifier.clip(ControlShape).selectable(on, role = Role.RadioButton) { go(to) }.padding(horizontal = WordRoom, vertical = 8.dp),
                         style = MaterialTheme.typography.labelMedium, color = if (on) colors.t1 else colors.t3,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2,
                     )
                 }
             },
         ) { words, limits ->
             // Into the empty lower part of the slider's height, which is there to be touched.
             val lift = 10.dp.roundToPx()
-            val placed = words.map { it.measure(limits.copy(minWidth = 0, minHeight = 0)) }
+            // Reserve both ends before positioning the middle label. Its tick is only
+            // one fifth of the way across, so a long word may need to start farther right.
+            val room = WordRoom.roundToPx()
+            val width = limits.maxWidth + 2 * room
+            fun measure(i: Int, max: Int) = words[i].measure(limits.copy(minWidth = 0, minHeight = 0, maxWidth = max))
+            val off = measure(0, width / 4)
+            val end = measure(2, (width - off.width) / 2)
+            val middle = measure(1, width - off.width - end.width)
             val inset = (ThumbSize / 2).toPx()
-            layout(limits.maxWidth, placed.maxOf { it.height } - lift) {
-                placed.forEachIndexed { i, word ->
-                    val center = inset + (limits.maxWidth - 2 * inset) * Stops[i].second
-                    // The letters end where the row's do, only the room to touch goes past.
-                    val room = WordRoom.roundToPx()
-                    word.place((center - word.width / 2f).roundToInt().coerceIn(-room, limits.maxWidth - word.width + room), -lift)
-                }
+            val center = inset + (limits.maxWidth - 2 * inset) * WashChoice.WEAKEST
+            layout(limits.maxWidth, maxOf(off.height, middle.height, end.height) - lift) {
+                val right = limits.maxWidth + room - end.width
+                off.place(-room, -lift)
+                middle.place((center - middle.width / 2f).roundToInt().coerceIn(off.width - room, right - middle.width), -lift)
+                end.place(right, -lift)
             }
         }
     }

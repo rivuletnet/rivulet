@@ -222,7 +222,7 @@ private fun Using(app: RivuletApplication, models: PageModels, guide: GuideModel
         }
     }
     if (groups.isNotEmpty()) {
-        FormSection(headerTrailing = { TextButton(onClick = test, enabled = store.testing.isEmpty()) { Text(Phrase.test) } }, header = Phrase.kind("node")) {
+        FormSection(headerTrailing = { TextButton(onClick = test, enabled = store.testing.isEmpty()) { Text(Phrase.test) } }, header = tr(S.nodes)) {
             shown.forEachIndexed { i, group ->
                 if (i > 0) FormDivider()
                 GroupLine(store, group) { choosing = group }

@@ -109,7 +109,13 @@
     <string name="mode">Mode</string>
     <string name="hide_peak">Hide peak</string>
     <string name="show_peak">Show peak</string>
-    <string name="average">Average</string>
+    <string name="vpn_system_settings">System settings</string>
+    <string name="rule_sets">Rule sets</string>
+    <string name="nodes">Nodes</string>
+    <string name="download_label">Download</string>
+    <string name="upload_label">Upload</string>
+    <string name="average_download">Avg. download</string>
+    <string name="average_upload">Avg. upload</string>
     <string name="traffic_today">Traffic today</string>
     <string name="active_connections">Active connections</string>
     <string name="proxy">Proxy</string>

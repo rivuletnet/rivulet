@@ -251,7 +251,12 @@ private fun LinkControls(ways: InsightWays, state: LinkInvestigation, frame: Lin
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = maxWidth
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                Segments(Show.entries, state.status, { it.title }, Modifier.widthIn(min = width), count = if (counted) ({ pool.count(it).toLong() }) else null, alarm = { it == Show.Failed && pool.troubled }) { focus.clearFocus(); state.status = it }
+                val narrow = width < 360.dp * LocalDensity.current.fontScale
+                Segments(
+                    Show.entries, state.status, { it.title }, Modifier.widthIn(min = width),
+                    count = if (counted) ({ pool.count(it).toLong() }) else null, alarm = { it == Show.Failed && pool.troubled },
+                    compact = narrow, height = 32.dp, labelInset = if (narrow) 5.dp else 12.dp,
+                ) { focus.clearFocus(); state.status = it }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

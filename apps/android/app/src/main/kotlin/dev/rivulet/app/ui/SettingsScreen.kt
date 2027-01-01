@@ -73,7 +73,7 @@ fun SettingsScreen(app: RivuletApplication, vpnApps: VpnAppsModel, contentPaddin
                     FormDivider()
                 }
                 // The way from the page that opens to the switch is each maker's own.
-                FormValueRow(tr(S.always_on_vpn), if (kept?.alwaysOn == true) tr(S.enabled) else tr(S.system_settings), { Background.open(context, Background.vpnSettings()) })
+                FormValueRow(tr(S.always_on_vpn), if (kept?.alwaysOn == true) tr(S.enabled) else tr(S.vpn_system_settings), { Background.open(context, Background.vpnSettings()) })
             }
         }
         item(key = "notifications") {
