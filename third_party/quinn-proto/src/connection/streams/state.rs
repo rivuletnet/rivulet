@@ -290,7 +290,7 @@ impl StreamsState {
 
         if !rs.stopped {
             self.on_stream_frame(true, id);
-            return Ok(ShouldTransmit(false));
+            return Ok(self.max_data_update());
         }
 
         // Stopped streams become closed instantly on FIN, so check whether we need to clean up
@@ -968,11 +968,6 @@ impl StreamsState {
     /// Adds credits to the connection flow control window
     ///
     /// Returns whether a `MAX_DATA` frame should be enqueued as soon as possible.
-    /// This will only be the case if the window update would is significant
-    /// enough. As soon as a window update with a `MAX_DATA` frame has been
-    /// queued, the [`Recv::record_sent_max_stream_data`] function should be called to
-    /// suppress sending further updates until the window increases significantly
-    /// again.
     pub(super) fn add_read_credits(&mut self, credits: u64) -> ShouldTransmit {
         if credits > self.receive_window_shrink_debt {
             let net_credits = credits - self.receive_window_shrink_debt;
@@ -982,17 +977,15 @@ impl StreamsState {
             self.receive_window_shrink_debt -= credits;
         }
 
-        if self.local_max_data > VarInt::MAX.into_inner() {
-            return ShouldTransmit(false);
-        }
+        self.max_data_update()
+    }
 
-        // Only announce a window update if it's significant enough
-        // to make it worthwhile sending a MAX_DATA frame.
-        // We use a fraction of the configured connection receive window to make
-        // the decision, to accommodate for connection using bigger windows requiring
-        // less updates.
-        let diff = self.local_max_data - self.sent_max_data.into_inner();
-        ShouldTransmit(diff >= (self.receive_window / 8))
+    // Batch small reads unless the peer has used all advertised credit. The last
+    // STREAM frame may arrive before or after the read that frees credit.
+    fn max_data_update(&self) -> ShouldTransmit {
+        let sent = self.sent_max_data.into_inner();
+        let diff = self.local_max_data.min(VarInt::MAX.into_inner()) - sent;
+        ShouldTransmit(diff > 0 && (diff >= self.receive_window / 8 || self.data_recvd >= sent))
     }
 
     /// Update counters for removal of a stream

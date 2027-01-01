@@ -1047,6 +1047,88 @@ fn stream_id_limit() {
 }
 
 #[test]
+fn max_data_read_after_exhaustion() {
+    small_read_credit(false);
+}
+
+#[test]
+fn max_data_read_before_exhaustion() {
+    small_read_credit(true);
+}
+
+fn small_window_pair() -> Pair {
+    let server = ServerConfig {
+        transport: Arc::new(TransportConfig {
+            receive_window: 256u32.into(),
+            stream_receive_window: 128u32.into(),
+            ..TransportConfig::default()
+        }),
+        ..server_config()
+    };
+    Pair::new(Default::default(), server)
+}
+
+fn small_read_credit(read_first: bool) {
+    let mut pair = small_window_pair();
+    let (client, server) = pair.connect();
+    let [a, b, c] = std::array::from_fn(|_| pair.client_streams(client).open(Dir::Uni).unwrap());
+    assert_eq!(pair.client_send(client, a).write(&[0; 128]).unwrap(), 128);
+    if !read_first {
+        assert_eq!(pair.client_send(client, b).write(&[0; 120]).unwrap(), 120);
+    }
+    assert_eq!(pair.client_send(client, c).write(&[0; 8]).unwrap(), 8);
+    pair.drive();
+    for id in [a, b, c] {
+        assert_eq!(pair.server_streams(server).accept(Dir::Uni), Some(id));
+    }
+    assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 0);
+
+    // Leave A and B open and unread. C frees less than 1/8 of either window.
+    let mut recv = pair.server_recv(server, c);
+    let mut chunks = recv.read(true).unwrap();
+    assert_eq!(chunks.next(8).unwrap().unwrap().bytes.len(), 8);
+    let transmit = chunks.finalize();
+    pair.drive();
+    if read_first {
+        assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 0);
+        assert_eq!(pair.client_send(client, b).write(&[0; 120]).unwrap(), 120);
+        pair.drive();
+    }
+
+    // Exactly the consumed credit should be available without a DATA_BLOCKED hint.
+    assert_eq!(pair.client_send(client, c).write(&[0; 9]).unwrap(), 8);
+    assert_eq!(transmit.should_transmit(), !read_first);
+    assert_eq!(
+        pair.client_conn_mut(client).stats().frame_tx.data_blocked,
+        0
+    );
+    assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 1);
+}
+
+#[test]
+fn max_data_batches_small_reads() {
+    let mut pair = small_window_pair();
+    let (client, server) = pair.connect();
+    let id = pair.client_streams(client).open(Dir::Uni).unwrap();
+    for i in 1..=4 {
+        assert_eq!(pair.client_send(client, id).write(&[0; 8]).unwrap(), 8);
+        pair.drive();
+        if i == 1 {
+            assert_eq!(pair.server_streams(server).accept(Dir::Uni), Some(id));
+        }
+        let mut recv = pair.server_recv(server, id);
+        let mut chunks = recv.read(true).unwrap();
+        assert_eq!(chunks.next(8).unwrap().unwrap().bytes.len(), 8);
+        let _ = chunks.finalize();
+        pair.drive();
+        assert_eq!(
+            pair.server_conn_mut(server).stats().frame_tx.max_data,
+            i / 4
+        );
+    }
+}
+
+#[test]
 fn data_blocked() {
     let _guard = subscribe();
     let server = ServerConfig {

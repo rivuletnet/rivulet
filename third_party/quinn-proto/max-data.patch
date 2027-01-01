@@ -1,0 +1,144 @@
+diff --git a/src/connection/streams/state.rs b/src/connection/streams/state.rs
+index 7a5908d1..1b668359 100644
+--- a/src/connection/streams/state.rs
++++ b/src/connection/streams/state.rs
+@@ -290,7 +290,7 @@ impl StreamsState {
+
+         if !rs.stopped {
+             self.on_stream_frame(true, id);
+-            return Ok(ShouldTransmit(false));
++            return Ok(self.max_data_update());
+         }
+
+         // Stopped streams become closed instantly on FIN, so check whether we need to clean up
+@@ -968,11 +968,6 @@ impl StreamsState {
+     /// Adds credits to the connection flow control window
+     ///
+     /// Returns whether a `MAX_DATA` frame should be enqueued as soon as possible.
+-    /// This will only be the case if the window update would is significant
+-    /// enough. As soon as a window update with a `MAX_DATA` frame has been
+-    /// queued, the [`Recv::record_sent_max_stream_data`] function should be called to
+-    /// suppress sending further updates until the window increases significantly
+-    /// again.
+     pub(super) fn add_read_credits(&mut self, credits: u64) -> ShouldTransmit {
+         if credits > self.receive_window_shrink_debt {
+             let net_credits = credits - self.receive_window_shrink_debt;
+@@ -982,17 +977,15 @@ impl StreamsState {
+             self.receive_window_shrink_debt -= credits;
+         }
+
+-        if self.local_max_data > VarInt::MAX.into_inner() {
+-            return ShouldTransmit(false);
+-        }
++        self.max_data_update()
++    }
+
+-        // Only announce a window update if it's significant enough
+-        // to make it worthwhile sending a MAX_DATA frame.
+-        // We use a fraction of the configured connection receive window to make
+-        // the decision, to accommodate for connection using bigger windows requiring
+-        // less updates.
+-        let diff = self.local_max_data - self.sent_max_data.into_inner();
+-        ShouldTransmit(diff >= (self.receive_window / 8))
++    // Batch small reads unless the peer has used all advertised credit. The last
++    // STREAM frame may arrive before or after the read that frees credit.
++    fn max_data_update(&self) -> ShouldTransmit {
++        let sent = self.sent_max_data.into_inner();
++        let diff = self.local_max_data.min(VarInt::MAX.into_inner()) - sent;
++        ShouldTransmit(diff > 0 && (diff >= self.receive_window / 8 || self.data_recvd >= sent))
+     }
+
+     /// Update counters for removal of a stream
+diff --git a/src/tests/mod.rs b/src/tests/mod.rs
+index e9cbc2e6..42ff2fb0 100644
+--- a/src/tests/mod.rs
++++ b/src/tests/mod.rs
+@@ -1046,6 +1046,88 @@ fn stream_id_limit() {
+     let _ = chunks.finalize();
+ }
+
++#[test]
++fn max_data_read_after_exhaustion() {
++    small_read_credit(false);
++}
++
++#[test]
++fn max_data_read_before_exhaustion() {
++    small_read_credit(true);
++}
++
++fn small_window_pair() -> Pair {
++    let server = ServerConfig {
++        transport: Arc::new(TransportConfig {
++            receive_window: 256u32.into(),
++            stream_receive_window: 128u32.into(),
++            ..TransportConfig::default()
++        }),
++        ..server_config()
++    };
++    Pair::new(Default::default(), server)
++}
++
++fn small_read_credit(read_first: bool) {
++    let mut pair = small_window_pair();
++    let (client, server) = pair.connect();
++    let [a, b, c] = std::array::from_fn(|_| pair.client_streams(client).open(Dir::Uni).unwrap());
++    assert_eq!(pair.client_send(client, a).write(&[0; 128]).unwrap(), 128);
++    if !read_first {
++        assert_eq!(pair.client_send(client, b).write(&[0; 120]).unwrap(), 120);
++    }
++    assert_eq!(pair.client_send(client, c).write(&[0; 8]).unwrap(), 8);
++    pair.drive();
++    for id in [a, b, c] {
++        assert_eq!(pair.server_streams(server).accept(Dir::Uni), Some(id));
++    }
++    assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 0);
++
++    // Leave A and B open and unread. C frees less than 1/8 of either window.
++    let mut recv = pair.server_recv(server, c);
++    let mut chunks = recv.read(true).unwrap();
++    assert_eq!(chunks.next(8).unwrap().unwrap().bytes.len(), 8);
++    let transmit = chunks.finalize();
++    pair.drive();
++    if read_first {
++        assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 0);
++        assert_eq!(pair.client_send(client, b).write(&[0; 120]).unwrap(), 120);
++        pair.drive();
++    }
++
++    // Exactly the consumed credit should be available without a DATA_BLOCKED hint.
++    assert_eq!(pair.client_send(client, c).write(&[0; 9]).unwrap(), 8);
++    assert_eq!(transmit.should_transmit(), !read_first);
++    assert_eq!(
++        pair.client_conn_mut(client).stats().frame_tx.data_blocked,
++        0
++    );
++    assert_eq!(pair.server_conn_mut(server).stats().frame_tx.max_data, 1);
++}
++
++#[test]
++fn max_data_batches_small_reads() {
++    let mut pair = small_window_pair();
++    let (client, server) = pair.connect();
++    let id = pair.client_streams(client).open(Dir::Uni).unwrap();
++    for i in 1..=4 {
++        assert_eq!(pair.client_send(client, id).write(&[0; 8]).unwrap(), 8);
++        pair.drive();
++        if i == 1 {
++            assert_eq!(pair.server_streams(server).accept(Dir::Uni), Some(id));
++        }
++        let mut recv = pair.server_recv(server, id);
++        let mut chunks = recv.read(true).unwrap();
++        assert_eq!(chunks.next(8).unwrap().unwrap().bytes.len(), 8);
++        let _ = chunks.finalize();
++        pair.drive();
++        assert_eq!(
++            pair.server_conn_mut(server).stats().frame_tx.max_data,
++            i / 4
++        );
++    }
++}
++
+ #[test]
+ fn data_blocked() {
+     let _guard = subscribe();
