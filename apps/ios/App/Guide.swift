@@ -86,7 +86,7 @@ final class Guide {
         // Gone back and come again with the same.
         if let made, made.origin == source.origin, source.file == nil, app.configInfo?.name == made.name { return nil }
         guard await source.applied(), let name = source.created else {
-            return .init(source.error ?? "没能存下这份配置", detail: source.detail)
+            return .init(source.error ?? phoneText("Couldn’t save this configuration."), detail: source.detail)
         }
         made = (name, source.origin)
         app.refreshConfig(force: true)

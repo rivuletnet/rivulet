@@ -16,9 +16,9 @@ struct VPNFailure: LocalizedError, Codable, Equatable {
     /// The VPN's preferences or its service answered with an error.
     init(system error: any Error) {
         let message = switch (error as? NEVPNError)?.code {
-        case .configurationDisabled: "另一个 VPN 正在使用，点「启动」换回 Rivulet"
-        case .configurationStale: "VPN 设置刚被改过，请重试"
-        default: "VPN 没有响应，请重试。多次失败时请重启手机。"
+        case .configurationDisabled: phoneText("Another VPN is active. Tap Start to switch back to Rivulet.")
+        case .configurationStale: phoneText("VPN settings just changed. Try again.")
+        default: phoneText("VPN isn’t responding. Try again. If the problem persists, restart your phone.")
         }
         self.init(message, detail: error.localizedDescription)
     }
@@ -28,15 +28,15 @@ struct VPNFailure: LocalizedError, Codable, Equatable {
         let system = error as NSError
         let code = system.domain == NEVPNConnectionErrorDomain ? NEVPNConnectionError(rawValue: system.code) : nil
         let message = switch code {
-        case .noNetworkAvailable: "当时没有网络，请连上网络后再启动"
-        case .configurationFailed, .configurationNotFound: "系统里的 VPN 设置不可用，请重新启动 VPN"
-        default: "VPN 意外停止，请重新启动"
+        case .noNetworkAvailable: phoneText("No network was available. Connect to a network and start the VPN again.")
+        case .configurationFailed, .configurationNotFound: phoneText("The system VPN settings are unavailable. Restart the VPN.")
+        default: phoneText("VPN stopped unexpectedly. Restart it.")
         }
         self.init(message, detail: error.localizedDescription)
     }
 
     /// The user did not let the app add its VPN when the system asked.
-    static let refused = VPNFailure("没有允许添加 VPN，请重试并选「允许」")
+    static let refused = VPNFailure(phoneText("Permission to add a VPN was denied. Try again and choose Allow."))
 
     // MARK: From the extension, which the system lets say no more than that it failed
 

@@ -8,7 +8,7 @@ struct SheetDone: ToolbarContent {
     @Environment(\.dismiss) private var dismiss
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) { Button(phoneText("Done")) { dismiss() } }
     }
 }
 
@@ -73,18 +73,18 @@ struct RerouteSheet: View {
                 } header: {
                     HStack(spacing: 4) {
                         Text(draft.target).textCase(nil)
-                        HelpTip("走向因此改变的连接会断开重连。选「一直这样」会写进配置，其他的到时自动换回。规则排在\(model.placement(draft))。")
+                        HelpTip(phoneText("Connections that change routes will reconnect. “Always” saves the rule to your configuration. Other choices expire automatically. Rule position: \(model.placement(draft))."))
                     }
                 }
             }
-            .navigationTitle("更改走向")
+            .navigationTitle(phoneText("Change route"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { model.reroute = nil }
+                    Button(phoneText("Cancel")) { model.reroute = nil }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("更改") { model.commitReroute(draft) }
+                    Button(phoneText("Change")) { model.commitReroute(draft) }
                         .disabled(draft.outbound == draft.current)
                 }
             }
@@ -175,15 +175,15 @@ extension View {
 /// 取消 over an editor: at once where nothing was changed, else it asks, from the button itself.
 struct CancelButton: View {
     var asks = true
-    var title = "放弃更改？"
+    var title = phoneText("Discard changes?")
     let discard: () -> Void
     @State private var asking = false
 
     var body: some View {
-        Button("取消") { if asks { asking = true } else { discard() } }
+        Button(phoneText("Cancel")) { if asks { asking = true } else { discard() } }
             .confirmationDialog(title, isPresented: $asking, titleVisibility: .visible) {
-                Button("放弃更改", role: .destructive, action: discard)
-                Button("继续编辑", role: .cancel) {}
+                Button(phoneText("Discard changes"), role: .destructive, action: discard)
+                Button(phoneText("Keep editing"), role: .cancel) {}
             }
     }
 }

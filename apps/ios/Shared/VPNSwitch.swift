@@ -128,6 +128,6 @@ enum VPNSwitch {
     }
 
     struct NotSetUp: LocalizedError {
-        var errorDescription: String? { "先在 Rivulet 里启动一次 VPN" }
+        var errorDescription: String? { phoneText("Start the VPN in Rivulet first.") }
     }
 }

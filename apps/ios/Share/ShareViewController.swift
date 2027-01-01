@@ -14,7 +14,7 @@ final class ShareViewController: UIViewController {
         let model = ShareModel(items: extensionContext?.inputItems as? [NSExtensionItem] ?? []) { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         }
-        let host = UIHostingController(rootView: SharePicker(model: model))
+        let host = UIHostingController(rootView: SharePicker(model: model).environment(\.locale, PhoneLanguage.locale))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -54,7 +54,7 @@ final class ShareModel {
             endpoints = all.filter { $0.state == .running }
             phase = .ready
         } catch {
-            phase = .failed("连不上 Rivulet：VPN 要在运行，配置里要有 Tailscale 端点。")
+            phase = .failed(phoneText("Can’t reach Rivulet. Make sure the VPN is running and your configuration includes a Tailscale endpoint."))
         }
     }
 
@@ -65,13 +65,13 @@ final class ShareModel {
     /// Copies the shared files out of the providers (their URLs last only inside the
     /// callback), opens each and hands it to the kernel.
     func send(to peer: TailscalePeer, tag: String) {
-        phase = .sending("正在交给 Rivulet…")
+        phase = .sending(phoneText("Sending to Rivulet…"))
         Task {
             do {
                 let files = try await Self.copies(of: items)
                 defer { for f in files { try? FileManager.default.removeItem(at: f) } }
                 for (i, file) in files.enumerated() {
-                    phase = .sending("正在交给 Rivulet（\(i + 1)/\(files.count)）…")
+                    phase = .sending(phoneText("Sending to Rivulet (\(i + 1)/\(files.count))…"))
                     let handle = try FileHandle(forReadingFrom: file)
                     defer { try? handle.close() }
                     let id = "share-" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16)
@@ -82,7 +82,7 @@ final class ShareModel {
                 await connection.stop()
                 done()
             } catch {
-                phase = .failed("发送失败：\(error.localizedDescription)")
+                phase = .failed(phoneText("Failed to send: \(error.localizedDescription)"))
             }
         }
     }
@@ -141,20 +141,20 @@ struct SharePicker: View {
             Group {
                 switch model.phase {
                 case .loading:
-                    ProgressView("正在连接 Rivulet…")
+                    ProgressView(phoneText("Connecting to Rivulet…"))
                 case .sending(let text):
                     ProgressView(text)
                 case .failed(let text):
-                    ContentUnavailableView("发不了", systemImage: "exclamationmark.triangle", description: Text(text))
+                    ContentUnavailableView(phoneText("Can’t send"), systemImage: "exclamationmark.triangle", description: Text(text))
                 case .ready:
                     list
                 }
             }
-            .navigationTitle(model.fileCount > 1 ? "发送 \(model.fileCount) 个文件给…" : "用 Rivulet 发给…")
+            .navigationTitle(model.fileCount > 1 ? phoneText("Send \(model.fileCount) files to…") : phoneText("Send via Rivulet…"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { model.cancel() }
+                    Button(phoneText("Cancel")) { model.cancel() }
                 }
             }
         }
@@ -165,12 +165,12 @@ struct SharePicker: View {
         let any = model.endpoints.contains { !model.targets($0).isEmpty }
         if !any {
             ContentUnavailableView(
-                "没有能收文件的设备", systemImage: AppObject.device.glyph.symbol ?? "",
-                description: Text("能收文件的是同一个账号下、现在在线的设备。"))
+                phoneText("No devices available"), systemImage: AppObject.device.glyph.symbol ?? "",
+                description: Text(phoneText("Only online devices on the same account can receive files.")))
         } else {
             List {
                 ForEach(model.endpoints, id: \.name) { ts in
-                    Section(model.endpoints.count > 1 ? ts.name : "设备") {
+                    Section(model.endpoints.count > 1 ? ts.name : phoneText("Devices")) {
                         ForEach(model.targets(ts), id: \.id) { p in
                             Button {
                                 model.send(to: p, tag: ts.name)

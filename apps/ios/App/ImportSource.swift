@@ -21,7 +21,7 @@ struct ImportSource: View {
             if let sealed = model.sealed {
                 PassphraseField(Bindable(sealed).passphrase, open: model.previewInput, clear: model.giveUpSealed).frame(minHeight: 32)
             } else {
-                AddressInput(title: "订阅网址或节点链接", text: $model.input, typing: $typing, id: "first-profile-input", found: take)
+                AddressInput(title: phoneText("Subscription URL or node link"), text: $model.input, typing: $typing, id: "first-profile-input", found: take)
                     // The keyboard's own paste brings an address in one piece too.
                     .onChange(of: model.input) { old, new in
                         if new.count - old.count > 8, Self.readsAtOnce(new) { read() }
@@ -31,7 +31,7 @@ struct ImportSource: View {
         }
         .disabled(model.busy)
         Section {
-            row("选择文件", glyph: "folder") {
+            row(phoneText("Choose a file"), glyph: "folder") {
                 typing = false
                 picking = true
             }
@@ -123,13 +123,13 @@ struct AddressInput: View {
                 Self.text(of: provider) { text in take(text) }
             }
             if scanning {
-                Button("停止扫码") { scanning = false }.fixedSize()
+                Button(phoneText("Stop scanning")) { scanning = false }.fixedSize()
             } else {
                 Button(action: scan) {
                     // A form would set a label's symbol apart.
                     HStack(spacing: 5) {
                         Image(systemName: "qrcode.viewfinder")
-                        Text("扫码")
+                        Text(phoneText("Scan QR code"))
                     }
                 }
                 .fixedSize()
@@ -139,8 +139,8 @@ struct AddressInput: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Theme.accent)
         .listRowSeparator(.hidden, edges: .top)
-        if refused { ProblemLine(text: "没有相机权限", settings: .app) }
-        if cameraFailed { ProblemLine(text: "相机打不开") }
+        if refused { ProblemLine(text: phoneText("Camera access denied"), settings: .app) }
+        if cameraFailed { ProblemLine(text: phoneText("Can’t open the camera")) }
     }
 
     private func take(_ text: String) {
@@ -234,7 +234,7 @@ struct MainButton: View {
                 }
                 if let cancel {
                     Spacer(minLength: 8)
-                    Button("取消", action: cancel).font(.body.weight(.medium)).frame(minWidth: 44, minHeight: 44)
+                    Button(phoneText("Cancel"), action: cancel).font(.body.weight(.medium)).frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
             }
@@ -286,7 +286,7 @@ struct ReadCard: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         if !skipped.isEmpty {
-            DisclosureGroup("跳过 \(skipped.count) 项") {
+            DisclosureGroup(phoneText("Skipped: \(skipped.count)")) {
                 ForEach(skipped.indices, id: \.self) { i in
                     let line = skipped[i]
                     VStack(alignment: .leading, spacing: 2) {
@@ -310,7 +310,7 @@ struct ReadCard: View {
         let address = model.file == nil ? ImportModel.address(model.origin) : nil
         self.init(
             object: address == nil ? .config : .subscription,
-            name: read.name ?? model.file?.lastPathComponent ?? address.map(Ownership.host) ?? (read.nodesOnly ? TextTable.text(.objectKind, "node") : "配置"),
+            name: read.name ?? model.file?.lastPathComponent ?? address.map(Ownership.host) ?? (read.nodesOnly ? TextTable.text(.objectKind, "node") : phoneText("Configuration")),
             contents: ProfileWords.contents(read, nodesOnly: model.into != nil),
             skipped: ImportPlan.skippedLines(read.preview, nodesOnly: model.into != nil))
     }
@@ -332,12 +332,12 @@ struct ImportPage: View {
                 .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     MainButton(
-                        title: "继续", working: model.busy ? "正在读取…" : nil, enabled: model.canPreview, cancel: model.cancel, action: model.previewInput)
+                        title: phoneText("Continue"), working: model.busy ? phoneText("Reading…") : nil, enabled: model.canPreview, cancel: model.cancel, action: model.previewInput)
                 }
                 .navigationTitle(model.heading)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("关闭", systemImage: "xmark") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(phoneText("Close"), systemImage: "xmark") { dismiss() } }
                 }
                 .navigationDestination(isPresented: Binding(get: { model.preview != nil }, set: { if !$0 { model.back() } })) {
                     ImportReview(model: model)
@@ -366,7 +366,7 @@ private struct ImportReview: View {
                 Section { ReadCard(model, read) }
                 if case .nodes? = model.preview, !model.there {
                     Section {
-                        Picker("加进", selection: $model.group) {
+                        Picker(phoneText("Add to"), selection: $model.group) {
                             ForEach(model.groupChoices, id: \.self) { Text($0).tag($0) }
                         }
                     }
@@ -377,7 +377,7 @@ private struct ImportReview: View {
         .disabled(model.busy)
         .workspacePage()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            MainButton(title: model.into == nil ? "导入" : "添加节点", working: model.busy ? (model.into == nil ? "正在导入…" : "正在添加…") : nil, action: model.apply)
+            MainButton(title: model.into == nil ? phoneText("Import") : phoneText("Add node"), working: model.busy ? (model.into == nil ? phoneText("Importing…") : phoneText("Adding…")) : nil, action: model.apply)
         }
         .navigationTitle(model.heading)
         .navigationBarTitleDisplayMode(.inline)

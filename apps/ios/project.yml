@@ -7,7 +7,7 @@ options:
   deploymentTarget:
     iOS: "27.0"
   createIntermediateGroups: true
-  developmentLanguage: zh-Hans
+  developmentLanguage: en
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -82,9 +82,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
-        # In English in App/en.lproj.
-        NSCameraUsageDescription: 扫描订阅、节点或另一台设备的二维码。
-        NSLocalNetworkUsageDescription: 和局域网里的设备配对，互相分享配置。
+        NSCameraUsageDescription: Scan QR codes for subscriptions, nodes and other devices.
+        NSLocalNetworkUsageDescription: Pair with devices on your local network to share configurations.
         NSBonjourServices:
           - _rivulet-share._tcp
         # A pairing code the system's camera reads opens here.
@@ -97,18 +96,18 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # Configuration files other apps, AirDrop and Files open with Rivulet.
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Rivulet 配置
+          - CFBundleTypeName: Rivulet configuration
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - public.json
               - dev.rivulet.jsonc
-          - CFBundleTypeName: Rivulet 分享的配置
+          - CFBundleTypeName: Shared Rivulet configuration
             LSHandlerRank: Owner
             LSItemContentTypes:
               - dev.rivulet.share
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.rivulet.share
-            UTTypeDescription: Rivulet 分享的配置
+            UTTypeDescription: Shared Rivulet configuration
             UTTypeConformsTo:
               - public.data
             UTTypeTagSpecification:
@@ -209,7 +208,7 @@ targets:
       path: Support/Share-Info.plist
       properties:
         # The name the share sheet shows.
-        CFBundleDisplayName: 用 Rivulet 发给…
+        CFBundleDisplayName: Send via Rivulet…
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RivuletAppGroup: $(RIVULET_APP_GROUP)
@@ -234,9 +233,6 @@ targets:
       - Shared
       # The color table's colors, without the views package the extension does not link.
       - path: ../macos/Sources/RivuletViews/Colors.gen.swift
-      # The text table's words, likewise.
-      - path: ../macos/Sources/RivuletControlBase/Text.gen.swift
-      - path: ../macos/Sources/RivuletControlBase/TextWords.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(RIVULET_BUNDLE_ID).controls
@@ -266,6 +262,9 @@ targets:
       - UITests
       # Tested here directly: what the VPN's configuration becomes for each choice.
       - Shared/ApplePush.swift
+      - Shared/PhoneLanguage.swift
+      - Shared/SharedDefaults.swift
+      - Shared/SharedPaths.swift
     dependencies:
       - target: RivuletApp
     settings:
@@ -281,6 +280,8 @@ schemes:
         RivuletShare: all
         RivuletControls: all
     test:
+      language: zh-Hans
+      region: CN
       targets: [RivuletUITests]
     run:
       config: Debug

@@ -37,7 +37,7 @@ struct DevicesView: View {
                         }
                     }
                     if model.devices != nil {
-                        Button("配对…", systemImage: "plus") { app.openPairing(follows: false) }
+                        Button(phoneText("Pair…"), systemImage: "plus") { app.openPairing(follows: false) }
                     }
                 }
                 .listRowBackground(WorkspaceRow())
@@ -113,14 +113,14 @@ struct DeviceView: View {
         .onChange(of: model.device(id), initial: true) { _, d in
             if let d { last = d } else if model.devices != nil { app.window.shownDevice = nil }
         }
-        .alert("给「\(device?.name ?? "")」改名", isPresented: $renaming) {
-            TextField("名字", text: $name)
-            Button("取消", role: .cancel) {}
-            Button("好") { model.rename(id, name) }
+        .alert(phoneText("Rename “\(device?.name ?? "")”"), isPresented: $renaming) {
+            TextField(phoneText("Name"), text: $name)
+            Button(phoneText("Cancel"), role: .cancel) {}
+            Button(phoneText("OK")) { model.rename(id, name) }
         }
         .confirmationDialog(TextTable.text(.message, "link_remove", ["device": device?.name ?? ""]), isPresented: $removing, titleVisibility: .visible) {
-            Button("移除", role: .destructive) { model.remove(id) }
-            Button("取消", role: .cancel) {}
+            Button(phoneText("Remove"), role: .destructive) { model.remove(id) }
+            Button(phoneText("Cancel"), role: .cancel) {}
         } message: {
             Text(TextTable.text(.message, "link_remove/body"))
         }
@@ -137,7 +137,7 @@ struct DeviceView: View {
                 name = d.name
                 renaming = true
             } label: {
-                LabeledContent("名字") {
+                LabeledContent(phoneText("Name")) {
                     HStack(spacing: 6) {
                         Text(d.name).lineLimit(1).truncationMode(.middle)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -146,17 +146,17 @@ struct DeviceView: View {
                 .contentShape(Rectangle())
             }
             .tint(.primary).disabled(model.busy)
-            LabeledContent("状态", value: DeviceLinks.state(d, now: now))
+            LabeledContent(phoneText("Status"), value: DeviceLinks.state(d, now: now))
             if let problem = DeviceLinks.problem(d) { ProblemLine(problem) }
-            LabeledContent("配对于", value: Format.date(d.pairedAtMs))
+            LabeledContent(phoneText("Paired on"), value: Format.date(d.pairedAtMs))
         }
         if Self.answers(d) {
             access(d, now: now)
             // Away, it has no list: why is said above.
-            if model.profiles(of: d.id) != nil || DeviceLinks.problem(d) == nil { Section("跟随配置") { profiles(d) } }
+            if model.profiles(of: d.id) != nil || DeviceLinks.problem(d) == nil { Section(phoneText("Follow a configuration")) { profiles(d) } }
         }
         Section {
-            Button("移除设备…", role: .destructive) { removing = true }.disabled(model.busy)
+            Button(phoneText("Remove device…"), role: .destructive) { removing = true }.disabled(model.busy)
             if let error = model.error { ProblemLine(error) }
         }
     }
@@ -169,7 +169,7 @@ struct DeviceView: View {
             Toggle(DevicesModel.Permission.look.title, isOn: model.switched(.look, d))
             if let refusal = model.refusal(.look, d.id) { ProblemLine(refusal) }
             if model.allows(.look, d) {
-                LabeledContent("最近查看") {
+                LabeledContent(phoneText("Last viewed")) {
                     if viewing {
                         Text(TextTable.text(.message, "link_viewing")).foregroundStyle(.primary)
                     } else {
@@ -184,7 +184,7 @@ struct DeviceView: View {
     private func profiles(_ d: LinkedDevice) -> some View {
         let model = app.devices
         if let list = model.profiles(of: d.id) {
-            if list.isEmpty { Text("没有配置").foregroundStyle(.secondary) }
+            if list.isEmpty { Text(phoneText("No configurations")).foregroundStyle(.secondary) }
             ForEach(list, id: \.name) { p in
                 LinkProfileRow(profile: p, busy: model.busy, fetching: model.following == p.name) {
                     model.follow(d, p) { app.followed($0) }

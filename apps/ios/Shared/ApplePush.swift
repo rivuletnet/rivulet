@@ -16,9 +16,9 @@ enum ApplePush: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .excluded: "不接管"
-        case .system: "系统默认"
-        case .everywhere: "移动数据也接管"
+        case .excluded: phoneText("Bypass VPN")
+        case .system: phoneText("System default")
+        case .everywhere: phoneText("Include cellular")
         }
     }
 

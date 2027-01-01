@@ -137,12 +137,12 @@ enum ConfigFile {
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
         let handle: FileHandle
-        do { handle = try FileHandle(forReadingFrom: source) } catch { throw ImportModel.Failure("读不到这个文件：\(error.localizedDescription)") }
+        do { handle = try FileHandle(forReadingFrom: source) } catch { throw ImportModel.Failure(phoneText("Can’t read the file: \(error.localizedDescription)")) }
         defer { try? handle.close() }
         guard let data = try handle.read(upToCount: limit + 1), data.count <= limit else {
-            throw ImportModel.Failure("文件太大（超过 16 MB），不像是配置文件")
+            throw ImportModel.Failure(phoneText("This file is over 16 MB. Choose a smaller configuration file."))
         }
-        guard let text = String(data: data, encoding: .utf8) else { throw ImportModel.Failure("不是 UTF-8 的文本文件") }
+        guard let text = String(data: data, encoding: .utf8) else { throw ImportModel.Failure(phoneText("This isn’t a UTF-8 text file.")) }
         return text
     }
 
@@ -202,7 +202,7 @@ enum ConfigFile {
             case .ok(let vpn, _): return .ok(data: data, vpn: vpn, skipped: skipped)
             }
         } catch {
-            return .invalid("没能写临时文件：\(error.localizedDescription)")
+            return .invalid(phoneText("Can’t write the temporary file: \(error.localizedDescription)"))
         }
     }
 }
