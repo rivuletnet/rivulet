@@ -55,6 +55,22 @@ it('keeps the current tab usable when both storage operations are denied', async
   expect((await import('./locale')).language).toBe('ru');
 });
 
+it('retains a tab-only choice when navigating to a new route and reloading', async () => {
+  vi.resetModules();
+  const initial = { url: location.href, state: history.state };
+  try {
+    history.replaceState({ panelLanguage: 'ru', panelIndex: 2 }, '', '#/overview');
+    const { router } = await import('./stores/router.svelte');
+    router.go('nodes');
+    await vi.waitFor(() => expect(router.page).toBe('nodes'));
+    expect(history.state).toMatchObject({ panelLanguage: 'ru', panelIndex: 3 });
+    vi.resetModules();
+    expect((await import('./locale')).language).toBe('ru');
+  } finally {
+    history.replaceState(initial.state, '', initial.url);
+  }
+});
+
 it.each([
   ['zh', '节点', '直连', '强制使用可靠流', '只用 IP 包'],
   ['en', 'Node', 'Direct', 'Require reliable streams', 'IP packets only'],
