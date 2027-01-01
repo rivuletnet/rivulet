@@ -53,7 +53,7 @@ Rivulet does not come with nodes. You need your own server or a subscription. Th
 
 | Kind | Supported |
 | --- | --- |
-| [Proxy](https://rivuletnet.github.io/rivulet/en/reference/config/nodes/) | Naive, VLESS (REALITY, Vision, Encryption), VMess, Trojan, Hysteria2, TUIC, Tsubasa, Snell v4 to v6, AnyTLS, Shadowsocks, TrustTunnel, MASQUE, SOCKS, HTTP |
+| [Proxy](https://rivuletnet.github.io/rivulet/en/reference/config/nodes/) | Naive, VLESS (REALITY, Vision, Encryption), VMess, Trojan, Hysteria2, TUIC, [Tsubasa](https://rivuletnet.github.io/rivulet/en/reference/config/nodes/tsubasa), Snell v4 to v6, AnyTLS, Shadowsocks, TrustTunnel, MASQUE, SOCKS, HTTP |
 | [Overlay](https://rivuletnet.github.io/rivulet/en/reference/config/endpoints/) | Tailscale, WireGuard |
 | [Rule sets](https://rivuletnet.github.io/rivulet/en/reference/config/rule-sets) | sing-box, mihomo, Surge |
 | [Import](https://rivuletnet.github.io/rivulet/en/guide/import) | Whole configurations of Clash, mihomo, sing-box and Surge, node links and subscriptions |
