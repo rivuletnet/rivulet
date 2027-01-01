@@ -88,6 +88,9 @@ def certificate():
 
 
 def wireguard(ns):
+    # The userspace WireGuard client discovers its uplink by default route.
+    # The only gateway is the other end of this isolated veth pair.
+    run("ip", "route", "add", "default", "via", PEER, "dev", "cl0")
     server_key, client_key = run("wg", "genkey"), run("wg", "genkey")
     run(*ns, "ip", "link", "add", "wg0", "type", "wireguard")
     run(*ns, "wg", "set", "wg0", "private-key", "/dev/stdin", "listen-port", str(PORT),
@@ -136,6 +139,8 @@ def sing_box_config(kind, node, profile, device):
     if kind == "wireguard":
         endpoint = dict(profile["endpoints"][0], **device["endpoints"]["lab"])
         endpoint["tag"] = endpoint.pop("name")
+        # In sing-box 1.15 the sole peer is the default for this endpoint.
+        del endpoint["peers"][0]["allowed_ips"]
         endpoint["mtu"] = 1420
         config["endpoints"] = [endpoint]
     else:
@@ -145,6 +150,9 @@ def sing_box_config(kind, node, profile, device):
             del outbound["server"]
         else:
             outbound.update(server=PEER, server_port=PORT)
+        if kind == "tuic":
+            outbound["tls"]["alpn"] = ["h3"]
+            outbound["congestion_control"] = "cubic"
         if kind == "socks":
             outbound["version"] = "5"
         if kind == "naive":
