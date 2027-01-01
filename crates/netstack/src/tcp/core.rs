@@ -248,6 +248,8 @@ pub(crate) struct TcpCore {
     /// budget. A ticket per connection lets close unlink it during a stall.
     ready: BTreeSet<(u64, ConnId)>,
     last_ticket: u64,
+    /// Only senders blocked by their share, smallest queue first.
+    share_waiters: BTreeSet<(i64, ConnId)>,
     #[cfg(test)]
     pub(crate) output_visits: usize,
     pub(crate) env: Env,
@@ -306,6 +308,7 @@ impl TcpCore {
             timers: BTreeSet::new(),
             ready: BTreeSet::new(),
             last_ticket: 0,
+            share_waiters: BTreeSet::new(),
             #[cfg(test)]
             output_visits: 0,
             env: Env {
@@ -723,6 +726,13 @@ impl TcpCore {
                     }
                 }
                 Control::Connect(req) => self.connect(*req, now),
+                Control::WaitForShare(id) => {
+                    if let Some(conn) = slot_conn(&mut self.slots, id) {
+                        let queued = conn.shared.send_queued.load(Ordering::SeqCst);
+                        conn.share_wait = Some(queued);
+                        self.share_waiters.insert((queued, id));
+                    }
+                }
                 Control::SendDropped(id) => {
                     if let Some(conn) = slot_conn(&mut self.slots, id) {
                         conn.abort(&mut self.env, tx);
@@ -883,9 +893,23 @@ impl TcpCore {
                 }
             }
         }
+        // Only an ACK can shrink a live sender's queue, and it already
+        // schedules a wake below. Stop at the first queue still blocked.
+        for &(queued, id) in &self.share_waiters {
+            if !self.env.global.has_send_share(queued) {
+                break;
+            }
+            if let Some(conn) = slot_conn(&mut self.slots, id) {
+                self.env.wake_send(conn);
+            }
+        }
         for id in std::mem::take(&mut self.env.wake_send) {
-            if let Some(conn) = self.get(id) {
+            if let Some(conn) = slot_conn(&mut self.slots, id) {
                 conn.wake_send_queued = false;
+                if let Some(queued) = conn.share_wait.take() {
+                    self.share_waiters.remove(&(queued, id));
+                    conn.shared.waiting_for_share.store(false, Ordering::SeqCst);
+                }
                 conn.shared.send_waker.wake();
             }
         }
@@ -929,6 +953,9 @@ impl TcpCore {
         slot.generation = slot.generation.wrapping_add(1);
         self.free.push(id.slot);
         conn.finish(&self.env.global);
+        if let Some(queued) = conn.share_wait {
+            self.share_waiters.remove(&(queued, id));
+        }
         if conn.output_ticket != 0 {
             self.ready.remove(&(conn.output_ticket, id));
         }
