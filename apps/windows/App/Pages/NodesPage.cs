@@ -183,7 +183,7 @@ public sealed partial class NodesPage : Page
     private void Test()
     {
         int shown = _model.Shown.Count;
-        _testLabel.Text = _model.Search.Trim().Length > 0 ? L.F("TestCount", shown) : Words.Test;
+        _testLabel.Text = _model.Search.Trim().Length > 0 ? L.F("TestCount", shown) : L.Get("TestAction");
         _test.IsEnabled = shown > 0 && !Store.IsTestingAny;
         AutomationProperties.SetName(_test, _testLabel.Text);
     }
@@ -281,7 +281,7 @@ public sealed partial class NodesPage : Page
         if (scope is NodeScope.Provider) return menu;
         string tag = scope is NodeScope.Group g ? g.Tag : ((NodeScope.Source)scope).Tag;
         bool source = scope is NodeScope.Source;
-        if (Store.Runs) menu.Items.Add(Build.Item(Words.Test, () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTestingAny));
+        if (Store.Runs) menu.Items.Add(Build.Item(L.Get("TestAction"), () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTestingAny));
         if (source ? !Store.Editable(tag) : Store.Followed) return menu;
         if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Build.Item(L.Get("EditDialog"), () => { if (source) SourceDialog.Edit(this, Store, tag, _model.Source(tag)?.Status.UpdateIntervalMs); else GroupDialog.Edit(this, Store, tag); }, Symbol.Edit));
@@ -301,7 +301,7 @@ public sealed partial class NodesPage : Page
             menu.Items.Add(into);
         }
         if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
-        if (Store.Runs && Store.Summary.Find(tag)?.Role != Role.Block) menu.Items.Add(Build.Item(Words.Test, () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTesting(tag)));
+        if (Store.Runs && Store.Summary.Find(tag)?.Role != Role.Block) menu.Items.Add(Build.Item(L.Get("TestAction"), () => _ = Store.Test(tag), Symbol.Speed, !Store.IsTesting(tag)));
         menu.Items.Add(Build.Item(L.Get("CopyName"), () => Build.Copy(tag), Symbol.Copy));
         if (Store.Summary.Find(tag) is not { Builtin: false } own || !Store.Runs && own.Role == Role.Endpoint) return menu;
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -485,7 +485,7 @@ public sealed partial class ScopeList : Grid
         List<object> wanted = [new NodeScope.All()];
         if (_model.Groups.Count > 0) wanted.Add(L.Get("Groups"));
         wanted.AddRange(_model.Groups.Select(g => new NodeScope.Group(g)));
-        if (_model.Provider is not null || _model.Sources.Count > 0) wanted.Add(Words.Subscription);
+        if (_model.Provider is not null || _model.Sources.Count > 0) wanted.Add(L.Get("Subscriptions"));
         if (_model.Provider is not null) wanted.Add(new NodeScope.Provider());
         wanted.AddRange(_model.Sources.Select(s => new NodeScope.Source(s)));
         _list.Value = _model.Scope;
