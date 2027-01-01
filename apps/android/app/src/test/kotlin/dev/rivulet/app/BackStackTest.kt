@@ -1,6 +1,8 @@
 package dev.rivulet.app
 
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.BackEventCompat
@@ -61,6 +63,7 @@ import dev.rivulet.app.model.AppPackages
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -86,6 +89,15 @@ class TestApplication : RivuletApplication() {
     /** androidx keeps the first test's application for the view models of every later one. */
     override fun onCreate() {
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        if (Build.VERSION.SDK_INT < 33) {
+            // AndroidX registers private receivers with the app's own signature permission.
+            // Robolectric on Android 12 doesn't grant it at install time.
+            val permission = "$packageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+            @Suppress("DEPRECATION")
+            val requested = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS).requestedPermissions
+            check(permission in requested.orEmpty()) { "Missing $permission in the merged manifest" }
+            shadowOf(this).grantPermissions(permission)
+        }
         super.onCreate()
     }
 }
