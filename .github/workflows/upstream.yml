@@ -4,6 +4,11 @@ on:
     - cron: '23 3 * * 1'
     - cron: '23 3 * * 0,2-6'
   workflow_dispatch:
+    inputs:
+      retest:
+        description: Test even if the latest Tsubasa server has already passed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,6 +17,9 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      digest: ${{ steps.release.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,7 +29,7 @@ jobs:
             /*.toml
             /Cargo.lock
             /crates/**/Cargo.toml
-            /crates/protocols/tsubasa/src/crypto.rs
+            /crates/protocols/tsubasa/src/
             /crates/protocols/tuic/src/wire.rs
             /crates/protocols/trusttunnel/src/lib.rs
             /package*.json
@@ -36,13 +44,36 @@ jobs:
             /specs/*.md
             /tools/licenses/android.lock
             /tools/conformance/naive-upstream.json
+            /tools/conformance/tsubasa-capabilities.json
+            /tools/ruler/tsubasa-releases.json
             /tools/conformance/scripts/
             /tools/conformance/src/fetch.rs
             /tools/ruler/src/fetch.rs
             /tools/ruler/src/tsubasa.rs
       - name: Test parsers offline
-        run: python3 -B tools/conformance/scripts/test_upstream.py
+        id: offline
+        run: python3 -B -m unittest discover -s tools/conformance/scripts
+      - name: Select the latest stable server and its archive digest
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RETEST: ${{ inputs.retest }}
+        run: |
+          args=()
+          if [[ "$RETEST" == true ]]; then args+=(--force); fi
+          python3 -B tools/conformance/scripts/tsubasa_release.py "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare Tsubasa capabilities and specification
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          rc=0
+          python3 -B tools/conformance/scripts/tsubasa_capabilities.py >> "$GITHUB_STEP_SUMMARY" || rc=$?
+          if [[ $rc == 2 ]]; then
+            echo "::warning::Tsubasa specification changed. Review the capability report."
+          elif [[ $rc != 0 ]]; then
+            exit "$rc"
+          fi
       - name: Compare release metadata and query advisories
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY: ${{ github.event.schedule == '23 3 * * 0,2-6' }}
@@ -50,3 +81,60 @@ jobs:
           args=()
           if [[ "$DAILY" == true ]]; then args+=(--critical-only); fi
           python3 -B tools/conformance/scripts/upstream.py "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+
+  interop:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.version != '' && needs.check.outputs.digest != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      VERSION: ${{ needs.check.outputs.version }}
+      DIGEST: ${{ needs.check.outputs.digest }}
+      # A cache hit means these exact revisions passed. Never restore executables.
+      PASS_KEY: tsubasa-ok-v1-${{ github.sha }}-${{ needs.check.outputs.version }}-${{ needs.check.outputs.digest }}
+    steps:
+      - name: Look up a previous success
+        id: previous
+        if: ${{ !inputs.retest }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ env.PASS_KEY }}
+          path: .tsubasa-passed
+          lookup-only: true
+      - name: Report previous success
+        if: steps.previous.outputs.cache-hit == 'true'
+        run: echo "Tsubasa v$VERSION 已在相同提交和相同服务端归档上通过 6 项互通测试，跳过重复构建。" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.previous.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+      - name: Prepare an isolated Linux test
+        if: steps.previous.outputs.cache-hit != 'true'
+        run: |
+          python3 -B tools/conformance/scripts/tsubasa_release.py --download "$VERSION" "$DIGEST" "$RUNNER_TEMP/tsubasa-tun"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap iproute2
+          rustup toolchain install --profile minimal
+      - name: Test negotiation, rejection and TCP and UDP forwarding
+        if: steps.previous.outputs.cache-hit != 'true'
+        run: |
+          echo "### Tsubasa v$VERSION · Linux x86_64" >> "$GITHUB_STEP_SUMMARY"
+          printf '服务端归档 SHA-256 `%s`，客户端提交 `%s`。\n' "$DIGEST" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          # Ubuntu may restrict user namespaces. Keep the system policy intact.
+          if ! bwrap --unshare-user --ro-bind / / true; then
+            profile="$RUNNER_TEMP/rivulet-bwrap"
+            echo 'abi <abi/4.0>, profile rivulet-bwrap /usr/bin/bwrap flags=(unconfined) { userns, }' > "$profile"
+            sudo apparmor_parser -a "$profile"
+            trap 'sudo apparmor_parser -R "$profile"' EXIT
+          fi
+          tools/conformance/scripts/tsubasa-candidate.sh "$RUNNER_TEMP/tsubasa-tun"
+          echo "6 项互通通过。请审阅能力差异，核对配套客户端后再更新测速清单。" >> "$GITHUB_STEP_SUMMARY"
+          touch .tsubasa-passed
+      - name: Remember successful verification only
+        if: steps.previous.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ env.PASS_KEY }}
+          path: .tsubasa-passed

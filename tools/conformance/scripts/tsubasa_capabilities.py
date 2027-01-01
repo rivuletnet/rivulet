@@ -159,7 +159,7 @@ def report(base, coverage):
         else:
             print(f"{label} 与基线一致。")
     print("\n指纹覆盖全文，排版变化也会触发审阅。新增或改义的能力尚未评估。\n")
-    print("### Rivulet 0.7.0 候选客户端 · 基线覆盖\n")
+    print("### Rivulet 客户端 · 基线覆盖\n")
     print("按条件声明表示客户端在特定配置下提出该位，实际使用还取决于对端。"
           "以下为人工核对的实现和测试位置，本次检查只比较公开规范。\n")
     print("路径相对 `crates/protocols/tsubasa/src/`。"
@@ -168,9 +168,9 @@ def report(base, coverage):
     for bits, item in coverage.items():
         evidence = "、".join(f"`{path}`" for path in item["evidence"])
         print(f"|{bits}|{item['name']}|{item['status']}|{item['scope']}|{evidence}|")
-    print("\n`tools/ruler/src/tsubasa/interop.rs` 的可选互通测试覆盖 v314.03、v314.67、v314.72 "
+    print("\n`tools/ruler/src/tsubasa/interop.rs` 的互通测试覆盖"
           "官方服务端的 TCP 模式选择、"
-          "上传、下载和隧道内 UDP 回显，未逐位验证协商结果。本次未运行互通测试。")
+          "上传、下载和隧道内 UDP 回显，未逐位验证协商结果。候选版本的实测结果见独立的 interop 任务。")
     return 1 if failed else 2 if review else 0
 
 

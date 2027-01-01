@@ -144,26 +144,32 @@ def snell_pins(source):
     return versions
 
 
+def tsubasa_releases():
+    """Both the ruler and the upstream report read this reviewed, ordered list."""
+    releases = json.loads(read("tools/ruler/tsubasa-releases.json"))
+    previous = ()
+    for row in releases:
+        version = row["version"]
+        if not re.fullmatch(r"[0-9]+\.[0-9]+", version) or version_key(version) <= previous:
+            raise ValueError("expected increasing Tsubasa versions")
+        previous = version_key(version)
+        if set(row) - {"version", "server", "yamabiko"}:
+            raise ValueError("unexpected Tsubasa release fields")
+        for pin in [row["server"]] + ([row["yamabiko"]] if "yamabiko" in row else []):
+            if set(pin) != {"amd64", "arm64"} or not all(
+                    re.fullmatch("[0-9a-f]{64}", value) for value in pin.values()):
+                raise ValueError("invalid Tsubasa archive pins")
+    if not any("yamabiko" in r for r in releases):
+        raise ValueError("missing paired Tsubasa and Yamabiko release")
+    return releases
+
+
 def tsubasa_verified() -> str:
-    """Highest explicit server release in the pinned interoperability matrix."""
-    source = read("tools/ruler/src/tsubasa/interop.rs")
-    matrices = re.findall(r"^[ \t]*let releases = \[([^\]]*)\];", source, re.MULTILINE)
-    if len(matrices) != 1:
-        raise ValueError("expected one Tsubasa releases matrix")
-    # The shared benchmark fixture is also exercised, but changing it alone
-    # must not advance the verified release. Reject any unparsed entries.
-    entries = match(r"\A\s*\(VERSION,\s*SERVER_AMD64,\s*SERVER_ARM64\),\s*([\s\S]*)", matrices[0])
-    release = re.compile(r'\(\s*"([0-9]+\.[0-9]+)",\s*"[a-f0-9]{64}",\s*"[a-f0-9]{64}",?\s*\),\s*')
-    versions = []
-    while entries:
-        row = release.match(entries)
-        if not row:
-            raise ValueError("unexpected Tsubasa release entry")
-        versions.append(row[1])
-        entries = entries[row.end():]
-    if not versions:
-        raise ValueError("missing verified Tsubasa releases")
-    return max(versions, key=version_key)
+    return tsubasa_releases()[-1]["version"]
+
+
+def tsubasa_benchmark() -> str:
+    return next(r["version"] for r in reversed(tsubasa_releases()) if "yamabiko" in r)
 
 
 def tsubasa_latest(data):
@@ -220,13 +226,13 @@ def protocols():
         yield Check(PROTOCOL, f"Tailscale {channel}", constant(fixtures, key, "tailscale"),
                     f"https://pkgs.tailscale.com/{channel}/?mode=json",
                     lambda data: json.loads(data)["TarballsVersion"])
-    benchmark = constant(tsubasa, "VERSION")
+    benchmark = tsubasa_benchmark()
     for repo, pin, basis in [
         ("AFK-in-RL/tsubasa", "v" + tsubasa_verified(), "服务端已验证互通"),
-        ("AFK-in-RL/yamabiko", YAMABIKO_REVIEWED, "客户端仅审阅发布信息"),
+        ("AFK-in-RL/yamabiko", YAMABIKO_REVIEWED, "客户端已审阅发布信息"),
     ]:
         yield Check(PROTOCOL, repo, pin, f"{GITHUB}{repo}/releases/latest", tsubasa_latest,
-                    f"{basis}，性能基准固定在 `v{benchmark}`")
+                    f"{basis}，默认测速配对版本 `v{benchmark}`")
     tag = match(r"releases/download/(meow-[^/]+)/", tsubasa)
     yield github(TEST, "Edward-lyz/meow-rs", tag.replace("{MEOW}", constant(tsubasa, "MEOW")))
     commit = match(r"^COMMIT=([a-f0-9]{40})$", read("tools/conformance/scripts/build-obfs-server.sh"))
@@ -496,7 +502,7 @@ def report(checks, packages):
     print("\n## 跳过\n")
     print("- 一般传递依赖仅查询公告。Apple 无外部 Swift 包锁文件，Windows 仅查询直接引用。")
     print("- 公告查询限上述包生态，不包含系统库、工具链和协议测试二进制。WireGuard 无独立版本锁定。")
-    print("- 本次检查未下载或运行协议二进制，未验证互通、补丁适用性或安全公告的实际影响。")
+    print("- 元数据检查不运行协议程序，不验证互通、补丁适用性或安全公告的实际影响。")
     return int(bool(failed))
 
 

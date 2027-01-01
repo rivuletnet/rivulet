@@ -29,6 +29,9 @@ UNTRUSTED = "[click](https://invalid.example) <!-- @someone --> ::warning::"
 class Capabilities(unittest.TestCase):
     def test_reviewed_ledger(self):
         base, coverage = cap.load()
+        source = upstream.ROOT / "crates/protocols/tsubasa/src"
+        for path in {p for item in coverage.values() for p in item["evidence"]}:
+            self.assertTrue((source / path).is_file(), path)
         bits = cap.expanded(base["definitions"])
         self.assertEqual(set(bits), set(range(33)) - {30})
         offered = {int(bit) for bit, row in coverage.items() if row["status"] == "按条件声明"}

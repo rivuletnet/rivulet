@@ -39,14 +39,8 @@ class Inventory(unittest.TestCase):
         self.assertTrue({"quinn-proto", "boring-sys", "AFK-in-RL/tsubasa"} <= {c.name for c in daily})
 
     def test_tsubasa_benchmark_is_independent_of_server_review_and_wire_version(self):
-        original = up.read
-
-        def read(path):
-            if path == "tools/ruler/src/tsubasa.rs":
-                return original(path).replace(up.constant(original(path), "VERSION"), "999.04")
-            return original(path)
-
-        with patch.object(up, "read", read), patch.object(up, "YAMABIKO_REVIEWED", "v123.05"):
+        with patch.object(up, "tsubasa_benchmark", return_value="999.04"), \
+                patch.object(up, "YAMABIKO_REVIEWED", "v123.05"):
             checks = {c.name: c for c in up.protocols()}
         self.assertEqual(checks["AFK-in-RL/tsubasa"].pin, "v" + up.tsubasa_verified())
         self.assertEqual(checks["AFK-in-RL/yamabiko"].pin, "v123.05")
@@ -57,16 +51,17 @@ class Inventory(unittest.TestCase):
         self.assertEqual(checks["TUIC · 协议版本"].parse("## Version\n\n`0x0a`"), "10")
 
     def test_verified_server_reads_only_complete_pinned_rows_in_numeric_order(self):
-        digest = "a" * 64
-        first = f'("314.100", "{digest}", "{digest}"),'
-        last = first.replace("314.100", "314.99")
-        matrix = f"let releases = [(VERSION, SERVER_AMD64, SERVER_ARM64), {first} {last}];"
-        with patch.object(up, "read", return_value=matrix + '\nlet candidate = "315.00";'):
+        pin = {"amd64": "a" * 64, "arm64": "b" * 64}
+        first = {"version": "314.99", "server": pin, "yamabiko": pin}
+        last = {"version": "314.100", "server": pin}
+        with patch.object(up, "read", return_value=json.dumps([first, last])):
             self.assertEqual(up.tsubasa_verified(), "314.100")
-        for source in ("", matrix + "\n" + matrix, matrix.replace(first + " " + last, ""),
-                       matrix.replace(first, "unknown(),"), matrix.replace("314.100", "314.100-rc"),
-                       matrix.replace(digest, "short", 1), matrix.replace("SERVER_ARM64", "OTHER")):
-            with self.subTest(source=source), patch.object(up, "read", return_value=source):
+            self.assertEqual(up.tsubasa_benchmark(), "314.99")
+        with patch.object(up, "read", return_value=json.dumps([first, dict(last, yamabiko=pin)])):
+            self.assertEqual(up.tsubasa_benchmark(), "314.100")
+        for rows in ([], [last], [first, first], [last, first], [dict(first, version="314.99-rc")],
+                     [dict(first, server={})], [dict(first, yamabiko=dict(pin, amd64="short"))]):
+            with self.subTest(rows=rows), patch.object(up, "read", return_value=json.dumps(rows)):
                 with self.assertRaises(ValueError):
                     up.tsubasa_verified()
 
@@ -82,15 +77,15 @@ class Report(unittest.TestCase):
     def test_tsubasa_daily_compares_verified_and_reviewed_releases_only(self):
         checks = [c for c in up.inventory(critical_only=True)[0] if c.name.startswith("AFK-in-RL/")]
         current = {c.url: json.dumps({"tag_name": c.pin}) for c in checks}
-        benchmark = up.constant(up.read("tools/ruler/src/tsubasa.rs"), "VERSION")
+        benchmark = up.tsubasa_benchmark()
         with patch.object(up, "fetch", side_effect=current.__getitem__), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(up.report(checks, {}), 0)
         text = output.getvalue()
         self.assertIn("重大差异 0", text)
         self.assertIn("一致 2", text)
         self.assertIn("服务端已验证互通", text)
-        self.assertIn("客户端仅审阅", text)
-        self.assertIn(f"性能基准固定在 `v{benchmark}`", text)
+        self.assertIn("客户端已审阅", text)
+        self.assertIn(f"默认测速配对版本 `v{benchmark}`", text)
         for check in checks:
             for release, result in [
                 ({"tag_name": "v999.99"}, "重大差异"),
