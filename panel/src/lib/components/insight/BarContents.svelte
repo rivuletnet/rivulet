@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import { tr } from '../../locale';
+
   import type { InsightBar, InsightProblem } from '../../api/schema.gen';
   import { timeOfDay } from '../../format';
   import { dayOf } from '../../insight/problems';
@@ -7,7 +9,7 @@
   export function barSpan(bar: InsightBar, now: number): string {
     const clock = (t: number) => timeOfDay(t).slice(0, 5);
     const day = dayOf(bar.start_ms, now);
-    return `${day === '今天' ? '' : `${day} `}${clock(bar.start_ms)}–${clock(bar.start_ms + bar.duration_ms)}`;
+    return `${day === tr('今天', 'Today', 'Сегодня') ? '' : `${day} `}${clock(bar.start_ms)}–${clock(bar.start_ms + bar.duration_ms)}`;
   }
 
   /** The problems that were there during a bar. */
@@ -38,7 +40,7 @@
   let shown = $derived(all.slice(0, most));
 </script>
 
-{#if all.length === 0}<p>没有流量</p>{/if}
+{#if all.length === 0}<p>{tr('没有流量', 'No traffic', 'Нет трафика')}</p>{/if}
 <ul class:phone>
   {#each shown as o (o.outbound)}
     <li>
@@ -54,7 +56,9 @@
     </li>
   {/each}
 </ul>
-{#if all.length > shown.length}<p class="num">其余 {all.length - shown.length} 个</p>{/if}
+{#if all.length > shown.length}<p class="num">
+    {tr('其余 $1 个', 'Other ($1)', 'Остальные ($1)', all.length - shown.length)}
+  </p>{/if}
 
 <style>
   ul {

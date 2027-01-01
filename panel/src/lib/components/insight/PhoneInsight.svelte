@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // 洞察 on a phone: one page at a time, each with its own address.
   import { tick, untrack, type Snippet } from 'svelte';
   import { above, discovering, paramOf, placeOf, type Place } from '../../insight/place';
@@ -77,12 +79,12 @@
 
   let search = $state('');
   const TITLES: Partial<Record<Place['at'], string>> = {
-    problems: '问题',
-    problem: '问题',
-    evidence: '连接',
-    through: '连接',
-    link: '连接',
-    route: '核对规则',
+    problems: tr('问题', 'Problems', 'Проблемы'),
+    problem: tr('问题', 'Problems', 'Проблемы'),
+    evidence: tr('连接', 'Connections', 'Подключения'),
+    through: tr('连接', 'Connections', 'Подключения'),
+    link: tr('连接', 'Connections', 'Подключения'),
+    route: tr('核对规则', 'Check rules', 'Проверить правила'),
   };
   let title = $derived(
     place.at === 'subject'
@@ -96,17 +98,21 @@
 {#snippet top(tools?: Snippet)}
   <header>
     {#if pages}
-      <nav class="switch" aria-label="洞察">
-        <a href={placeHref({ at: 'links' })} aria-current={place.at === 'links' ? 'page' : undefined}>连接</a>
+      <nav class="switch" aria-label={tr('洞察', 'Insights', 'Аналитика')}>
+        <a href={placeHref({ at: 'links' })} aria-current={place.at === 'links' ? 'page' : undefined}>
+          {tr('连接', 'Connections', 'Подключения')}
+        </a>
         <a href={placeHref({ at: 'discoveries' })} aria-current={place.at === 'links' ? undefined : 'page'}>
-          发现{#if discovery.pressing > 0}<span class="badge num">{discovery.pressing}</span>{/if}
+          {tr('发现', 'Discovery', 'Обзор')}{#if discovery.pressing > 0}<span class="badge num">
+              {discovery.pressing}
+            </span>{/if}
         </a>
       </nav>
     {:else}
       <button
         type="button"
         class="back"
-        aria-label="返回"
+        aria-label={tr('返回', 'Back', 'Назад')}
         onclick={() => router.back('insight', paramOf(above(place)))}
       >
         <Icon name="chevron-left" size={22} />
@@ -133,11 +139,19 @@
   {@render top()}
   <div class="page">
     {#if place.at === 'problems'}
-      <Search bind:value={discovery.search} label="搜索问题" phone />
+      <Search
+        bind:value={discovery.search}
+        label={tr('搜索问题', 'Search problems', 'Поиск проблем')}
+        phone
+      />
       <ProblemList phone onpick={(p) => openProblem(p)} />
     {:else if place.at === 'movers'}
       {@const all = movers(place.axis, discovery, '')}
-      <Search bind:value={search} label="搜索{axisName(place.axis)}" phone />
+      <Search
+        bind:value={search}
+        label={tr('搜索$1', 'Search: $1', 'Поиск: $1', axisName(place.axis))}
+        phone
+      />
       <Movers
         phone
         rows={movers(place.axis, discovery, search)}
@@ -158,7 +172,13 @@
       {/key}
     {:else if place.at === 'link'}
       {#if link}<LinkDetails links={from} row={link} phone />
-      {:else if app.flows.loaded}<p class="none">这条连接的记录已经不在了</p>{/if}
+      {:else if app.flows.loaded}<p class="none">
+          {tr(
+            '这条连接的记录已经不在了',
+            'This connection record is no longer available',
+            'Запись об этом подключении больше недоступна',
+          )}
+        </p>{/if}
     {:else if place.at === 'route'}
       {#key place.target}<RouteCheck target={place.target} />{/key}
     {/if}

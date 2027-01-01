@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // 发现 in a wide window: the traffic over time on top; below it what moved the most, or the
   // chosen problem.
   import { SPANS } from '../../stores/insight.svelte';
@@ -53,7 +55,7 @@
       <div class="top">
         <Totals down={overview.downloaded_bytes} up={overview.uploaded_bytes} />
         <Segmented
-          label="时段"
+          label={tr('时段', 'Time range', 'Период')}
           size="sm"
           options={[...SPANS]}
           value={discovery.span}
@@ -94,19 +96,23 @@
       </div>
     </div>
   {:else if discovery.unavailable}
-    <p class="none">没有记录</p>
+    <p class="none">{tr('没有记录', 'No records', 'Нет записей')}</p>
   {/if}
   <div class="below">
     {#if problem}
       {#key problem.id}<ProblemDetails {problem} />{/key}
     {:else if overview}
       <div class="movers">
-        {#each [{ title: '流量最多的应用', rows: apps }, { title: '流量最多的网站', rows: sites }] as c (c.title)}
+        {#each [{ title: tr('流量最多的应用', 'Top apps by traffic', 'Приложения с наибольшим трафиком'), rows: apps }, { title: tr('流量最多的网站', 'Top sites by traffic', 'Сайты с наибольшим трафиком'), rows: sites }] as c (c.title)}
           <section class="card">
             <h3>{c.title}</h3>
             {#if c.rows.length}
               <div class="scroll"><Movers rows={c.rows} {most} onpick={(p) => openPoint(app, p)} /></div>
-            {:else}<p class="none">{discovery.search.trim() ? '没有匹配的结果' : '没有记录'}</p>{/if}
+            {:else}<p class="none">
+                {discovery.search.trim()
+                  ? tr('没有匹配的结果', 'No matches', 'Нет совпадений')
+                  : tr('没有记录', 'No records', 'Нет записей')}
+              </p>{/if}
           </section>
         {/each}
       </div>

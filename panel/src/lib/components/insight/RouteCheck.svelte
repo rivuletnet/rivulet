@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // How a destination would go now, rule by rule, without opening it; and a rule for it from
   // here on.
   import { rules } from '../../config-model';
@@ -84,7 +86,9 @@
     {explanation}
     outbounds={app.outbounds}
     resolve={{ run: resolve, allowed: app.levelAllows('test_traffic'), busy: resolving }}
-    placeholder={failure ? `无法解释：${failure}` : '正在解释…'}
+    placeholder={failure
+      ? tr('无法解释：$1', 'Cannot explain route: $1', 'Не удалось объяснить маршрут: $1', failure)
+      : tr('正在解释…', 'Checking route…', 'Проверка маршрута…')}
   />
   {#if host}<QuickRule {host} at={handling?.at} atName={handling?.name ?? null} />{/if}
 </div>

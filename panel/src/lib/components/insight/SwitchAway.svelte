@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // `换到 香港 01 [换整个节点选择]` for a node in trouble, for the groups that use it; and the
   // way back once it was done here.
   import { useApp } from '../../stores/context';
@@ -29,7 +31,7 @@
   <SwitchGroup group={c.group} from={c.to} to={c.from} back />
 {/each}
 {#each ways as w (w.to)}
-  <span class="to">换到 {app.outbound(w.to)}</span>
+  <span class="to">{tr('换到 $1', 'Switch to $1', 'Перейти на $1', app.outbound(w.to))}</span>
   {#each w.groups as g (g)}<SwitchGroup group={g} {from} to={w.to} />{/each}
 {/each}
 

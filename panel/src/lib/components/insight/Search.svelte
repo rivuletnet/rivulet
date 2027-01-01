@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -35,7 +37,7 @@
   {#if onclose}
     <button
       type="button"
-      aria-label="关闭搜索"
+      aria-label={tr('关闭搜索', 'Close search', 'Закрыть поиск')}
       onclick={() => {
         value = '';
         onclose();

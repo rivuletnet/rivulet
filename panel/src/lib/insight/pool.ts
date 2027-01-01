@@ -1,3 +1,4 @@
+import { locale, tr } from '../locale';
 // The connections of a period: which of them show, in what order, and what they come to.
 // Everything around the list is worked out from the same rows in one pass.
 import { Marked, Troubles, type Trouble } from './problems';
@@ -6,25 +7,25 @@ import { belongs, pointId, type Point, type Row, type Status } from './rows';
 
 export type Show = 'all' | Exclude<Status, 'ended'>;
 export const SHOWS: readonly [Show, string][] = [
-  ['all', '全部'],
-  ['active', '活动'],
-  ['failed', '失败'],
-  ['rejected', '拦截'],
+  ['all', tr('全部', 'All', 'Все')],
+  ['active', tr('活动', 'Active', 'Активные')],
+  ['failed', tr('失败', 'Failed', 'Сбой')],
+  ['rejected', tr('拦截', 'Block', 'Блокировать')],
 ];
 
 /** Minutes the list looks back. */
 export type Period = 1 | 5 | 15;
 export const PERIODS: readonly Period[] = [1, 5, 15];
-export const periodLabel = (p: Period): string => `近 ${p} 分钟`;
+export const periodLabel = (p: Period): string => tr('近 $1 分钟', 'Last $1 min', 'За $1 мин', p);
 
 export type Order = 'recent' | 'ended' | 'down' | 'up' | 'bytes' | 'latency';
 export const ORDERS: readonly [Order, string][] = [
-  ['recent', '最近开始'],
-  ['ended', '最近结束'],
-  ['down', '下载速率'],
-  ['up', '上传速率'],
-  ['bytes', '累计流量'],
-  ['latency', '首字节耗时'],
+  ['recent', tr('最近开始', 'Recently started', 'Недавно начаты')],
+  ['ended', tr('最近结束', 'Recently ended', 'Недавно завершены')],
+  ['down', tr('下载速率', 'Download speed', 'Скорость загрузки')],
+  ['up', tr('上传速率', 'Upload speed', 'Скорость отправки')],
+  ['bytes', tr('累计流量', 'Total traffic', 'Общий трафик')],
+  ['latency', tr('首字节耗时', 'Time to first byte', 'До первого байта')],
 ];
 /** Follows what moves now, so the order would never rest by itself. */
 export const isLive = (o: Order): boolean => o === 'down' || o === 'up';
@@ -74,7 +75,7 @@ export function overlaps(row: Row, from: number, to: number): boolean {
   return row.started < to && (row.ended === null || row.ended >= from);
 }
 
-const byTitle = new Intl.Collator('zh-Hans', { numeric: true });
+const byTitle = new Intl.Collator(locale, { numeric: true });
 
 const latest = (a: Row, b: Row): number => b.started - a.started || b.id - a.id;
 

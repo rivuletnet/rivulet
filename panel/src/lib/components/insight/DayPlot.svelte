@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import { tr } from '../../locale';
+
   export interface Picked {
     /** The bar pointed at or chosen. */
     index: number;
@@ -184,7 +186,7 @@
   {/each}
   <div class="ticks num" aria-hidden="true">
     {#each ticks as t (t.at)}<span style:left="{t.x}px">{t.label}</span>{/each}
-    {#if live}<span class="now">现在</span>{/if}
+    {#if live}<span class="now">{tr('现在', 'Now', 'Сейчас')}</span>{/if}
   </div>
 </div>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // The problems, those that hold now first and the others under their day.
   import type { InsightProblem } from '../../api/schema.gen';
   import { byDay } from '../../insight/problems';
@@ -18,7 +20,11 @@
 
 {#if days.length === 0}
   {#if discovery.loaded}
-    <p class="none">{discovery.search.trim() ? '没有匹配的问题' : '没有问题'}</p>
+    <p class="none">
+      {discovery.search.trim()
+        ? tr('没有匹配的问题', 'No matching problems', 'Подходящих проблем нет')
+        : tr('没有问题', 'No problems', 'Нет проблем')}
+    </p>
   {/if}
 {:else}
   {#each days as d (d.title)}

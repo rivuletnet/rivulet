@@ -1,5 +1,6 @@
+import { tr } from '../locale';
 // What a connection's details list, in a fixed order so that two records stay aligned.
-import { ms, size, timeOfDay } from '../format';
+import { decimal, ms, size, timeOfDay } from '../format';
 import * as text from '../text.gen';
 import { WORDS } from '../words';
 import { legName } from './problems';
@@ -22,11 +23,18 @@ export interface Section {
 export function lasting(value: number): string {
   if (value < 1000) return ms(value);
   const s = value / 1000;
-  if (s < 9.95) return `${s.toFixed(1)} 秒`;
+  if (s < 9.95) return tr('$1 秒', '$1 s', '$1 с', decimal(s.toFixed(1)));
   const whole = Math.round(s);
-  if (whole < 60) return `${whole} 秒`;
-  if (whole < 3600) return `${Math.floor(whole / 60)} 分 ${whole % 60} 秒`;
-  return `${Math.floor(whole / 3600)} 小时 ${Math.floor((whole % 3600) / 60)} 分`;
+  if (whole < 60) return tr('$1 秒', '$1 s', '$1 с', whole);
+  if (whole < 3600)
+    return tr('$1 分 $2 秒', '$1 min $2 s', '$1 мин $2 с', Math.floor(whole / 60), whole % 60);
+  return tr(
+    '$1 小时 $2 分',
+    '$1 h $2 min',
+    '$1 ч $2 мин',
+    Math.floor(whole / 3600),
+    Math.floor((whole % 3600) / 60),
+  );
 }
 
 const time = (v: number | null | undefined): string | null => (v == null ? null : ms(v));
@@ -66,31 +74,47 @@ export function facts(row: Row, other: Row | null, network: (id: string) => stri
   const both = <T>(f: T): T | null => (other ? f : null);
   const groups = Math.max(row.groups.length, other?.groups.length ?? 0);
   const route = [
-    both(field('来源', (r) => r.source)),
-    field('入口', (r) => r.inlet),
-    field('命中规则', (r) => r.rule),
+    both(field(tr('来源', 'Source', 'Источник'), (r) => r.source)),
+    field(tr('入口', 'Inbound', 'Вход'), (r) => r.inlet),
+    field(tr('命中规则', 'Matched rule', 'Правило'), (r) => r.rule),
     ...Array.from({ length: groups }, (_, i) =>
-      field(i === 0 ? '策略组' : i === 1 ? '下级组' : `下级组 ${i}`, (r) => r.groups[i], true),
+      field(
+        i === 0
+          ? tr('策略组', 'Policy group', 'Группа политик')
+          : i === 1
+            ? tr('下级组', 'Nested group', 'Вложенная группа')
+            : tr('下级组 $1', 'Nested group $1', 'Вложенная группа $1', i),
+        (r) => r.groups[i],
+        true,
+      ),
     ),
-    field('出口', (r) => r.exit),
-    both(field('目标', (r) => r.to)),
-    field('协议', transportOf),
+    field(tr('出口', 'Outbounds', 'Выходы'), (r) => r.exit),
+    both(field(tr('目标', 'Destination', 'Цель'), (r) => r.to)),
+    field(tr('协议', 'Protocol', 'Протокол'), transportOf),
   ];
   const metrics = [
-    both(field('结果', (r) => (r.kind === 'rejected' ? refusalWords(r) : statusWords(r)))),
-    field('开始', (r) => (r.started ? timeOfDay(r.started, true) : null)),
-    field('耗时', (r) =>
+    both(
+      field(tr('结果', 'Results', 'Результаты'), (r) =>
+        r.kind === 'rejected' ? refusalWords(r) : statusWords(r),
+      ),
+    ),
+    field(tr('开始', 'Start', 'Начало'), (r) => (r.started ? timeOfDay(r.started, true) : null)),
+    field(tr('耗时', 'Duration', 'Время'), (r) =>
       r.ended !== null && r.kind === 'ended' && !r.tries ? lasting(Math.max(0, r.ended - r.started)) : null,
     ),
     field(FELL_BACK, (r) => (r.fellBack ? tried(r) : null)),
-    field('失败', (r) => (r.fellBack ? null : tried(r))),
-    field('首字节', (r) => time(r.flow.timing?.first_download_ms), row.kind !== 'rejected'),
+    field(tr('失败', 'Failed', 'Сбой'), (r) => (r.fellBack ? null : tried(r))),
+    field(
+      tr('首字节', 'First byte', 'Первый байт'),
+      (r) => time(r.flow.timing?.first_download_ms),
+      row.kind !== 'rejected',
+    ),
     field(WORDS.download, (r) => (r.kind === 'rejected' ? null : size(r.downloaded))),
     field(WORDS.upload, (r) => (r.kind === 'rejected' ? null : size(r.uploaded))),
   ];
   const stages = [
     // They follow one another and add up to the first byte.
-    field('匹配规则', (r) => time(r.flow.timing?.wait?.routing_ms)),
+    field(tr('匹配规则', 'Rule match', 'Совпадение правила'), (r) => time(r.flow.timing?.wait?.routing_ms)),
     field(legName('dns'), (r) => time(r.flow.timing?.wait?.dns_ms)),
     field(legName('node'), (r) => time(r.flow.timing?.wait?.node_ms)),
     field(legName('site'), (r) => {
@@ -100,27 +124,41 @@ export function facts(row: Row, other: Row | null, network: (id: string) => stri
         : `${t.site_estimated && !r.direct ? '≈ ' : ''}${ms(t.wait.site_ms)}`;
     }),
     field(legName('processing'), (r) => time(r.flow.timing?.wait?.processing_ms)),
-    field('等待 App', (r) => time(r.flow.timing?.wait?.app_ms)),
-    field('往返', (r) => time(r.flow.transfer?.path?.rtt_ms)),
-    field('排队', queued),
-    field('重传段', (r) => r.flow.transfer?.path?.out_retransmitted?.toString()),
-    field('乱序段', (r) => r.flow.transfer?.path?.in_out_of_order?.toString()),
+    field(tr('等待 App', 'Waiting for app', 'Ожидание приложения'), (r) => time(r.flow.timing?.wait?.app_ms)),
+    field(tr('往返', 'Round trip', 'Туда и обратно'), (r) => time(r.flow.transfer?.path?.rtt_ms)),
+    field(tr('排队', 'Queued', 'В очереди'), queued),
+    field(tr('重传段', 'Retransmitted segments', 'Повторные сегменты'), (r) =>
+      r.flow.transfer?.path?.out_retransmitted?.toString(),
+    ),
+    field(tr('乱序段', 'Out-of-order segments', 'Сегменты вне очереди'), (r) =>
+      r.flow.transfer?.path?.in_out_of_order?.toString(),
+    ),
   ];
   const addresses = [
     field(text.objectKind.network ?? 'network', (r) => r.flow.network_id && network(r.flow.network_id)),
-    field('复用', (r) => {
+    field(tr('复用', 'Reuse', 'Повторно'), (r) => {
       const t = r.flow.timing;
       if (t?.reused === undefined) return null;
       const session = r.flow.detail?.session;
-      return !t.reused ? '新建' : session ? `会话 #${session.id}` : '已复用';
+      return !t.reused
+        ? tr('新建', 'New', 'Новое')
+        : session
+          ? tr('会话 #$1', 'Session #$1', 'Сеанс №$1', session.id)
+          : tr('已复用', 'Reused', 'Повторное использование');
     }),
-    field('源地址', (r) => r.flow.source),
-    field('目的地址', (r) => r.flow.destination),
-    field('实际对端', (r) => r.flow.detail?.remote),
+    field(tr('源地址', 'Source address', 'Адрес источника'), (r) => r.flow.source),
+    field(tr('目的地址', 'Destination address', 'Адрес назначения'), (r) => r.flow.destination),
+    field(tr('实际对端', 'Actual peer', 'Фактический пир'), (r) => r.flow.detail?.remote),
     field('DNS', (r) =>
       r.flow.detail?.dns?.lookups
         ?.map((l) =>
-          [l.query_type, l.server, l.addresses?.join(', '), ms(l.elapsed_ms), l.cached ? '缓存' : null]
+          [
+            l.query_type,
+            l.server,
+            l.addresses?.join(', '),
+            ms(l.elapsed_ms),
+            l.cached ? tr('缓存', 'Cache', 'Кеш') : null,
+          ]
             .filter(Boolean)
             .join('  '),
         )
@@ -128,10 +166,13 @@ export function facts(row: Row, other: Row | null, network: (id: string) => stri
     ),
   ];
   return [
-    { title: '实际路径', fields: route },
-    { title: '本次连接', fields: metrics },
-    { title: '分段与传输', fields: timed(row) || timed(other) ? stages : [] },
-    { title: '网络与地址', fields: addresses },
+    { title: tr('实际路径', 'Actual path', 'Фактический путь'), fields: route },
+    { title: tr('本次连接', 'This connection', 'Это подключение'), fields: metrics },
+    {
+      title: tr('分段与传输', 'Segments and transfer', 'Сегменты и передача'),
+      fields: timed(row) || timed(other) ? stages : [],
+    },
+    { title: tr('网络与地址', 'Network and addresses', 'Сеть и адреса'), fields: addresses },
   ]
     .map((s) => ({ title: s.title, fields: s.fields.filter((f): f is Field => f !== null) }))
     .filter((s) => s.fields.length > 0);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // 发现 on a phone. A tap on the chart turns what follows into that stretch of it.
   import { WORDS } from '../../words';
   import type { Snippet } from 'svelte';
@@ -44,7 +46,7 @@
 
 {#snippet tools()}
   {#if app.networks.size > 0}
-    <button type="button" class="tool" aria-label="更多" onclick={() => (more = true)}>
+    <button type="button" class="tool" aria-label={tr('更多', 'More', 'Ещё')} onclick={() => (more = true)}>
       <Icon name="more" size={20} />
     </button>
   {/if}
@@ -56,7 +58,7 @@
   <h2>
     {title}
     {#if all}<a class="num" href={all}>
-        全部{count ? ` ${count}` : ''}<Icon name="chevron-right" size={14} />
+        {tr('全部$1', 'All: $1', 'Все: $1', count ? ` ${count}` : '')}<Icon name="chevron-right" size={14} />
       </a>{/if}
   </h2>
 {/snippet}
@@ -75,7 +77,7 @@
         </button>
       {:else}
         <Segmented
-          label="时段"
+          label={tr('时段', 'Time range', 'Период')}
           size="sm"
           options={[...SPANS]}
           value={discovery.span}
@@ -96,12 +98,12 @@
       onproblem={(id) => openProblem({ id })}
       onbar={(p) => (picked = picked === p.index ? null : p.index)}
     />
-  {:else if discovery.unavailable}<p class="none">没有记录</p>{/if}
+  {:else if discovery.unavailable}<p class="none">{tr('没有记录', 'No records', 'Нет записей')}</p>{/if}
 
   {#if problems.length || (!chosen && discovery.loaded)}
     {@const all = chosen || discovery.listed.length <= 3 ? null : placeHref({ at: 'problems' })}
-    {@render heading('问题', all, discovery.listed.length)}
-    {#if problems.length === 0}<p class="none">没有问题</p>{/if}
+    {@render heading(tr('问题', 'Problems', 'Проблемы'), all, discovery.listed.length)}
+    {#if problems.length === 0}<p class="none">{tr('没有问题', 'No problems', 'Нет проблем')}</p>{/if}
     <ul>
       {#each problems as p (p.id)}
         <li><ProblemRow problem={p} full phone onclick={() => openProblem(p)} /></li>
@@ -110,10 +112,10 @@
   {/if}
 
   {#if chosen}
-    <h2>出口</h2>
+    <h2>{tr('出口', 'Outbounds', 'Выходы')}</h2>
     <BarContents bar={chosen} phone />
   {:else}
-    {#each [{ axis: 'source', title: '流量最多的应用', rows: apps }, { axis: 'site', title: '流量最多的网站', rows: sites }] as const as c (c.axis)}
+    {#each [{ axis: 'source', title: tr('流量最多的应用', 'Top apps by traffic', 'Приложения с наибольшим трафиком'), rows: apps }, { axis: 'site', title: tr('流量最多的网站', 'Top sites by traffic', 'Сайты с наибольшим трафиком'), rows: sites }] as const as c (c.axis)}
       {#if c.rows.length}
         {@render heading(c.title, c.rows.length > 5 ? placeHref({ at: 'movers', axis: c.axis }) : null, 0)}
         <Movers
@@ -128,7 +130,7 @@
 </div>
 
 {#if more}
-  <Dialog title="发现" onclose={() => (more = false)}>
+  <Dialog title={tr('发现', 'Discovery', 'Обзор')} onclose={() => (more = false)}>
     <Choices
       title={WORDS.network}
       items={everyNetwork(app, discovery.network)}

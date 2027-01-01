@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // The connections on a phone: the page scrolls, and what they are narrowed by steps out of
   // the way while it goes down.
   import { WORDS } from '../../words';
@@ -97,12 +99,22 @@
 
 {#snippet tools()}
   {#if !searching}
-    <button type="button" class="tool" aria-label="搜索连接" onclick={() => (searching = true)}>
+    <button
+      type="button"
+      class="tool"
+      aria-label={tr('搜索连接', 'Search connections', 'Поиск подключений')}
+      onclick={() => (searching = true)}
+    >
       <Icon name="search" size={20} />
     </button>
   {/if}
   {#if !links.evidence}
-    <button type="button" class="tool" aria-label="更多" onclick={() => (sheet = 'more')}>
+    <button
+      type="button"
+      class="tool"
+      aria-label={tr('更多', 'More', 'Ещё')}
+      onclick={() => (sheet = 'more')}
+    >
       <Icon name="more" size={20} />
     </button>
   {/if}
@@ -112,11 +124,17 @@
 
 <div class="controls" class:tucked>
   {#if searching}
-    <Search bind:value={links.search} label="搜索连接" phone autofocus onclose={() => (searching = false)} />
+    <Search
+      bind:value={links.search}
+      label={tr('搜索连接', 'Search connections', 'Поиск подключений')}
+      phone
+      autofocus
+      onclose={() => (searching = false)}
+    />
   {/if}
   {#if links.evidence}<p class="title">{links.evidence.title}</p>{/if}
   <Segmented
-    label="状态"
+    label={tr('状态', 'Status', 'Состояние')}
     size="sm"
     full
     value={links.show}
@@ -150,7 +168,7 @@
     </div>
     {#if links.paused}
       <button type="button" class="chip stopped num" onclick={() => links.pause(false)}>
-        暂停于 {timeOfDay((links.frame?.end ?? 1) - 1)}
+        {tr('暂停于 $1', 'Paused at $1', 'Пауза с $1', timeOfDay((links.frame?.end ?? 1) - 1))}
       </button>
     {:else if !links.evidence}
       <span class="rates">
@@ -166,7 +184,7 @@
     rows={links.rows}
     height={58}
     page
-    label="连接"
+    label={tr('连接', 'Connections', 'Подключения')}
     {list}
     onmoved={(by) => {
       last += by;
@@ -185,7 +203,7 @@
             </span>
           </span>
           {#if r.status === 'failed'}<span class="end" class:bad={discovery.troubles.of(r)}>
-              {r.failure ?? '失败'}
+              {r.failure ?? tr('失败', 'Failed', 'Сбой')}
               {timesOf(r)}
             </span>
           {:else if r.status === 'rejected'}<span class="end refused">{refusalWords(r)}</span>
@@ -205,11 +223,13 @@
     <Nothing {links} />
   {:else if !links.evidence}
     <p class="last">{links.everywhere ? ALL_NETWORKS : here} · {periodLabel(links.period)}</p>
-  {:else if links.evidence.frame.incomplete}<p class="last">记录不完整</p>{/if}
+  {:else if links.evidence.frame.incomplete}<p class="last">
+      {tr('记录不完整', 'Incomplete data', 'Неполные данные')}
+    </p>{/if}
 </div>
 
 {#if sheet === 'more'}
-  <Dialog title="连接" onclose={() => (sheet = null)}>
+  <Dialog title={tr('连接', 'Connections', 'Подключения')} onclose={() => (sheet = null)}>
     <Button
       full
       onclick={() => {
@@ -218,10 +238,12 @@
       }}
       icon={links.paused ? 'play' : 'pause'}
     >
-      {links.paused ? '回到实时' : '暂停刷新'}
+      {links.paused
+        ? tr('回到实时', 'Go live', 'В реальном времени')
+        : tr('暂停刷新', 'Pause updates', 'Приостановить обновления')}
     </Button>
     <Choices
-      title="时段"
+      title={tr('时段', 'Time range', 'Период')}
       items={PERIODS.map((p) => ({ value: String(p), label: periodLabel(p) }))}
       value={String(links.period)}
       onpick={(v) => (links.period = Number(v) as Period)}
@@ -238,7 +260,7 @@
       />
     {/if}
     <Choices
-      title="排序"
+      title={tr('排序', 'Sort', 'Порядок')}
       items={ORDERS.map(([value, label]) => ({ value, label }))}
       value={links.order}
       onpick={(v: Order) => (links.order = v)}
@@ -246,7 +268,7 @@
   </Dialog>
 {:else if axis}
   <Dialog title={axisName(axis)} onclose={() => (sheet = null)}>
-    <Search bind:value={look} label="搜索{axisName(axis)}" phone />
+    <Search bind:value={look} label={tr('搜索$1', 'Search: $1', 'Поиск: $1', axisName(axis))} phone />
     <ul class="groups">
       {#each groups as g (pointId(g.point))}
         <li>

@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // What the panel does with a conclusion: the page that shows what it is about, and what each
 // button the kernel names does here. The kernel names the buttons; the actions are the panel's.
 import type { Conclusion, ConclusionButton } from './api/schema.gen';
@@ -56,11 +57,21 @@ export async function runButton(app: AppState, c: Conclusion, button: Conclusion
       router.go('tailscale');
       return;
     case 'temporary_direct':
-      await app.run(() => app.kernel.rpc.call('captive.bypass', {}), '临时直连失败');
+      await app.run(
+        () => app.kernel.rpc.call('captive.bypass', {}),
+        tr(
+          '临时直连失败',
+          'Could not switch to Direct temporarily',
+          'Не удалось временно подключиться напрямую',
+        ),
+      );
       return;
     case 'restore_capture': {
       const way = c.args?.which === 'tun' ? 'tun' : 'system_proxy';
-      await app.run(() => app.setCapture(way, true), '恢复接管失败');
+      await app.run(
+        () => app.setCapture(way, true),
+        tr('恢复接管失败', 'Could not restore traffic capture', 'Не удалось восстановить перехват трафика'),
+      );
       return;
     }
     case 'open_rule_set':
@@ -69,7 +80,10 @@ export async function runButton(app: AppState, c: Conclusion, button: Conclusion
       router.go('config');
       return;
     case 'retry_managed':
-      await app.run(() => app.updateManaged(), '重试失败');
+      await app.run(
+        () => app.updateManaged(),
+        tr('重试失败', 'Retry failed', 'Повторная попытка не удалась'),
+      );
       return;
   }
 }

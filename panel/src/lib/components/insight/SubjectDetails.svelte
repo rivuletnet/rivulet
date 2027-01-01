@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // How an app, a site or an outbound is doing, and what can be done about it: below the list
   // in a wide window, a page of its own on a phone.
   import { ms, size } from '../../format';
@@ -127,7 +129,9 @@
         {#if value.kind === 'text'}<span class="ellipsis" title={value.text}>{value.text}</span>
         {:else if value.kind === 'latency'}
           <Figure value={value.now} size={phone ? 14 : 12} weight={600} />
-          {#if value.usual !== null}<span class="c3">平时 {ms(value.usual)}</span>{/if}
+          {#if value.usual !== null}<span class="c3">
+              {tr('平时 $1', 'Usually $1', 'Обычно $1', ms(value.usual))}
+            </span>{/if}
         {:else}
           <Flow value={value.down} rate={value.kind === 'rates'} />
           <Flow up value={value.up} rate={value.kind === 'rates'} />
@@ -139,16 +143,20 @@
 
 {#snippet hosts({ hosts }: Troubled)}
   {#if hosts.length > 0}
-    <h3 class="troubled">{hosts.every((h) => h.broken) ? '传输中断的域名' : '没连上的域名'}</h3>
+    <h3 class="troubled">
+      {hosts.every((h) => h.broken)
+        ? tr('传输中断的域名', 'Domains with interrupted transfers', 'Домены с обрывом передачи данных')
+        : tr('没连上的域名', 'Domains with failed connections', 'Домены со сбоями подключения')}
+    </h3>
     <ul class="steps num">
       {#each hosts.slice(0, 4) as h (h.host)}
         <li>
           <span class="ellipsis" class:bad={live.trouble} title={h.host}>{h.host}</span>
           <span class="c3">{h.stage}</span>
-          <span class="count c3">{h.attempts} 次</span>
+          <span class="count c3">{tr('$1 次', '×$1', '×$1', h.attempts)}</span>
         </li>
       {/each}
-      {#if hosts.length > 4}<li class="c3">还有 {hosts.length - 4} 个</li>{/if}
+      {#if hosts.length > 4}<li class="c3">{tr('还有 $1 个', '$1 more', 'Ещё $1', hosts.length - 4)}</li>{/if}
     </ul>
   {/if}
 {/snippet}
@@ -156,13 +164,19 @@
 {#snippet centre()}
   {#if answer?.kind === 'site'}
     {#if !live.troubled.fails}
-      <h3 class="ellipsis">打开 {shown.title} 要多久</h3>
-      {#if way}<WayTimes {way} slowIn={answer.detail.slow_in} />{:else}<p class="c3">样本太少</p>{/if}
+      <h3 class="ellipsis">{tr('打开 $1 要多久', 'Time to open $1', 'Время открытия $1', shown.title)}</h3>
+      {#if way}<WayTimes {way} slowIn={answer.detail.slow_in} />{:else}<p class="c3">
+          {tr('样本太少', 'Too few samples', 'Мало данных')}
+        </p>{/if}
     {/if}
     {@render hosts(live.troubled)}
   {:else if answer?.kind === 'exit'}
-    <h3>{answer.use.direct ? '连接延迟' : legName('node')}</h3>
-    {#if curve}<Curve {...curve} live height={phone ? 130 : 104} />{:else}<p class="c3">样本太少</p>{/if}
+    <h3>
+      {answer.use.direct ? tr('连接延迟', 'Connection latency', 'Задержка подключения') : legName('node')}
+    </h3>
+    {#if curve}<Curve {...curve} live height={phone ? 130 : 104} />{:else}<p class="c3">
+        {tr('样本太少', 'Too few samples', 'Мало данных')}
+      </p>{/if}
   {:else if answer?.kind === 'app'}
     <Hours hours={answer.hours} height={phone ? 110 : 92} />
   {/if}
@@ -170,7 +184,7 @@
 
 {#snippet side()}
   {#if answer?.kind === 'site'}
-    <h3>各出口</h3>
+    <h3>{tr('各出口', 'By outbound', 'По выходам')}</h3>
     <ul class="list">
       {#each ways as w (w.outbound)}
         <li>
@@ -181,7 +195,7 @@
               openPoint(app, { axis: 'exit', key: w.outbound, title: app.outbound(w.outbound) }, links)}
           >
             <span class="ellipsis" class:current={w.current}>{app.outbound(w.outbound)}</span>
-            {#if w.current}<span class="c3">正在用</span>{:else}<Condition
+            {#if w.current}<span class="c3">{tr('正在用', 'In use', 'Используется')}</span>{:else}<Condition
                 axis="exit"
                 condition={w.condition}
               />{/if}
@@ -193,7 +207,7 @@
     </ul>
   {:else if answer}
     <h3>{sitesHeading(answer)}</h3>
-    {#if sites.length === 0}<p class="c3">没有记录</p>{/if}
+    {#if sites.length === 0}<p class="c3">{tr('没有记录', 'No records', 'Нет записей')}</p>{/if}
     <ul class="list sites">
       {#each sites as s (s.site.key)}
         {@const p = sitePoint(s.site)}
@@ -233,12 +247,13 @@
     {@render table()}
     {#if live.total > 0 && onlinks}
       <button type="button" class="through" onclick={() => onlinks?.(false)}>
-        连接 <span class="num">{live.total} 条</span><Icon name="chevron-right" size={16} />
+        {tr('连接', 'Connections', 'Подключения')}
+        <span class="num">{tr('$1 条', '$1', '$1', live.total)}</span><Icon name="chevron-right" size={16} />
       </button>
     {/if}
     {#if middle}<section>{@render centre()}</section>{/if}
     {#if answer}<section>{@render side()}</section>{/if}
-    {#if report.empty && !answer}<p class="c3">没有记录</p>{/if}
+    {#if report.empty && !answer}<p class="c3">{tr('没有记录', 'No records', 'Нет записей')}</p>{/if}
   </div>
 {:else}
   <div class="panel">
@@ -257,7 +272,7 @@
         size="sm"
         variant="ghost"
         icon="close"
-        label="关闭详情"
+        label={tr('关闭详情', 'Close details', 'Закрыть сведения')}
         onclick={() => links.dismissSubject()}
       />
     </span>

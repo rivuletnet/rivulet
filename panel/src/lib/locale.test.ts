@@ -41,7 +41,7 @@ it('keeps the current tab usable when both storage operations are denied', async
   vi.stubGlobal('location', { reload });
   vi.stubGlobal('history', {
     state: { panelIndex: 2 },
-    replaceState(state: { panelIndex: number }) {
+    replaceState(this: { state: unknown }, state: unknown) {
       this.state = state;
     },
   });

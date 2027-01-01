@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // What a test of a destination found, step by step: the kernel runs the steps, this puts each
 // one's result into a few words.
 import type {
@@ -26,11 +27,11 @@ export interface Step {
 
 const FAILURES: Record<DiagnoseFailureClass, string> = {
   capture_unknown: bare('capture.read_failed'),
-  capture_mismatch: '接管不一致',
+  capture_mismatch: tr('接管不一致', 'Capture mismatch', 'Несоответствие перехвата'),
   dns: bare('latency.resolve'),
   no_addresses: bare('dns.no_addresses'),
   timeout: text.word['io_kind.timed out'] ?? 'timed out',
-  rejected: '被拦截',
+  rejected: tr('被拦截', 'Blocked', 'Заблокировано'),
   no_route: bare('route.no_route'),
   outbound_unavailable: bare('route.outbound_unavailable'),
   unsupported: bare('import.unsupported'),
@@ -50,7 +51,7 @@ export interface Verdict {
 export function verdict(d: Diagnosis): Verdict {
   const probe = d.probe.result;
   const way = probe?.way ?? null;
-  if (d.route.result?.reject) return { state: 'failed', text: '被拦截', way };
+  if (d.route.result?.reject) return { state: 'failed', text: tr('被拦截', 'Blocked', 'Заблокировано'), way };
   const failure = d.probe.failure ?? d.route.failure ?? (d.probe.skipped ? d.dns.failure : null);
   if (failure) {
     const why = reasonText(failure.code, failure.params, FAILURES[failure.class]);
@@ -58,8 +59,8 @@ export function verdict(d: Diagnosis): Verdict {
   }
   if (d.network === 'udp')
     return probe?.udp_supported
-      ? { state: 'ok', text: '支持 UDP', way }
-      : { state: 'failed', text: '不支持 UDP', way };
+      ? { state: 'ok', text: tr('支持 UDP', 'UDP supported', 'UDP поддерживается'), way }
+      : { state: 'failed', text: tr('不支持 UDP', 'UDP unsupported', 'UDP не поддерживается'), way };
   const opens = text.word[probe?.tls_handshake ? 'probe.opens' : 'probe.connects'] ?? '';
   const took = way?.response.now_ms;
   const parts = way?.segments ?? [];
@@ -76,7 +77,7 @@ export function verdict(d: Diagnosis): Verdict {
         : null,
     ]
       .filter(Boolean)
-      .join('，'),
+      .join(tr('，', ', ', ', ')),
     way,
   };
 }
@@ -112,7 +113,7 @@ export function steps(d: Diagnosis, outbound: (name: string) => string): Step[] 
       (s.failure
         ? reasonText(s.failure.code, s.failure.params, FAILURES[s.failure.class])
         : s.skipped
-          ? '跳过'
+          ? tr('跳过', 'Skipped', 'Пропущено')
           : '—'),
     ms: s.elapsed_us != null ? s.elapsed_us / 1000 : s.elapsed_ms,
   });
@@ -126,8 +127,10 @@ export function steps(d: Diagnosis, outbound: (name: string) => string): Step[] 
   const answered = dns?.queries.find((q) => q.addresses.length > 0);
   const addresses =
     dns && dns.addresses.length > 0
-      ? dns.addresses.slice(0, 2).join('、') +
-        (dns.addresses.length > 2 ? ` 等 ${dns.addresses.length} 个` : '') +
+      ? dns.addresses.slice(0, 2).join(tr('、', ', ', ', ')) +
+        (dns.addresses.length > 2
+          ? tr(' 等 $1 个', ' ($1 total)', ' (всего $1)', dns.addresses.length)
+          : '') +
         (answered ? ` · ${answerSource(answered)}` : '')
       : null;
 
@@ -141,42 +144,54 @@ export function steps(d: Diagnosis, outbound: (name: string) => string): Step[] 
       ? probe.udp_supported == null
         ? null
         : probe.udp_supported
-          ? '支持 UDP'
-          : '不支持 UDP'
+          ? tr('支持 UDP', 'UDP supported', 'UDP поддерживается')
+          : tr('不支持 UDP', 'UDP unsupported', 'UDP не поддерживается')
       : // Reaching the address is not much when the handshake then failed.
         probe.tcp_connected && !d.probe.failure
         ? probe.tls_handshake
-          ? '已连接 · TLS'
-          : '已连接'
+          ? tr('已连接 · TLS', 'Connected · TLS', 'Подключено · TLS')
+          : tr('已连接', 'Connected', 'Подключено')
         : d.probe.failure
           ? null
-          : '未连上';
+          : tr('未连上', 'Could not connect', 'Нет связи');
 
   const events = d.events.result ?? [];
   const wrong = events.filter((e) => e.kind === 'component_error' || e.kind === 'dns_failed').length;
 
   return [
     step(
-      '接管',
+      tr('接管', 'Traffic capture', 'Перехват трафика'),
       d.capture,
-      capture ? (capture.standby ? '待机' : [wanted, tag].filter(Boolean).join(' · ')) : null,
+      capture
+        ? capture.standby
+          ? tr('待机', 'Standby', 'Ожидание')
+          : [wanted, tag].filter(Boolean).join(' · ')
+        : null,
       tag !== null,
     ),
     step('DNS', d.dns, addresses ?? (d.dns.failure || d.dns.skipped ? null : bare('dns.no_addresses'))),
     step(
-      '路由',
+      tr('路由', 'Routing', 'Маршрутизация'),
       d.route,
       route
-        ? `${route.rule == null ? '默认' : `#${route.rule + 1}${route.rule_name ? ` ${route.rule_name}` : ''}`} → ${
-            route.reject ? '拦截' : chain.map(outbound).join(' → ')
+        ? `${route.rule == null ? tr('默认', 'Default', 'По умолчанию') : `#${route.rule + 1}${route.rule_name ? ` ${route.rule_name}` : ''}`} → ${
+            route.reject ? tr('拦截', 'Block', 'Блокировать') : chain.map(outbound).join(' → ')
           }`
         : null,
     ),
-    step('试连', d.probe, reached),
+    step(tr('试连', 'Test connection', 'Проверка связи'), d.probe, reached),
     step(
-      '事件',
+      tr('事件', 'Events', 'События'),
       d.events,
-      events.length === 0 ? '无' : `${events.length} 条${wrong > 0 ? ` · ${wrong} 条出错` : ''}`,
+      events.length === 0
+        ? tr('无', 'None', 'Нет')
+        : tr(
+            '$1 条$2',
+            '$1$2',
+            '$1$2',
+            events.length,
+            wrong > 0 ? tr(' · $1 条出错', ' · errors: $1', ' · ошибок: $1', wrong) : '',
+          ),
       wrong > 0,
     ),
   ];

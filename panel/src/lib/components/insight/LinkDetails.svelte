@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../../locale';
+
   // One connection, or two held against each other.
   import { size, speed } from '../../format';
   import { facts, type Field } from '../../insight/facts';
@@ -45,9 +47,9 @@
   async function close() {
     const done = await app.run(
       () => app.kernel.rpc.call('flows.close', { selection: { flow_id: row.id } }),
-      '关闭连接失败',
+      tr('关闭连接失败', 'Could not close connection', 'Не удалось закрыть подключение'),
     );
-    if (done) app.toast('连接已关闭');
+    if (done) app.toast(tr('连接已关闭', 'Connection closed', 'Подключение закрыто'));
   }
 </script>
 
@@ -88,25 +90,33 @@
     </div>
     <div class="actions">
       {#if reference}
-        <Button size="sm" icon="compare" onclick={() => links.finishComparison()}>结束对照</Button>
+        <Button size="sm" icon="compare" onclick={() => links.finishComparison()}>
+          {tr('结束对照', 'End comparison', 'Завершить сравнение')}
+        </Button>
       {:else if counterpart}
         <Button size="sm" icon="compare" onclick={() => counterpart && links.compare(counterpart)}>
-          对照同目标
+          {tr('对照同目标', 'Compare same destination', 'Сравнить ту же цель')}
         </Button>
       {/if}
       <Button
         size="sm"
         onclick={() => go({ at: 'route', target: row.kind === 'rejected' ? row.flow.destination : row.key })}
       >
-        核对规则
+        {tr('核对规则', 'Check rules', 'Проверить правила')}
       </Button>
       {#if row.kind === 'active'}
         <Button size="sm" variant="danger" disabled={!app.can('flows.close')} onclick={close}>
-          关闭连接
+          {tr('关闭连接', 'Close connection', 'Закрыть подключение')}
         </Button>
       {/if}
       {#if !phone}
-        <Button size="sm" variant="ghost" icon="close" label="关闭详情" onclick={() => links.close()} />
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="close"
+          label={tr('关闭详情', 'Close details', 'Закрыть сведения')}
+          onclick={() => links.close()}
+        />
       {/if}
     </div>
   </header>
@@ -130,7 +140,11 @@
       <section>
         <h3>
           {s.title}
-          {#if reference}<span class="sides"><span>参照</span><span>所选</span></span>{/if}
+          {#if reference}<span class="sides">
+              <span>{tr('参照', 'Reference', 'Образец')}</span><span>
+                {tr('所选', 'Selected', 'Выбрано')}
+              </span>
+            </span>{/if}
         </h3>
         <dl class="num" class:two={reference}>
           {#each s.fields as f (f.title)}
@@ -144,7 +158,17 @@
       </section>
     {/each}
   </div>
-  <span class="sr-only">{WORDS.download} {size(row.downloaded)}，{WORDS.upload} {size(row.uploaded)}</span>
+  <span class="sr-only">
+    {tr(
+      '$1 $2，$3 $4',
+      '$1 $2, $3 $4',
+      '$1 $2, $3 $4',
+      WORDS.download,
+      size(row.downloaded),
+      WORDS.upload,
+      size(row.uploaded),
+    )}
+  </span>
 </div>
 
 <style>

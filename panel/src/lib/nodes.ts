@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // Presentation helpers for outbounds: flows through selectors, and latency.
 import type { Flow, LatencyErrorKind, LatencyResult } from './api/schema.gen';
 import type { DotTone } from './components/Dot.svelte';
@@ -80,18 +81,42 @@ export function latencyStages(r: LatencyResult | undefined): string {
  * connection's stages, against what, and the error detail.
  */
 export function latencyTitle(r: LatencyResult | undefined, now: number): string {
-  if (!r) return '还没有测过';
-  const lines = [`测于 ${timeOfDay(r.tested_at_ms)}（${ago(r.tested_at_ms, now)}）`];
+  if (!r) return tr('还没有测过', 'Not tested yet', 'Ещё не проверено');
+  const lines = [
+    tr(
+      '测于 $1（$2）',
+      'Tested $1 ($2)',
+      'Проверено $1 ($2)',
+      timeOfDay(r.tested_at_ms),
+      ago(r.tested_at_ms, now),
+    ),
+  ];
   if (!r.error && r.cold_ms != null) {
     lines.push(
       r.unified_ms != null
-        ? `统一延迟 ${ms(r.unified_ms)} · 新建连接 ${ms(r.cold_ms)}`
-        : `新建连接 ${ms(r.cold_ms)}（第二个请求没有成功，没有统一延迟）`,
+        ? tr(
+            '统一延迟 $1 · 新建连接 $2',
+            'Unified latency $1 · new connection $2',
+            'Общая задержка $1 · новое подключение $2',
+            ms(r.unified_ms),
+            ms(r.cold_ms),
+          )
+        : tr(
+            '新建连接 $1（第二个请求没有成功，没有统一延迟）',
+            'New connection $1 (second request failed, no unified latency)',
+            'Новое подключение $1 (второй запрос не удался, общей задержки нет)',
+            ms(r.cold_ms),
+          ),
     );
   }
   const stages = latencyStages(r);
-  if (stages) lines.push(`新建连接各段：${stages}`);
-  const detail = r.error ? `\n${r.error.message}` : r.status ? `，状态码 ${r.status}` : '';
+  if (stages)
+    lines.push(tr('新建连接各段：$1', 'New connection stages: $1', 'Этапы нового подключения: $1', stages));
+  const detail = r.error
+    ? `\n${r.error.message}`
+    : r.status
+      ? tr('，状态码 $1', ', status code $1', ', код состояния $1', r.status)
+      : '';
   lines.push(`${r.url}${detail}`);
   return lines.join('\n');
 }

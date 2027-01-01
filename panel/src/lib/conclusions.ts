@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // The kernel's conclusions: `conclusions.list` on connecting, kept current by the
 // `conclusion_*` events. The kernel decides what each says, its level and its buttons; the
 // panel only places and words them, from the text table. The panel sends no browser
@@ -118,15 +119,22 @@ const IDS: Names = { network: (id) => id };
 export function duration(ms: number): string {
   const s = Math.floor(ms / 1000);
   const minutes = Math.floor((s % 3600) / 60);
-  if (s >= 3600) return `${Math.floor(s / 3600)} 小时${minutes ? ` ${minutes} 分` : ''}`;
-  if (s >= 60) return `${Math.floor(s / 60)} 分`;
-  return `${s} 秒`;
+  if (s >= 3600)
+    return tr(
+      '$1 小时$2',
+      '$1 h$2',
+      '$1 ч$2',
+      Math.floor(s / 3600),
+      minutes ? tr(' $1 分', ' $1 min', ' $1 мин', minutes) : '',
+    );
+  if (s >= 60) return tr('$1 分', '$1 min', '$1 мин', Math.floor(s / 60));
+  return tr('$1 秒', '$1 s', '$1 с', s);
 }
 
 /** `12月14日`: a day in local time. */
 export function day(ms: number): string {
   const d = new Date(ms);
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+  return tr('$1月$2日', '$1/$2', '$2.$1', d.getMonth() + 1, d.getDate());
 }
 
 const num = (v: string | undefined): number | undefined => {
@@ -136,7 +144,7 @@ const num = (v: string | undefined): number | undefined => {
 /** The kernel joins a list arg with `, `. */
 const list = (v: string | undefined): string[] => (v ? v.split(', ').filter(Boolean) : []);
 const words = (family: Readonly<Record<string, string>>, prefix: string, v: string[]) =>
-  v.map((x) => family[`${prefix}${x}`] ?? x).join('、');
+  v.map((x) => family[`${prefix}${x}`] ?? x).join(tr('、', ', ', ', '));
 
 /**
  * The values the text table's placeholders take (`apps/text.toml`, its header): the kernel's
@@ -219,7 +227,7 @@ export function line(c: Conclusion, names?: Names): string {
   const head = headline(c, names);
   if (c.level === 'handled') {
     const act = actionText(c);
-    return act ? `${head}，${act}` : head;
+    return act ? tr('$1，$2', '$1, $2', '$1, $2', head, act) : head;
   }
   const more = detail(c, names);
   return more ? `${head} · ${more}` : head;
