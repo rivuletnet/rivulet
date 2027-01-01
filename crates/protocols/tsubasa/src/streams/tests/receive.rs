@@ -176,3 +176,114 @@ fn idle_trim_never_drops_unread_bytes_or_reallocates_between_bursts() {
     assert_eq!(read().as_slice(), b"fin");
     assert_eq!(capacity(), 0);
 }
+
+fn read_chunk(peer: &mut Duplex) -> usize {
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    let std::task::Poll::Ready(Ok(Some(buf))) = peer.recv.as_mut().poll_recv(&mut cx) else {
+        panic!("expected buffered data")
+    };
+    buf.as_slice().len()
+}
+
+fn full_window(readers: usize) -> (Handle, Vec<Duplex>, Streams) {
+    let (handle, mut s) = channel(BufPool::new(1 << 20));
+    let mut peers = Vec::new();
+    let data = vec![42; WINDOW as usize];
+    for i in 0..TOTAL / WINDOW {
+        let (tx, mut rx) = oneshot::channel();
+        s.accept(Open("192.0.2.1:80".parse().unwrap(), tx)).unwrap();
+        peers.push(rx.try_recv().unwrap());
+        let flow = s.flows.get_mut(&(2 * i + 1)).unwrap();
+        s.used += flow.receive(0, &data, false, TOTAL - s.used).unwrap();
+    }
+    assert_eq!(s.used, TOTAL);
+    for peer in &mut peers[..readers] {
+        let mut remaining = WINDOW as usize;
+        while remaining > 0 {
+            remaining -= read_chunk(peer);
+        }
+    }
+    (handle, peers, s)
+}
+
+#[test]
+fn connection_credit_reopens_for_three_readers_with_five_stalled() {
+    let (_handle, _peers, mut s) = full_window(3);
+    let mut credit = BTreeMap::new();
+    for _ in 0..8 {
+        let Some(frame) = s.send_one() else { break };
+        for event in packet::parse(&frame[7..]).unwrap().events() {
+            if let Event::Credit(id, value) = event {
+                assert_eq!(credit.insert(id, value), None);
+            }
+        }
+    }
+    assert_eq!(s.consumed, 3 * WINDOW);
+    for id in [1, 3, 5] {
+        assert_eq!(credit.get(&id), Some(&(2 * WINDOW)));
+    }
+    assert_eq!(credit.get(&0), Some(&(TOTAL + 3 * WINDOW)));
+    assert!(s.send_one().is_none());
+}
+
+#[test]
+fn connection_credit_and_continuous_upload_both_progress() {
+    let (_handle, mut peers, mut s) = full_window(4);
+    let mut buf = s.pool.allocate(0, 16384, 0);
+    buf.append(&[42; 16384]);
+    peers[7].send.as_mut().start_send(buf).unwrap();
+    let mut credit = None;
+    for _ in 0..12 {
+        let frame = s.send_one().unwrap();
+        for event in packet::parse(&frame[7..]).unwrap().events() {
+            if let Event::Credit(0, value) = event {
+                assert_eq!(credit.replace(value), None);
+            }
+        }
+    }
+    assert!(s.sent > 0 && s.sent < 16384);
+    assert_eq!(s.consumed, TOTAL / 2);
+    assert_eq!(credit, Some(TOTAL + TOTAL / 2));
+}
+
+#[tokio::test]
+async fn connection_credit_batches_small_reads_and_wakes_an_idle_sender() {
+    let (_handle, mut peers, mut s) = full_window(0);
+    // Retire the OPENs so no retransmission timer can wake the sender.
+    s.input(&s.frame(&[0, 5, 13, 8, 0, 0, 0]));
+    assert!(s.outgoing.is_empty());
+    assert!(s.send_one().is_none());
+    let read = read_chunk(&mut peers[0]) + read_chunk(&mut peers[1]);
+    assert!(s.send_one().is_none());
+    let frame = tokio::time::timeout(Duration::from_secs(2), s.next())
+        .await
+        .unwrap()
+        .unwrap();
+    let packet = packet::parse(&frame[7..]).unwrap();
+    assert!(s.outgoing.contains_key(&packet.number));
+    assert!(
+        matches!(packet.events().next(), Some(Event::Credit(0, n)) if n == TOTAL + read as u64)
+    );
+    assert!(s.send_one().is_none());
+}
+
+#[test]
+fn connection_credit_waits_for_space_in_the_reliable_window() {
+    let (_handle, _peers, mut s) = full_window(1);
+    // The per-flow grant makes the connection grant eligible.
+    s.send_one().unwrap();
+    while s.can_send() {
+        s.issue(vec![6]);
+    }
+    assert!(s.try_data().is_none());
+    assert_eq!(s.offered, TOTAL);
+    let mut ack = vec![13];
+    put(&mut ack, s.number);
+    ack.extend([0, 0, 0]);
+    let mut report = vec![0, ack.len() as u8];
+    report.extend(ack);
+    s.input(&s.frame(&report));
+    let frame = s.try_data().unwrap();
+    let packet = packet::parse(&frame[7..]).unwrap();
+    assert!(matches!(packet.events().next(), Some(Event::Credit(0, n)) if n == TOTAL + WINDOW));
+}

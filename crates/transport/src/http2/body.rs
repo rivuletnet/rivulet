@@ -118,7 +118,10 @@ impl SendStream for Outgoing {
         }
         self.stream.send_data(Chunk(buf), false).map_err(h2_io)
     }
-    fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+    fn poll_flush(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+        // Return the unused reservation to other streams between bursts.
+        // h2 keeps the capacity needed for data already queued.
+        self.stream.reserve_capacity(0);
         Poll::Ready(Ok(()))
     }
     fn poll_close(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
@@ -256,5 +259,88 @@ impl RecvStream for Incoming {
     }
     fn set_alloc_hint(mut self: Pin<&mut Self>, hint: AllocHint) {
         self.hint = hint;
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use std::{future::poll_fn, time::Duration};
+    use tokio::time::{sleep, timeout};
+
+    pub(crate) async fn check_shared_window<S: SendStream + Unpin>(
+        wrap: impl Fn(h2::SendStream<Chunk>, BufPool) -> S,
+    ) {
+        let pool = BufPool::new(128 << 10);
+        let (client, server) = tokio::io::duplex(4096);
+        let (tx, connection) = h2::client::Builder::new()
+            .handshake::<_, Chunk>(client)
+            .await
+            .unwrap();
+        tokio::spawn(connection);
+        let mut server = h2::server::handshake(server).await.unwrap();
+        let mut open = async || {
+            let request = http::Request::post("https://localhost/").body(()).unwrap();
+            let (response, send) = tx
+                .clone()
+                .ready()
+                .await
+                .unwrap()
+                .send_request(request, false)
+                .unwrap();
+            let (request, respond) = server.accept().await.unwrap().unwrap();
+            (send, request.into_body(), response, respond)
+        };
+        let (mut fill, mut held, _response, _respond) = open().await;
+        let (a, mut recv_a, _response_a, _respond_a) = open().await;
+        let (b, mut recv_b, _response_b, _respond_b) = open().await;
+        tokio::spawn(poll_fn(move |cx| server.poll_closed(cx)));
+
+        // Leave only two bytes of the initial connection window. Keep the
+        // stream windows open and withhold WINDOW_UPDATE until both are used.
+        const FILL: usize = 65_535 - 2;
+        let mut buf = pool.allocate(0, FILL, 0);
+        buf.append_zeroed(FILL).unwrap();
+        fill.send_data(Chunk(buf), true).unwrap();
+        while let Some(data) = held.data().await {
+            data.unwrap();
+        }
+        assert_eq!(held.flow_control().used_capacity(), FILL);
+
+        let write = async |send: &mut S, byte| {
+            poll_fn(|cx| Pin::new(&mut *send).poll_ready(cx))
+                .await
+                .unwrap();
+            let mut buf = pool.allocate(0, 1, 0);
+            buf.append(&[byte]);
+            Pin::new(&mut *send).start_send(buf).unwrap();
+            poll_fn(|cx| Pin::new(&mut *send).poll_flush(cx))
+                .await
+                .unwrap();
+        };
+        let mut a = wrap(a, pool.clone());
+        let mut b = wrap(b, pool.clone());
+        write(&mut a, b'a').await;
+        assert_eq!(recv_a.data().await.unwrap().unwrap(), &b"a"[..]);
+        timeout(Duration::from_secs(1), write(&mut b, b'b'))
+            .await
+            .expect("flushed stream A held the last byte of connection capacity");
+        assert_eq!(recv_b.data().await.unwrap().unwrap(), &b"b"[..]);
+
+        let mut next = std::pin::pin!(write(&mut a, b'c'));
+        assert!(futures_util::poll!(&mut next).is_pending());
+        held.flow_control().release_capacity(FILL).unwrap();
+        // Check the timer first so a missed wake cannot pass on a final poll.
+        tokio::select! {
+            biased;
+            _ = sleep(Duration::from_secs(1)) => panic!("WINDOW_UPDATE did not wake A"),
+            () = next => {}
+        }
+        assert_eq!(recv_a.data().await.unwrap().unwrap(), &b"c"[..]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn flushed_stream_shares_connection_window() {
+        check_shared_window(|stream, pool| Outgoing::with_buffers(pool, stream, false)).await;
     }
 }

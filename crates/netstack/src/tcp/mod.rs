@@ -342,6 +342,8 @@ pub(crate) enum Control {
     PressureRelieved,
     /// The receive half is gone.
     ReceiverGone(ConnId),
+    /// The sender has local room but needs a larger share of the stack.
+    WaitForShare(ConnId),
     /// The send half is gone without closing: the connection is aborted.
     SendDropped(ConnId),
     /// Open a connection.

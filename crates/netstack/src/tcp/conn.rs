@@ -415,7 +415,7 @@ pub(crate) struct Conn {
     // Receive side.
     irs: u64,
     rcv_nxt: u64,
-    /// Right edge of the window last advertised.
+    /// Furthest right edge promised to the peer, including earlier ACKs.
     rcv_adv: u64,
     last_ack_sent: u64,
     ooo: Ooo,
@@ -447,6 +447,8 @@ pub(crate) struct Conn {
     pub(crate) timer_key: Option<Instant>,
     pub(crate) wake_recv_queued: bool,
     pub(crate) wake_send_queued: bool,
+    /// Queue length indexing this connection in the send share waiters.
+    pub(crate) share_wait: Option<i64>,
     /// Whether the connection is on the list of windows limited by memory
     /// pressure.
     pub(crate) pressure_listed: bool,
@@ -600,6 +602,7 @@ impl Conn {
             defer_at: None,
             wake_recv_queued: false,
             wake_send_queued: false,
+            share_wait: None,
             pressure_listed: false,
             rx_ms: 0,
             end_reason: EndReason::None,
@@ -1615,10 +1618,11 @@ impl Conn {
         let wnd = self.rcv_window(env);
         let promised = self.rcv_adv.saturating_sub(self.rcv_nxt);
         let shift = if syn { 0 } else { self.neg.rcv_shift };
-        let unit = 1u64 << shift;
-        // Never move the right edge back (RFC 9293 section 3.8.6.2.2).
-        let field = (wnd >> shift).max(promised.div_ceil(unit)).min(0xffff);
-        self.rcv_adv = self.rcv_nxt + (field << shift);
+        // Rounding up on every sub-unit ACK would grow the window even
+        // with a stalled reader. Round down on the wire but still accept
+        // everything covered by earlier advertisements (RFC 7323 §2.4).
+        let field = (wnd.max(promised) >> shift).min(0xffff);
+        self.rcv_adv = self.rcv_adv.max(self.rcv_nxt + (field << shift));
         self.arm_window_notify(env);
         field as u16
     }
@@ -2129,11 +2133,6 @@ impl Conn {
             self.end_reason = EndReason::Aborted;
             self.release(EndReason::Aborted);
         }
-        // Unacknowledged data will never be acknowledged now.
-        let left: usize = self.sndbuf.iter().map(|(_, b)| b.len()).sum();
-        if left > 0 {
-            self.shared.unqueued(left, global);
-            self.sndbuf.clear();
-        }
+        self.shared.finish_send(global);
     }
 }
