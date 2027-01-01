@@ -53,7 +53,7 @@ RIVULET_BUNDLE_ID = com.example.rivulet
 
 ## Локальные проверки
 
-В macOS скрипт `scripts/check.sh` с `--dev` или `--host` запускает до четырёх задач сборки Cargo параллельно. Для нескольких рабочих деревьев можно указать меньший предел в каждом. Число потоков для тестов задаётся отдельно.
+В macOS команды `scripts/check.sh --dev` и `scripts/check.sh --host` запускают до четырёх задач сборки Cargo параллельно. Для нескольких рабочих деревьев можно указать меньший предел в каждом. Число потоков для тестов задаётся отдельно.
 
 ```sh
 CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=2 scripts/check.sh --dev rivulet-transport pool

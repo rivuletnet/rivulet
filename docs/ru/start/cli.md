@@ -51,7 +51,7 @@ sudo rivulet why example.org
 sudo rivulet profiles add https://provider.example.org/profile --select
 sudo rivulet groups list
 sudo rivulet groups list 节点选择
-sudo rivulet groups select 节点选择 '日本 01'
+sudo rivulet groups select 节点选择 'Япония 01'
 ```
 
 Подставьте свой адрес подписки и имена группы и узла. Сначала найдите группу с ручным выбором через `groups list`, затем выполните `groups list имя_группы`. Вы увидите доступных участников, текущий выбор и результаты последнего замера задержки. Имена с пробелами заключайте в кавычки. Для ручной настройки отредактируйте один из [примеров конфигурации](../examples/index.md), проверьте результат через `sudo rivulet config plan файл` и примените его командой `sudo rivulet config apply файл`.

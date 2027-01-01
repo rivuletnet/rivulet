@@ -26,7 +26,7 @@
 | --- | --- |
 | SOCKS | 1080 |
 | HTTP | 80, с TLS — 443 |
-| Naive、AnyTLS、Hysteria2、Trojan、TUIC、MASQUE、TrustTunnel | 443 |
+| Naive, AnyTLS, Hysteria2, Trojan, TUIC, MASQUE, TrustTunnel | 443 |
 | VLESS, VMess | С TLS — 443, иначе порт обязателен |
 | Snell, Shadowsocks, Tsubasa | Порт обязателен |
 

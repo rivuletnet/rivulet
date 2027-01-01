@@ -154,7 +154,7 @@ IP назначения входит в указанный диапазон. Д�
 | --- | --- |
 | macOS | `package_name` (идентификатор приложения, например `com.apple.Safari`), `process_name`, `process_path` |
 | Windows | `process_name` (включая `.exe`), `process_path` без учёта регистра |
-| Linux | `process_name`、`process_path` |
+| Linux | `process_name`, `process_path` |
 | Android | `package_name` |
 | iOS | Не поддерживается, условие всегда ложно |
 

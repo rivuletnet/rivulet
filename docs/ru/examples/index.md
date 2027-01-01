@@ -72,7 +72,7 @@ rivulet --state-dir "$state" config check examples/daily.jsonc
 
 ### Собственные узлы
 
-Домены `.cn` доступны напрямую. Остальной UDP идёт через Гонконг, TCP — через Токио. В режиме `global` все подключения, кроме локальной сети и устройств Tailscale, идут через группу «日常线路» (повседневный маршрут). Узел в Токио не поддерживает UDP, поэтому его передаёт узел в Гонконге из той же группы. В настройках устройства включены TUN и веб-панель. Создайте хеш пароля панели командой `rivulet passwd`.
+Домены `.cn` доступны напрямую. Остальной UDP идёт через Гонконг, TCP — через Токио. В режиме `global` все подключения, кроме локальной сети и устройств Tailscale, идут через группу «Повседневный маршрут» (`日常线路`). Узел в Токио не поддерживает UDP, поэтому его передаёт узел в Гонконге из той же группы. В настройках устройства включены TUN и веб-панель. Создайте хеш пароля панели командой `rivulet passwd`.
 
 Файлы [`daily.jsonc`](https://github.com/rivuletnet/rivulet/blob/main/examples/daily.jsonc) и [`daily.device.json`](https://github.com/rivuletnet/rivulet/blob/main/examples/daily.device.json).
 
@@ -90,7 +90,7 @@ rivulet --state-dir "$state" config check examples/daily.jsonc
 
 ### Ручная группа и локальный набор правил
 
-Сначала реклама блокируется по локальному и удалённому наборам, указанные сайты открываются через группу «日常线路» (повседневный маршрут), остальные — напрямую. Путь `rules/blocked.json` задан относительно файла конфигурации. Сохраните оба файла. На телефоне нельзя приложить дополнительный файл, поэтому используйте удалённый набор.
+Сначала реклама блокируется по локальному и удалённому наборам, указанные сайты открываются через группу «Повседневный маршрут» (`日常线路`), остальные — напрямую. Путь `rules/blocked.json` задан относительно файла конфигурации. Сохраните оба файла. На телефоне нельзя приложить дополнительный файл, поэтому используйте удалённый набор.
 
 Файлы [`selector.jsonc`](https://github.com/rivuletnet/rivulet/blob/main/examples/selector.jsonc), [`selector.device.json`](https://github.com/rivuletnet/rivulet/blob/main/examples/selector.device.json) и [`rules/blocked.json`](https://github.com/rivuletnet/rivulet/blob/main/examples/rules/blocked.json).
 
