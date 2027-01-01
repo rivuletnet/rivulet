@@ -299,11 +299,18 @@ private struct RuleRow: View {
         } words: {
             let route = RouteWords(model: model, outbound: o.rule["to"]?.stringValue, reject: RuleText.isReject(o.rule),
                                    drop: o.rule["method"]?.stringValue == "drop", brief: true)
-            HStack(spacing: 6) {
-                Text(RuleText.title(o.rule)).fontWeight(matched ? .semibold : .regular)
-                    .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            let title = Text(RuleText.title(o.rule)).fontWeight(matched ? .semibold : .regular)
+                .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
                 if !size.isAccessibilitySize {
-                    route.layoutPriority(1).frame(maxWidth: 76, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
+                    HStack(spacing: 6) {
+                        title
+                        route.fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    if !size.isAccessibilitySize { route }
                 }
             }
             let note = model.layout.beside(o.index)

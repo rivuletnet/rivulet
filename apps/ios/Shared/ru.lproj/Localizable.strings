@@ -39,6 +39,7 @@
 "Back to live" = "В реальном времени";
 "Back" = "Назад";
 "Blank configuration…" = "Пустая конфигурация…";
+"Blocks" = "Блок";
 "Blocked" = "Заблокировано";
 "By exit" = "По выходам";
 "Bypass VPN" = "В обход VPN";
@@ -200,6 +201,7 @@
 "Let finish" = "Дождаться завершения";
 "License" = "Лицензия";
 "Loading…" = "Загрузка…";
+"Live" = "В сети";
 "Local nodes" = "Локальные";
 "Local proxy" = "Локальный прокси";
 "Logs" = "Журнал";

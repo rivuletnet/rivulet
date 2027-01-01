@@ -45,6 +45,7 @@
 "Back to live" = "回到实时";
 "Back" = "返回";
 "Blank configuration…" = "空白配置…";
+"Blocks" = "拦截";
 "Blocked" = "已拦截";
 "By exit" = "各出口";
 "Bypass VPN" = "不接管";
@@ -206,6 +207,7 @@
 "Let finish" = "自然结束";
 "License" = "许可证";
 "Loading…" = "读取中…";
+"Live" = "活动";
 "Local nodes" = "本地节点";
 "Local proxy" = "本机代理";
 "Logs" = "日志";

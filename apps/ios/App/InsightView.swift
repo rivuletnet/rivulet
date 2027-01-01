@@ -65,7 +65,7 @@ private struct ModeSwitch: View {
                         .padding(.horizontal, 4).frame(minWidth: 17, minHeight: 17).background(Theme.reject, in: Capsule())
                         .accessibilityLabel(phoneText("\(count) active issues"))
                 }
-            }.font(.system(size: 15)).frame(minWidth: 68, minHeight: 34).padding(.horizontal, count > 0 ? 6 : 0)
+            }.font(.system(size: 15)).frame(minWidth: 68, minHeight: 34).padding(.horizontal, 8)
         }
     }
 }

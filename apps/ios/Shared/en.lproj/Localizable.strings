@@ -38,6 +38,7 @@
 "Back to live" = "Back to live";
 "Back" = "Back";
 "Blank configuration…" = "Blank configuration…";
+"Blocks" = "Blocked";
 "Blocked" = "Blocked";
 "By exit" = "By exit";
 "Bypass VPN" = "Bypass VPN";
@@ -199,6 +200,7 @@
 "Let finish" = "Let finish";
 "License" = "License";
 "Loading…" = "Loading…";
+"Live" = "Live";
 "Local nodes" = "Local";
 "Local proxy" = "Local proxy";
 "Logs" = "Logs";

@@ -99,7 +99,14 @@ private struct LinkControls: View {
     var body: some View {
         VStack(spacing: 8) {
             Picker(phoneText("Status"), selection: Binding(get: { state.status }, set: { state.selectStatus($0) })) {
-                ForEach(InsightConnections.Show.allCases, id: \.self) { Text($0.title + (board.loaded ? " \(board.totals[$0] ?? 0)" : "")).tag($0) }
+                ForEach(InsightConnections.Show.allCases, id: \.self) { status in
+                    let label = switch status {
+                    case .active: phoneText("Live")
+                    case .rejected: phoneText("Blocks")
+                    default: status.title
+                    }
+                    Text(label + (board.loaded ? " \(board.totals[status] ?? 0)" : "")).tag(status)
+                }
             }.pickerStyle(.segmented).labelsHidden()
             HStack(spacing: 10) {
                 ScrollView(.horizontal) {

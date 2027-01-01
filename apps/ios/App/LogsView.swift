@@ -51,7 +51,15 @@ private struct LogsList: View {
             .overlay { if rows.isEmpty, model.loaded { empty } }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !rows.isEmpty {
-                    LogNavigator(index: LogIndex(lines), total: matching.count, selected: selected) { locate($0.id) }
+                    let navigator = LogNavigator(index: LogIndex(lines), total: matching.count, selected: selected) { locate($0.id) }
+                    // Long severity labels must never widen the log lines above the index.
+                    ViewThatFits(in: .horizontal) {
+                        navigator
+                        // Keep the timestamp above the graph visible while scrubbing.
+                        ScrollView(.horizontal) { navigator.padding(.top, 28) }
+                            .padding(.top, -28)
+                            .scrollIndicatorsFlash(onAppear: true)
+                    }
                         .padding(.horizontal, 16).padding(.vertical, 2)
                         .workspaceGlass(Capsule())
                         // Over the lines: it comes and goes without moving them.
