@@ -248,7 +248,11 @@ fn progress(
         stalled_flows: totals.iter().filter(|&&n| n == 0).count(),
         longest_idle_seconds: gaps,
         wire_utilization_pct: 100.0 * wire / capacity,
-        transfer_efficiency_pct: (wire > 0.0).then(|| 100.0 * total / wire),
+        transfer_efficiency_pct: if wire > 0.0 {
+            Some(100.0 * total / wire)
+        } else {
+            None
+        },
         effective_utilization_pct: effective,
         utilization_pct: effective,
         unused_mbps: (capacity - wire).max(0.0),
