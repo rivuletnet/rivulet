@@ -22,6 +22,7 @@ public sealed class HomeModel(KernelStore store) : IDisposable
     public event Action? Changed;
     /// <summary>A second arrived or the history was read again.</summary>
     public event Action? TrafficChanged;
+    public event Action<IReadOnlyList<Conclusion>>? Reported;
 
     public Stats? Stats { get; private set; }
     /// <summary>The figures were asked for once, so there is all there can be to show.</summary>
@@ -80,7 +81,11 @@ public sealed class HomeModel(KernelStore store) : IDisposable
         Stats = await stats ?? Stats;
         _outbounds = await outbounds ?? _outbounds;
         _services = await services ?? _services;
-        _conclusions = await conclusions ?? _conclusions;
+        if (await conclusions is { } report)
+        {
+            _conclusions = report;
+            Reported?.Invoke(report);
+        }
         return true;
     }
 

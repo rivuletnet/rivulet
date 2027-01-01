@@ -91,6 +91,8 @@ public sealed partial class Unavailable : Grid
             _looking.Stop();
             return;
         }
+        // Keep the last message while it fades out over the returning figures.
+        if (_store.State == RunState.Running) return;
         // In standby the kernel itself tells us when it starts again.
         if (_store.Status.IsOpen && _store.Loaded) _looking.Stop();
         else if (!_looking.Runs)

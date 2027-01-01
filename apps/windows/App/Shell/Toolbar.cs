@@ -12,15 +12,12 @@ public sealed partial class Toolbar : StackPanel
     private readonly TextBlock _modeLabel = Build.Text("", 13), _captureLabel = Build.Text(L.Get("TrafficCapture"), 13);
     private readonly FrameworkElement _flag = Symbol.WarningFilled.View(12, Theme.Reject);
     private readonly RunButton _run;
-    private readonly ActivityButton _activity;
+    public ActivityButton Activity { get; } = new();
 
     /// <summary>How far what happened stands from what is taken over, while both are there.</summary>
     private double? _apart;
     /// <summary>Whether there is a mode to choose now. The button takes a moment to go.</summary>
     private bool _modes;
-
-    /// <summary>The user looks at what happened.</summary>
-    public event Action? HistoryOpens { add => _activity.Opens += value; remove => _activity.Opens -= value; }
 
     public Toolbar(AppContext app)
     {
@@ -33,7 +30,7 @@ public sealed partial class Toolbar : StackPanel
         _mode.Visibility = Visibility.Collapsed;
         _capture = Build.MenuButton(Build.Row(5, _flag, _captureLabel), CaptureMenu);
         _run = new(store, app.Life);
-        Children.Add(_activity = new(app));
+        Children.Add(Activity);
         Children.Add(_mode);
         Children.Add(_capture);
         Children.Add(_run.Margin(8, 0, 0, 0));
@@ -46,16 +43,16 @@ public sealed partial class Toolbar : StackPanel
     private void MakeRoom()
     {
         double? was = _apart;
-        _apart = _activity.Visibility == Visibility.Visible && _capture.Visibility == Visibility.Visible ? _capture.ActualOffset.X - _activity.ActualOffset.X : null;
+        _apart = Activity.Visibility == Visibility.Visible && _capture.Visibility == Visibility.Visible ? _capture.ActualOffset.X - Activity.ActualOffset.X - Activity.ActualWidth : null;
         if (was is not { } before || _apart is not { } now || before == now) return;
         // The mode shows once there is room for it: the two are never over each other.
         if (now > before) Motion.Fade(_mode, 0, 0);
-        Motion.Across(_activity, 0, 0.2, () =>
+        Motion.Across(Activity, 0, 0.2, () =>
         {
             // The title bar asks where the controls are when it is laid out.
             InvalidateArrange();
             Motion.Fade(_mode, 1, 0.12);
-        }, now - before + Motion.Off(_activity, true));
+        }, now - before + Motion.Off(Activity, true));
     }
 
     public static MenuFlyout ModeMenu(MenuFlyout menu, KernelStore store)

@@ -486,6 +486,11 @@
   <data name="History" xml:space="preserve"><value>История</value></data>
   <data name="HitCount" xml:space="preserve"><value>Совпадения: {0}</value></data>
   <data name="Home" xml:space="preserve"><value>Главная</value></data>
+  <data name="HomeNoticeActivity" xml:space="preserve"><value>Действия на устройстве</value></data>
+  <data name="HomeNoticeClose" xml:space="preserve"><value>Свернуть уведомления</value></data>
+  <data name="HomeNoticeCountFew" xml:space="preserve"><value>{0} уведомления</value></data>
+  <data name="HomeNoticeCountOne" xml:space="preserve"><value>{0} уведомление</value></data>
+  <data name="HomeNoticeCountOther" xml:space="preserve"><value>{0} уведомлений</value></data>
   <data name="HourSuffix" xml:space="preserve"><value> (1 час)</value></data>
   <data name="Hours" xml:space="preserve"><value>{0} ч</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>{0} ч назад</value></data>
