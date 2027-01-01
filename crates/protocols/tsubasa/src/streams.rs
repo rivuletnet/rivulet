@@ -60,6 +60,7 @@ pub(super) struct Streams {
     used: u64,
     consumed: u64,
     offered: u64,
+    credit_due: Option<Instant>,
 }
 
 pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
@@ -73,7 +74,8 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             wake: Arc::default(),
             token,
             flows: BTreeMap::new(),
-            order: VecDeque::new(),
+            // Connection credit (id 0) gets one turn per round, even under load.
+            order: VecDeque::from([0]),
             next_id: 1,
             outgoing: BTreeMap::new(),
             upload: Upload::default(),
@@ -91,6 +93,7 @@ pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
             used: 0,
             consumed: 0,
             offered: TOTAL,
+            credit_due: None,
         },
     )
 }
@@ -142,6 +145,13 @@ impl Streams {
     fn send_one(&mut self) -> Option<Vec<u8>> {
         for _ in 0..self.order.len() {
             let id = self.order.pop_front()?;
+            if id == 0 {
+                self.order.push_back(id);
+                if let Some(frame) = self.connection_credit() {
+                    return Some(frame);
+                }
+                continue;
+            }
             let Some(flow) = self.flows.get_mut(&id) else {
                 continue;
             };
@@ -164,13 +174,32 @@ impl Streams {
                 return Some(self.issue(body));
             }
         }
-        if self.consumed + TOTAL / 2 >= self.offered {
-            self.offered = self.consumed + TOTAL;
-            let mut body = vec![3, 0];
-            put(&mut body, self.offered);
-            return Some(self.issue(body));
+        // An otherwise idle scan may have collected reads after id 0's turn.
+        self.connection_credit()
+    }
+
+    fn connection_credit(&mut self) -> Option<Vec<u8>> {
+        let next = self.consumed + TOTAL;
+        let pending = next - self.offered;
+        // Stalled readers may hold more than half the connection window.
+        // Near exhaustion even a small read must eventually unblock the peer.
+        if pending == 0 || (pending < TOTAL / 2 && self.offered - self.used > WINDOW / 2) {
+            return None;
         }
-        None
+        if pending < WINDOW / 2 {
+            let now = Instant::now();
+            let due = self
+                .credit_due
+                .get_or_insert_with(|| now + Duration::from_millis(10));
+            if now < *due {
+                return None;
+            }
+        }
+        self.credit_due = None;
+        self.offered = next;
+        let mut body = vec![3, 0];
+        put(&mut body, self.offered);
+        Some(self.issue(body))
     }
     // A bounded burst can reuse the outer readiness decision. Never
     // bypass a pending receipt, a due retry or a newly opened flow.
@@ -224,13 +253,15 @@ impl Streams {
             if ready && let Some(packet) = self.send_one() {
                 return Some(packet);
             }
+            let credit_due = self.credit_due.filter(|_| ready);
+            let wake = credit_due.map_or(deadline, |due| due.min(deadline));
             tokio::select! {
                 request=self.open.recv(), if ready=>{
                     if let Some(packet)=self.accept(request?){return Some(packet)}
                 }
                 result=self.stripes.finish(), if self.stripes.busy()=>self.recover(result.ok()?),
                 ()=self.wake.notified()=>{}
-                ()=tokio::time::sleep_until(deadline),if !self.outgoing.is_empty()=>{}
+                ()=tokio::time::sleep_until(wake),if !self.outgoing.is_empty() || credit_due.is_some()=>{}
             }
         }
     }
