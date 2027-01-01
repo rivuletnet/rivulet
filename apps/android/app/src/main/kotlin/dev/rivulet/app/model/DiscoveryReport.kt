@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -58,7 +60,7 @@ class DiscoveryReport(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     enum class Span(private val localized: () -> String, val length: Long) {
-        Day({ "24 小时" }, DAY_MS), Days({ "10 天" }, 10 * DAY_MS);
+        Day({ tr(S.twenty_four_hours) }, DAY_MS), Days({ tr(S.ten_days) }, 10 * DAY_MS);
 
         val title: String get() = localized()
 

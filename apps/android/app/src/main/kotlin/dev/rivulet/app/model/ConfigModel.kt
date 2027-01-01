@@ -1,5 +1,8 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -178,7 +181,7 @@ class ConfigModel(
         }
         if (v == null || parted) {
             if (next != null) profiles = next
-            failure = read?.exceptionOrNull()?.let(KernelStore::message) ?: "配置正在切换"
+            failure = read?.exceptionOrNull()?.let(KernelStore::message) ?: tr(S.switching_configuration)
             loaded = false
             return true
         }
@@ -234,7 +237,7 @@ class ConfigModel(
         outsidePlanError = null
         if (!needsFile) return
         if (text == null) {
-            outsidePlanError = "无法读取配置文件，请检查文件是否存在及读取权限。"
+            outsidePlanError = tr(S.can_t_read_the_configuration_check_the)
             return
         }
         val plan = runCatching {
@@ -242,7 +245,7 @@ class ConfigModel(
         }.getOrNull()
         if (path != p || generation != g || text != diskText) return
         outsidePlan = plan?.takeIf { it.baseGeneration == g }
-        if (outsidePlan == null) outsidePlanError = "看不出改了什么，请检查文件内容后重试。"
+        if (outsidePlan == null) outsidePlanError = tr(S.can_t_identify_changes_check_the_file)
     }
 
     private val baseDir: String?
@@ -254,10 +257,10 @@ class ConfigModel(
         val g = generation ?: return
         val p = path ?: return
         if (busy || !loaded || !needsFile || outsidePlan?.baseGeneration != g) return
-        run("应用失败") {
+        run(tr(S.couldn_t_apply)) {
             val live = store.connection.call(Methods.configGet)
             if (live.file.path != p || live.generation != g || readFile(p) != text || path != p || generation != g) {
-                error("配置或文件已变，请核对新的预览后再应用。")
+                error(tr(S.configuration_or_file_changed_review_the_new))
             }
             store.connection.call(Methods.configApply, Apply(actor = KernelStore.ACTOR, baseDir = baseDir, baseGeneration = g, input = ConfigInput.Config(text)))
         }
@@ -305,7 +308,7 @@ class ConfigModel(
         switched = null
         seen = if (shown) scope.launch { delay(SEEN_MS) } else null
         run(
-            "切换失败",
+            tr(S.switch_failed),
             told = if (shown) ::switchEnded else null,
             after = { done ->
                 // Another read can have taken the place of the one after the switch.
@@ -321,21 +324,21 @@ class ConfigModel(
     }
 
     /** A copy of [from] (the current one when null). */
-    fun copy(name: String, from: String?, then: () -> Unit = {}) = run("新建失败", then) { store.call(Methods.profileCreate, NewProfile(from = from, name = name)) }
+    fun copy(name: String, from: String?, then: () -> Unit = {}) = run(tr(S.creation_failed), then) { store.call(Methods.profileCreate, NewProfile(from = from, name = name)) }
 
     /** A configuration with this device's own sections and nothing that routes yet. */
-    fun createBlank(name: String, then: () -> Unit = {}) = run("新建失败", then) {
+    fun createBlank(name: String, then: () -> Unit = {}) = run(tr(S.creation_failed), then) {
         val f = store.configView().file.config
         store.call(Methods.profileCreate, NewProfile(config = ImportPlan.blankProfile(f), name = name))
     }
 
-    fun rename(name: String, newName: String, then: () -> Unit = {}) = run("改名失败", then) { store.call(Methods.profileRename, RenameProfile(name = name, newName = newName)) }
+    fun rename(name: String, newName: String, then: () -> Unit = {}) = run(tr(S.rename_failed), then) { store.call(Methods.profileRename, RenameProfile(name = name, newName = newName)) }
 
-    fun delete(name: String, then: () -> Unit = {}) = run("删除失败", then) { store.call(Methods.profileDelete, ProfileName(name = name)) }
+    fun delete(name: String, then: () -> Unit = {}) = run(tr(S.delete_failed), then) { store.call(Methods.profileDelete, ProfileName(name = name)) }
 
-    fun revoke(o: Overlay) = run("撤销失败") { store.connection.call(Methods.overlayRemove, RemoveOverlay(actor = KernelStore.ACTOR, id = o.id)) }
+    fun revoke(o: Overlay) = run(tr(S.undo_failed)) { store.connection.call(Methods.overlayRemove, RemoveOverlay(actor = KernelStore.ACTOR, id = o.id)) }
 
-    fun rollback(generation: Long) = run("回退失败") { store.call(Methods.configRollback, Rollback(actor = KernelStore.ACTOR, generation = generation, profile = using)) }
+    fun rollback(generation: Long) = run(tr(S.rollback_failed)) { store.call(Methods.configRollback, Rollback(actor = KernelStore.ACTOR, generation = generation, profile = using)) }
 
     /** Does [body], then reads everything again; [then] only when it went well. What went wrong is
      * [told] on the page or at the bottom of the screen. */
@@ -351,7 +354,7 @@ class ConfigModel(
             } catch (e: Exception) {
                 // Not at once, or the button would seem not to have been pressed.
                 if (told != null) seen?.join()
-                "$what：${KernelStore.message(e)}".let { if (told != null) told(it) else store.actionError = it }
+                "$what${Format.colon}${KernelStore.message(e)}".let { if (told != null) told(it) else store.actionError = it }
             }
             // The kernel says so with an event while it runs.
             if (done && !(store.runs && store.status.isOpen)) store.changed()

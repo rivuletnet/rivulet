@@ -142,7 +142,7 @@ fun FormDivider(start: Dp = FormInset) = Hairline(Modifier.padding(start = start
 @Composable
 fun FormValueRow(label: String, value: String, onClick: (() -> Unit)? = null, valueColor: Color = Data.colors.t3, chevron: Boolean = onClick != null) {
     FormRow(onClick = onClick) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.bodyLarge.tabular, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (chevron) Chevron()
     }

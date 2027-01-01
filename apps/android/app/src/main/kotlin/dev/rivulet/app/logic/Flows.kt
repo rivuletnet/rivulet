@@ -46,7 +46,7 @@ fun transferEvidence(transfer: FlowTransfer?): List<String> = buildList {
 }
 
 val ProtocolObservation.label: String
-    get() = tr(S.ms, protocol?.uppercase() ?: tr(S.unrecognized_931), elapsedMs)
+    get() = tr(S.ms, protocol?.uppercase() ?: tr(S.unrecognized_status), elapsedMs)
 
 /** Values that many connections have alike, held once: the kernel says them again with each. */
 class Alike {
@@ -175,7 +175,7 @@ data class FlowRow(
             kind != Kind.Active -> tr(S.ended)
             state == FlowState.Connecting -> tr(S.establishing)
             state == FlowState.Dropped -> tr(S.dropped)
-            else -> tr(S.active_935)
+            else -> tr(S.active_flow)
         }
 
     /** Prefer a package over a process name, including for flows from a secondary process. */
@@ -272,7 +272,7 @@ data class FlowRow(
                 FlowEndReason.Shutdown -> Phrase.reason("flow.shutdown")
                 is FlowEndReason.Unknown -> reason.raw
             }
-            return error?.let { "$base：$it" } ?: base
+            return error?.let { "$base${Format.colon}$it" } ?: base
         }
 
         /** A failed flow's failure in a word or two, for the list; null when it did not fail.
@@ -326,13 +326,13 @@ data class FlowRow(
                 RejectCause.Observation -> tr(S.unreachable)
                 is RejectCause.Unknown -> cause.raw
             }
-            return if (method == RejectMethod.Drop) tr(S.dropped_942, why) else why
+            return if (method == RejectMethod.Drop) tr(S.dropped_reason, why) else why
         }
 
         /** The rule that refused a flow, named as other rules are: its name, its number, `默认`;
          * `—` for a refusal no rule made. Null without a code, to show the kernel's reason. */
         fun rejectedRule(code: ReasonCode?, params: Map<String, JsonElement>?, reason: String): String? = when (code) {
-            ReasonCode.RouteRuleRejected -> params?.get("rule_name").string ?: params?.get("rule").long?.let { tr(S.rule, it + 1) } ?: tr(S.action_default_356)
+            ReasonCode.RouteRuleRejected -> params?.get("rule_name").string ?: params?.get("rule").long?.let { tr(S.rule, it + 1) } ?: tr(S.default_label)
             ReasonCode.RouteFlowLimit, ReasonCode.RouteNoRoute -> "—"
             null, is ReasonCode.Unknown -> null
             // What no rule did tells its reason in the kernel's own English.
@@ -340,7 +340,7 @@ data class FlowRow(
         }
 
         fun domainSourceLabel(s: DomainSource): String = when (s) {
-            DomainSource.Request -> tr(S.from_inbound_943)
+            DomainSource.Request -> tr(S.from_inbound_label)
             DomainSource.Fakeip -> "FakeIP"
             DomainSource.Reverse -> tr(S.reverse_dns)
             DomainSource.Sniff -> tr(S.detection)
@@ -357,7 +357,7 @@ fun unnamedRule(reason: String): Int? = Regex("^rule (\\d+)(?![\\d ]*\\()").find
  * rules from 1 here); `final` → `默认`. */
 fun ruleFromSummary(reason: String): String {
     if (reason.startsWith("inferred route.lan_direct ")) return tr(S.direct_lan)
-    if (reason.startsWith("final")) return tr(S.action_default_356)
+    if (reason.startsWith("final")) return tr(S.default_label)
     if (reason.startsWith("rule ")) {
         val m = Regex("^rule (\\d+)(?: \\(([^)]*)\\))?").find(reason)
         if (m != null) {

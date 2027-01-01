@@ -2,6 +2,8 @@ package dev.rivulet.app.logic
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.quantity
+import dev.rivulet.app.R
 import dev.rivulet.control.ConfigFact
 import dev.rivulet.control.ConfigFacts
 import dev.rivulet.control.ConfigImportFragment
@@ -49,7 +51,7 @@ data class CleaningStep(
     val order: SortOrder = SortOrder.Name,
 ) {
     enum class Kind(private val localized: () -> String) {
-        Include({ "保留" }), Exclude({ tr(S.remove_475) }), Rename({ tr(S.rename_473) }), Dedupe({ "去重" }), Sort({ tr(S.sort) });
+        Include({ tr(S.keep) }), Exclude({ tr(S.remove_action) }), Rename({ tr(S.rename_action) }), Dedupe({ tr(S.deduplicate) }), Sort({ tr(S.sort) });
 
         val title: String get() = localized()
     }
@@ -69,8 +71,8 @@ data class CleaningStep(
     /** What stops the step from being written, in a word. */
     val problem: String?
         get() = when (kind) {
-            Kind.Include, Kind.Exclude -> if (pattern.isEmpty()) "缺正则" else null
-            Kind.Rename -> if (renames.isEmpty() || renames.any { it.first.isEmpty() }) "缺正则" else null
+            Kind.Include, Kind.Exclude -> if (pattern.isEmpty()) tr(S.missing_regex) else null
+            Kind.Rename -> if (renames.isEmpty() || renames.any { it.first.isEmpty() }) tr(S.missing_regex) else null
             Kind.Dedupe, Kind.Sort -> null
         }
 
@@ -112,11 +114,11 @@ object Cleaning {
 
     /** What a step did, in a few words: `去掉 4`, `改名 12`, `移动 3`. */
     fun effect(e: ProcessEffect): String = when (e) {
-        is ProcessEffect.Include -> "去掉 ${e.value}"
-        is ProcessEffect.Exclude -> "去掉 ${e.value}"
-        is ProcessEffect.Dedupe -> "去掉 ${e.value}"
-        is ProcessEffect.Rename -> Phrase.part(TextTable.event["subscription_updated"], "renamed", "${e.value.changed.size}") + if (e.value.errors > 0) " · 跳过 ${e.value.errors}" else ""
-        is ProcessEffect.Sort -> "移动 ${e.value.moved}"
+        is ProcessEffect.Include -> tr(S.remove_count, e.value)
+        is ProcessEffect.Exclude -> tr(S.remove_count, e.value)
+        is ProcessEffect.Dedupe -> tr(S.remove_count, e.value)
+        is ProcessEffect.Rename -> Phrase.part(TextTable.event["subscription_updated"], "renamed", "${e.value.changed.size}") + if (e.value.errors > 0) tr(S.skip_count_suffix, e.value.errors) else ""
+        is ProcessEffect.Sort -> tr(S.move, e.value.moved)
     }
 
     /** The names before and after a rename step. */
@@ -150,7 +152,7 @@ object Cleaning {
     /** Used quota (0 to 1) and `剩余 12 GB · 到期 2026-12-31`, from the provider's quota header. */
     fun quota(u: UserInfo?): Pair<Double, String>? {
         val (left, share) = allowance(u) ?: return null
-        return 1 - share to listOfNotNull(tr(S.left, left), expiry(u)?.let { "到期 $it" }).joinToString(" · ")
+        return 1 - share to listOfNotNull(tr(S.left, left), expiry(u)?.let { tr(S.expiry_date, it) }).joinToString(" · ")
     }
 
     /** `2027-06-03 到期`, near as `4 天后到期` in the week before; that it is over after it. */
@@ -159,7 +161,7 @@ object Cleaning {
         val end = (u?.expire?.takeIf { it > 0 } ?: return null) * 1000
         val days = (end - now) / 86_400_000.0
         if (days >= 7) return tr(S.expires, expiry(u)) to false
-        val at = if (days < 1) Format.until(end, now) else "${ceil(days).toLong()} 天后"
+        val at = if (days < 1) Format.until(end, now) else quantity(R.plurals.days_left, ceil(days).toInt())
         return TextTable.fill(TextTable.attention.getValue("subscription_expiring"), mapOf("expire_day" to at)) to true
     }
 
@@ -173,8 +175,8 @@ object Cleaning {
 
     /** A source's kind in a word. */
     fun kind(t: RuleSetType?): String = when (t) {
-        RuleSetType.Local -> "本地"
-        RuleSetType.Remote -> "远程"
+        RuleSetType.Local -> tr(S.local)
+        RuleSetType.Remote -> tr(S.remote)
         is RuleSetType.Unknown -> t.raw
         null -> tr(S.node_sources)
     }
@@ -183,9 +185,9 @@ object Cleaning {
     fun change(c: SubscriptionChange): String =
         listOfNotNull(
             c.added.takeIf { it > 0 }?.let { Phrase.part(TextTable.event["subscription_updated"], "added", "$it") },
-            c.removed.takeIf { it > 0 }?.let { "去掉 $it" },
+            c.removed.takeIf { it > 0 }?.let { tr(S.remove_count, it) },
             c.renamed.takeIf { it > 0 }?.let { Phrase.part(TextTable.event["subscription_updated"], "renamed", "$it") },
-        ).joinToString(" · ").ifEmpty { "没有变化" }
+        ).joinToString(" · ").ifEmpty { tr(S.no_changes) }
 
     /** A source's node without the `source/` prefix. */
     fun short(tag: String, source: String): String = if (tag.startsWith("$source/")) tag.substring(source.length + 1) else tag
@@ -250,7 +252,7 @@ object ConfigPatch {
 /** New configurations and node sources made from the file in use. The macOS App's `ImportPlan`. */
 object ImportPlan {
     /** 粘贴 with an empty clipboard. */
-    const val NOTHING_PASTED = "剪贴板是空的"
+    val NOTHING_PASTED: String get() = tr(S.clipboard_is_empty)
 
     /** The sections a provider supplies; a managed file must not have them. */
     val providerSections = listOf("nodes", "groups", "subscriptions", "rules", "final", "rule_sets", "dns")
@@ -444,7 +446,7 @@ object ImportPlan {
     /** What stands before and after `://`, however that was mistyped. */
     private val START = Regex("""([a-z][a-z0-9+.\-]*)(?:[:;：；][/／\\]{0,2}|[/／\\]{2})(\S*)""", RegexOption.IGNORE_CASE)
     private val WEB = listOf("http", "https")
-    private const val NO_HOST = "https:// 后面缺域名"
+    private val NO_HOST: String get() = tr(S.missing_domain_after_https)
 
     /** `htp`, `ttps`, `httsp`: whether one letter more, less or other, or two swapped, makes [scheme] one of [WEB]. */
     private fun nearlyWeb(scheme: String): Boolean = WEB.any { web ->
@@ -472,11 +474,11 @@ object ImportPlan {
     fun addressProblem(text: String): String? {
         val t = text.trim()
         if (address(t) != null || listOf("https://", "http://").any { it.startsWith(t, ignoreCase = true) }) return null
-        if (t.any(Char::isWhitespace)) return "地址里有空格或换行"
-        if (IP_FIRST.matches(t)) return "缺开头的 https:// 或 http://"
+        if (t.any(Char::isWhitespace)) return tr(S.address_contains_spaces_or_line_breaks)
+        if (IP_FIRST.matches(t)) return tr(S.missing_https_or_http_prefix)
         val (scheme, rest) = start(t)?.takeIf { (scheme, _) -> scheme in WEB || nearlyWeb(scheme) || "://" in t } ?: return Phrase.reason("import.invalid_url")
-        if (scheme !in WEB) return "开头要是 https:// 或 http://"
-        return if (rest.isEmpty() || rest.first() in "/?") NO_HOST else "地址写得不对"
+        if (scheme !in WEB) return tr(S.start_with_https_or_http)
+        return if (rest.isEmpty() || rest.first() in "/?") NO_HOST else tr(S.invalid_address)
     }
 
     /** [addressProblem] of what can only be meant as an address, where a node's link or a whole
@@ -490,7 +492,7 @@ object ImportPlan {
     /** The host of an address, for a line that names a provider. */
     fun host(url: String): String = runCatching {
         URI(url).takeIf { it.scheme?.lowercase() in setOf("http", "https") }?.host
-    }.getOrNull() ?: "订阅地址"
+    }.getOrNull() ?: tr(S.subscription_url)
 
     /** A configuration's name is 1 to 100 bytes, without / \ : and not starting with a dot, and
      * not what the kernel calls the file it is started with while that has no name. */
@@ -504,7 +506,7 @@ object ImportPlan {
     fun profileName(file: String, taken: Set<String>): String {
         var base = file.substringBeforeLast('.').filter { it !in "/\\:\n\r" }.trim().trimStart('.')
         while (base.toByteArray().size > 90) base = base.dropLast(1)
-        if (base.isEmpty() || base == "默认") base = "导入的配置"
+        if (base.isEmpty() || base == "默认") base = tr(S.imported_configuration)
         var name = base
         var n = 2
         while (name in taken) name = "$base ${n++}"
@@ -536,8 +538,8 @@ data class SelectionWhy(
 
         fun of(fact: ConfigFact): SelectionWhy {
             val text = when (val s = fact.source) {
-                is FactSource.Explicit -> if (s.value.document == FactDocument.RuntimeState) "沿用之前的选择" else "组的默认成员"
-                is FactSource.Derived, is FactSource.Default -> "第一个成员"
+                is FactSource.Explicit -> if (s.value.document == FactDocument.RuntimeState) tr(S.previous_selection) else tr(S.group_default)
+                is FactSource.Derived, is FactSource.Default -> tr(S.first_member)
             }
             val lost = (fact.status as? FactStatus.Invalid)?.value?.params?.get("member")?.string
             return SelectionWhy(text, lost)

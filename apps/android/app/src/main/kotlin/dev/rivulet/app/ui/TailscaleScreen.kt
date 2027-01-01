@@ -191,7 +191,7 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
                     unavailable -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (missing.isNotEmpty()) {
                             val fields = store.catalog.deviceEndpointFields()
-                            Caption(tr(S.missing) + missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
+                            Caption(tr(S.missing) + missing.joinToString(Format.listSeparator) { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
                         QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
@@ -317,7 +317,7 @@ private fun DeviceBar(model: TailscaleModel, ts: TailscaleStatus, shown: Int) {
             }
         }
         Text(
-            if (model.narrowed) tr(S.devices, shown, ts.peers.size) else tr(S.devices_724, ts.peers.size),
+            if (model.narrowed) tr(S.devices, shown, ts.peers.size) else tr(S.devices_count, ts.peers.size),
             style = MaterialTheme.typography.bodySmall.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -383,7 +383,7 @@ private fun PeerReach(p: TailscalePeer, now: Long) {
 }
 
 /** `37 ms`, `<1 ms`. */
-internal fun latencyText(ms: Double): String = if (ms < 1) "<1 ms" else "${ms.roundToLong()} ms"
+internal fun latencyText(ms: Double): String = if (ms < 1) "<1 ${Format.millis}" else "${ms.roundToLong()} ${Format.millis}"
 
 /** Text that copies itself when tapped. */
 @Composable

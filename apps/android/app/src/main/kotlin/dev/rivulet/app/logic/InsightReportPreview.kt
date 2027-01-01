@@ -39,7 +39,7 @@ class InsightReportPreview private constructor(
 
     companion object {
         val defaults = setOf(ReportCategory.Nodes, ReportCategory.Services, ReportCategory.Apps)
-        val labels = linkedMapOf(
+        val labels get() = linkedMapOf(
             ReportCategory.Addresses to tr(S.ip_address), ReportCategory.Domains to tr(S.domain),
             ReportCategory.Networks to Phrase.kind("network"), ReportCategory.Nodes to Phrase.kind("node"),
             ReportCategory.Services to tr(S.service), ReportCategory.Apps to Phrase.kind("app"),

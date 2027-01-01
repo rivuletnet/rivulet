@@ -14,7 +14,7 @@ import dev.rivulet.control.TextTable
 object InsightConnections {
     /** Which connections count: the toolbar's 全部、活动、失败、拦截. */
     enum class Show(private val localized: () -> String) {
-        All({ tr(S.all) }), Active({ tr(S.active_879) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) });
+        All({ tr(S.all) }), Active({ tr(S.active_status) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) });
 
         val title: String get() = localized()
     }

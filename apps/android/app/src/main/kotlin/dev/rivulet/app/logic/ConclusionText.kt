@@ -61,8 +61,8 @@ object ConclusionText {
         val total = long("total_bytes")
         used?.let { out["used"] = Format.plan(it) }
         if (used != null && total != null) out["left"] = Format.plan(maxOf(total - used, 0))
-        if ("states" in args) out["states"] = list("states").joinToString("、", transform = Phrase::state)
-        if ("stores" in args) out["stores"] = list("stores").joinToString("、") { TextTable.word["state_store.$it"] ?: it }
+        if ("states" in args) out["states"] = list("states").joinToString(Format.listSeparator, transform = Phrase::state)
+        if ("stores" in args) out["stores"] = list("stores").joinToString(Format.listSeparator) { TextTable.word["state_store.$it"] ?: it }
         args["which"]?.let { out["which"] = ReasonText.word("capture_way", it) }
         // A rule set's or the managed profile's failure: the reason's phrase, else its category.
         if (kind == "rule_set_empty" || kind == "managed_failed") {
@@ -86,7 +86,7 @@ object ConclusionText {
 
     /** A handled conclusion with what the kernel did: `IPv6 不通，改走 IPv4`. */
     fun handled(s: Said, networkName: (String) -> String? = { null }): String =
-        listOfNotNull(headline(s, networkName), action(s.action)).joinToString("，")
+        listOfNotNull(headline(s, networkName), action(s.action)).joinToString(Format.comma)
 
     fun button(b: ConclusionButton): String = TextTable.button[b.raw] ?: b.raw
 
@@ -110,15 +110,15 @@ object ConclusionText {
     fun duration(ms: Long): String {
         val s = ms / 1000
         return when {
-            s >= 3600 -> tr(S.h, s / 3600) + if (s % 3600 >= 60) tr(S.min_751, s % 3600 / 60) else ""
-            s >= 60 -> tr(S.min_752, s / 60)
-            else -> tr(S.s, s)
+            s >= 3600 -> tr(S.duration_hours, s / 3600) + if (s % 3600 >= 60) tr(S.remaining_minutes, s % 3600 / 60) else ""
+            s >= 60 -> tr(S.minutes_short, s / 60)
+            else -> tr(S.duration_seconds, s)
         }
     }
 
     /** `12月14日`, in local time. */
     fun day(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val d = Instant.ofEpochMilli(ms).atZone(zone)
-        return tr(S.quantity_753, d.monthValue, d.dayOfMonth)
+        return Format.monthDay(d.toLocalDate())
     }
 }

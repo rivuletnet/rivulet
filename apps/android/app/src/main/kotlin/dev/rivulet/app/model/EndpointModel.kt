@@ -1,5 +1,8 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -120,7 +123,7 @@ class EndpointModel(val store: KernelStore, private val scope: CoroutineScope) {
                 scope.launch { if (store.status.isOpen) store.loadTailscale() }
             }
             editor.error?.let {
-                store.actionError = "添加 Tailscale 失败：$it"
+                store.actionError = tr(S.couldn_t_add_tailscale, it)
                 done(null)
             }
         }
@@ -195,7 +198,7 @@ class EndpointEditor(
     val changed: Boolean get() = isNew || edited
 
     val problem: String?
-        get() = if (ownServer && draft["control_url"].string.isNullOrEmpty()) "要填服务器地址" else draft.problem(model.takenNames, isNew)
+        get() = if (ownServer && draft["control_url"].string.isNullOrEmpty()) tr(S.enter_server_address) else draft.problem(model.takenNames, isNew)
 
     /** Whether saving writes the configuration. */
     val writesConfig: Boolean get() = isNew || draft.entry != original.entry || memberOf != originalGroups
@@ -211,9 +214,9 @@ class EndpointEditor(
             ignored = conf.ignored
             error = null
         } catch (e: WireGuardConf.ParseError.Line) {
-            error = "${named}第 ${e.number} 行读不懂"
+            error = tr(S.can_t_read_line, named, e.number)
         } catch (e: WireGuardConf.ParseError) {
-            error = "${named}不是 WireGuard 的配置"
+            error = tr(S.not_a_wireguard_configuration, named)
         }
     }
 
@@ -240,7 +243,7 @@ class EndpointEditor(
         try {
             if (writesConfig) {
                 val v = store.configView()
-                (if (path != v.file.path) "配置已切换，请重新打开表单。" else obstacle(d, v))?.let {
+                (if (path != v.file.path) tr(S.configuration_switched_reopen_the_form) else obstacle(d, v))?.let {
                     error = it
                     busy = false
                     return
@@ -279,7 +282,7 @@ class EndpointEditor(
         if (isNew) return d.problem(Profile.names(v.config) + Profile.names(v.file.config), isNew = true)
         val config = if (FollowedFile.follows(v.file.config)) v.file.config else v.config
         val now = Profile.endpoints(config).firstOrNull { Profile.name(it) == d.name }
-        return if (now == original.entry) null else "端点已变更，请重新打开设置。"
+        return if (now == original.entry) null else tr(S.endpoint_changed_reopen_settings)
     }
 
     private suspend fun reload() {
@@ -296,9 +299,9 @@ class EndpointRemoval(private val store: KernelStore, val name: String, val type
     /** What this device keeps of it: nothing for a tailnet it never logged in to. */
     val kept: String?
         get() = when {
-            type != EndpointKind.TAILSCALE -> "保留本机的 WireGuard 密钥。"
+            type != EndpointKind.TAILSCALE -> tr(S.keep_local_wireguard_keys)
             store.tailscale.firstOrNull { it.name == name }?.loggedIn == false -> null
-            else -> "保留本机的 Tailscale 登录身份。"
+            else -> tr(S.keep_this_device_s_tailscale_login)
         }
 
     /** Why it cannot be removed. */
@@ -311,17 +314,17 @@ class EndpointRemoval(private val store: KernelStore, val name: String, val type
     private var write: WritePatch? = null
 
     private fun obstacle(v: ConfigView): String? {
-        if (v.managedSections?.contains(Catalog.Kind.Endpoint.section) == true) return "端点跟着机场更新。请先在配置页改成自定义。"
-        if (!v.file.fromFile || path == null || path != v.file.path) return "当前配置文件已切换或不可写。请在配置页检查。"
-        if (v.file.config["managed"]["download_detour"].string == name) return "请先改掉订阅的下载出口。"
+        if (v.managedSections?.contains(Catalog.Kind.Endpoint.section) == true) return tr(S.the_provider_updates_this_endpoint_switch_to)
+        if (!v.file.fromFile || path == null || path != v.file.path) return tr(S.the_file_changed_or_is_read_only)
+        if (v.file.config["managed"]["download_detour"].string == name) return tr(S.change_the_subscription_download_route_first)
         // In a followed configuration the kernel takes it out of the groups it was added to.
         val followed = FollowedFile.follows(v.file.config)
         for (config in if (followed) listOf(v.file.config) else listOf(v.config, v.file.config)) {
-            if (Profile.endpoints(config).none { Profile.name(it) == name }) return "端点已变更，或有临时修改。请核对当前配置。"
+            if (Profile.endpoints(config).none { Profile.name(it) == name }) return tr(S.endpoint_or_temporary_changes_detected_review_the)
             val groups = if (followed) emptyList() else Profile.groups(config).filter { name in Profile.members(it) }.mapNotNull(Profile::name)
-            if (groups.isNotEmpty()) return "请先从组「${groups.joinToString("」、「")}」中移除此端点。"
+            if (groups.isNotEmpty()) return tr(S.remove_this_endpoint_from_group_first, groups.joinToString(if (dev.rivulet.app.Language.locale.language == "zh") "」、「" else Format.listSeparator))
             val places = ComponentRemoval(name, Catalog.Kind.Endpoint.section, config, store.catalog).places
-            if (places.isNotEmpty()) return Phrase.message("remove_first", "places" to places.joinToString("、"))
+            if (places.isNotEmpty()) return Phrase.message("remove_first", "places" to places.joinToString(Format.listSeparator))
         }
         return null
     }
@@ -340,7 +343,7 @@ class EndpointRemoval(private val store: KernelStore, val name: String, val type
                 // Nothing runs that it could touch while the kernel does not; the write checks the rest.
                 if (store.status.isOpen) {
                     val plan = store.connection.call(Methods.configPlan, PlanRequest(variant = PlanRequest.Variant.Patch(patch), target = PlanTarget.Write))
-                    if (plan.invalidated.isNotEmpty()) error = "删除会使临时修改失效。请先在配置页处理这些修改。"
+                    if (plan.invalidated.isNotEmpty()) error = tr(S.deletion_would_invalidate_temporary_changes_resolve_them)
                     affectedFlows = plan.affectedFlows
                 }
                 write = WritePatch(

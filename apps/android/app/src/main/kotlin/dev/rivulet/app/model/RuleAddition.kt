@@ -2,6 +2,7 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import dev.rivulet.app.logic.Explanation
 import dev.rivulet.app.logic.FlowRow
 import dev.rivulet.app.logic.HostPort
@@ -64,13 +65,13 @@ data class RuleAdding(
      * goes by its port, and says so. */
     data class Known(val title: String, val row: RuleDraft.Row) {
         /** `端口 22`. */
-        val detail: String? get() = if (row.field == "port") tr(S.port_733, row.values.joinToString("、")) else null
+        val detail: String? get() = if (row.field == "port") tr(S.port_value, row.values.joinToString(Format.listSeparator)) else null
 
         companion object {
             val all: List<List<Known>> = listOf(
                 RuleText.protocols.map { Known(RuleText.shown("protocol", it), RuleDraft.Row(field = "protocol", text = it)) },
                 RuleText.networks.map { Known(if (it == "icmp") "ping" else RuleText.shown("network", it), RuleDraft.Row(field = "network", text = it)) },
-                listOf("SSH" to "22", "远程桌面" to "3389", "邮件" to "25, 110, 143, 465, 587, 993, 995").map { (title, ports) -> Known(title, RuleDraft.Row(field = "port", text = ports)) },
+                listOf("SSH" to "22", tr(S.remote_desktop) to "3389", tr(S.mail) to "25, 110, 143, 465, 587, 993, 995").map { (title, ports) -> Known(title, RuleDraft.Row(field = "port", text = ports)) },
             )
         }
     }
@@ -213,7 +214,7 @@ fun RulesModel.place(at: Int) {
 }
 
 /** `第 4 条「cn sites」前面`, `最后`. */
-fun RulesModel.placeText(at: Int, appName: (String) -> String): String = list.getOrNull(at)?.let { "第 ${at + 1} 条「${ruleTitle(it, appName)}」前面" } ?: "最后"
+fun RulesModel.placeText(at: Int, appName: (String) -> String): String = list.getOrNull(at)?.let { tr(S.before_rule, at + 1, ruleTitle(it, appName)) } ?: tr(S.at_the_end)
 
 /** What a rule is called, its name or what it asks for. */
 fun ruleTitle(o: RuleOrigin, appName: (String) -> String): String = o.name?.takeIf { it.isNotEmpty() } ?: RuleText.tokens(o.rule, appName = appName).joinToString(" · ")
@@ -222,7 +223,7 @@ fun ruleTitle(o: RuleOrigin, appName: (String) -> String): String = o.name?.take
 private fun RulesModel.suggest() {
     if (!store.runs || !store.status.isOpen) return
     recentJob?.cancel()
-    recentJob = launch("读取连接失败") {
+    recentJob = launch(tr(S.read_connections_failure)) {
         val rows = RuleFlows.read(store)
         val now = generation
         /** What [key] names, the latest first, each with the first of the rules that take it: before that one it takes them all. */

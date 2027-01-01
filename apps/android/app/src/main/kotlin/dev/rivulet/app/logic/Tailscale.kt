@@ -47,9 +47,9 @@ object PeerText {
 
     fun reachText(r: Reach, nowMs: Long): String = when (r) {
         Reach.Direct -> Phrase.direct
-        is Reach.Relay -> r.name?.let { "中继 · $it" } ?: "中继"
+        is Reach.Relay -> r.name?.let { tr(S.relay, it) } ?: tr(S.relay_label)
         Reach.Idle -> tr(S.online)
-        is Reach.Offline -> r.lastSeenMs?.let { "离线 · ${Format.ago(it, nowMs)}" } ?: tr(S.offline)
+        is Reach.Offline -> r.lastSeenMs?.let { tr(S.offline_since, Format.ago(it, nowMs)) } ?: tr(S.offline)
         Reach.Unknown -> tr(S.unknown_status)
     }
 
@@ -72,7 +72,7 @@ object PeerText {
     fun lastOnline(p: TailscalePeer, nowMs: Long): String {
         val seen = p.lastSeenMs ?: return tr(S.offline)
         val ago = Format.ago(seen, nowMs)
-        return if (ago == tr(S.just_now)) "刚刚在线" else "${ago}在线"
+        return if (ago == tr(S.just_now)) tr(S.online_just_now) else tr(S.last_online_value, ago)
     }
 
     /** A role a device has beside its name. */
@@ -103,7 +103,7 @@ object PeerText {
     /** `中继 · tok`, `直连`, `空闲`. */
     fun pathLabel(p: TailscalePeer): String = when (p.path) {
         TailscalePath.Direct -> Phrase.direct
-        TailscalePath.Relay -> (p.relayName ?: p.relay)?.let { "中继 · $it" } ?: "中继"
+        TailscalePath.Relay -> (p.relayName ?: p.relay)?.let { tr(S.relay, it) } ?: tr(S.relay_label)
         else -> tr(S.idle)
     }
 
@@ -111,13 +111,13 @@ object PeerText {
      * badge takes; null while the peer is idle. */
     fun latency(p: TailscalePeer, nowMs: Long): LatencyResult? {
         val ms = p.latencyMs ?: return null
-        val how = if (p.path == TailscalePath.Relay) "经中继${(p.relayName ?: p.relay)?.let { " $it" } ?: ""}的往返" else "直连路径的往返"
-        return LatencyResult(coldMs = ms.toLong().coerceAtLeast(0), outbound = p.name, testedAtMs = nowMs, url = "$how ${String.format(Locale.ROOT, "%.1f", ms)} ms")
+        val how = if (p.path == TailscalePath.Relay) tr(S.round_trip_via_relay, (p.relayName ?: p.relay)?.let { " $it" } ?: "") else tr(S.direct_round_trip)
+        return LatencyResult(coldMs = ms.toLong().coerceAtLeast(0), outbound = p.name, testedAtMs = nowMs, url = "$how ${String.format(dev.rivulet.app.Language.locale, "%.1f", ms)} ${Format.millis}")
     }
 
     /** `37.8 ms · 直连`, `182.4 ms · 经中继 Tokyo`. */
     fun pingText(r: TailscalePingResult, relayName: (String) -> String): String =
-        "${String.format(Locale.ROOT, "%.1f", r.latencyMs)} ms · " + (r.relay?.let { "经中继 ${relayName(it)}" } ?: Phrase.direct)
+        "${String.format(dev.rivulet.app.Language.locale, "%.1f", r.latencyMs)} ${Format.millis} · " + (r.relay?.let { tr(S.via_relay_named, relayName(it)) } ?: Phrase.direct)
 }
 
 /** A `tailscale.ping` of one peer: running, its answer, or why it failed. */
@@ -157,7 +157,7 @@ object ExitNodeText {
 
     /** `NAT-PMP · 203.0.113.5:41641`, or `没有`. */
     fun portMapping(m: TailscalePortMapping): String {
-        val p = m.protocol ?: return "没有"
+        val p = m.protocol ?: return tr(S.no_mapping)
         val name = mapOf("nat-pmp" to "NAT-PMP", "pcp" to "PCP", "upnp" to "UPnP")[p] ?: p
         return listOfNotNull(name, m.externalAddress).joinToString(" · ")
     }
@@ -180,7 +180,7 @@ object TailscaleText {
         endpoints.any { it.state == TailscaleState.NeedsLogin } -> Phrase.word("tailscale_state.needs_login")
         endpoints.any { it.state == TailscaleState.NeedsApproval } -> Phrase.word("tailscale_state.needs_approval")
         endpoints.all { it.state == TailscaleState.Starting } -> tr(S.connecting)
-        else -> "${endpoints.sumOf(::onlinePeers)} 台在线"
+        else -> tr(S.online_count, endpoints.sumOf(::onlinePeers))
     }
 
     fun directPeers(s: TailscaleStatus): Int = s.peers.count { it.online == true && it.path == TailscalePath.Direct }
@@ -191,10 +191,10 @@ object TailscaleText {
 
     /** The endpoint's Taildrop state in one line. */
     fun taildrop(t: TaildropStatus): String = when {
-        !t.enabled -> "tailnet 没有为这台设备开启文件共享"
-        t.toDirectory -> "收到的文件直接放进 taildrop_directory"
-        t.waiting > 0 -> "${t.waiting} 个文件等待保存"
-        else -> "可以收发文件"
+        !t.enabled -> tr(S.file_sharing_isn_t_enabled_for_this)
+        t.toDirectory -> tr(S.received_files_go_directly_to_taildrop_directory)
+        t.waiting > 0 -> tr(S.files_waiting_to_be_saved, t.waiting)
+        else -> tr(S.ready_to_send_and_receive_files)
     }
 }
 
@@ -225,10 +225,10 @@ object TailscaleMerge {
 object Taildrop {
     /** One line about a transfer, for the peer list. */
     fun progressText(t: TaildropSending): String = when (t.state) {
-        TaildropSendState.Sending -> "发送中 ${if (t.size == 0L) 100 else t.sent * 100 / t.size}%"
-        TaildropSendState.Done -> "已发送"
+        TaildropSendState.Sending -> tr(S.sending, if (t.size == 0L) 100 else t.sent * 100 / t.size)
+        TaildropSendState.Done -> tr(S.sent_status)
         TaildropSendState.Failed -> Phrase.reason("taildrop.failed")
-        TaildropSendState.Canceled -> "取消发送"
+        TaildropSendState.Canceled -> tr(S.cancel_transfer)
         else -> ""
     }
 }
@@ -242,5 +242,5 @@ data class TailscaleFilter(val online: Boolean = false, val exit: Boolean = fals
 
     /** What is on, for the menu's label; null when nothing is. */
     val summary: String?
-        get() = listOfNotNull(tr(S.online).takeIf { online }, tr(S.exit_node).takeIf { exit }, "收文件".takeIf { files }).joinToString(" · ").ifEmpty { null }
+        get() = listOfNotNull(tr(S.online).takeIf { online }, tr(S.exit_node).takeIf { exit }, tr(S.receive_files).takeIf { files }).joinToString(" · ").ifEmpty { null }
 }

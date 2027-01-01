@@ -292,7 +292,7 @@ private fun AxisChip(axis: LinkKey.Axis, point: LinkPoint?, choose: () -> Unit, 
             }
         }
         if (point != null) Box(Modifier.clickable(role = Role.Button, onClick = clear).heightIn(min = 36.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Close, contentDescription = tr(S.remove_426) + point.title, Modifier.size(16.dp), tint = ink)
+            Icon(Icons.Outlined.Close, contentDescription = tr(S.remove_prefix) + point.title, Modifier.size(16.dp), tint = ink)
         }
     }
 }
@@ -405,7 +405,7 @@ private fun EmptyList(ways: InsightWays, state: LinkInvestigation, frame: LinkIn
         )
         LinkInvestigation.host(state.search)?.let { host -> TextButton(onClick = { ways.examine(host) }) { Text(tr(S.test, host), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) } }
         val others = model.others(state, frame.end)
-        if (others > 0) TextButton(onClick = { model.everywhere = true }) { Text(tr(S.all_networks_431, others)) }
+        if (others > 0) TextButton(onClick = { model.everywhere = true }) { Text(tr(S.all_networks_count, others)) }
         if (state.restricted) TextButton(onClick = state::clear) { Text(tr(S.clear_filters)) }
     }
 }
@@ -550,7 +550,7 @@ private fun SubjectChooser(model: InsightModel, state: LinkInvestigation, now: L
     Sheet(dismiss, color = Data.colors.card) {
         Column(Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(axisTitle(axis), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
-            FindField(query, prompt = tr(S.search) + axisTitle(axis)) { query = it }
+            FindField(query, prompt = tr(S.search_by, axisTitle(axis))) { query = it }
         }
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             if (pins.isNotEmpty() && query.isBlank()) {

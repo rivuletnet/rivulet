@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rivulet</string>
+    <string name="app_name" translatable="false">Rivulet</string>
     <string name="import_to">Import to Rivulet</string>
     <string name="share_with_rivulet">Send with Rivulet…</string>
     <string name="language">Language</string>

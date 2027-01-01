@@ -173,11 +173,11 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
                         }
                     }
                 }
-                s?.skipped.orEmpty().forEach { k -> FormDivider(); FormValueRow(tr(S.skipped_662, Cleaning.skipReason(k.reason)), "${k.count}") }
+                s?.skipped.orEmpty().forEach { k -> FormDivider(); FormValueRow(tr(S.skipped_value, Cleaning.skipReason(k.reason)), "${k.count}") }
                 SelectionWhy.of(tag, store.facts)?.let { why ->
                     FormDivider()
-                    FormValueRow(tr(S.choose_663), why.text)
-                    why.lost?.let { FormDivider(); FormValueRow(tr(S.no_longer_present_664), Cleaning.short(it, tag), valueColor = Data.colors.temporary) }
+                    FormValueRow(tr(S.choose_action), why.text)
+                    why.lost?.let { FormDivider(); FormValueRow(tr(S.no_longer_present_status), Cleaning.short(it, tag), valueColor = Data.colors.temporary) }
                 }
             }
         }
@@ -231,7 +231,7 @@ private fun CleaningList(model: SourcesModel, tag: String, contentPadding: Paddi
     LazyColumn(contentPadding = contentPadding) {
         if (steps.isEmpty()) {
             item(key = "none") {
-                FormSection { FormRow { Text(tr(S.none_464), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3) } }
+                FormSection { FormRow { Text(tr(S.none_label), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3) } }
                 Spacer(Modifier.height(36.dp))
             }
         }
@@ -299,7 +299,7 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
                     DropdownMenuItem(text = { Text(tr(S.move_up)) }, enabled = index > 0, onClick = { menu = false; move(index - 1) })
                     DropdownMenuItem(text = { Text(tr(S.move_down)) }, enabled = index < count - 1, onClick = { menu = false; move(index + 1) })
                     Hairline()
-                    DropdownMenuItem(text = { Text(tr(S.delete_199), color = Data.colors.danger) }, onClick = { menu = false; remove() })
+                    DropdownMenuItem(text = { Text(tr(S.delete_action), color = Data.colors.danger) }, onClick = { menu = false; remove() })
                 }
             }
         }
@@ -349,7 +349,7 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
                 FormDivider()
                 FormRow {
                     Text(tr(S.order), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-                    Segments(listOf<SortOrder>(SortOrder.Name, SortOrder.Original), step.order ?: SortOrder.Name, { if (it == SortOrder.Name) tr(S.name_417) else tr(S.original_order) }) { set(step.copy(order = it)) }
+                    Segments(listOf<SortOrder>(SortOrder.Name, SortOrder.Original), step.order ?: SortOrder.Name, { if (it == SortOrder.Name) tr(S.name_label) else tr(S.original_order) }) { set(step.copy(order = it)) }
                 }
             }
             CleaningStep.Kind.Dedupe -> Unit
@@ -423,7 +423,7 @@ private fun SourceSettings(model: SourcesModel, tag: String, contentPadding: Pad
                     val interval = text("update_interval")
                     // What the provider asks for, which shows while it is in use.
                     val given = model.store.subscription(tag)?.updateIntervalMs?.takeIf { original["update_interval"] == null }
-                    val intervals = listOf("" to listOfNotNull(tr(S.action_default_356), given?.let(Format::interval)).joinToString(" · ")) + INTERVALS + listOfNotNull((interval to interval).takeIf { interval.isNotEmpty() && INTERVALS.none { it.first == interval } })
+                    val intervals = listOf("" to listOfNotNull(tr(S.default_label), given?.let(Format::interval)).joinToString(" · ")) + INTERVALS + listOfNotNull((interval to interval).takeIf { interval.isNotEmpty() && INTERVALS.none { it.first == interval } })
                     PickerRow(tr(S.check_interval), intervals.first { it.first == interval }.second, intervals, interval) { put("update_interval", it) }
                     FormDivider()
                     val detour = text("download_detour")
@@ -460,11 +460,11 @@ internal fun DeleteSourceDialog(model: SourcesModel, tag: String, close: () -> U
         title = { Text(tr(S.delete_source, tag)) },
         text = { Text(removal?.says ?: Phrase.message("remove_nodes")) },
         confirmButton = {
-            if (removal?.places.isNullOrEmpty()) TextButton(onClick = { close(); delete() }) { Text(tr(S.delete_199), color = Data.colors.danger) }
+            if (removal?.places.isNullOrEmpty()) TextButton(onClick = { close(); delete() }) { Text(tr(S.delete_action), color = Data.colors.danger) }
         },
         dismissButton = { TextButton(onClick = close) { Text(tr(S.cancel)) } },
     )
 }
 
 /** How often a remote source is checked, as the iPhone offers it. */
-private val INTERVALS get() = listOf("6h" to tr(S.hours), "12h" to tr(S.hours_678), "1d" to tr(S.day), "3d" to tr(S.days), "7d" to tr(S.days_681))
+private val INTERVALS get() = listOf("6h" to tr(S.hours), "12h" to tr(S.twelve_hours), "1d" to tr(S.day), "3d" to tr(S.days), "7d" to tr(S.seven_days))

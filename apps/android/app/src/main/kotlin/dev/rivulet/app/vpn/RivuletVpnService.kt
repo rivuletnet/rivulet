@@ -568,7 +568,7 @@ class RivuletVpnService : VpnService(), Platform {
         fun title(store: KernelStore): String? {
             val mode = store.runtime?.mode ?: return null
             val node = store.summary.exit(mode)?.let(store::node)?.takeUnless { mode == "direct" && store.isDirect(it) }
-            return listOfNotNull(tr(S.mode_169, Labels.mode(mode)), node?.let { shortName(Labels.outbound(it), store.summary.subscriptions) }).joinToString(" · ")
+            return listOfNotNull(tr(S.current_mode, Labels.mode(mode)), node?.let { shortName(Labels.outbound(it), store.summary.subscriptions) }).joinToString(" · ")
         }
 
         fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(

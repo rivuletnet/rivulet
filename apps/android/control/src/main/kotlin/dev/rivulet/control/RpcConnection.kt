@@ -78,7 +78,7 @@ class RpcConnection(
             channel = null
             sending = null
             setStatus(ConnectionStatus.Stopped)
-            failAll(sentOnly = false, message = "连接已关闭")
+            failAll(sentOnly = false, message = ControlMessages.closed)
         }
     }
 
@@ -108,7 +108,7 @@ class RpcConnection(
         }
         if (message == null) {
             withContext(serial) { pending.remove(id) }
-            throw RpcException(ErrorCode.TIMEOUT, "${method.name} 超时")
+            throw RpcException(ErrorCode.TIMEOUT, ControlMessages.timeout(method.name))
         }
         return result(method, message)
     }
@@ -119,13 +119,13 @@ class RpcConnection(
             channel.send(request(1, method, params), fd)
             val message = withTimeoutOrNull(timeoutMs) {
                 while (true) {
-                    val text = channel.receive() ?: throw RpcException(ErrorCode.DISCONNECTED, "与内核的连接断开了")
+                    val text = channel.receive() ?: throw RpcException(ErrorCode.DISCONNECTED, ControlMessages.lostCore)
                     val obj = runCatching { RivuletJson.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: continue
                     if (obj["id"].long == 1L) return@withTimeoutOrNull obj
                 }
                 @Suppress("UNREACHABLE_CODE")
                 null
-            } ?: throw RpcException(ErrorCode.TIMEOUT, "${method.name} 超时")
+            } ?: throw RpcException(ErrorCode.TIMEOUT, ControlMessages.timeout(method.name))
             return result(method, message)
         } finally {
             channel.close()
@@ -147,7 +147,7 @@ class RpcConnection(
         try {
             return RivuletJson.decodeFromJsonElement(method.result, message["result"] ?: kotlinx.serialization.json.JsonNull)
         } catch (e: Exception) {
-            throw RpcException(-32700, "${method.name} 的返回无法解析：${e.message}")
+            throw RpcException(-32700, ControlMessages.invalid(method.name, e.message))
         }
     }
 
@@ -156,7 +156,7 @@ class RpcConnection(
     private suspend fun run() {
         while (scope.isActive && runner?.isActive != false) {
             setStatus(ConnectionStatus.Connecting)
-            var reason = "连接已断开"
+            var reason = ControlMessages.disconnected
             try {
                 val ch = withContext(Dispatchers.IO) { transport.open() }
                 channel = ch
@@ -180,7 +180,7 @@ class RpcConnection(
             channel = null
             sending = null
             // Requests already on the wire will never be answered by this connection.
-            failAll(sentOnly = true, message = "与内核的连接断开了")
+            failAll(sentOnly = true, message = ControlMessages.lostCore)
             attempts += 1
             setStatus(ConnectionStatus.Retrying(reason))
             delay(retryDelay())
@@ -218,7 +218,7 @@ class RpcConnection(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                if (id != null) fail(id, ErrorCode.DISCONNECTED, "与内核的连接断开了")
+                if (id != null) fail(id, ErrorCode.DISCONNECTED, ControlMessages.lostCore)
             }
         }
     }

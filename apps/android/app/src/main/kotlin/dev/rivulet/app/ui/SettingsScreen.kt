@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.core.net.toUri
 import androidx.compose.ui.unit.dp
 import dev.rivulet.app.BuildConfig
 import dev.rivulet.app.Language
@@ -76,7 +79,7 @@ fun SettingsScreen(app: RivuletApplication, vpnApps: VpnAppsModel, contentPaddin
         item(key = "notifications") {
             FormSection {
                 if (notifications?.ask?.allowed == false) FormValueRow(tr(S.notifications), tr(S.disabled), openNotifications, colors.reject)
-                else FormValueRow(tr(S.notifications), notifications?.let { tr(S.enabled_38, it.count) }.orEmpty(), openNotifications)
+                else FormValueRow(tr(S.notifications), notifications?.let { tr(S.notifications_enabled_count, it.count) }.orEmpty(), openNotifications)
             }
         }
         item(key = "language") { LanguageSetting(app) }
@@ -95,6 +98,7 @@ internal fun LanguageSetting(app: RivuletApplication) {
             Language.choices.forEachIndexed { index, choice ->
                 androidx.compose.material3.DropdownMenuItem(
                     text = { Text(labels[index]) },
+                    modifier = Modifier.semantics { selected = choice == Language.choice },
                     trailingIcon = { if (choice == Language.choice) Icon(Icons.Outlined.Check, contentDescription = null) },
                     onClick = { expanded = false; Language.select(app, choice) },
                 )
@@ -130,13 +134,13 @@ internal fun About(kernel: String, openGuide: (() -> Unit)?, updates: UpdateMode
         FormDivider()
         FormValueRow(Phrase.message("open_source_licenses"), "", openLicenses)
         FormDivider()
-        FormRow(onClick = { copy(context, "version", tr(S.rivulet_ncore, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, kernel)); copied = true }) {
+        FormRow(onClick = { copy(context, "version", tr(S.version_info, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, kernel)); copied = true }) {
             Text(tr(S.copy_version_info), style = MaterialTheme.typography.bodyLarge, color = colors.accentText, modifier = Modifier.weight(1f))
             Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null, tint = if (copied) colors.ok else colors.accentText, modifier = Modifier.size(20.dp))
         }
         FormDivider()
         FormValueRow(tr(S.manual), "", {
-            Background.open(context, listOf(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Language.manual))))
+            Background.open(context, listOf(android.content.Intent(android.content.Intent.ACTION_VIEW, Language.manual.toUri())))
         })
         if (openGuide == null) return@FormSection
         FormDivider()

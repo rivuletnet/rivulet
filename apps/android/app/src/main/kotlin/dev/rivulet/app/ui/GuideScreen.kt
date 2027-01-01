@@ -129,7 +129,7 @@ internal fun GuideScreen(app: RivuletApplication, models: PageModels, xiaomi: Bo
                 GuideModel.Step.Import -> ReadButton(source, guide::next)
                 GuideModel.Step.Connect -> {
                     val failed = state is RunState.Failed || source.error != null || guide.idle
-                    BottomAction(if (running && (source.preview == null || source.done != null)) tr(S.action_continue) else if (failed) Phrase.button("retry_managed") else tr(S.start), busy = guide.connecting, cancel = guide::cancel, wash = Wash.Page) { guide.connect(onStart) }
+                    BottomAction(if (running && (source.preview == null || source.done != null)) tr(S.continue_action) else if (failed) Phrase.button("retry_managed") else tr(S.start), busy = guide.connecting, cancel = guide::cancel, wash = Wash.Page) { guide.connect(onStart) }
                 }
                 GuideModel.Step.Use ->
                     if (running) BottomAction(tr(S.go_to_home), wash = Wash.Page) {

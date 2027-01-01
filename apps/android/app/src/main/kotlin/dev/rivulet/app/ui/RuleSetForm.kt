@@ -75,7 +75,7 @@ internal fun RuleSetForm(model: RulesModel, editor: RuleSetEditor, padding: Padd
         if (editor.name != null && draft != null && model.writes) item(key = "delete") { FormSection { DestructiveRow(tr(S.delete_this_rule_set)) { if (editor.ready) deleting = true } } }
     }
     if (deleting) ChoiceSheet(
-        tr(S.delete_rule_set_from_configuration, editor.name), listOf(SheetChoice(tr(S.delete_199), SheetChoice.Kind.Danger) { deleting = false; model.removeSet() }),
+        tr(S.delete_rule_set_from_configuration, editor.name), listOf(SheetChoice(tr(S.delete_action), SheetChoice.Kind.Danger) { deleting = false; model.removeSet() }),
     ) { deleting = false }
 }
 
@@ -92,7 +92,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.source(model: RulesMo
     fun set(next: RuleSetDraft) {
         if (read && !editor.busy) editor.draft = next
     }
-    if (editor.name == null) item(key = "name") { FormSection { Entry(tr(S.name_417), d.name, tr(S.required)) { set(d.copy(name = it)) } } }
+    if (editor.name == null) item(key = "name") { FormSection { Entry(tr(S.name_label), d.name, tr(S.required)) { set(d.copy(name = it)) } } }
     item(key = "source") {
         Column {
             summary?.let { FormHeader(it, small = true) }

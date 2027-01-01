@@ -48,10 +48,10 @@ val InsightProblem.sitesTitle: String
     get() {
         val hit = sites.orEmpty().map { it.condition }.toSet() - InsightCondition.Fine
         return when {
-            hit.isEmpty() -> "当时在用的网站"
-            hit == setOf<InsightCondition>(InsightCondition.Slow) -> "变慢的网站"
-            hit == setOf<InsightCondition>(InsightCondition.Failing) -> "打不开的网站"
-            else -> "受影响的网站"
+            hit.isEmpty() -> tr(S.sites_in_use_at_the_time)
+            hit == setOf<InsightCondition>(InsightCondition.Slow) -> tr(S.slower_sites)
+            hit == setOf<InsightCondition>(InsightCondition.Failing) -> tr(S.unreachable_sites)
+            else -> tr(S.affected_sites)
         }
     }
 
@@ -133,10 +133,10 @@ class ProblemWords(
         (if (at(problem.startedMs).toLocalDate() == at(now).toLocalDate()) "" else day(problem.startedMs, now, zone) + " ") + time(problem.startedMs)
 
     /** `01:27 起`, `21:10 · 42 分钟`. The day it is under says the rest. */
-    fun `when`(now: Long): String = lasted?.let { time(problem.startedMs) + it } ?: (start(now) + " 起")
+    fun `when`(now: Long): String = lasted?.let { time(problem.startedMs) + it } ?: (start(now) + tr(S.onward))
 
     /** The same with its day, for where no day stands above: `昨天 21:10 · 42 分钟`. */
-    fun full(now: Long): String = start(now) + (lasted ?: " 起")
+    fun full(now: Long): String = start(now) + (lasted ?: tr(S.onward))
 
     private val lasted: String? get() = if (problem.running) null else " · " + length((problem.lastMs - problem.startedMs).coerceAtLeast(0))
 
@@ -151,19 +151,19 @@ class ProblemWords(
             fun add(label: String, value: String?, bad: Boolean = false) {
                 if (!value.isNullOrEmpty()) add(Fact(label, value, bad))
             }
-            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), tr(S.failed_548, o.failed, o.flows), bad = o.failed * 2 > o.flows)
+            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), tr(S.failed_fraction, o.failed, o.flows), bad = o.failed * 2 > o.flows)
             problem.switch?.let { change ->
-                add("原来", Labels.outbound(change.from))
-                add("换到", Labels.outbound(change.to))
+                add(tr(S.before), Labels.outbound(change.from))
+                add(tr(S.switched_to), Labels.outbound(change.to))
                 add(tr(S.reason), change.reason?.let { TextTable.reason[it] })
-                change.failures?.takeIf { it > 0 }?.let { add("连续失败", tr(S.quantity_448, it)) }
+                change.failures?.takeIf { it > 0 }?.let { add(tr(S.consecutive_failures), tr(S.attempts_count, it)) }
             }
             if (!measured && problem.`object`.kind != ConclusionObjectKind.Network) problem.networkId?.let { add(Phrase.kind("network"), network(it)) }
-            problem.networkChangedMs?.let { add("连上网络", time(it)) }
-            if (!measured && problem.sitesAffected > 0) add("影响的网站", tr(S.quantity, problem.sitesAffected))
+            problem.networkChangedMs?.let { add(tr(S.connected_to_network), time(it)) }
+            if (!measured && problem.sitesAffected > 0) add(tr(S.sites_affected), tr(S.item_count, problem.sitesAffected))
             add(TextTable.level.getValue("handled"), problem.action?.let { TextTable.action[it.raw] })
             if (!measured && !problem.running) add(tr(S.end), end)
-            add("同一个原因", also.joinToString("、"))
+            add(tr(S.same_cause), also.joinToString(Format.listSeparator))
         }
 
     /** Why it ended: `已恢复`, `被「家里 变慢」取代`. Nothing when what took its place is not known. */
@@ -200,9 +200,9 @@ class ProblemWords(
             val hours = minutes / 60
             return when {
                 minutes < 1 -> tr(S.less_than_min)
-                minutes < 60 -> tr(S.min, minutes)
-                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) tr(S.h, hours) else tr(S.h_min, hours, minutes % 60)
-                else -> if (hours % 24 == 0L) tr(S.d, hours / 24) else tr(S.d_h, hours / 24, hours % 24)
+                minutes < 60 -> tr(S.duration_minutes, minutes)
+                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) tr(S.duration_hours, hours) else tr(S.hours_minutes, hours, minutes % 60)
+                else -> if (hours % 24 == 0L) tr(S.duration_days, hours / 24) else tr(S.days_hours, hours / 24, hours % 24)
             }
         }
 
@@ -213,8 +213,8 @@ class ProblemWords(
             val today = date(now)
             return when (day) {
                 today -> tr(S.today)
-                today.minusDays(1) -> "昨天"
-                else -> tr(S.quantity_753, day.monthValue, day.dayOfMonth)
+                today.minusDays(1) -> tr(S.yesterday)
+                else -> Format.monthDay(day)
             }
         }
     }

@@ -162,11 +162,11 @@ internal fun TroubledHosts(hosts: List<HostReach.Trouble>, marked: Boolean, modi
             Row(Modifier.heightIn(min = 32.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(host.host, Modifier.weight(1f), style = style, color = if (marked) colors.danger else colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 Text(host.stage, style = style, color = colors.t3, maxLines = 1)
-                Text(tr(S.quantity_448, host.attempts), Modifier.widthIn(min = 40.dp * unit), style = style, color = colors.t3, textAlign = TextAlign.End, maxLines = 1)
+                Text(tr(S.attempts_count, host.attempts), Modifier.widthIn(min = 40.dp * unit), style = style, color = colors.t3, textAlign = TextAlign.End, maxLines = 1)
             }
         }
         if (hosts.size > SHOWN_HOSTS) Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr(S.more_449, hosts.size - SHOWN_HOSTS), style = style, color = colors.t3)
+            Text(tr(S.more_count, hosts.size - SHOWN_HOSTS), style = style, color = colors.t3)
         }
     }
 }

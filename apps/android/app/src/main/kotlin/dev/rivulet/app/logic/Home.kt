@@ -44,9 +44,9 @@ object HomeData {
         val s = max(0L, (nowMs - sinceMs) / 1000)
         return when {
             s < 60 -> tr(S.less_than_min)
-            s < 3600 -> tr(S.min, s / 60)
-            s < 86400 -> tr(S.h_min, s / 3600, s % 3600 / 60)
-            else -> tr(S.d_h, s / 86400, s % 86400 / 3600)
+            s < 3600 -> tr(S.duration_minutes, s / 60)
+            s < 86400 -> tr(S.hours_minutes, s / 3600, s % 3600 / 60)
+            else -> tr(S.days_hours, s / 86400, s % 86400 / 3600)
         }
     }
 

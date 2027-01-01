@@ -205,7 +205,7 @@ fun DestructiveRow(title: String, onClick: () -> Unit) {
 @Composable
 fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, referable: List<String>, placeholder: String? = null, set: (JsonElement?) -> Unit) {
     val label = field.title + if (field.required) " *" else ""
-    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.action_default, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
+    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.default_with_value, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
     when (val input = catalog.input(field)) {
         is FieldInput.Nested -> {
             var open by remember { mutableStateOf(false) }
@@ -234,8 +234,8 @@ fun SchemaRow(catalog: Catalog, field: Catalog.Field, value: JsonElement?, refer
         }
         FieldInput.Reference -> {
             val v = value.string
-            val options = listOf("" to tr(S.none_464)) + referable.map { it to it } + listOfNotNull(v?.takeIf { it.isNotEmpty() && it !in referable }?.let { it to it })
-            PickerRow(label, v ?: tr(S.none_464), options, v.orEmpty()) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
+            val options = listOf("" to tr(S.none_label)) + referable.map { it to it } + listOfNotNull(v?.takeIf { it.isNotEmpty() && it !in referable }?.let { it to it })
+            PickerRow(label, v ?: tr(S.none_label), options, v.orEmpty()) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
         }
         FieldInput.Number -> FieldRowText(label, value?.let(JsonText::plain).orEmpty(), hint.orEmpty(), KeyboardOptions(keyboardType = KeyboardType.Number)) { t ->
             val s = t.trim()
@@ -325,7 +325,7 @@ fun EditorHeader(model: NodesModel, e: ComponentEditing) {
                         spec?.description?.takeIf { it.isNotBlank() }?.let { HelpTip(it.replace("`", "")) }
                         if (tag != null && model.loaded && !model.inFile(tag)) {
                             Icon(Icons.Outlined.Timer, contentDescription = null, tint = Data.colors.temporary, modifier = Modifier.size(12.dp))
-                            Text(tr(S.temporary_471), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.temporary)
+                            Text(tr(S.temporary_label), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.temporary)
                         }
                     }
                 }
@@ -364,7 +364,7 @@ fun NameField(name: String, prompt: String, startEditing: Boolean, set: (String)
     if (editing || startEditing || name.isEmpty()) {
         InlineText(name, prompt, Modifier.fillMaxWidth(), align = TextAlign.Start, style = style, onChange = set)
     } else {
-        Text(name, style = style, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.clickable(onClickLabel = tr(S.rename_473)) { editing = true })
+        Text(name, style = style, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.clickable(onClickLabel = tr(S.rename_action)) { editing = true })
     }
 }
 
@@ -391,10 +391,10 @@ fun StageBar(segments: dev.rivulet.control.LatencySegments) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(tones[i % tones.size]))
                         val figure = if (s.us == null) "${s.ms}" else Format.msFigure(s.us, s.ms)
-                        Text("${s.label} $figure${if (units) " ms" else ""}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3, maxLines = 1)
+                        Text("${s.label} $figure${if (units) " ${Format.millis}" else ""}", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3, maxLines = 1)
                     }
                 }
-                if (!units) Text("ms", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.t4)
+                if (!units) Text(Format.millis, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Data.colors.t4)
             }
         }
     }
@@ -412,9 +412,9 @@ internal fun NodesModel.componentActions(e: ComponentEditing, close: () -> Unit)
     }
     return EditActions(
         shows = changed || commitError != null || new, ready = problem(e) == null && changed && planError == null && (writable || store.runs),
-        title = if (store.runs && !writable) HOUR else if (new) tr(S.add_328) else tr(S.save), save = { apply(writable || !store.runs, Duration.Hour) },
+        title = if (store.runs && !writable) HOUR else if (new) tr(S.add_action) else tr(S.save), save = { apply(writable || !store.runs, Duration.Hour) },
         discard = { if (new) close() else revert() }, stays = !new, apply = if (store.runs) ({ d -> apply(false, d) }) else null,
-        message = commitError ?: problem(e) ?: planError ?: plan?.let { planSummary(it, e.original, store.runs) } ?: if (changed) tr(S.checking_474) else null, busy = committing,
+        message = commitError ?: problem(e) ?: planError ?: plan?.let { planSummary(it, e.original, store.runs) } ?: if (changed) tr(S.checking_status) else null, busy = committing,
     )
 }
 
@@ -427,13 +427,13 @@ fun planSummary(p: Preview, editing: String? = null, runs: Boolean = true): Stri
     for (c in if (p.takeover == null) p.diff.components else emptyList()) {
         val verb = when (c.change) {
             Change.Added -> Phrase.reason("component.added")
-            Change.Removed -> tr(S.remove_475)
+            Change.Removed -> tr(S.remove_action)
             else -> tr(S.modify)
         }
         if (verb == tr(S.modify) && c.name == editing) continue
         by.getOrPut(verb) { mutableListOf() } += c.name
     }
-    val parts = listOf(Phrase.reason("component.added"), tr(S.modify), tr(S.remove_475)).mapNotNull { v -> by[v]?.let { "$v ${it.joinToString("、")}" } }.toMutableList()
+    val parts = listOf(Phrase.reason("component.added"), tr(S.modify), tr(S.remove_action)).mapNotNull { v -> by[v]?.let { "$v ${it.joinToString(Format.listSeparator)}" } }.toMutableList()
     if (parts.isEmpty() && p.affectedFlows == 0L && runs) parts += tr(S.existing_connections_stay_open)
     if (p.affectedFlows > 0) parts += tr(S.affected_connections, p.affectedFlows)
     return parts.joinToString(" · ")

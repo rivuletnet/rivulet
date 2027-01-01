@@ -157,10 +157,10 @@ private fun ProfileAsks(ask: ProfileAsk, models: PageModels, named: (ProfileNami
     val model = models.config
     ask.naming?.let { n -> NameDialog(model, n, done = { named(n, it) }) { ask.naming = null } }
     ask.using?.let { name ->
-        ConfirmSheet(tr(S.use_196, name), tr(S.use), message = tr(S.temporary_changes_will_be_cleared, model.store.overlayCount), onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
+        ConfirmSheet(tr(S.confirm_use, name), tr(S.use), message = tr(S.temporary_changes_will_be_cleared, model.store.overlayCount), onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
     }
     ask.deleting?.let { name ->
-        ConfirmSheet(tr(S.delete, name), tr(S.delete_199), danger = true, onDismiss = { ask.deleting = null }) { model.delete(name, deleted) }
+        ConfirmSheet(tr(S.delete, name), tr(S.delete_action), danger = true, onDismiss = { ask.deleting = null }) { model.delete(name, deleted) }
     }
     ask.stopping?.let { name ->
         ConfirmSheet(tr(S.stop_following_and_keep, name), tr(S.stop_following), onDismiss = { ask.stopping = null }) { model.store.stopFollowing(name) }
@@ -191,7 +191,7 @@ private fun AddProfile(app: RivuletApplication, ask: ProfileAsk) {
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Add, contentDescription = tr(S.add_configuration)) }
         Menu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem(tr(S.action_import), Icons.Outlined.Download) { open = false; app.openImport() }
+            MenuItem(tr(S.import_menu), Icons.Outlined.Download) { open = false; app.openImport() }
             MenuItem(tr(S.blank_configuration), Icons.AutoMirrored.Outlined.InsertDriveFile) { open = false; ask.naming = ProfileNaming.Blank }
             MenuItem(Phrase.message("guide_follow") + "…", ObjectIcons.Devices) { open = false; app.openPairing(follow = true) }
         }
@@ -221,7 +221,7 @@ fun ConfigScreen(models: PageModels, app: RivuletApplication, nav: NavHostContro
         when {
             model.none -> Unavailable(tr(S.no_configuration), ObjectIcons.Profile, Modifier.padding(padding)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { app.openImport() }) { Text(tr(S.action_import_211)) }
+                    Button(onClick = { app.openImport() }) { Text(tr(S.import_action)) }
                     QuietButton(onClick = { app.openPairing(follow = true) }) { Text(Phrase.message("guide_follow")) }
                 }
             }
@@ -766,7 +766,7 @@ fun ContentsCard(c: ConfigText.Contents, profile: String?, openPage: (Route) -> 
                         ConfigRowIcon(icon, on = n > 0)
                         Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.t1, maxLines = 1)
                     }
-                    Text(names.joinToString("、"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.t3, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(names.joinToString(Format.listSeparator), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.t3, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("$n", style = MaterialTheme.typography.bodyLarge.tabular, color = if (n == 0) colors.t4 else colors.t1)
                     if (click != null) Chevron() else Spacer(Modifier.width(20.dp))
                 }
@@ -843,7 +843,7 @@ private fun HistorySheet(v: ConfigText.Listed, onDismiss: () -> Unit, rollback: 
                 }
             }
             if (!v.current && v.kept) {
-                Button(onClick = rollback, modifier = Modifier.fillMaxWidth()) { Text(tr(S.restore_this_version_256)) }
+                Button(onClick = rollback, modifier = Modifier.fillMaxWidth()) { Text(tr(S.restore_version_action)) }
             }
         }
     }
@@ -871,8 +871,8 @@ private fun NameDialog(model: ConfigModel, naming: ProfileNaming, done: (String)
             Text(
                 when (naming) {
                     ProfileNaming.Blank -> tr(S.new_blank_configuration)
-                    is ProfileNaming.Copy -> tr(S.duplicate_259, naming.from)
-                    is ProfileNaming.Rename -> tr(S.rename_260, naming.old)
+                    is ProfileNaming.Copy -> tr(S.duplicate_named, naming.from)
+                    is ProfileNaming.Rename -> tr(S.rename_named, naming.old)
                 },
             )
         },

@@ -71,7 +71,7 @@ object FlowFacts {
     data class Section(val title: String, val summary: Summary?, val tone: Tone, val rows: List<Row>)
 
     enum class State(private val localized: () -> String) {
-        Active({ tr(S.active_879) }), Ended({ tr(S.ended) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) }), FellBack({ InsightConnections.fallback });
+        Active({ tr(S.active_status) }), Ended({ tr(S.ended) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) }), FellBack({ InsightConnections.fallback });
 
         val title: String get() = localized()
     }
@@ -155,7 +155,7 @@ object FlowFacts {
         TimingStage.Confirm -> if (direct) tr(S.disconnected_before_response) else tr(S.disconnected_while_node_connected_to_site)
         TimingStage.Transfer -> tr(S.disconnected_during_transfer)
         is TimingStage.Unknown -> f.raw
-        null -> r.failure?.let { tr(S.failed_887, it) } ?: tr(S.failed)
+        null -> r.failure?.let { tr(S.failure_reason, it) } ?: tr(S.failed)
     }
 
     /** Prefer the reason code. Older kernels only gave the side and error (`对方一侧中断 · connection aborted`). */
@@ -187,7 +187,7 @@ object FlowFacts {
 
     private fun bytes(v: Long): Figure = Format.split(v.toDouble()).let { Figure(it.first, it.second) }
 
-    private fun rate(v: Double): Figure = Format.split(v).let { Figure(it.first, it.second + "/s") }
+    private fun rate(v: Double): Figure = Format.split(v).let { Figure(it.first, Format.perSecond(it.second)) }
 
     /** `238` `ms`, `8.4` `ms`. */
     fun ms(v: Double): Figure {
@@ -235,7 +235,7 @@ object FlowFacts {
             if (i != null) out[i] = out[i].copy(tone = Tone.Top)
         }
         val summary = Summary.Of(t.firstDownloadMs?.let(::ms) ?: Figure("—"))
-        return Section(tr(S.first_byte_894), summary, if (out.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, out)
+        return Section(tr(S.first_byte_label), summary, if (out.any { it.tone == Tone.Warn }) Tone.Warn else Tone.Plain, out)
     }
 
     // MARK: 出口
@@ -261,7 +261,7 @@ object FlowFacts {
                 }
                 r.timing?.nodeRttMs?.let { rtt ->
                     val usual = c.outbound?.nodeRtt?.reference
-                    rows += Row(tr(S.round_trip_900), Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { tr(S.usually) + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
+                    rows += Row(tr(S.round_trip_label), Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { tr(S.usually) + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
                 }
                 r.outbound
             }
@@ -283,7 +283,7 @@ object FlowFacts {
         val rtt = p.rttMs
         val base = p.baseRttMs
         val queue = p.queueMs ?: if (rtt != null && base != null) max(0.0, rtt - base) else null
-        if (queue != null) rows += Row(tr(S.queued), Value.Text(if (queue < 1) tr(S.none_464) else Insight.ms(queue)))
+        if (queue != null) rows += Row(tr(S.queued), Value.Text(if (queue < 1) tr(S.none_label) else Insight.ms(queue)))
         var warn = false
         val out = p.outSegments
         val re = p.outRetransmitted
@@ -303,7 +303,7 @@ object FlowFacts {
         return Section(tr(S.link), rtt?.let { Summary.Of(ms(it)) }, if (warn) Tone.Warn else Tone.Plain, rows)
     }
 
-    private fun percent(v: Double): String = String.format(Locale.ROOT, "%.1f%%", v * 100)
+    private fun percent(v: Double): String = String.format(dev.rivulet.app.Language.locale, "%.1f%%", v * 100)
 
     // MARK: 来源
 
@@ -377,7 +377,7 @@ object FlowFacts {
         if (r.domain == null) return null
         return when (val s = r.domainSource ?: return null) {
             DomainSource.Request -> tr(S.from_request)
-            DomainSource.Fakeip -> r.detail?.dns?.fakeip?.let { tr(S.reverse_fakeip, Format.clock(it.queriedMs), it.queryType) } ?: tr(S.reverse_fakeip_908)
+            DomainSource.Fakeip -> r.detail?.dns?.fakeip?.let { tr(S.reverse_fakeip, Format.clock(it.queriedMs), it.queryType) } ?: tr(S.reverse_fakeip_label)
             DomainSource.Reverse -> tr(S.reverse_dns)
             DomainSource.Sniff -> {
                 val h = r.detail?.handshake
@@ -402,7 +402,7 @@ object FlowFacts {
             (r.endedMs ?: r.startedMs.takeIf { it > 0 })?.let { rows += Row(tr(S.timestamp), Value.Text(Format.clock(it))) }
             return Section(tr(S.time), null, Tone.Plain, rows)
         }
-        rows += Row(tr(S.start_915), Value.Text(Format.clock(r.startedMs)))
+        rows += Row(tr(S.start_time), Value.Text(Format.clock(r.startedMs)))
         val failed = state(r) == State.Failed
         val ended = r.endedMs
         if (r.kind == FlowRow.Kind.Ended && !failed && ended != null) rows += Row(tr(S.end), Value.Text(Format.clock(ended)))
@@ -417,12 +417,12 @@ object FlowFacts {
     fun duration(ms: Long): Figure {
         if (ms < 1000) return ms(ms.toDouble())
         val s = ms / 1000.0
-        if (s < 9.95) return Figure(String.format(Locale.ROOT, "%.1f", s), tr(S.s_920))
+        if (s < 9.95) return Figure(String.format(dev.rivulet.app.Language.locale, "%.1f", s), tr(S.seconds_unit))
         val whole = s.roundToLong()
         return when {
-            whole < 60 -> Figure("$whole", tr(S.s_920))
-            whole < 3600 -> Figure(tr(S.min_921, whole / 60, whole % 60), tr(S.s_920))
-            else -> Figure(tr(S.h_922, whole / 3600, whole % 3600 / 60), tr(S.min_923))
+            whole < 60 -> Figure("$whole", tr(S.seconds_unit))
+            whole < 3600 -> Figure(tr(S.minutes_detail, whole / 60, whole % 60), tr(S.seconds_unit))
+            else -> Figure(tr(S.hours_detail, whole / 3600, whole % 3600 / 60), tr(S.minutes_unit))
         }
     }
 

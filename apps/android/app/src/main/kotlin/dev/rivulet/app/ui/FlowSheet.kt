@@ -103,7 +103,7 @@ private fun SheetHeader(h: FlowFacts.Header, row: FlowRow) {
             else -> Row(Modifier.padding(top = 18.dp)) {
                 Figure(tr(S.download), colors.downText, h.down, Modifier.weight(1f))
                 Figure(tr(S.upload), colors.upText, h.up, Modifier.weight(1f))
-                Figure(tr(S.peak_333), colors.t3, h.peak, Modifier.weight(1f))
+                Figure(tr(S.peak_label), colors.t3, h.peak, Modifier.weight(1f))
                 Figure(tr(S.current), colors.t3, h.current, Modifier.weight(1f))
             }
         }

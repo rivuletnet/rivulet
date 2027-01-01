@@ -1,7 +1,5 @@
 package dev.rivulet.app.logic
 
-import dev.rivulet.app.R.string as S
-import dev.rivulet.app.tr
 import dev.rivulet.control.InsightBar
 import dev.rivulet.control.InsightProblem
 import java.time.Instant
@@ -58,7 +56,7 @@ object DayTicks {
         var at = Instant.ofEpochMilli(from).atZone(zone).truncatedTo(ChronoUnit.DAYS)
         while (at < end) {
             val ms = at.toInstant().toEpochMilli()
-            if (ms in from until until) add(Tick(ms, if (days) tr(S.quantity_753, at.monthValue, at.dayOfMonth) else String.format(Locale.ROOT, "%02d:00", at.hour)))
+            if (ms in from until until) add(Tick(ms, if (days) Format.monthDay(at.toLocalDate()) else String.format(Locale.ROOT, "%02d:00", at.hour)))
             // Whole steps of the clock, also over a day of 23 or 25 hours.
             if (days) at = at.plusDays(every.toLong()) else do at = at.plusHours(1) while (at < end && at.hour % every != 0)
         }

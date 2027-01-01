@@ -44,15 +44,15 @@ class LinkFacts(primary: LinkTrace, comparison: LinkTrace?, network: (String) ->
 
         val route = listOf(point(tr(S.source)) { it.source }.takeIf { both }, point(tr(S.entry)) { it.inlet }, point(tr(S.matched_rule)) { it.rule }) +
             (0 until maxOf(primary.row.selectors.size, comparison?.row?.selectors?.size ?: 0)).map { i ->
-                point(if (i == 0) tr(S.policy_group) else if (i == 1) tr(S.subgroup) else tr(S.subgroup_972, i)) { it.groups.getOrNull(i) }
+                point(if (i == 0) tr(S.policy_group) else if (i == 1) tr(S.subgroup) else tr(S.subgroup_name, i)) { it.groups.getOrNull(i) }
             } + listOf(point(tr(S.outbound)) { it.exit }, point(tr(S.destination)) { it.host }.takeIf { both }, line(tr(S.protocol)) { it.protocols })
         val metrics = listOf(
             if (both) line(tr(S.result)) { if (InsightConnections.failed(it)) FlowFacts.failureWords(it, direct(it)) else it.ending ?: it.result } else null,
-            line(tr(S.start_915)) { clock(it.startedMs) },
-            line(tr(S.duration_975)) { r -> r.endedMs?.takeIf { it >= r.startedMs && !r.fellBack && r.tries.isEmpty() }?.let { FlowFacts.duration(it - r.startedMs).text } },
+            line(tr(S.start_time)) { clock(it.startedMs) },
+            line(tr(S.elapsed_time)) { r -> r.endedMs?.takeIf { it >= r.startedMs && !r.fellBack && r.tries.isEmpty() }?.let { FlowFacts.duration(it - r.startedMs).text } },
             line(InsightConnections.fallback) { r -> if (r.fellBack) tried(r) else null },
             line(tr(S.failed)) { r -> if (r.fellBack) null else tried(r) },
-            line(tr(S.first_byte_894), keep = primary.row.kind != FlowRow.Kind.Rejected) { ms(it.timing?.firstDownloadMs) },
+            line(tr(S.first_byte_label), keep = primary.row.kind != FlowRow.Kind.Rejected) { ms(it.timing?.firstDownloadMs) },
             line(Phrase.download) { moved(it, it.downloaded) },
             line(Phrase.upload) { moved(it, it.uploaded) },
         )
@@ -64,7 +64,7 @@ class LinkFacts(primary: LinkTrace, comparison: LinkTrace?, network: (String) ->
             line(InsightLeg.Site.title) { r -> ms(r.timing?.wait?.siteMs)?.let { (if (r.timing?.siteEstimated == true && !direct(r)) "≈ " else "") + it } },
             line(InsightLeg.Processing.title) { ms(it.timing?.wait?.processingMs) },
             line(FlowFacts.AWAITS_APP) { ms(it.timing?.wait?.appMs) },
-            line(tr(S.round_trip_900)) { ms(it.transfer?.path?.rttMs) },
+            line(tr(S.round_trip_label)) { ms(it.transfer?.path?.rttMs) },
             line(tr(S.queued)) { r ->
                 val path = r.transfer?.path
                 val rtt = path?.rttMs
@@ -76,7 +76,7 @@ class LinkFacts(primary: LinkTrace, comparison: LinkTrace?, network: (String) ->
         )
         val addresses = listOf(
             line(Phrase.kind("network")) { it.networkId?.let(network) },
-            line(tr(S.reused)) { r -> r.timing?.reused?.let { if (!it) tr(S.action_new) else r.detail?.session?.let { s -> tr(S.session_978, s.id) } ?: tr(S.reused_979) } },
+            line(tr(S.reused)) { r -> r.timing?.reused?.let { if (!it) tr(S.action_new) else r.detail?.session?.let { s -> tr(S.session_number, s.id) } ?: tr(S.reused_status) } },
             line(tr(S.source_address), address = true) { it.source },
             line(tr(S.destination_address), address = true) { it.destination },
             line(tr(S.actual_peer), address = true) { it.detail?.remote },

@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 /** Rules on the network the device is on: `network_type` and `wifi_ssid`. */
 object RuleNetwork {
     /** The kinds a rule can name, in the schema's order. */
-    val kinds = listOf("wifi" to "Wi-Fi", "wired" to tr(S.ethernet), "cellular" to tr(S.mobile), "other" to "其他网络")
+    val kinds get() = listOf("wifi" to "Wi-Fi", "wired" to tr(S.ethernet), "cellular" to tr(S.mobile), "other" to tr(S.other_network))
 
     fun kind(v: String) = kinds.firstOrNull { it.first == v }?.second ?: v
 
@@ -32,8 +32,8 @@ object RuleNetwork {
 
     /** What the kernel lacks to decide a condition: neither it nor its negation holds then. */
     enum class Lacking(private val localized: () -> String) {
-        Network({ "没有网络，现在判断不了" }),
-        WifiName({ "读不到 Wi-Fi 名称，现在判断不了" });
+        Network({ tr(S.no_network_to_evaluate) }),
+        WifiName({ tr(S.wi_fi_name_unavailable_for_evaluation) });
 
         val text: String get() = localized()
     }

@@ -117,10 +117,10 @@ sealed interface RunState {
 
 /** The status line under the title: `运行中 · 规则模式`, `已停止`. */
 fun RunState.subtitle(mode: String?): String = when (this) {
-    RunState.Running -> mode?.let { "正在运行 · ${dev.rivulet.app.logic.Labels.mode(it)}模式" } ?: tr(S.running)
+    RunState.Running -> mode?.let { tr(S.running_mode, dev.rivulet.app.logic.Labels.mode(it)) } ?: tr(S.running)
     RunState.Unknown -> ""
-    RunState.Stopping -> "正在停止…"
-    is RunState.Starting -> "正在启动…"
+    RunState.Stopping -> tr(S.stopping_more)
+    is RunState.Starting -> tr(S.starting_more)
     is RunState.Stopped -> tr(S.stopped)
-    is RunState.Failed -> "出错 · $why"
+    is RunState.Failed -> tr(S.error_detail, why)
 }

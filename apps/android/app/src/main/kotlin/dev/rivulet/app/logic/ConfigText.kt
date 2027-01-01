@@ -68,13 +68,13 @@ object ConfigText {
     private data class Named(val names: List<String>, val count: Int)
 
     private fun changes(added: Named, modified: Named, removed: Named, settings: List<String>): String {
-        return (components(added, modified, removed) + settings).ifEmpty { listOf(NOTHING) }.joinToString("，")
+        return (components(added, modified, removed) + settings).ifEmpty { listOf(NOTHING) }.joinToString(Format.comma)
     }
 
     private fun components(added: Named, modified: Named, removed: Named): List<String> =
-        listOf(Phrase.reason("component.added") to added, tr(S.modify) to modified, tr(S.remove_475) to removed)
+        listOf(Phrase.reason("component.added") to added, tr(S.modify) to modified, tr(S.remove_action) to removed)
             .filter { (_, what) -> what.count > 0 }
-            .map { (verb, what) -> "$verb ${what.names.take(3).joinToString("、")}" + if (what.count > 3) tr(S.and_others_total, what.count) else "" }
+            .map { (verb, what) -> "$verb ${what.names.take(3).joinToString(Format.listSeparator)}" + if (what.count > 3) tr(S.and_others_total, what.count) else "" }
 
     /** What changed besides the components. */
     private fun settings(rules: Boolean, route: Boolean, dns: Boolean, sources: Boolean, latencyTest: Boolean, control: Boolean): List<String> = listOfNotNull(
@@ -124,7 +124,7 @@ object ConfigText {
 
     /** What a version changed in the configuration, then what else it changed (`本机设置变了`), in a
      * line. Null when its source has said all of it. */
-    fun changes(e: HistoryEntry): String? = lines(e, few = true).ifEmpty { if (handsOver(e)) return null else listOf(NOTHING) }.joinToString("，")
+    fun changes(e: HistoryEntry): String? = lines(e, few = true).ifEmpty { if (handsOver(e)) return null else listOf(NOTHING) }.joinToString(Format.comma)
 
     /** A change in two lines, what it changed and how it was made: `example.com 改走 直连`,
      * `改了配置文件 · App`. Null when it tells no more than that something was applied. */
@@ -192,16 +192,16 @@ object ConfigText {
     private fun each(items: List<HistoryChange>): List<String> = items.flatMap { c ->
         val verb = when (c.change) {
             HistoryVerb.Added -> Phrase.reason("component.added")
-            HistoryVerb.Removed -> tr(S.remove_475)
+            HistoryVerb.Removed -> tr(S.remove_action)
             else -> tr(S.modify)
         }
-        if (c.count > c.names.size) listOf(tr(S.and_others_total_776, verb, c.names.joinToString("、"), c.count)) else c.names.map { "$verb $it" }
+        if (c.count > c.names.size) listOf(tr(S.named_others, verb, c.names.joinToString(Format.listSeparator), c.count)) else c.names.map { "$verb $it" }
     }
 
     /** `加了「远山网络」的 6 个节点`. */
     private fun source(c: HistoryChange): String {
         val counted = c.nodes != null || c.change == HistoryVerb.Modified
-        return Phrase.message("history_source_${c.change.raw}${if (counted) "" else "/unknown"}", "name" to c.names.joinToString("」「"), "count" to "${c.nodes ?: 0}")
+        return Phrase.message("history_source_${c.change.raw}${if (counted) "" else "/unknown"}", "name" to c.names.joinToString(if (dev.rivulet.app.Language.locale.language == "zh") "」「" else Format.listSeparator), "count" to "${c.nodes ?: 0}")
     }
 
     /** What became of rules: of up to [most] each, of more how many. */

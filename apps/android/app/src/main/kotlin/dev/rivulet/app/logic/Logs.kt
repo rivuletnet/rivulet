@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.LogEntry
 import dev.rivulet.control.LogLevel
 
@@ -28,11 +30,11 @@ object LogBuffer {
     }
 
     fun label(l: LogLevel): String = when (l) {
-        LogLevel.Error -> "错误"
-        LogLevel.Warn -> "警告"
-        LogLevel.Info -> "信息"
-        LogLevel.Debug -> "调试"
-        LogLevel.Trace -> "跟踪"
+        LogLevel.Error -> tr(S.log_error)
+        LogLevel.Warn -> tr(S.log_warning)
+        LogLevel.Info -> tr(S.info)
+        LogLevel.Debug -> tr(S.debug)
+        LogLevel.Trace -> tr(S.trace)
         is LogLevel.Unknown -> l.raw
     }
 }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -94,7 +96,7 @@ class UpdateModel(
                 throw e
             } catch (e: Exception) {
                 busy = false
-                error = (e as? AppPackages.Refused)?.message ?: "系统没有完成安装"
+                error = (e as? AppPackages.Refused)?.message ?: tr(S.system_didn_t_finish_installation)
                 open = true
             }
         }

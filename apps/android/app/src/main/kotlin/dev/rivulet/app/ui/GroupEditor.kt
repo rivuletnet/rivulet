@@ -2,6 +2,7 @@ package dev.rivulet.app.ui
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -157,7 +158,7 @@ private fun CompactSetting(catalog: Catalog, field: Catalog.Field, value: JsonEl
     }
     var open by remember { mutableStateOf(false) }
     val default = catalog.defaultValue(field)
-    val none = default?.let { tr(S.action_default, catalog.choiceTitle(field, it) ?: JsonText.text(it)) } ?: tr(S.none)
+    val none = default?.let { tr(S.default_with_value, catalog.choiceTitle(field, it) ?: JsonText.text(it)) } ?: tr(S.none)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(field.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = Data.colors.t1)
         Box {
@@ -230,7 +231,7 @@ private fun Picker(model: NodesModel, e: ComponentEditing, search: String, from:
                         CheckMark(if (taken.isEmpty()) ToggleableState.Off else if (taken.size == all.size) ToggleableState.On else ToggleableState.Indeterminate)
                         Text(tr(S.entire_source), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = Data.colors.t1, modifier = Modifier.weight(1f))
                         Text(
-                            if (taken.isEmpty()) tr(S.quantity, all.size) else tr(S.selected_348, taken.size, all.size),
+                            if (taken.isEmpty()) tr(S.item_count, all.size) else tr(S.selected_fraction, taken.size, all.size),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3,
                         )
                     } }
@@ -348,7 +349,7 @@ private fun RowScope.Member(store: KernelStore, name: String, default: Boolean) 
         }
         if (default) {
             Text(
-                tr(S.action_default_356), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Data.colors.accent,
+                tr(S.default_label), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Data.colors.accent,
                 modifier = Modifier.clip(CircleShape).background(Data.colors.accent.copy(alpha = 0.12f)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
@@ -393,7 +394,7 @@ private fun FilterSheet(model: NodesModel, source: GroupRow.Source, close: () ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(source.name, style = MaterialTheme.typography.titleLarge, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f))
                 Text(
-                    passing?.let { tr(S.quantity_358, it.size, nodes.size) } ?: Phrase.reason("import.invalid_item"),
+                    passing?.let { tr(S.item_fraction, it.size, nodes.size) } ?: Phrase.reason("import.invalid_item"),
                     style = MaterialTheme.typography.bodyMedium.tabular, color = if (passing == null) Data.colors.danger else Data.colors.t3,
                 )
             }
@@ -404,7 +405,7 @@ private fun FilterSheet(model: NodesModel, source: GroupRow.Source, close: () ->
             if (picked + dropped > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        listOfNotNull(if (picked > 0) tr(S.selected_individually, picked) else null, if (dropped > 0) tr(S.excluded_individually, dropped) else null).joinToString("，"),
+                        listOfNotNull(if (picked > 0) tr(S.selected_individually, picked) else null, if (dropped > 0) tr(S.excluded_individually, dropped) else null).joinToString(Format.comma),
                         style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { set(NamePattern(include.custom), NamePattern(exclude.custom)) }) { Text(tr(S.clear_individual_selections)) }

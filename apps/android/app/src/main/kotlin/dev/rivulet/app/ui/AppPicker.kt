@@ -2,6 +2,7 @@ package dev.rivulet.app.ui
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -96,7 +97,7 @@ fun VpnAppsScreen(model: VpnAppsModel, error: String?, busy: Boolean, nav: NavHo
         AppPicker(
             shown.packages, padding, enabled = model.editable, listed = shown.mode != AppScope.Mode.All,
             checked = { AppChoices.covers(shown.packages, it) },
-            note = { a -> if (a.shared.isEmpty()) null else tr(S.also_applies_to) + a.shared.joinToString("、") { it.name } },
+            note = { a -> if (a.shared.isEmpty()) null else tr(S.also_applies_to) + a.shared.joinToString(Format.listSeparator) { it.name } },
             header = {
                 Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
                     Segments(AppScope.Mode.entries, shown.mode, { it.title }, enabled = model.editable) { model.choose(it) }
@@ -180,7 +181,7 @@ private fun AppPicker(
                     chooseChinese(left.map { it.pkg })
                 },
                 enabled = enabled && left.isNotEmpty(), modifier = Modifier.padding(horizontal = 16.dp),
-            ) { Text(if (left.isEmpty()) tr(S.select_chinese_apps) else tr(S.select_chinese_apps_64, left.size), style = MaterialTheme.typography.labelLarge.tabular) }
+            ) { Text(if (left.isEmpty()) tr(S.select_chinese_apps) else tr(S.select_chinese_apps_count, left.size), style = MaterialTheme.typography.labelLarge.tabular) }
         }
         if (listing == null) {
             item(key = "loading") {
@@ -193,7 +194,7 @@ private fun AppPicker(
             AppRow(a.name, a.pkg, a.pkg, note(a), noteColor, on, enabled && (on || selectable(a))) { toggle(a, it) }
         }
         if (listing.chosen.isNotEmpty() || listing.missing.isNotEmpty()) {
-            heading(tr(S.selected), selected.size)
+            heading(tr(S.selection_active), selected.size)
             items(listing.chosen, key = { it.pkg }, contentType = { "app" }, itemContent = row)
             items(listing.missing, key = { it }, contentType = { "app" }) { pkg ->
                 AppRow(pkg, null, tr(S.not_installed), null, noteColor, pkg in selected, enabled) { toggle(InstalledApp(pkg, pkg), it) }

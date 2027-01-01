@@ -44,7 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class SourcesModel(val store: KernelStore, private val scope: CoroutineScope) {
     enum class Tab(private val localized: () -> String) {
-        Nodes({ Phrase.kind("node") }), Cleaning({ "清洗" }), Settings({ tr(S.settings) });
+        Nodes({ Phrase.kind("node") }), Cleaning({ tr(S.filters_tab) }), Settings({ tr(S.settings) });
 
         val title: String get() = localized()
     }
@@ -267,13 +267,13 @@ class SourcesModel(val store: KernelStore, private val scope: CoroutineScope) {
     }
 
     /** From its menu, where nothing of it is open to say in what went wrong. */
-    fun deleteListed(tag: String) = write({ withoutSource(tag) }, { store.actionError = "删除失败：$it" }) {}
+    fun deleteListed(tag: String) = write({ withoutSource(tag) }, { store.actionError = tr(S.deletion_failed, it) }) {}
 
     private fun withoutSource(tag: String) = if (sourceValue(tag) == null) missing(tag) else removal(tag)?.ops ?: FollowedFile.remove(file, tag)
 
     private fun ops(next: JsonElement) = ConfigPatch.ops(file, next)
 
-    private fun missing(tag: String): Nothing = error("配置文件里没有 $tag")
+    private fun missing(tag: String): Nothing = error(tr(S.configuration_file_doesn_t_contain, tag))
 
     /** Writes [change] to the file; a provider's configuration is asked about first, and stays as
      * it is when they would rather not. */

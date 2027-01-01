@@ -212,7 +212,7 @@ fun KernelStore.localSource(tag: String): Boolean = subscription(tag)?.type == R
 fun RowScope.NodesActions(store: KernelStore, addNodes: () -> Unit, open: (NodeTarget) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { adding = true }, enabled = store.shows && !store.catalog.isEmpty) { Icon(Icons.Rounded.Add, contentDescription = tr(S.add_328)) }
+        IconButton(onClick = { adding = true }, enabled = store.shows && !store.catalog.isEmpty) { Icon(Icons.Rounded.Add, contentDescription = tr(S.add_action)) }
         Menu(expanded = adding, onDismissRequest = { adding = false }) {
             DropdownMenuItem(text = { Text(ADD_SOURCE) }, onClick = { adding = false; addNodes() })
             Hairline()
@@ -260,7 +260,7 @@ class NodeSource(
             updating -> tr(S.updating)
             status?.usingCache == true -> status.cachedDownload(System.currentTimeMillis())
             status.failed -> tr(S.update_failed)
-            status?.currentMs != null -> Format.ago(status.currentMs!!, System.currentTimeMillis()) + tr(S.update)
+            status?.currentMs != null -> tr(S.updated_relative, Format.ago(status.currentMs!!, System.currentTimeMillis()))
             local -> tr(S.local_file)
             else -> null
         }
@@ -383,6 +383,6 @@ fun KernelStore.autoState(group: String, now: Long): String? {
     return listOfNotNull(
         g.udp?.takeIf { it != g.tcp }?.let { "UDP $it" },
         g.lastProbeMs?.let { tr(S.probed, Format.ago(it, now)) } ?: tr(S.not_probed_yet),
-        if (g.inUse) tr(S.in_use_513) else tr(S.unused),
+        if (g.inUse) tr(S.in_use_status) else tr(S.unused),
     ).joinToString(" · ")
 }

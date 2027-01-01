@@ -2,6 +2,7 @@ package dev.rivulet.app.ui
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -76,7 +77,7 @@ fun EndpointFormScreen(model: EndpointModel, route: EndpointFormRoute, nav: NavH
             ?: (if (name == null) model.new(type, route.ownServer) else model.edit(name, route.leftOut)).also { it.screen = screen }
     }
     val catalog = model.store.catalog
-    val title = if (editor.isNew) tr(S.add, catalog.label(type)) else tr(S.settings_312, editor.draft.name)
+    val title = if (editor.isNew) tr(S.add, catalog.label(type)) else tr(S.named_settings, editor.draft.name)
     val back = rememberBack(nav)
     val leave = discardGuard(editor.edited && !editor.busy, back)
     SubScaffold(
@@ -234,7 +235,7 @@ internal fun RemovalDialog(removal: EndpointRemoval, close: () -> Unit, removed:
         return
     }
     val flows = removal.affectedFlows?.takeIf { it > 0 }?.let { tr(S.connections_that_will_stay_open, it) }.orEmpty()
-    Confirm(removal.title, tr(S.delete_199), danger = true, message = (flows + removal.kept.orEmpty()).ifEmpty { null }, onDismiss = close) {
+    Confirm(removal.title, tr(S.delete_action), danger = true, message = (flows + removal.kept.orEmpty()).ifEmpty { null }, onDismiss = close) {
         scope.launch {
             if (removal.remove()) {
                 close()
@@ -288,8 +289,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peers(editor: Endpoin
             RaisedCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (peers.size > 1) tr(S.peer, i + 1) else tr(S.peer_326), style = MaterialTheme.typography.titleSmall, color = Data.colors.t2, modifier = Modifier.weight(1f))
-                        if (peers.size > 1 && !theirs) TextButton(onClick = { editor.draft = editor.draft.removePeer(peer.id) }) { Text(tr(S.delete_199)) }
+                        Text(if (peers.size > 1) tr(S.peer, i + 1) else tr(S.peer_label), style = MaterialTheme.typography.titleSmall, color = Data.colors.t2, modifier = Modifier.weight(1f))
+                        if (peers.size > 1 && !theirs) TextButton(onClick = { editor.draft = editor.draft.removePeer(peer.id) }) { Text(tr(S.delete_action)) }
                     }
                     // Which peer the key is for.
                     if (theirs) peer.value["public_key"]?.let { Caption((it as? JsonPrimitive)?.content.orEmpty()) }
@@ -318,9 +319,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peers(editor: Endpoin
 
 /** Why it cannot be saved and what a wg-quick file left out, over saving it. */
 private fun EndpointEditor.actions(close: () -> Unit, save: () -> Unit) = EditActions(
-    shows = changed || error != null, ready = changed && problem == null, save = save, title = if (isNew) tr(S.add_328) else tr(S.save),
+    shows = changed || error != null, ready = changed && problem == null, save = save, title = if (isNew) tr(S.add_action) else tr(S.save),
     discard = if (edited) ({ if (isNew) close() else discard() }) else null, stays = !isNew,
-    message = listOfNotNull(error ?: problem.takeIf { changed }, ignored.takeIf { it.isNotEmpty() }?.let { tr(S.not_imported) + it.joinToString("、") }).joinToString("\n").ifEmpty { null }, busy = busy,
+    message = listOfNotNull(error ?: problem.takeIf { changed }, ignored.takeIf { it.isNotEmpty() }?.let { tr(S.not_imported) + it.joinToString(Format.listSeparator) }).joinToString("\n").ifEmpty { null }, busy = busy,
 )
 
 /** A picked file's name and text, or null when it cannot be read. */

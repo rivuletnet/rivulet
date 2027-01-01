@@ -148,7 +148,7 @@ private fun PathBlock(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePe
         p.postQuantum?.let { Fact(tr(S.key_exchange), if (it) "ML-KEM-768 + X25519" else "X25519") }
         val ping = model.pings[p.id]
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuietButton(onClick = { model.ping(p, ts.name) }, enabled = p.online != false && ping != PeerPing.Running) { Text(tr(S.test_531)) }
+            QuietButton(onClick = { model.ping(p, ts.name) }, enabled = p.online != false && ping != PeerPing.Running) { Text(tr(S.test_action)) }
             when (ping) {
                 null -> Unit
                 PeerPing.Running -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -166,7 +166,7 @@ private fun DeviceBlock(p: TailscalePeer, now: Long) {
         Fact(tr(S.system), PeerText.system(p))
         p.version?.let { Fact("Tailscale", PeerText.version(it)) }
         if (p.tags.isNotEmpty()) Fact(tr(S.tags), p.tags.joinToString("  "))
-        if (p.subnets.isNotEmpty()) Fact(tr(S.subnets), p.subnets.joinToString("、") + if (p.subnetsAccepted) "" else tr(S.not_accepted_locally))
+        if (p.subnets.isNotEmpty()) Fact(tr(S.subnets), p.subnets.joinToString(Format.listSeparator) + if (p.subnetsAccepted) "" else tr(S.not_accepted_locally))
         if (p.online != true) p.lastSeenMs?.let { Fact(tr(S.last_online), Format.ago(it, now)) }
         p.keyExpiryMs?.let { Fact(tr(S.key_expires), Format.date(it)) }
     }

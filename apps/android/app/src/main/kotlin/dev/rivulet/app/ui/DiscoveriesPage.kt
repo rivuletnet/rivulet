@@ -208,7 +208,7 @@ private fun LazyListScope.dayParts(ways: InsightWays, report: DiscoveryReport, n
     if (!report.ready) return
     if (report.loaded) {
         val (noted, felt) = report.listed.partition { it.tone == ProblemTone.Note }
-        item(key = "problems") { PartTitle(tr(S.issues), Modifier.inset().padding(top = 14.dp), more = tr(S.all_297, felt.size).takeIf { felt.size > PROBLEMS }, open = ways::problems) }
+        item(key = "problems") { PartTitle(tr(S.issues), Modifier.inset().padding(top = 14.dp), more = tr(S.all_count, felt.size).takeIf { felt.size > PROBLEMS }, open = ways::problems) }
         if (felt.isEmpty()) item(key = "fine") { PartEmpty(tr(S.no_issues)) }
         problems(ways, felt.take(PROBLEMS), now)
         // Nothing to feel or do about: not among those that are something.

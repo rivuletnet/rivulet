@@ -119,7 +119,7 @@ object TrafficChart {
     }
 
     /** Under the chart's edges. */
-    fun start(range: TrafficRange): String = if (range == TrafficRange.Day) "00:00" else "${range.label}前"
+    fun start(range: TrafficRange): String = if (range == TrafficRange.Day) "00:00" else tr(S.ago, range.label)
 
     fun end(range: TrafficRange): String = if (range == TrafficRange.Day) "24:00" else tr(S.now)
 }

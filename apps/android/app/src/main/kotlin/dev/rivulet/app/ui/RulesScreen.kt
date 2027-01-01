@@ -184,7 +184,7 @@ fun RowScope.RulesActions(model: RulesModel, sets: Boolean, page: () -> Unit) {
     }
 }
 
-private val figures = NumberFormat.getIntegerInstance(java.util.Locale.ROOT)
+private val figures get() = NumberFormat.getIntegerInstance(dev.rivulet.app.Language.locale)
 
 private fun count(n: Long): String = figures.format(n)
 
@@ -200,7 +200,10 @@ internal fun RulesControls(model: RulesModel, sets: Boolean, show: (Boolean) -> 
     }
     val field: @Composable (Modifier) -> Unit = { m -> FindField(model.search, m, if (model.store.runs) tr(S.filter_or_look_up_a_domain_or) else tr(S.filter), submit = model::resolveSearch, change = model::search) }
     val around = Modifier.fillMaxWidth().clearOfSides().padding(horizontal = RuleMargin).padding(top = 2.dp, bottom = 8.dp)
-    if (LocalDensity.current.fontScale > 1.2f) {
+    val narrow = with(LocalDensity.current) {
+        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 480.dp
+    }
+    if (LocalDensity.current.fontScale > 1.2f || narrow && dev.rivulet.app.Language.locale.language != "zh") {
         Column(around, verticalArrangement = Arrangement.spacedBy(8.dp)) { segments(); field(Modifier) }
     } else {
         Row(around, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { segments(); field(Modifier.weight(1f)) }
@@ -419,14 +422,14 @@ private fun Badges(model: RulesModel, o: RuleOrigin, finding: RuleFinding?) {
     o.overlay?.let { ov ->
         val left = ov.expiresAtMs?.let { Format.remaining(it, model.now) }
         Row(
-            Modifier.clearAndSetSemantics { contentDescription = left?.let { tr(S.temporary_expires_in, it) } ?: tr(S.temporary_471) },
+            Modifier.clearAndSetSemantics { contentDescription = left?.let { tr(S.temporary_expires_in, it) } ?: tr(S.temporary_label) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(Icons.Outlined.Timer, contentDescription = null, tint = colors.temporary, modifier = Modifier.size(size))
-            Text(left ?: tr(S.temporary_471), style = MaterialTheme.typography.labelSmall, color = colors.temporary, maxLines = 1)
+            Text(left ?: tr(S.temporary_label), style = MaterialTheme.typography.labelSmall, color = colors.temporary, maxLines = 1)
         }
     }
-    if (o.disabled) Icon(Icons.Outlined.PauseCircle, contentDescription = tr(S.disabled_592), tint = colors.t2, modifier = Modifier.size(size))
+    if (o.disabled) Icon(Icons.Outlined.PauseCircle, contentDescription = tr(S.disabled_status), tint = colors.t2, modifier = Modifier.size(size))
     if (finding != null) {
         val never = RuleText.neverMatches(finding)
         Icon(if (never) Icons.Rounded.Warning else Icons.Outlined.Info, contentDescription = RuleText.finding(finding), tint = if (never) colors.reject else colors.t3, modifier = Modifier.size(size))
@@ -441,7 +444,7 @@ private fun Badges(model: RulesModel, o: RuleOrigin, finding: RuleFinding?) {
 private fun FinalRow(model: RulesModel, matched: Boolean) {
     val hit = model.hits?.final
     Line(
-        null, matched, tr(S.action_default_356), null, model, hit?.hits ?: 0, hit?.lastHitMs, strong = true,
+        null, matched, tr(S.default_label), null, model, hit?.hits ?: 0, hit?.lastHitMs, strong = true,
         route = { model.final?.let { RouteWords(model.store, it, reject = false) } },
     )
 }
@@ -465,7 +468,7 @@ private fun Line(
         if (number == null) Box(Modifier.width(26.dp).height(with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }), contentAlignment = Alignment.CenterEnd) {
             Icon(Icons.Outlined.SubdirectoryArrowRight, contentDescription = null, Modifier.offset(x = 3.dp).size(16.dp), tint = if (matched) colors.accentText else colors.t3)
         } else Text(
-            number, Modifier.widthIn(min = 26.dp).alignByBaseline().semantics { contentDescription = (if (matched) tr(S.matches) else "") + tr(S.rule, number) },
+            number, Modifier.widthIn(min = 26.dp).alignByBaseline().semantics { contentDescription = if (matched) tr(S.rule_match_number, number) else tr(S.rule, number) },
             style = MaterialTheme.typography.bodySmall.tabular, textAlign = TextAlign.End, maxLines = 1,
             fontWeight = if (matched) FontWeight.Bold else FontWeight.Normal, color = if (matched) colors.accentText else colors.t3,
         )
@@ -638,11 +641,11 @@ internal fun outcome(store: KernelStore, e: Explanation): String? = when (val v 
 private fun inSets(model: RulesModel): String? {
     val m = model.inSets ?: return null
     val name = Phrase.kind("rule_set")
-    val found = m.matches.groupBy { it.name }.toSortedMap().map { (tag, hits) -> "$tag（${hits.joinToString("、") { h -> "${RuleText.field(h.field)?.label ?: h.field} ${h.value}" }}）" }
-    val failed = m.unavailable.orEmpty().map { "${it.name}（${it.reason}）" }
+    val found = m.matches.groupBy { it.name }.toSortedMap().map { (tag, hits) -> tag + Format.parenthesized(hits.joinToString(Format.listSeparator) { h -> "${RuleText.field(h.field)?.label ?: h.field} ${h.value}" }) }
+    val failed = m.unavailable.orEmpty().map { it.name + Format.parenthesized(it.reason) }
     return listOfNotNull(
-        "$name " + found.joinToString("、").ifEmpty { tr(S.none_464) },
-        failed.takeIf { it.isNotEmpty() }?.let { tr(S.lookup_failed) + it.joinToString("、") },
+        "$name " + found.joinToString(Format.listSeparator).ifEmpty { tr(S.none_label) },
+        failed.takeIf { it.isNotEmpty() }?.let { tr(S.lookup_failed) + it.joinToString(Format.listSeparator) },
     ).joinToString(" · ")
 }
 

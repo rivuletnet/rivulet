@@ -122,12 +122,12 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
         }
     }
     ReadingPage(padding) {
-        val retained = InsightReportPreview.labels.filterKeys { it in keep }.values.joinToString("、")
+        val retained = InsightReportPreview.labels.filterKeys { it in keep }.values.joinToString(Format.listSeparator)
         note(if (keep.isEmpty()) tr(S.all_six_types_of_identifiers_are_masked)
             else tr(S.will_remain_visible_and_may_contain_private, retained))
         item {
             Box(Modifier.inset().padding(vertical = 8.dp)) {
-                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) tr(S.hour) else tr(S.d, it / 24) }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
+                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) tr(S.hour) else tr(S.duration_days, it / 24) }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
             }
         }
         item { PartTitle(tr(S.keep_original_text), Modifier.inset().padding(top = 10.dp)) }

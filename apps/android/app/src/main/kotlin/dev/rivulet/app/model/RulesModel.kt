@@ -2,6 +2,7 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -462,7 +463,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
             try {
                 store.connection.call(Methods.overlayRemove, RemoveOverlay(actor = KernelStore.ACTOR, id = overlay.id))
             } catch (e: Exception) {
-                store.actionError = "撤销失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.undo_failed_reason, KernelStore.message(e))
             }
         }
     }
@@ -479,7 +480,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
             try {
                 ruleSets = store.connection.call(Methods.ruleSetUpdate, RuleSetUpdate(names = tags))
             } catch (e: Exception) {
-                store.actionError = "更新规则集失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.rule_set_update_failed, KernelStore.message(e))
             }
             updating = updating - names.toSet()
             now = clock()
@@ -589,7 +590,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
      * temporary rule [beginReroute] would make, in front of the one that routes it now. [row] is a
      * connection to it, [domains] what it is known to use, which else the kernel is asked for.
      */
-    fun send(site: SiteKey, to: String, domains: List<String>? = null, row: FlowRow? = null) = moving(site.key, "改走失败") {
+    fun send(site: SiteKey, to: String, domains: List<String>? = null, row: FlowRow? = null) = moving(site.key, tr(S.couldn_t_change_route)) {
         val all = domains ?: runCatching { store.connection.call(Methods.insightSite, InsightSiteQuery(site = site.key)) }.getOrNull()?.domains.orEmpty()
         val whole = Reroute.Site(site, all)
         takeBack(site.key)
@@ -606,22 +607,22 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
     }
 
     /** Has the site go as the rules say again, without the temporary [rule] for it. */
-    fun sendBack(site: String, rule: String = site) = moving(site, "换回失败") { takeBack(rule) }
+    fun sendBack(site: String, rule: String = site) = moving(site, tr(S.couldn_t_switch_back)) { takeBack(rule) }
 
     /** Has the way that [overlay] gave a site stay: its rule goes into the configuration in place of
      * the temporary one, in one change. */
-    fun keep(overlay: Long, site: SiteKey) = moving(site.key, "没有写进配置") {
+    fun keep(overlay: Long, site: SiteKey) = moving(site.key, tr(S.not_written_to_configuration)) {
         var to = ""
         val kept = anew {
             val o = list.firstOrNull { it.overlay?.id == overlay && it.name?.startsWith(Reroute.PREFIX) == true } ?: return@anew false
-            if (!fromFile) error("这份配置改不了")
+            if (!fromFile) error(tr(S.can_t_edit_this_configuration))
             val draft = RuleDraft.of(o.rule).copy(name = Reroute.uniqueName(o.name!!.removePrefix(Reroute.PREFIX), list.map { it.rule }))
             to = draft.outbound
             // One of the same conditions, kept earlier, goes there now instead of being hidden.
             fun conditions(rule: JsonElement) = JsonObject((rule as JsonObject) - "name" - "to")
             val same = list.getOrNull(o.index + 1)?.takeIf { it.fileIndex != null && !it.disabled && conditions(it.rule) == conditions(o.rule) }
-            if (same == null) store.apply(bound(placed(draft) { RuleOps.insert(list, fileRules, o.index, it) }, true), note = "新增规则「${draft.name}」", replaces = overlay)
-            else store.apply(bound(placed(RuleDraft.of(same.rule).copy(outbound = to)) { RuleOps.replace(list, fileRules, same.index, it) }, true), note = "修改规则「${same.name ?: draft.name}」", replaces = overlay)
+            if (same == null) store.apply(bound(placed(draft) { RuleOps.insert(list, fileRules, o.index, it) }, true), note = tr(S.add_named_rule, draft.name), replaces = overlay)
+            else store.apply(bound(placed(RuleDraft.of(same.rule).copy(outbound = to)) { RuleOps.replace(list, fileRules, same.index, it) }, true), note = tr(S.edit_rule, same.name ?: draft.name), replaces = overlay)
         }
         if (kept) sent = Sent(site.key, site.name ?: site.key, to, null)
     }
@@ -634,7 +635,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
                 change()
                 loadConfig()
             } catch (e: Exception) {
-                store.actionError = "$failed：${KernelStore.message(e)}"
+                store.actionError = "$failed${Format.colon}${KernelStore.message(e)}"
             }
             sending = null
         }
@@ -751,7 +752,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
     fun problem(e: RuleEditing): String? {
         if (e.kind is RuleEditing.Kind.Move) return null
         store.ended?.let { if (e.inPlace) return it }
-        if (stale) return "这条规则已在别处改过"
+        if (stale) return tr(S.rule_changed_elsewhere)
         val others = list.mapNotNull { it.name }.toMutableList()
         (e.kind as? RuleEditing.Kind.Edit)?.let { k -> list.getOrNull(k.index)?.name?.let(others::remove) }
         return e.draft.problem(others)
@@ -830,7 +831,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
                     load()
                     committing = false
                     savedInPlace(e)
-                    tell(if (e.isNew) "已添加" else "已保存", patch?.generation, made)
+                    tell(if (e.isNew) tr(S.added) else tr(S.saved_status), patch?.generation, made)
                 } else if (made != null) {
                     e.lookup?.let { told(e, it) }
                     editing = null
@@ -865,21 +866,21 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
     private fun note(e: RuleEditing): String {
         val label = e.draft.name.trim().ifEmpty { RuleText.conditions(e.draft.rule) }
         return when (val k = e.kind) {
-            is RuleEditing.Kind.New -> if (e.lookup != null && !e.inPlace) "更改「$label」的走向" else "新增规则「$label」"
-            is RuleEditing.Kind.Edit -> "修改规则「$label」"
-            is RuleEditing.Kind.Move -> "规则「$label」移到第 ${k.to + 1} 条"
+            is RuleEditing.Kind.New -> if (e.lookup != null && !e.inPlace) tr(S.change_route_for, label) else tr(S.add_named_rule, label)
+            is RuleEditing.Kind.Edit -> tr(S.edit_rule, label)
+            is RuleEditing.Kind.Move -> tr(S.move_rule_to_position, label, k.to + 1)
         }
     }
 
     /** Turns a rule of the file on or off, written straight into the file. */
     fun setEnabled(o: RuleOrigin, on: Boolean) {
         if (!removable(o) || o.disabled != on) return
-        press(o, "${if (on) tr(S.enable) else tr(S.disable)}失败", told = if (on) "已启用" else tr(S.disabled_592)) { bound(RuleOps.replace(list, fileRules, o.index, RuleDraft.of(o.rule).copy(disabled = !on).rule), true) }
+        press(o, tr(S.action_failed, if (on) tr(S.enable) else tr(S.disable)), told = if (on) tr(S.enabled_status) else tr(S.disabled_status)) { bound(RuleOps.replace(list, fileRules, o.index, RuleDraft.of(o.rule).copy(disabled = !on).rule), true) }
     }
 
     /** Removes a rule: from the file, or for a while as a temporary modification. */
     fun remove(o: RuleOrigin, write: Boolean, duration: Duration = Duration.Hour, done: () -> Unit = {}) =
-        press(o, "删除失败", duration, "去掉规则「${o.name ?: RuleText.conditions(o.rule)}」", "已删除".takeIf { write }, done) { bound(RuleOps.remove(list, fileRules, o.index), write) }
+        press(o, tr(S.delete_failed), duration, tr(S.remove_rule, o.name ?: RuleText.conditions(o.rule)), tr(S.deleted).takeIf { write }, done) { bound(RuleOps.remove(list, fileRules, o.index), write) }
 
     /** Applies the change a button in the list makes to the rule [o]; [failed] starts why not,
      * [told] says it is done, with the way back. */
@@ -894,7 +895,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
                     if (told != null) tell(told, patch.generation, it)
                 }
             } catch (e: Exception) {
-                store.actionError = "$failed：${KernelStore.message(e)}"
+                store.actionError = "$failed${Format.colon}${KernelStore.message(e)}"
             }
         }
     }
@@ -905,7 +906,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            store.actionError = "$failed：${KernelStore.message(e)}"
+            store.actionError = "$failed${Format.colon}${KernelStore.message(e)}"
         }
     }
 
@@ -917,11 +918,11 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
     internal fun time(): Long = clock()
 
     companion object {
-        const val CHANGED = "配置刚被改过，再试一次"
+        val CHANGED: String get() = tr(S.configuration_just_changed_retry)
         private const val HITS_EVERY_MS = 5_000L
 
         /** What a rule can go to, as the nodes page has it. */
         val GROUPS: String get() = tr(S.groups)
-        const val OTHERS = "其他出口"
+        val OTHERS: String get() = tr(S.other_outbounds)
     }
 }

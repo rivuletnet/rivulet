@@ -100,7 +100,7 @@ internal fun PairScreen(model: PairModel, localNetwork: LocalNetwork, close: () 
     val joined = model.joined?.takeIf { model.follow }
     Scaffold(
         modifier = Modifier.wash(Wash.Page), containerColor = Color.Transparent,
-        topBar = { PageBar({ Text(joined?.device?.name ?: tr(S.pair_515), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }, Wash.Page, BarBack(Icons.Outlined.Close, tr(S.close), close)) },
+        topBar = { PageBar({ Text(joined?.device?.name ?: tr(S.pair_action), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }, Wash.Page, BarBack(Icons.Outlined.Close, tr(S.close), close)) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().clearOfSides().imePadding(),
@@ -194,7 +194,7 @@ private fun CodeCard(model: PairModel, localNetwork: LocalNetwork) {
                         if (localNetwork.askFirst()) network.launch(LocalNetwork.PERMISSION) else model.pair()
                     },
                     enabled = model.ready,
-                ) { Text(tr(S.pair_515)) }
+                ) { Text(tr(S.pair_action)) }
             }
         }
     }
@@ -256,7 +256,7 @@ internal fun LinkProfileRow(p: LinkProfile, busy: Boolean, fetching: Boolean, fo
         }
         when {
             fetching -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            p.followedBy != null -> Text(if (p.followedBy == p.name) tr(S.following_277) else tr(S.following_518, p.followedBy), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            p.followedBy != null -> Text(if (p.followedBy == p.name) tr(S.following_status) else tr(S.following_named, p.followedBy), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else -> TextButton(onClick = follow, enabled = !busy) { Text(tr(S.follow)) }
         }
     }

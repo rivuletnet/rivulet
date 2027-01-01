@@ -105,7 +105,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
         if (trace.has("decision") && !decision.has("rule") && matched == null) {
             val row = decision["inferred"].string?.let {
                 Row(null, tr(S.inferred_rule), Result.Matched, tr(S.using_the_destination_s_default_route, it))
-            } ?: Row(null, tr(S.action_default_356), Result.Matched, tr(S.no_rule_matched_using_the_default_outbound))
+            } ?: Row(null, tr(S.default_label), Result.Matched, tr(S.no_rule_matched_using_the_default_outbound))
             rows += row
             matched = row
             usedDefault = decision["inferred"].string == null
@@ -125,7 +125,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
 
     /** Why it goes as it does, or, when no rule is known to match, what the last one looked at was. */
     val reason: String?
-        get() = matched?.why ?: rows.lastOrNull()?.let { if (it.result == Result.Pending) "${it.name}：${it.why}" else it.why }
+        get() = matched?.why ?: rows.lastOrNull()?.let { if (it.result == Result.Pending) "${it.name}${Format.colon}${it.why}" else it.why }
 
     /** A connection no longer open is explained as if it were made now (the macOS App's
      * `nowGoes`): where that would send it, when it is not where its record says it went
@@ -157,7 +157,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
         }
 
         private fun short(list: List<String>, max: Int = 2) =
-            if (list.size <= max) list.joinToString("、") else list.take(max).joinToString("、") + tr(S.and_others_total, list.size)
+            if (list.size <= max) list.joinToString(Format.listSeparator) else list.take(max).joinToString(Format.listSeparator) + tr(S.and_others_total, list.size)
 
         /** Why a rule that matched did so, from its conditions and the destination. */
         fun matchedWhy(rule: JsonElement?, destination: String, mode: String?): String {
@@ -177,7 +177,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
             if (rule.has("network")) return tr(S.network_is, short(strings(rule["network"]).map { it.uppercase() }))
             if (rule.has("ip_protocol")) return tr(S.ip_protocol_is, short(strings(rule["ip_protocol"]).map { it.uppercase() }))
             if (rule.has("inbound")) return tr(S.from_inbound, short(strings(rule["inbound"])))
-            if (rule.has("port") && port != null) return tr(S.port_733, port)
+            if (rule.has("port") && port != null) return tr(S.port_value, port)
             return tr(S.all_conditions_met)
         }
 
@@ -210,25 +210,25 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
                 "auth_user" -> tr(S.authenticated_user_mismatch)
                 "any", "all", "not" -> tr(S.combined_condition_failed)
                 "candidates_disagree" -> tr(S.domains_sharing_this_address_gave_different_results)
-                "disabled" -> tr(S.disabled_592)
+                "disabled" -> tr(S.disabled_status)
                 null -> tr(S.condition_failed)
-                else -> tr(S.condition_failed_871, reason)
+                else -> tr(S.failed_condition_number, reason)
             }
         }
 
         /** `api.example.com 解析为 203.0.113.7（remote-dns，24 ms）`. */
         fun describeResolution(r: JsonElement): String {
-            var how = strings(r["servers"]).joinToString("、")
-            r["elapsed_ms"].double?.let { ms -> how += if (how.isEmpty()) "${ms.toLong()} ms" else "，${ms.toLong()} ms" }
+            var how = strings(r["servers"]).joinToString(Format.listSeparator)
+            r["elapsed_ms"].double?.let { ms -> how += if (how.isEmpty()) "${ms.toLong()} ${Format.millis}" else "${Format.comma}${ms.toLong()} ${Format.millis}" }
             val result = r["result"]
             val addrs = result["addresses"].array
             val failed = result["failed"]
             val what = when {
-                addrs != null -> tr(S.resolved_to) + addrs.mapNotNull { it.string }.joinToString("、")
-                result.has("failed") -> tr(S.lookup_failed_873, failed.string ?: failed.toString())
+                addrs != null -> tr(S.resolved_to) + addrs.mapNotNull { it.string }.joinToString(Format.listSeparator)
+                result.has("failed") -> tr(S.lookup_failed_reason, failed.string ?: failed.toString())
                 else -> tr(S.lookup_returned_no_addresses)
             }
-            return "${r["name"].string.orEmpty()} $what${if (how.isEmpty()) "" else "（$how）"}"
+            return "${r["name"].string.orEmpty()} $what${if (how.isEmpty()) "" else Format.parenthesized(how)}"
         }
     }
 }

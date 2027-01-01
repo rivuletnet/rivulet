@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -240,13 +242,13 @@ class NearbyModel(
             "devices" -> if (looking) devices = e.devices
             "trouble" -> trouble = e.trouble
             "waiting" -> sending = sending?.copy(digits = e.digits)
-            "declined" -> ended("对方没有接收")
-            "sent" -> ended("已发给对方", sent = true)
+            "declined" -> ended(tr(S.recipient_didn_t_accept))
+            "sent" -> ended(tr(S.sent_to_recipient), sent = true)
             "failed" -> ended(
                 when (e.why) {
                     "unreachable" -> Phrase.reason("download.connect")
-                    "busy" -> "对方正在看别人的分享"
-                    "version" -> "对方的版本不同，更新后再试"
+                    "busy" -> tr(S.recipient_is_reviewing_another_transfer)
+                    "version" -> tr(S.versions_differ_update_and_retry)
                     else -> LOST
                 },
             )
@@ -277,7 +279,7 @@ class NearbyModel(
     }
 
     private fun withdrawn() {
-        if (offer?.accepted == true) fail("没收完，请对方再发一次")
+        if (offer?.accepted == true) fail(tr(S.transfer_incomplete_ask_the_sender_to_try))
         offer = null
     }
 
@@ -300,11 +302,11 @@ class NearbyModel(
             if (first) imported(ConfigImport.Result.Imported(made.name, vpn)) else saved = made.name
             received()
         } catch (e: Exception) {
-            fail("新建失败：${KernelStore.message(e)}")
+            fail(tr(S.creation_failed_reason, KernelStore.message(e)))
         }
     }
 
     private companion object {
-        const val LOST = "断开了"
+        val LOST: String get() = tr(S.disconnected_status)
     }
 }

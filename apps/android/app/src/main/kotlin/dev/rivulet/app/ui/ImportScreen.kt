@@ -2,6 +2,8 @@ package dev.rivulet.app.ui
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.quantity
+import dev.rivulet.app.R
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.LocalActivity
@@ -146,7 +148,7 @@ internal fun ImportScreen(model: ImportModel, close: () -> Unit, follow: () -> U
         bottomBar = {
             when (model.preview) {
                 null -> ReadButton(model)
-                is ImportModel.Preview.Config -> BottomAction(tr(S.action_import_211), busy = model.keeping, wash = Wash.Page, onClick = model::apply)
+                is ImportModel.Preview.Config -> BottomAction(tr(S.import_action), busy = model.keeping, wash = Wash.Page, onClick = model::apply)
                 is ImportModel.Preview.Nodes -> BottomAction(tr(S.add_nodes), busy = model.keeping, enabled = model.group.isNotEmpty(), wash = Wash.Page, onClick = model::apply)
             }
         },
@@ -162,7 +164,7 @@ internal fun ImportScreen(model: ImportModel, close: () -> Unit, follow: () -> U
 @Composable
 internal fun ReadButton(model: ImportModel, go: () -> Unit = model::read) {
     val focus = LocalFocusManager.current
-    BottomAction(if (model.error != null && model.canRead) Phrase.button("retry_managed") else tr(S.action_continue), busy = model.reading, enabled = model.canRead && !model.scanning, cancel = model::cancel, wash = Wash.Page) {
+    BottomAction(if (model.error != null && model.canRead) Phrase.button("retry_managed") else tr(S.continue_action), busy = model.reading, enabled = model.canRead && !model.scanning, cancel = model::cancel, wash = Wash.Page) {
         focus.clearFocus()
         go()
     }
@@ -311,7 +313,7 @@ private fun readLine(p: ImportModel.Preview): String = when (p) {
 }
 
 internal fun contentsLine(format: String?, nodes: Int, sources: Int, rules: Int): String = listOfNotNull(
-    format, tr(S.nodes, nodes).takeIf { nodes > 0 || sources == 0 }, tr(S.node_sources_374, sources).takeIf { sources > 0 }, tr(S.rules, rules).takeIf { rules > 0 },
+    format, quantity(R.plurals.nodes_count, nodes).takeIf { nodes > 0 || sources == 0 }, quantity(R.plurals.sources_count, sources).takeIf { sources > 0 }, quantity(R.plurals.rules_count, rules).takeIf { rules > 0 },
 ).joinToString(" · ")
 
 @Composable

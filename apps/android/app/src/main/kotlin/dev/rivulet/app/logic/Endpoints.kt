@@ -533,7 +533,7 @@ object EndpointText {
             EndpointKind.WIREGUARD -> {
                 val reported = runtime?.components?.firstOrNull { it.kind == "endpoint" && it.name == e.name }
                 val peers = reported?.peers ?: return null
-                tr(S.online_828, peers.count { it.online }, peers.size)
+                tr(S.online_fraction, peers.count { it.online }, peers.size)
             }
             else -> null
         }

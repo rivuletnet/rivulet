@@ -48,7 +48,7 @@ open class StreamChannel(
             partial.write(buffer, start, end - start)
             start = 0
             end = 0
-            if (partial.size() > MESSAGE_LIMIT) throw RpcException(ErrorCode.MESSAGE_TOO_LARGE, "内核发来的消息太大")
+            if (partial.size() > MESSAGE_LIMIT) throw RpcException(ErrorCode.MESSAGE_TOO_LARGE, ControlMessages.tooLarge)
             val n = try {
                 input.read(buffer)
             } catch (e: java.io.IOException) {

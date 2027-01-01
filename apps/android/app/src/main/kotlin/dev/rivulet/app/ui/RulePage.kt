@@ -205,11 +205,11 @@ private fun LazyListScope.facts(model: RulesModel, d: RuleDraft, o: RuleOrigin?,
 private fun Standing(model: RulesModel, o: RuleOrigin) = Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     val finding = model.shadowed[o.index]?.takeIf { !o.disabled }?.let(RuleText::finding)
     Text(
-        listOfNotNull(tr(S.rule, o.index + 1), tr(S.disabled_592).takeIf { o.disabled }, finding).joinToString(" · "), Modifier.weight(1f, fill = false).padding(start = FormInset),
+        listOfNotNull(tr(S.rule, o.index + 1), tr(S.disabled_status).takeIf { o.disabled }, finding).joinToString(" · "), Modifier.weight(1f, fill = false).padding(start = FormInset),
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = Data.colors.t4,
     )
     o.overlay?.let {
-        val until = it.expiresAtMs?.let { at -> Format.until(at, model.now) + tr(S.expires_582) } ?: tr(S.temporary_471)
+        val until = it.expiresAtMs?.let { at -> tr(S.expiry_time, Format.until(at, model.now)) } ?: tr(S.temporary_label)
         Icon(Icons.Outlined.Timer, contentDescription = null, Modifier.padding(start = 8.dp, end = 3.dp).size(13.dp), tint = Data.colors.temporary)
         Text(until, style = MaterialTheme.typography.labelSmall, color = Data.colors.temporary, maxLines = 1)
     }
@@ -223,7 +223,7 @@ private fun Hits(model: RulesModel, o: RuleOrigin, recent: List<FlowRow>, look: 
     FormSection(Modifier.animateContentSize()) {
         // Until the kernel has said it, not that there was none.
         val known = model.hits != null
-        PairRow(tr(S.count)) { Figure(if (known) NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(hit?.hits ?: 0) else "") }
+        PairRow(tr(S.count)) { Figure(if (known) NumberFormat.getIntegerInstance(dev.rivulet.app.Language.locale).format(hit?.hits ?: 0) else "") }
         FormDivider()
         PairRow(tr(S.last)) { Figure(if (known) hit?.lastHitMs?.let { Format.ago(it, model.now) } ?: tr(S.never_matched) else "") }
         recent.forEach { row ->
@@ -287,7 +287,7 @@ private fun About(model: RulesModel, adding: RuleAdding, d: RuleDraft, pickApps:
         when (adding.what) {
             RuleAdding.What.Site -> Entry(tr(S.domain_or_ip), adding.typed, "example.com", keyboard = KeyboardType.Uri) { model.type(it) }
             RuleAdding.What.App -> PairRow(adding.what.label, { pickApps(model.appsRow()) }) {
-                Chosen(d.rows.flatMap { it.values }.joinToString("、", transform = names).ifEmpty { tr(S.choose_one) })
+                Chosen(d.rows.flatMap { it.values }.joinToString(Format.listSeparator, transform = names).ifEmpty { tr(S.choose_one) })
             }
             RuleAdding.What.RuleSet -> PickRow(adding.what.label, adding.typed.ifEmpty { tr(S.choose_one) }, model.ruleSets.map { it.name to it.name }, adding.typed) { model.type(it) }
             RuleAdding.What.Protocol -> {
@@ -316,7 +316,7 @@ private fun Lately(c: RuleAdding.Choice, title: String, app: Boolean, on: Boolea
         beside, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = Data.colors.t3,
         maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.End,
     ) else beside?.let { Figure(it) }
-    if (on) Icon(Icons.Rounded.Check, contentDescription = tr(S.selected), Modifier.size(20.dp), tint = Data.colors.accentText)
+    if (on) Icon(Icons.Rounded.Check, contentDescription = tr(S.selection_active), Modifier.size(20.dp), tint = Data.colors.accentText)
 }
 
 // MARK: Comments

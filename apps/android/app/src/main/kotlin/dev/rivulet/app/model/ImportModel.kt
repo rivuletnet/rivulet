@@ -367,9 +367,9 @@ class ImportModel(
         throw Failure(
             Problem(
                 when (e) {
-                    is ShareException.Passphrase -> "口令不对"
-                    is ShareException.Newer -> "要更新 Rivulet 才能打开"
-                    is ShareException.Incomplete, is ShareException.Absent -> "内容不完整，请对方重发"
+                    is ShareException.Passphrase -> tr(S.incorrect_passphrase)
+                    is ShareException.Newer -> tr(S.update_rivulet_to_open_this)
+                    is ShareException.Incomplete, is ShareException.Absent -> tr(S.incomplete_data_ask_the_sender_to_resend)
                 },
             ),
         )
@@ -507,14 +507,14 @@ class ImportModel(
     /** Whether the configuration [text] has the VPN take the phone's traffic. */
     private suspend fun checked(name: String, text: String): Boolean = when (val c = withContext(io) { importer.check(name, text) }) {
         is ConfigImport.Checked.Ok -> c.vpn
-        is ConfigImport.Checked.Failed -> throw Failure(Problem("这份配置用不了：${c.result.reason}"))
+        is ConfigImport.Checked.Failed -> throw Failure(Problem(tr(S.can_t_use_this_configuration, c.result.reason)))
     }
 
     /** Writes the nodes into the configuration in use (patch operations, so its comments stay);
      * null when it is a provider's and is to stay as it is. */
     private suspend fun add(p: Preview.Nodes): ConfigImport.Result? {
         val view = store.configView()
-        if (view.file.path == null || store.status.isOpen && !view.file.fromFile) throw Failure(Problem("正在用的配置没有文件，加不进去"))
+        if (view.file.path == null || store.status.isOpen && !view.file.fromFile) throw Failure(Problem(tr(S.can_t_add_to_the_active_configuration)))
         val base = ChangeBase(view)
         val file = base.config
         val url = (p.nodes as? ImportPlan.Nodes.Source)?.url

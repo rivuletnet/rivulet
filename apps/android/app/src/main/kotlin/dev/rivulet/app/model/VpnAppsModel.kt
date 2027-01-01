@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,7 +37,7 @@ class VpnAppsModel(
     val problem: String?
         get() = shown.takeIf { it.mode == AppScope.Mode.Only }?.let {
             when {
-                it.packages.isEmpty() -> "还没选应用"
+                it.packages.isEmpty() -> tr(S.no_apps_selected)
                 it.packages.none(installed) -> NONE_INSTALLED
                 else -> null
             }
@@ -76,6 +78,6 @@ class VpnAppsModel(
     }
 
     companion object {
-        const val NONE_INSTALLED = "所选应用都没有安装"
+        val NONE_INSTALLED: String get() = tr(S.none_of_the_selected_apps_are_installed)
     }
 }

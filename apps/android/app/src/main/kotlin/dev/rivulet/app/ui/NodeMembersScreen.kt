@@ -261,10 +261,10 @@ fun NodeMembersScreen(
 /** `选择组 · 5 个`, with an automatic group's state; [count] is `shown / all` under a filter. */
 private fun subtitle(store: KernelStore, scope: NodeScope, count: String): String = when (scope) {
     is NodeScope.Group -> listOfNotNull(
-        tr(S.quantity_488, store.typeLabel(scope.tag) ?: store.groupStatus(scope.tag)?.kind?.raw?.let(store.catalog::label) ?: Phrase.kind("group"), count),
+        tr(S.name_and_count, store.typeLabel(scope.tag) ?: store.groupStatus(scope.tag)?.kind?.raw?.let(store.catalog::label) ?: Phrase.kind("group"), count),
         if (store.runs) store.autoState(scope.tag, System.currentTimeMillis()) else null,
     ).joinToString(" · ")
-    is NodeScope.Source, NodeScope.Provider, NodeScope.All -> tr(S.quantity, count)
+    is NodeScope.Source, NodeScope.Provider, NodeScope.All -> tr(S.item_count, count)
 }
 
 /** A source above its nodes: what is left of it, until when, and how its last update went. */
@@ -429,7 +429,7 @@ private fun MemberMenu(store: KernelStore, tag: String, group: String?, close: (
             MenuItem(tr(S.exclude_from_subscription), Icons.Outlined.RemoveCircleOutline) { close(); open(NodeTarget.Clean(tag, rename = false)) }
         }
         else -> {
-            MenuItem(tr(S.edit_497), Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(tag)) }
+            MenuItem(tr(S.edit_action), Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(tag)) }
             if (role == Catalog.Role.Node) MenuItem(tr(S.use_as_template), Icons.Outlined.LibraryAdd) { close(); open(NodeTarget.Like(tag)) }
         }
     }

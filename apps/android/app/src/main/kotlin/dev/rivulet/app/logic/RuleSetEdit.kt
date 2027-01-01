@@ -34,12 +34,12 @@ data class RuleSetDraft(
     /** What is missing, in words. */
     val problem: String?
         get() = when {
-            key.isEmpty() -> "填写规则集名称"
-            needsBehavior && behavior.isEmpty() -> "选择条目类型"
-            remote && url.isBlank() -> "填写规则集地址"
-            remote && address == null -> ImportPlan.addressProblem(url) ?: "https:// 后面缺域名"
-            remote && "@" in address.orEmpty().substringAfter("://").substringBefore("/") -> "地址里不能带用户名和密码"
-            !remote && path.isBlank() -> "选择本地文件或填写路径"
+            key.isEmpty() -> tr(S.enter_rule_set_name)
+            needsBehavior && behavior.isEmpty() -> tr(S.choose_entry_type)
+            remote && url.isBlank() -> tr(S.enter_rule_set_url)
+            remote && address == null -> ImportPlan.addressProblem(url) ?: tr(S.missing_domain_after_https)
+            remote && "@" in address.orEmpty().substringAfter("://").substringBefore("/") -> tr(S.remove_the_username_and_password_from_the)
+            !remote && path.isBlank() -> tr(S.choose_a_local_file_or_enter_its)
             else -> null
         }
 
@@ -62,11 +62,11 @@ data class RuleSetDraft(
         }
 
     companion object {
-        val formats = listOf(
+        val formats get() = listOf(
             "binary" to "sing-box · SRS", "source" to "sing-box · JSON", "mihomo-yaml" to "Mihomo · YAML", "mihomo-text" to "Mihomo · Text",
-            "mihomo-mrs" to "Mihomo · MRS", "surge-domain" to "Surge · 域名列表",
+            "mihomo-mrs" to "Mihomo · MRS", "surge-domain" to tr(S.surge_domain_list),
         )
-        val behaviors = listOf("domain" to tr(S.domain), "ipcidr" to "IP 网段", "classical" to "混合")
+        val behaviors get() = listOf("domain" to tr(S.domain), "ipcidr" to tr(S.ip_ranges), "classical" to tr(S.mixed))
 
         fun of(entry: JsonElement): RuleSetDraft {
             val o = (entry as? JsonObject).orEmpty()

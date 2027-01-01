@@ -104,7 +104,7 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (wg.missing.isNotEmpty()) {
                             val fields = model.store.catalog.deviceEndpointFields()
-                            Caption(tr(S.missing) + wg.missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
+                            Caption(tr(S.missing) + wg.missing.joinToString(Format.listSeparator) { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
                         QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
@@ -112,14 +112,14 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     wg.addresses.firstOrNull()?.let { CopyText(it) }
-                    Caption((wg.boundPort ?: wg.listenPort)?.let { tr(S.port_733, it) } ?: tr(S.automatic_port))
+                    Caption((wg.boundPort ?: wg.listenPort)?.let { tr(S.port_value, it) } ?: tr(S.automatic_port))
                     Caption(tr(S.online_total_peers, wg.onlinePeers ?: "—", wg.peers.size))
                 }
                 if (wg.uploaded != null || wg.downloaded != null) {
                     Caption(
                         listOfNotNull(
                             "↓ ${Format.bytes(wg.downloaded ?: 0)}", "↑ ${Format.bytes(wg.uploaded ?: 0)}",
-                            wg.activeFlows?.takeIf { it > 0 }?.let { tr(S.connections_736, it) },
+                            wg.activeFlows?.takeIf { it > 0 }?.let { tr(S.connections_count, it) },
                         ).joinToString("  "),
                     )
                 }
@@ -176,10 +176,10 @@ fun WireGuardPeerScreen(model: EndpointModel, endpoint: String, key: String, nav
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Block(tr(S.peer_326)) {
+                Block(tr(S.peer_label)) {
                     Row { Key(tr(S.public_key)); CopyText(p.publicKey) }
                     p.endpoint?.let { Row { Key(tr(S.peer_address)); CopyText(it) } } ?: Fact(tr(S.peer_address), tr(S.waiting_for_peer), KEY_WIDTH)
-                    Fact(tr(S.pre_shared_key), if (p.hasPreSharedKey) tr(S.present) else tr(S.none_464), KEY_WIDTH)
+                    Fact(tr(S.pre_shared_key), if (p.hasPreSharedKey) tr(S.present) else tr(S.none_label), KEY_WIDTH)
                     Fact(tr(S.keepalive), p.keepalive?.let { tr(S.every_s, it) } ?: tr(S.don_t_send), KEY_WIDTH)
                     p.reserved?.let { Fact(tr(S.reserved_bytes), JsonText.text(it), KEY_WIDTH) }
                 }

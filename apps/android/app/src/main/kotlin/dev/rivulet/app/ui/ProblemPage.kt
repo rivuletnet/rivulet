@@ -165,13 +165,13 @@ private fun LazyListScope.affected(ways: InsightWays, problem: InsightProblem) {
         itemsIndexed(sites, key = { _, s -> "site." + s.site.key }) { i, item ->
             NameRow(ways, LinkPoint.site(item.site), last = i == sites.lastIndex && problem.sitesTotal <= sites.size) {
                 when (item.condition) {
-                    InsightCondition.Failing -> Quiet(tr(S.failed_548, item.failed, item.flows), Data.colors.danger)
+                    InsightCondition.Failing -> Quiet(tr(S.failed_fraction, item.failed, item.flows), Data.colors.danger)
                     InsightCondition.Fine -> Unit
                     else -> Milliseconds(item.response.nowMs)
                 }
             }
         }
-        if (problem.sitesTotal > sites.size) item(key = "more") { PartEmpty(tr(S.more_449, problem.sitesTotal - sites.size)) }
+        if (problem.sitesTotal > sites.size) item(key = "more") { PartEmpty(tr(S.more_count, problem.sitesTotal - sites.size)) }
     }
     if (apps.isNotEmpty()) {
         item(key = "apps") { PartTitle(tr(S.apps_online_at_the_time), Modifier.inset().padding(top = PartGap)) }
@@ -206,7 +206,7 @@ internal fun LinksRow(count: Long, open: () -> Unit) {
         PartLine(open, height = 52.dp) {
             Text(InsightMode.Links.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Data.colors.t1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Quiet(tr(S.quantity_550, count))
+                Quiet(tr(S.record_count, count))
                 Chevron()
             }
         }

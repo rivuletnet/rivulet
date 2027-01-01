@@ -2,6 +2,7 @@ package dev.rivulet.app.logic
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import androidx.compose.runtime.getValue
 import dev.rivulet.control.FindingLevel
 import dev.rivulet.control.HistoryRule
 import dev.rivulet.control.Overlay
@@ -55,9 +56,9 @@ object RuleText {
 
     /** `被第 2 条「example sites」挡住`. */
     fun finding(f: RuleFinding): String {
-        if (!neverMatches(f)) return "只对直接用 IP 访问的连接有效"
-        val by = f.shadowedBy ?: return "不会命中"
-        return "被第 ${by + 1} 条${f.shadowedByName?.let { "「$it」" }.orEmpty()}挡住"
+        if (!neverMatches(f)) return tr(S.applies_only_to_connections_using_ip_addresses)
+        val by = f.shadowedBy ?: return tr(S.will_never_match)
+        return tr(S.shadowed_by_rule, by + 1, f.shadowedByName?.let { Format.quoted(it) }.orEmpty())
     }
 
     enum class Kind { Text, Bool, Port, Network, NetworkType, Ref }
@@ -65,17 +66,18 @@ object RuleText {
     data class Field(val key: String, val label: String, val kind: Kind)
 
     /** Condition fields and their names, in the order the field menu lists them. */
-    val fields = listOf(
-        Field("domain_suffix", "域名后缀", Kind.Text), Field("domain", tr(S.domain), Kind.Text), Field("domain_keyword", "域名关键字", Kind.Text),
-        Field("domain_wildcard", "域名通配", Kind.Text), Field("domain_regex", "域名正则", Kind.Text), Field("rule_set", Phrase.kind("rule_set"), Kind.Ref),
-        Field("ip_cidr", "IP 段", Kind.Text), Field("ip_is_private", "私有地址", Kind.Bool), Field("port", tr(S.port), Kind.Port),
-        Field("port_range", "端口范围", Kind.Text), Field("network", tr(S.protocol), Kind.Network), Field("ip_protocol", "IP 协议", Kind.Text),
-        Field("process_name", "进程名", Kind.Text), Field("process_path", "进程路径", Kind.Text), Field("package_name", Phrase.kind("app"), Kind.Text),
-        Field("protocol", "应用协议", Kind.Text), Field("inbound", "入站", Kind.Ref), Field("mode", tr(S.mode), Kind.Ref),
-        Field("network_type", "网络类型", Kind.NetworkType), Field("wifi_ssid", "Wi-Fi 名称", Kind.Text), Field("preferred_by", "组件认领", Kind.Ref),
-        Field("source_ip_cidr", "来源 IP 段", Kind.Text), Field("source_ip_is_private", "来源是私有地址", Kind.Bool),
-        Field("source_port", "来源端口", Kind.Port), Field("source_port_range", "来源端口范围", Kind.Text), Field("auth_user", "认证用户", Kind.Text),
+    val fields by androidx.compose.runtime.derivedStateOf { listOf(
+        Field("domain_suffix", tr(S.domain_suffix), Kind.Text), Field("domain", tr(S.domain), Kind.Text), Field("domain_keyword", tr(S.domain_keyword), Kind.Text),
+        Field("domain_wildcard", tr(S.domain_wildcard), Kind.Text), Field("domain_regex", tr(S.domain_regex), Kind.Text), Field("rule_set", Phrase.kind("rule_set"), Kind.Ref),
+        Field("ip_cidr", tr(S.ip_range), Kind.Text), Field("ip_is_private", tr(S.private_address), Kind.Bool), Field("port", tr(S.port), Kind.Port),
+        Field("port_range", tr(S.port_range), Kind.Text), Field("network", tr(S.protocol), Kind.Network), Field("ip_protocol", tr(S.ip_protocol), Kind.Text),
+        Field("process_name", tr(S.process_name), Kind.Text), Field("process_path", tr(S.process_path), Kind.Text), Field("package_name", Phrase.kind("app"), Kind.Text),
+        Field("protocol", tr(S.app_protocol), Kind.Text), Field("inbound", tr(S.inbound), Kind.Ref), Field("mode", tr(S.mode), Kind.Ref),
+        Field("network_type", tr(S.network_type), Kind.NetworkType), Field("wifi_ssid", tr(S.wi_fi_name), Kind.Text), Field("preferred_by", tr(S.component_claim), Kind.Ref),
+        Field("source_ip_cidr", tr(S.source_ip_range), Kind.Text), Field("source_ip_is_private", tr(S.private_source_address), Kind.Bool),
+        Field("source_port", tr(S.source_port), Kind.Port), Field("source_port_range", tr(S.source_port_range), Kind.Text), Field("auth_user", tr(S.authenticated_user), Kind.Text),
     )
+    }
     private val index = fields.withIndex().associate { it.value.key to it.index }
 
     fun field(key: String): Field? = index[key]?.let(fields::get)
@@ -88,7 +90,7 @@ object RuleText {
         if (key == null || values.isEmpty()) return Phrase.message("history_rule_some")
         // A domain, an app or a rule set says itself what it is.
         val plain = key.startsWith("domain") || key in listOf("rule_set", "ip_cidr", "process_name", "process_path", "package_name")
-        return (if (plain) "" else "${field(key)?.label ?: key} ") + values.joinToString("、") + if (r.count > values.size) tr(S.and_others_total, r.count) else ""
+        return (if (plain) "" else "${field(key)?.label ?: key} ") + values.joinToString(Format.listSeparator) + if (r.count > values.size) tr(S.and_others_total, r.count) else ""
     }
 
     /** Rule fields that are not conditions. */
@@ -171,8 +173,8 @@ object RuleText {
     fun rowText(row: Row): String {
         val f = field(row.field)
         val label = f?.label ?: row.field
-        if (f?.kind == Kind.Bool) return if (row.values.firstOrNull() == "false") "非$label" else label
-        val values = row.values.joinToString("、") { shown(row.field, it) }
+        if (f?.kind == Kind.Bool) return if (row.values.firstOrNull() == "false") tr(S.negated_condition, label) else label
+        val values = row.values.joinToString(Format.listSeparator) { shown(row.field, it) }
         return if (row.field in plain) values else "$label $values"
     }
 
@@ -181,16 +183,16 @@ object RuleText {
         val (rows, extra) = rows(rule)
         val parts = rows.filter { !it.negate }.map(::rowText).toMutableList()
         val negative = rows.filter { it.negate }
-        if (negative.isNotEmpty()) parts += "不含" + negative.joinToString("、", transform = ::rowText)
+        if (negative.isNotEmpty()) parts += tr(S.excludes, negative.joinToString(Format.listSeparator, transform = ::rowText))
         parts += extra.map { combo(it, rule[it]) }
-        return if (parts.isEmpty()) tr(S.all_connections) else parts.joinToString("，")
+        return if (parts.isEmpty()) tr(S.all_connections) else parts.joinToString(Format.comma)
     }
 
     /** A rule's name, else its conditions; with its number when [index] is given. */
     fun title(rule: JsonElement, index: Int? = null): String {
         rule["name"].string?.takeIf { it.isNotEmpty() }?.let { return it }
         val conditions = tokens(rule).joinToString(" · ")
-        return index?.let { "规则 ${it + 1} · $conditions" } ?: conditions
+        return index?.let { tr(S.rule_and_title, it + 1, conditions) } ?: conditions
     }
 
     /** The conditions as short tokens for chips: `域名后缀 example.com`, `UDP`, `端口 ≠ 53`; a
@@ -199,17 +201,17 @@ object RuleText {
         val (rows, extra) = rows(rule)
         fun values(row: Row): String {
             val list = if (row.field == "package_name") row.values.map(appName) else row.values.map { shown(row.field, it) }
-            return if (list.size <= maxValues) list.joinToString("、") else list.take(maxValues).joinToString("、") + tr(S.and_others_total, list.size)
+            return if (list.size <= maxValues) list.joinToString(Format.listSeparator) else list.take(maxValues).joinToString(Format.listSeparator) + tr(S.and_others_total, list.size)
         }
         fun token(row: Row): String {
             val f = field(row.field)
             return when {
-                f?.kind == Kind.Bool -> if ((row.values.firstOrNull() != "false") != row.negate) f.label else "非${f.label}"
-                row.field in plain -> row.values.joinToString("、") { shown(row.field, it) }.let { if (row.negate) "≠ $it" else it }
+                f?.kind == Kind.Bool -> if ((row.values.firstOrNull() != "false") != row.negate) f.label else tr(S.negated_condition, f.label)
+                row.field in plain -> row.values.joinToString(Format.listSeparator) { shown(row.field, it) }.let { if (row.negate) "≠ $it" else it }
                 else -> "${f?.label ?: row.field} ${if (row.negate) "≠ " else ""}${values(row)}"
             }
         }
-        alternatives(rule)?.let { return listOf(it.joinToString(" 或 ", transform = ::token)) }
+        alternatives(rule)?.let { return listOf(it.joinToString(tr(S.or), transform = ::token)) }
         return (rows.map(::token) + extra.map { combo(it, rule[it]) }).ifEmpty { listOf(tr(S.all_connections)) }
     }
 
@@ -230,12 +232,12 @@ object RuleText {
      * `不满足：…`; the first two parts, then how many more. */
     fun combo(key: String, value: JsonElement?): String {
         val parts = if (value is JsonArray) value.map(::conditions) else listOfNotNull(value).map(::conditions)
-        val shown = parts.take(2).joinToString("、") + if (parts.size > 2) " 等 ${parts.size} 项" else ""
+        val shown = parts.take(2).joinToString(Format.listSeparator) + if (parts.size > 2) tr(S.and_others_count, parts.size) else ""
         return when (key) {
-            "any" -> "任一：$shown"
-            "all" -> "同时：$shown"
-            "not" -> "不满足：$shown"
-            else -> if (shown.isEmpty()) key else "$key：$shown"
+            "any" -> tr(S.any, shown)
+            "all" -> tr(S.all_conditions, shown)
+            "not" -> tr(S.unmet_conditions, shown)
+            else -> if (shown.isEmpty()) key else "$key${Format.colon}$shown"
         }
     }
 
@@ -335,18 +337,18 @@ object RuleSetText {
         RuleSetErrorKind.Tls -> Phrase.reason("download.tls")
         RuleSetErrorKind.Http -> Phrase.reason("download.http")
         RuleSetErrorKind.Status -> Phrase.reason("download.status/unknown")
-        RuleSetErrorKind.Redirect -> "重定向"
+        RuleSetErrorKind.Redirect -> tr(S.redirect)
         RuleSetErrorKind.TooLarge -> Phrase.bare(Phrase.reason("download.too_large"))
         RuleSetErrorKind.InvalidContent -> Phrase.reason("rule_set.invalid_content")
         RuleSetErrorKind.Read -> Phrase.reason("resource.read")
-        RuleSetErrorKind.Cache -> "缓存出错"
+        RuleSetErrorKind.Cache -> tr(S.cache_error)
         is RuleSetErrorKind.Unknown -> c.raw
     }
 
     fun fallback(f: RuleSetFallback): String = when (f) {
-        RuleSetFallback.Cached -> "继续使用缓存的版本"
-        RuleSetFallback.Previous -> "继续使用上次加载的内容"
-        RuleSetFallback.Empty -> "规则集暂时是空的"
+        RuleSetFallback.Cached -> tr(S.using_cached_version)
+        RuleSetFallback.Previous -> tr(S.using_previously_loaded_content)
+        RuleSetFallback.Empty -> tr(S.rule_set_temporarily_empty)
         is RuleSetFallback.Unknown -> f.raw
     }
 
@@ -356,7 +358,7 @@ object RuleSetText {
 
     /** [failure] without the status in brackets and without what to do about it, which the phrase
      * says after a dot. */
-    fun briefly(failure: String): String = failure.substringBefore("（").substringBefore(" · ")
+    fun briefly(failure: String): String = failure.substringBefore(if (dev.rivulet.app.Language.locale.language == "zh") "（" else " (").substringBefore(" · ")
 
     /** Whether the address is what to look at after a failure for [code]. */
     fun blamesAddress(code: ReasonCode?): Boolean = when (code) {
@@ -370,12 +372,12 @@ object RuleSetText {
         val e = error.orEmpty().lowercase()
         val guesses = listOf(
             "timed out" to Phrase.timeout, "timeout" to Phrase.timeout, "invalid content" to Phrase.reason("rule_set.invalid_content"), "too large" to Phrase.bare(Phrase.reason("download.too_large")),
-            "redirect" to "重定向", "certificate" to Phrase.reason("download.tls"), "tls" to Phrase.reason("download.tls"), "status" to Phrase.reason("download.status/unknown"),
+            "redirect" to tr(S.redirect), "certificate" to Phrase.reason("download.tls"), "tls" to Phrase.reason("download.tls"), "status" to Phrase.reason("download.status/unknown"),
             "connect" to Phrase.reason("download.connect"), "refused" to Phrase.reason("download.connect"), "resolve" to Phrase.reason("download.address"), "dns" to Phrase.reason("download.address"),
-            "address" to Phrase.reason("download.address"), "http" to Phrase.reason("download.http"), "cache" to "缓存出错", "read" to Phrase.reason("resource.read"),
+            "address" to Phrase.reason("download.address"), "http" to Phrase.reason("download.http"), "cache" to tr(S.cache_error), "read" to Phrase.reason("resource.read"),
         )
         guesses.firstOrNull { it.first in e }?.let { return it.second }
-        if (error.isNullOrEmpty()) return "原因不明"
+        if (error.isNullOrEmpty()) return tr(S.unknown_cause)
         return if (error.length <= 16) error else error.take(16) + "…"
     }
 
@@ -387,52 +389,52 @@ object RuleSetText {
     fun kind(sets: List<RuleSetStatus>): String? {
         if (sets.isEmpty()) return null
         val local = sets.any { it.type == RuleSetType.Local }
-        val origin = if (sets.all { it.type == RuleSetType.Local }) "本地" else if (local) "远程和本地" else "远程"
+        val origin = if (sets.all { it.type == RuleSetType.Local }) tr(S.local) else if (local) tr(S.remote_and_local) else tr(S.remote)
         val names = sets.any { domains(it) > 0 }
         val addresses = sets.any { ips(it) > 0 }
-        return listOfNotNull(origin, if (names && addresses) "域名和 IP" else if (names) tr(S.domain) else if (addresses) "IP" else null).joinToString(" · ")
+        return listOfNotNull(origin, if (names && addresses) tr(S.domains_and_ips) else if (names) tr(S.domain) else if (addresses) "IP" else null).joinToString(" · ")
     }
 
     /** `远程 · 域名 · 12,480 条`. */
     fun line(r: RuleSetStatus): String {
         val count = (domains(r) + ips(r)).takeIf { it > 0 } ?: r.entries
-        return listOfNotNull(kind(listOf(r)), if (count > 0) tr(S.quantity_550, n(count)) else null).joinToString(" · ")
+        return listOfNotNull(kind(listOf(r)), if (count > 0) tr(S.record_count, n(count)) else null).joinToString(" · ")
     }
 
     /** When its content was changed last, in a row: `3 小时前更新`. */
     fun updated(r: RuleSetStatus, nowMs: Long): String =
-        cachedDownload(r.code, r.updatedAtMs, nowMs) ?: r.updatedAtMs?.let { tr(S.updated_682, Format.ago(it, nowMs)) } ?: if (r.type == RuleSetType.Local) "" else "等待第一次下载"
+        cachedDownload(r.code, r.updatedAtMs, nowMs) ?: r.updatedAtMs?.let { tr(S.updated_relative, Format.ago(it, nowMs)) } ?: if (r.type == RuleSetType.Local) "" else tr(S.waiting_for_first_download)
 
-    private fun n(v: Long) = NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(v)
+    private fun n(v: Long) = NumberFormat.getIntegerInstance(dev.rivulet.app.Language.locale).format(v)
 
     /** What a rule set holds: `12,480 个域名 · 230 个 IP 段`. */
     fun items(r: RuleSetStatus): String {
-        val i = r.items ?: return if (r.entries > 0 || r.type == RuleSetType.Local) tr(S.quantity_550, n(r.entries)) else "—"
+        val i = r.items ?: return if (r.entries > 0 || r.type == RuleSetType.Local) tr(S.record_count, n(r.entries)) else "—"
         val domains = i.domain + i.domainSuffix + i.domainKeyword + i.domainRegex
         val ips = i.ipCidr + i.sourceIpCidr
-        val parts = listOfNotNull(if (domains > 0) "${n(domains)} 个域名" else null, if (ips > 0) "${n(ips)} 个 IP 段" else null)
+        val parts = listOfNotNull(if (domains > 0) tr(S.domains, n(domains)) else null, if (ips > 0) tr(S.ip_ranges_count, n(ips)) else null)
         if (parts.isNotEmpty()) return parts.joinToString(" · ")
-        return if (r.entries > 0) tr(S.quantity_550, n(r.entries)) else if (r.type == RuleSetType.Local) "空" else "—"
+        return if (r.entries > 0) tr(S.record_count, n(r.entries)) else if (r.type == RuleSetType.Local) tr(S.empty) else "—"
     }
 
     fun view(r: RuleSetStatus, nowMs: Long, errorKind: RuleSetErrorKind? = null): View {
         val entries = items(r)
         if (r.type == RuleSetType.Local) {
-            return View("本地", entries, r.updatedAtMs?.let { "文件修改于 ${Format.ago(it, nowMs)}" } ?: tr(S.local_file), Tone.Muted, null)
+            return View(tr(S.local), entries, r.updatedAtMs?.let { tr(S.file_modified, Format.ago(it, nowMs)) } ?: tr(S.local_file), Tone.Muted, null)
         }
-        val next = r.nextUpdateMs?.let { "下次检查 ${Format.until(it, nowMs)}" } ?: "正在检查"
+        val next = r.nextUpdateMs?.let { tr(S.next_check_value, Format.until(it, nowMs)) } ?: tr(S.checking_now)
         return when (r.result) {
             RuleSetResult.Failed -> {
-                cachedDownload(r.code, r.updatedAtMs, nowMs)?.let { return View("远程", entries, it, Tone.Muted, next, short = it) }
-                val meanwhile = r.updatedAtMs?.let { "仍在用 ${Format.ago(it, nowMs)}下载的内容" } ?: "现在按空规则集运行"
+                cachedDownload(r.code, r.updatedAtMs, nowMs)?.let { return View(tr(S.remote), entries, it, Tone.Muted, next, short = it) }
+                val meanwhile = r.updatedAtMs?.let { tr(S.still_using_content_downloaded, Format.ago(it, nowMs)) } ?: tr(S.using_an_empty_rule_set)
                 View(
-                    "远程", entries, "更新失败：${r.error ?: "原因不明"}，$meanwhile", Tone.Danger, next,
-                    short = tr(S.update_failed_683, shortError(r.error, errorKind)), detail = meanwhile,
+                    tr(S.remote), entries, tr(S.update_failed_detail, r.error ?: tr(S.unknown_cause), meanwhile), Tone.Danger, next,
+                    short = tr(S.update_failed_reason, shortError(r.error, errorKind)), detail = meanwhile,
                 )
             }
-            RuleSetResult.NotModified -> View("远程", entries, TextTable.word.getValue("follow_state.current") + (r.checkedAtMs?.let { " · 检查于${Format.ago(it, nowMs)}" } ?: ""), Tone.Ok, next)
-            RuleSetResult.Updated -> View("远程", entries, "更新于${Format.ago(r.updatedAtMs ?: r.checkedAtMs ?: nowMs, nowMs)}", Tone.Ok, next)
-            else -> View("远程", entries, r.updatedAtMs?.let { "内容下载于${Format.ago(it, nowMs)}" } ?: Phrase.reason("rule_set.not_downloaded"), Tone.Muted, next)
+            RuleSetResult.NotModified -> View(tr(S.remote), entries, TextTable.word.getValue("follow_state.current") + (r.checkedAtMs?.let { tr(S.checked_suffix, Format.ago(it, nowMs)) } ?: ""), Tone.Ok, next)
+            RuleSetResult.Updated -> View(tr(S.remote), entries, tr(S.updated_at, Format.ago(r.updatedAtMs ?: r.checkedAtMs ?: nowMs, nowMs)), Tone.Ok, next)
+            else -> View(tr(S.remote), entries, r.updatedAtMs?.let { tr(S.downloaded, Format.ago(it, nowMs)) } ?: Phrase.reason("rule_set.not_downloaded"), Tone.Muted, next)
         }
     }
 }

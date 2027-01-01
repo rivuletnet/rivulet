@@ -34,10 +34,10 @@ import dev.rivulet.app.logic.Format
 /** A rate, with the fastest one under it when asked for. TalkBack always gets the latest reading. */
 @Composable
 internal fun Rate(value: Double?, peak: Double?, showPeak: Boolean, label: String, still: Boolean, modifier: Modifier) {
-    val (number, unit) = value?.let(Format::split) ?: ("—" to "B")
+    val (number, unit) = value?.let(Format::split) ?: ("—" to Format.split(0.0).second)
     val fastest = peak?.let { tr(S.peak) + Format.rate(it) }
-    Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$label $number $unit/s", fastest).joinToString("，") }) {
-        val sample = Reading(value ?: 0.0, number, "$unit/s")
+    Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$label $number ${Format.perSecond(unit)}", fastest).joinToString(Format.comma) }) {
+        val sample = Reading(value ?: 0.0, number, Format.perSecond(unit))
         // Forget the last live value at either end of an inspection, including release.
         val animate = !still && value != null && rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
         Digits(sample, if (animate) rememberRoll(sample) else null)
@@ -76,12 +76,12 @@ private fun Digits(sample: Reading, roll: Roll?) {
     val caption = MaterialTheme.typography.bodySmall.copy(color = colors.homeCaption)
     val measurer = rememberTextMeasurer()
     val glyphs = remember(measurer, style) {
-        "0123456789.—".associateWith { measurer.measure(it.toString(), style) }
+        "0123456789.,—".associateWith { measurer.measure(it.toString(), style) }
     }
     // Reserve the three significant digits and decimal point. Anchor the tail and the unit
     // even when a byte count gains or loses a digit.
     val line = glyphs.getValue('8')
-    val unit = measurer.measure("MB/s", caption)
+    val unit = measurer.measure(Format.perSecond(Format.megabytes), caption)
     val old = roll?.from ?: sample
     val oldUnit = measurer.measure(old.unit, caption)
     val newUnit = measurer.measure(sample.unit, caption)

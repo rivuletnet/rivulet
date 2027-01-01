@@ -2,6 +2,7 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -257,9 +258,9 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
     }
 
     /** An empty name goes back to the one the device gives itself. */
-    fun rename(id: String, name: String) = run("改名失败") { calls.call(Methods.linkRename, LinkRename(device = id, name = name.trim())) }
+    fun rename(id: String, name: String) = run(tr(S.rename_failed)) { calls.call(Methods.linkRename, LinkRename(device = id, name = name.trim())) }
 
-    fun remove(id: String, then: () -> Unit) = run("移除失败") {
+    fun remove(id: String, then: () -> Unit) = run(tr(S.removal_failed)) {
         calls.call(Methods.linkRemove, LinkTarget(id))
         then()
     }
@@ -285,7 +286,7 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
                     calls.call(if (asked == true) Methods.linkAllow else Methods.linkDisallow, LinkTarget(id))
                 }
             } catch (e: Exception) {
-                store.actionError = "${if (asked == true) "打开" else tr(S.close)}失败：${Links.problem(e).whole}"
+                store.actionError = tr(S.action_failed_reason, if (asked == true) tr(S.open) else tr(S.close), Links.problem(e).whole)
             }
             load()
             switched = switched - id
@@ -295,7 +296,7 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
     /** Whether the device [id] looks at this phone now. */
     fun viewing(id: String): Boolean = calls.online && Links.viewing(store.conclusions, id)
 
-    fun follow(device: LinkedDevice, profile: LinkProfile, then: (ConfigImport.Result) -> Unit) = run("跟随失败") {
+    fun follow(device: LinkedDevice, profile: LinkProfile, then: (ConfigImport.Result) -> Unit) = run(tr(S.couldn_t_follow)) {
         then(calls.follow(device, profile.name))
         loadProfiles(device.id)
     }
@@ -308,7 +309,7 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
             try {
                 body()
             } catch (e: Exception) {
-                store.actionError = "$failure：${Links.problem(e).whole}"
+                store.actionError = "$failure${Format.colon}${Links.problem(e).whole}"
             }
             load()
             busy = false

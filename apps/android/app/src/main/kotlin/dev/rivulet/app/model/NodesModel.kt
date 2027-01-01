@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -295,7 +297,7 @@ class NodesModel(val store: KernelStore, private val scope: CoroutineScope) {
     fun commit(done: () -> Unit) {
         val e = editing ?: return
         if (committing || patch(e) == null) return
-        val note = if (e.original == null) "新增「${e.name}」" else "修改「${e.original}」"
+        val note = if (e.original == null) tr(S.add_named, e.name) else tr(S.edit_named, e.original)
         committing = true
         commitError = null
         scope.launch {
@@ -339,7 +341,7 @@ class NodesModel(val store: KernelStore, private val scope: CoroutineScope) {
                 load()
                 done()
             } catch (ex: Exception) {
-                store.actionError = "删除失败：${KernelStore.message(ex)}"
+                store.actionError = tr(S.deletion_failed, KernelStore.message(ex))
             }
         }
     }

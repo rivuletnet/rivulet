@@ -2,6 +2,8 @@ package dev.rivulet.app.ui
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.quantity
+import dev.rivulet.app.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -637,7 +639,7 @@ internal fun NoticePill(state: NoticesState, all: List<HomeNotice>, history: (()
                 all.isEmpty() -> history?.invoke()
                 else -> state.open = true
             }
-        }.semantics { contentDescription = if (state.open) PUT_AWAY else if (items.isEmpty() && history != null) tr(S.last_hour) else tr(S.alerts, items.ifEmpty { all }.size) })
+        }.semantics { contentDescription = if (state.open) PUT_AWAY else if (items.isEmpty() && history != null) tr(S.last_hour) else quantity(R.plurals.alert_count, items.ifEmpty { all }.size) })
             .heightIn(min = BarControl).widthIn(min = BarControl),
         contentAlignment = Alignment.Center,
     ) {

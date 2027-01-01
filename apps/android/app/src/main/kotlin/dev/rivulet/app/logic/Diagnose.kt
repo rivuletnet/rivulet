@@ -60,7 +60,7 @@ data class DiagnoseRow(
             // A failed step without a result to show leads with why it failed.
             return rows.mapIndexed { i, r ->
                 val f = failures[i]
-                if (f != null && r.value in setOf("—", Phrase.reason("dns.no_addresses"), tr(S.not_connected_787))) r.copy(value = ReasonText.text(f.code, f.params, failureLabel(f.`class`))) else r
+                if (f != null && r.value in setOf("—", Phrase.reason("dns.no_addresses"), tr(S.not_connected_status))) r.copy(value = ReasonText.text(f.code, f.params, failureLabel(f.`class`))) else r
             }
         }
 
@@ -110,8 +110,8 @@ data class DiagnoseRow(
                 details += Detail(tr(S.expected), desired + (c.desired.inbound?.let { " · $it" } ?: ""))
                 details += Detail(tr(S.actual), CaptureText.label(c.actual) ?: tr(S.can_t_read))
                 c.tun?.let { tun ->
-                    details += Detail(tr(S.action_interface), "${tun.`interface`} · ${if (tun.interfacePresent == true) tr(S.present_793) else tr(S.missing_794)}")
-                    tun.routesMissing?.takeIf { it.isNotEmpty() }?.let { details += Detail(tr(S.missing_route), it.joinToString("、")) }
+                    details += Detail(tr(S.action_interface), "${tun.`interface`} · ${if (tun.interfacePresent == true) tr(S.present_status) else tr(S.missing_status)}")
+                    tun.routesMissing?.takeIf { it.isNotEmpty() }?.let { details += Detail(tr(S.missing_route), it.joinToString(Format.listSeparator)) }
                 }
                 c.systemProxy?.http?.takeIf { it.enabled }?.let { details += Detail(Phrase.word("capture_way.system_proxy"), "${it.host ?: "—"}:${it.port ?: "—"}") }
                 if (c.code != null || c.reason != null) {
@@ -128,7 +128,7 @@ data class DiagnoseRow(
             val details = mutableListOf<Detail>()
             var value = if (s.skipped == null) "—" else tr(S.skip)
             s.result?.let { r ->
-                val first = r.addresses.take(2).joinToString("、")
+                val first = r.addresses.take(2).joinToString(Format.listSeparator)
                 val more = if (r.addresses.size > 2) tr(S.and_others_total, r.addresses.size) else ""
                 val source = r.queries.firstOrNull { it.addresses.isNotEmpty() }?.let(::answerSource)
                 value = if (r.addresses.isEmpty()) Phrase.reason("dns.no_addresses") else first + more + (source?.let { " · $it" } ?: "")
@@ -136,7 +136,7 @@ data class DiagnoseRow(
                     val parts = mutableListOf<String>()
                     // A failed query says why at the end instead of `没有地址`.
                     when {
-                        q.addresses.isNotEmpty() -> parts += q.addresses.joinToString("、")
+                        q.addresses.isNotEmpty() -> parts += q.addresses.joinToString(Format.listSeparator)
                         q.rcode != null -> parts += q.rcode!!
                         q.failure == null -> parts += Phrase.reason("dns.no_addresses")
                     }
@@ -178,14 +178,14 @@ data class DiagnoseRow(
             val details = mutableListOf<Detail>()
             var value = "—"
             s.result?.let { r ->
-                val rule = r.rule?.let { i -> "#${i + 1}" + (r.ruleName?.let { " $it" } ?: "") } ?: tr(S.action_default_356)
+                val rule = r.rule?.let { i -> "#${i + 1}" + (r.ruleName?.let { " $it" } ?: "") } ?: tr(S.default_label)
                 // Worded as the connections page does: the groups, then the node.
                 val chain = r.chain.ifEmpty { listOf(r.outbound ?: "—") }.map(Labels::outbound)
                 val target = if (r.reject != null) tr(S.block) else chain.joinToString(" → ")
                 value = "$rule → $target"
                 details += Detail(Phrase.rule, rule)
                 if (r.chain.isNotEmpty()) details += Detail(tr(S.link), r.chain.map(Labels::outbound).joinToString(" › "))
-                r.outbound?.let { details += Detail(tr(S.outbound_801), Labels.outbound(it)) }
+                r.outbound?.let { details += Detail(tr(S.outbound_label), Labels.outbound(it)) }
                 r.reject?.let { details += Detail(tr(S.block), it.raw) }
             }
             details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
@@ -206,7 +206,7 @@ data class DiagnoseRow(
                 } else if (p.tcpConnected && s.failure == null) { // reaching it is not much when the handshake then failed
                     if (p.tlsHandshake) tr(S.connected_tls) else tr(S.connected)
                 } else {
-                    tr(S.not_connected_787)
+                    tr(S.not_connected_status)
                 }
                 p.segments?.let { seg -> LatencyText.segments(seg).forEach { details += Detail(it.label, Format.ms(it.us, it.ms)) } }
             }
@@ -221,9 +221,9 @@ data class DiagnoseRow(
             var state = state(s.failure, s.skipped)
             if (state == State.Ok && problems > 0) state = State.Warning
             val value = when {
-                list.isEmpty() -> tr(S.none_464)
+                list.isEmpty() -> tr(S.none_label)
                 problems > 0 -> tr(S.total_errors, list.size, problems)
-                else -> tr(S.quantity_550, list.size)
+                else -> tr(S.record_count, list.size)
             }
             return DiagnoseRow(Step.Events, state, value, s.elapsedMs, s.elapsedUs, common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params))
         }
@@ -235,7 +235,7 @@ data class DiagnoseRow(
             DiagnoseFailureClass.Dns -> Phrase.reason("dns.failed")
             DiagnoseFailureClass.NoAddresses -> Phrase.reason("dns.no_addresses")
             DiagnoseFailureClass.Timeout -> Phrase.timeout
-            DiagnoseFailureClass.Rejected -> tr(S.blocked_807)
+            DiagnoseFailureClass.Rejected -> tr(S.blocked_status)
             DiagnoseFailureClass.NoRoute -> Phrase.reason("route.no_route")
             DiagnoseFailureClass.OutboundUnavailable -> Phrase.bare(Phrase.reason("route.outbound_unavailable"))
             DiagnoseFailureClass.Unsupported -> Phrase.reason("outbound.unsupported")
@@ -257,13 +257,13 @@ data class DiagnoseVerdict(val state: DiagnoseRow.State, val text: String, val w
             val failure = d.probe.failure ?: d.route.failure ?: d.dns.failure.takeIf { d.probe.skipped != null }
             fun said(ok: Boolean, text: String) = DiagnoseVerdict(if (ok) DiagnoseRow.State.Ok else DiagnoseRow.State.Failed, text, way)
             return when {
-                d.route.result?.reject != null -> said(false, tr(S.blocked_807))
+                d.route.result?.reject != null -> said(false, tr(S.blocked_status))
                 failure != null -> said(false, ReasonText.join(Phrase.word("probe.fails"), ReasonText.text(failure.code, failure.params, DiagnoseRow.failureLabel(failure.`class`))))
                 d.network == DiagnoseNetwork.Udp -> (probe?.udpSupported == true).let { said(it, if (it) tr(S.udp_supported) else tr(S.udp_unsupported)) }
                 else -> {
                     val opens = Phrase.word(if (probe?.tlsHandshake == true) "probe.opens" else "probe.connects")
                     val slowest = way?.slowest?.let { TextTable.fill(Phrase.word("probe.slowest"), mapOf("leg" to it.title)) }
-                    said(true, listOfNotNull(way?.response?.nowMs?.let { opens + " " + Insight.ms(it) } ?: opens, slowest).joinToString("，"))
+                    said(true, listOfNotNull(way?.response?.nowMs?.let { opens + " " + Insight.ms(it) } ?: opens, slowest).joinToString(Format.comma))
                 }
             }
         }
@@ -310,7 +310,7 @@ object CaptureText {
             if (s.actual.systemProxy == null) return tr(S.can_t_read)
             if (!s.desired.systemProxy) return tr(S.proxy_still_active)
             // The proxy settings no longer point at Rivulet: someone else changed them.
-            return if (s.systemProxy?.owned == false || external) Phrase.reason("capture.external_change") else tr(S.not_applied_815)
+            return if (s.systemProxy?.owned == false || external) Phrase.reason("capture.external_change") else tr(S.not_applied_status)
         }
         return tr(S.mismatch)
     }
@@ -318,7 +318,7 @@ object CaptureText {
 
 /** The timeline's filter: events grouped by what they are about. */
 enum class DiagnoseEventGroup(private val localized: () -> String) {
-    Network({ Phrase.kind("network") }), Capture({ tr(S.capture) }), Outbound({ tr(S.outbound_801) }), Group({ tr(S.group) }), Dns({ "DNS" });
+    Network({ Phrase.kind("network") }), Capture({ tr(S.capture) }), Outbound({ tr(S.outbound_label) }), Group({ tr(S.group) }), Dns({ "DNS" });
 
     val title: String get() = localized()
 
@@ -355,7 +355,7 @@ enum class DiagnoseEventGroup(private val localized: () -> String) {
             val subject: String? = when (e.kind) {
                 DiagnoseEventKind.CaptureChanged -> {
                     val c = e.capture ?: return why ?: e.message
-                    val parts = mutableListOf(tr(S.expected_820, CaptureText.label(c.desired)), tr(S.actual_821, c.actual?.let(CaptureText::label) ?: tr(S.can_t_read)))
+                    val parts = mutableListOf(tr(S.expected_value, CaptureText.label(c.desired)), tr(S.actual_value, c.actual?.let(CaptureText::label) ?: tr(S.can_t_read)))
                     if (e.code == ReasonCode.CaptureExternalChange) parts.add(0, Phrase.reason("capture.external_change"))
                     c.mismatch?.let { m -> ReasonText.phrase(m.code, m.params)?.let { parts += it } }
                     return parts.joinToString(" · ")
@@ -367,8 +367,8 @@ enum class DiagnoseEventGroup(private val localized: () -> String) {
                 // No reason of its own: the label says it.
                 DiagnoseEventKind.NetworkChanged -> return why ?: ""
                 // A result rather than a reason: `86 ms`.
-                DiagnoseEventKind.LatencyTested -> if (why == null) return ReasonText.join(e.names.firstOrNull(), e.message) else e.names.joinToString("、").ifEmpty { null }
-                else -> e.names.joinToString("、").ifEmpty { null }
+                DiagnoseEventKind.LatencyTested -> if (why == null) return ReasonText.join(e.names.firstOrNull(), e.message) else e.names.joinToString(Format.listSeparator).ifEmpty { null }
+                else -> e.names.joinToString(Format.listSeparator).ifEmpty { null }
             }
             return why?.let { ReasonText.join(subject, it) } ?: e.message
         }

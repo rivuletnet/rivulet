@@ -194,7 +194,7 @@ private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: Linked
                     Text(p.remote, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                     if (p.local != p.remote) Caption(tr(S.this_device, p.local))
                 }
-                Text(tr(S.following_277), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
+                Text(tr(S.following_status), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
                 Chevron()
             }
             FormDivider()
@@ -231,7 +231,7 @@ private fun RenameDevice(old: String, dismiss: () -> Unit, rename: (String) -> U
     var name by remember { mutableStateOf(old) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(tr(S.rename_260, old)) },
+        title = { Text(tr(S.rename_named, old)) },
         text = { Field(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(tr(S.name)) }) },
         confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { rename(name) }) { Text(tr(S.ok)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(tr(S.cancel)) } },

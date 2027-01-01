@@ -50,7 +50,7 @@ fun RuleEditScreen(model: RulesModel, nav: NavHostController) {
     if (e == null) LaunchedEffect(Unit) { back.go() }
     val leave = discardGuard(e != null && model.unsaved(e) && !model.committing, back)
     SubScaffold(
-        tr(S.change_route_554), nav, onBack = leave, about = model.store,
+        tr(S.change_route_action), nav, onBack = leave, about = model.store,
         bottomBar = { EditBar(if (e == null) EditActions.None else model.rerouteActions(e, back::go), Wash.Bar) },
     ) { padding ->
         val lookup = e?.lookup ?: return@SubScaffold
@@ -163,7 +163,7 @@ private fun PreviewBlock(model: RulesModel, e: RuleEditing) {
                 else Text("${p.changed.size} / ${p.flows}", style = MaterialTheme.typography.bodyMedium.tabular, color = if (p.changed.isEmpty()) Data.colors.t3 else Data.colors.accentText)
             }
             p?.changed.orEmpty().take(12).forEach { RouteChangeRow(model.store, it) }
-            if (p != null && p.changed.size > 12) Caption(tr(S.more_565, p.changed.size - 12))
+            if (p != null && p.changed.size > 12) Caption(tr(S.more_records, p.changed.size - 12))
         }
     }
 }

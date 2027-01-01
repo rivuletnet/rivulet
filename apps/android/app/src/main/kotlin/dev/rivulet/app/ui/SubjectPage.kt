@@ -81,7 +81,7 @@ internal fun SubjectPage(ways: InsightWays, point: LinkPoint, nav: NavHostContro
     SubScaffold(axisTitle(point.id.axis), nav, actions = {
         MoreMenu(tr(S.actions)) { close ->
             PinItem(model, named, close)
-            MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { close(); copy(context, tr(S.name_417), named.title) }
+            MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { close(); copy(context, tr(S.name_label), named.title) }
         }
     }) { padding ->
         if (answer == null && !store.status.isOpen) return@SubScaffold Asleep(padding)
@@ -163,7 +163,7 @@ private fun TooFew() = Text(tr(S.too_few_samples), style = MaterialTheme.typogra
 @Composable
 private fun SiteMiddle(detail: InsightSiteDetail, live: SubjectLive) {
     if (live.fails) return TroubledHosts(live.troubled, marked = live.trouble != null)
-    PartTitle(tr(S.time_to_open) + detail.usage.site.run { name ?: key } + tr(S.quantity_689))
+    PartTitle(tr(S.time_to_open, detail.usage.site.run { name ?: key }))
     val way = detail.outbounds.firstOrNull()
     if (way?.response?.nowMs != null && !way.segments.isNullOrEmpty()) WayTimes(way, detail.slowIn) else TooFew()
     if (live.troubled.isNotEmpty()) TroubledHosts(live.troubled, marked = live.trouble != null, Modifier.padding(top = PartGap))
@@ -190,13 +190,13 @@ private fun LazyListScope.outbounds(ways: InsightWays, detail: InsightSiteDetail
     val there = exits.flatMap { it.second }.toSet()
     fun send(to: String) = rules.send(detail.usage.site, to, detail.domains, live.latest)
     val scale = meterScale(outbounds.map { it.response })
-    item(key = "exits") { PartTitle(tr(S.by_outbound_691), Modifier.inset().padding(top = PartGap)) }
+    item(key = "exits") { PartTitle(tr(S.by_outbound_label), Modifier.inset().padding(top = PartGap)) }
     itemsIndexed(outbounds, key = { _, way -> "exit." + way.outbound }) { i, way ->
         val current = way.current == true
         val name = Labels.outbound(way.outbound)
         val look = { ways.choose(LinkPoint(LinkKey.exit(way.outbound), name)) }
         val away = !current && way.outbound in there
-        PartLine(if (away) ({ send(way.outbound) }) else look, last = i == outbounds.lastIndex && there.isEmpty(), label = if (away) tr(S.route_via_692) else null) {
+        PartLine(if (away) ({ send(way.outbound) }) else look, last = i == outbounds.lastIndex && there.isEmpty(), label = if (away) tr(S.route_via_label) else null) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SideBySide(Modifier.fillMaxWidth(), {
                     RowName(name, strong = current)
@@ -214,7 +214,7 @@ private fun LazyListScope.outbounds(ways: InsightWays, detail: InsightSiteDetail
         PartLine({ choosing = true }, last = true) {
             Text(tr(S.choose_another_outbound), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
         }
-        if (choosing) ExitSheet(ways.insight.store, tr(S.route_via_692), exits, outbounds.firstOrNull { it.current == true }?.outbound, { choosing = false }, choose = ::send)
+        if (choosing) ExitSheet(ways.insight.store, tr(S.route_via_label), exits, outbounds.firstOrNull { it.current == true }?.outbound, { choosing = false }, choose = ::send)
     }
 }
 
@@ -242,7 +242,7 @@ private fun SiteActions(ways: InsightWays, detail: InsightSiteDetail, live: Subj
     val store = model.store
     val report = model.subjects
     val current = detail.outbounds.firstOrNull { it.current == true }?.outbound
-    CapsuleButton(onClick = { ways.examine(detail.testTarget.ifEmpty { detail.usage.site.key }) }) { Text(tr(S.test_531), maxLines = 1) }
+    CapsuleButton(onClick = { ways.examine(detail.testTarget.ifEmpty { detail.usage.site.key }) }) { Text(tr(S.test_action), maxLines = 1) }
     val rules = ways.rules
     val site = detail.usage.site
     val idle = rules.sending == null
@@ -251,7 +251,7 @@ private fun SiteActions(ways: InsightWays, detail: InsightSiteDetail, live: Subj
         CapsuleButton(onClick = { rules.sendBack(site.key, way.target) }, enabled = idle) { Text(alone + tr(S.switch_back), maxLines = 1) }
         if (rules.sends) CapsuleButton(onClick = { rules.keep(way.overlay, site) }, enabled = idle) { Text(Phrase.message("reroute_always"), maxLines = 1) }
         return Text(
-            listOfNotNull(alone + tr(S.route_via_696) + shortName(Labels.outbound(way.to), store.summary.subscriptions), way.untilMs?.let { Format.until(it, now) + tr(S.restore_697) }).joinToString(" · "),
+            listOfNotNull(alone + tr(S.route_via_prefix) + shortName(Labels.outbound(way.to), store.summary.subscriptions), way.untilMs?.let { tr(S.clock_restore, Format.until(it, now)) }).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium.tabular, color = Data.colors.t3, maxLines = 2,
         )
     }
@@ -296,9 +296,9 @@ private fun SwitchGroup(model: InsightModel, group: String, from: String, to: St
     val name = Labels.asGroup(group)
     val short = fitting(name, 14)
     val target = Labels.outbound(to)
-    val said = name + (if (back) tr(S.switch_back_to) else tr(S.switch_to)) + target
+    val said = tr(if (back) S.group_restore else S.group_switch, name, target)
     CapsuleButton(onClick = { model.subjects.switchGroup(group, from = from, to = to) }, Modifier.semantics { contentDescription = said }) {
-        Text(if (back) short + tr(S.switch_back_to) + fitting(target) else (if (short.first().code < 128) tr(S.switch_entire_group) else tr(S.switch_entire_group_702)) + short, maxLines = 1)
+        Text(if (back) tr(S.group_restore, short, fitting(target)) else (if (short.first().code < 128) tr(S.switch_entire_group) else tr(S.switch_entire_group_compact)) + short, maxLines = 1)
     }
 }
 
@@ -308,7 +308,7 @@ internal fun TestNodes(store: KernelStore, tags: List<String>) {
     val testing = store.testTargets(tags).any { it in store.testing }
     CapsuleButton(onClick = { store.test(tags) }, enabled = !testing && store.status.isOpen) {
         Box(Modifier.widthIn(min = 42.dp), contentAlignment = Alignment.Center) {
-            Text(tr(S.test_531), if (testing) Modifier.clearAndSetSemantics {} else Modifier, color = LocalContentColor.current.copy(alpha = if (testing) 0f else 1f), maxLines = 1)
+            Text(tr(S.test_action), if (testing) Modifier.clearAndSetSemantics {} else Modifier, color = LocalContentColor.current.copy(alpha = if (testing) 0f else 1f), maxLines = 1)
             if (testing) CircularProgressIndicator(Modifier.size(16.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
         }
     }

@@ -85,7 +85,7 @@ fun ShareProfileScreen(app: RivuletApplication, model: ConfigModel, name: String
         nearby.look()
         onDispose { if (activity?.isChangingConfigurations != true) nearby.rest() }
     }
-    SubScaffold(tr(S.share_638, name), nav) { padding ->
+    SubScaffold(tr(S.share_named, name), nav) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(formPadding(padding)),
             verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -175,7 +175,7 @@ private fun send(context: Context, name: String, sealed: SealedShare) {
         intent.setType("application/octet-stream").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, "${context.packageName}.files", file))
     }
-    Background.open(context, listOf(Intent.createChooser(intent, tr(S.share_638, name))))
+    Background.open(context, listOf(Intent.createChooser(intent, tr(S.share_named, name))))
 }
 
 private const val MESSAGE_LIMIT = 3_000

@@ -19,7 +19,7 @@ class LocalSocketTransport(private val socket: File) : KernelTransport {
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
         } catch (e: IOException) {
             s.close()
-            throw IOException(tr(S.core_isn_t_running_182, e.message))
+            throw IOException(tr(S.core_not_running_reason, e.message))
         }
         val output = s.outputStream
         return StreamChannel(s.inputStream, output, s) { bytes, fd ->

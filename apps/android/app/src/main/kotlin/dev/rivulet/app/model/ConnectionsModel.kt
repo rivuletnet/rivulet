@@ -2,6 +2,7 @@ package dev.rivulet.app.model
 
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -226,9 +227,9 @@ class ConnectionsModel(
         activeVerified = active != null
         if (closed != null) closedThrough = started
         val missing = listOfNotNull(
-            tr(S.active_connections).takeIf { active == null }, "已结束连接".takeIf { closed == null }, "拦截记录".takeIf { rejected == null },
+            tr(S.active_connections).takeIf { active == null }, tr(S.ended_connections).takeIf { closed == null }, tr(S.blocked_connections).takeIf { rejected == null },
         )
-        unavailable = missing.takeIf { it.isNotEmpty() }?.joinToString("、", postfix = "暂时读不到")
+        unavailable = missing.takeIf { it.isNotEmpty() }?.joinToString(Format.listSeparator, postfix = Format.wordSpace + tr(S.temporarily_unavailable))
         if (missing.size == 3) {
             flush()
             return false
@@ -488,14 +489,14 @@ class ConnectionsModel(
             try {
                 if (verify(row) && canClose(row)) store.connection.call(Methods.flowsClose, CloseFlows(selection = CloseSelection.FlowId(row.id)))
             } catch (e: Exception) {
-                store.actionError = "关闭连接失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.couldn_t_close_connection, KernelStore.message(e))
             }
         }
     }
 
     companion object {
         const val KEY = "connections"
-        private const val CATCH_UP_ERROR = "最近结束的连接暂时读不到，正在重试"
+        private val CATCH_UP_ERROR: String get() = tr(S.recently_closed_connections_unavailable_retrying)
 
         /** How long ended and refused connections stay in the list. */
         const val WINDOW_MS = 15 * 60_000L

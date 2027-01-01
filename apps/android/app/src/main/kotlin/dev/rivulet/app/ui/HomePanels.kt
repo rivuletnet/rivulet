@@ -152,7 +152,7 @@ private fun DirectAndRuntime(direct: @Composable () -> Unit, memoryBytes: Long, 
     val touch: @Composable () -> Unit = {
         Box(
             Modifier.clip(ControlShape).clickable(onClickLabel = RUNTIME, onClick = onClick)
-                .semantics { contentDescription = listOfNotNull(memory?.let { tr(S.memory, it) }, uptime?.let { tr(S.uptime_125, it) }).joinToString() },
+                .semantics { contentDescription = listOfNotNull(memory?.let { tr(S.memory, it) }, uptime?.let { tr(S.uptime_value, it) }).joinToString() },
         )
     }
     val figures: @Composable () -> Unit = {

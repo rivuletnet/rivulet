@@ -17,7 +17,7 @@ data class RatePoint(val t: Long, val down: Double, val up: Double)
 
 /** One bar per second for a minute, per minute for an hour, per hour for today. */
 enum class TrafficRange(private val localized: () -> String, val slots: Int, val stepMs: Long) {
-    Minute({ "1 分钟" }, 60, 1_000),
+    Minute({ tr(S.minute) }, 60, 1_000),
     Hour({ tr(S.hour) }, 60, 60_000),
     Day({ tr(S.today) }, 24, 3_600_000);
 

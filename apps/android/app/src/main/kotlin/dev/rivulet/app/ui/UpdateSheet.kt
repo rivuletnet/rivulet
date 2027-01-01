@@ -78,7 +78,7 @@ internal fun UpdateSheet(updates: UpdateModel, install: () -> Unit) {
                 remember(release.summary) { UpdateNotes.of(release.summary) }.forEachIndexed { i, line -> Note(line, first = i == 0) }
             }
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val failed = updates.error?.let { tr(S.update_failed_683, it) } ?: look?.text?.takeIf { look is UpdateLook.Incomplete }
+                val failed = updates.error?.let { tr(S.update_failed_reason, it) } ?: look?.text?.takeIf { look is UpdateLook.Incomplete }
                 failed?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = colors.reject) }
                 val wide = Modifier.fillMaxWidth()
                 when (look) {
@@ -91,7 +91,7 @@ internal fun UpdateSheet(updates: UpdateModel, install: () -> Unit) {
                     is UpdateLook.Found -> PrimaryButton("${Phrase.message("update.download")} ${Format.bytes(release.size)}", wide, onClick = updates.store::fetchUpdate)
                     else -> PrimaryButton(if (updates.error == null) tr(S.update) else Phrase.button("retry_managed"), wide, busy = updates.busy, enabled = look is UpdateLook.Ready, onClick = install)
                 }
-                TextButton(onClick = { scope.launch { state.hide() }.invokeOnCompletion { updates.close() } }, wide.heightIn(min = 48.dp), enabled = !updates.busy) { Text(tr(S.later_729)) }
+                TextButton(onClick = { scope.launch { state.hide() }.invokeOnCompletion { updates.close() } }, wide.heightIn(min = 48.dp), enabled = !updates.busy) { Text(tr(S.later_action)) }
             }
         }
     }

@@ -236,7 +236,7 @@ private fun ValueCell(ways: InsightWays, value: LinkFacts.Value?, address: Boole
                 Menu(expanded = menu, onDismissRequest = { menu = false }) {
                     MenuItem(tr(S.related_connections_only), Icons.Outlined.FilterList) { menu = false; narrow(point) }
                     PinItem(ways.insight, point) { menu = false }
-                    MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { menu = false; copy(context, tr(S.name_417), point.title) }
+                    MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { menu = false; copy(context, tr(S.name_label), point.title) }
                 }
             }
         }

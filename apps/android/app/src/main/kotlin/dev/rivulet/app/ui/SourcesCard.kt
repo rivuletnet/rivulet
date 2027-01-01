@@ -89,7 +89,7 @@ internal fun SourcesCard(store: KernelStore, sources: List<String>, open: (NodeT
             val updating = name in store.sourceUpdating
             val address = RuleSetText.blamesAddress(s?.code) && store.editable(name)
             SourceLine(
-                name, first = i == 0, known = s != null, read = s?.currentMs?.let { tr(S.updated_682, Format.ago(it, now)) }, info = s?.userinfo, now = now,
+                name, first = i == 0, known = s != null, read = s?.currentMs?.let { tr(S.updated_relative, Format.ago(it, now)) }, info = s?.userinfo, now = now,
                 note = s?.cachedDownload(now),
                 failure = s?.takeIf { it.failed && !updating }?.let { RuleSetText.briefly(it.failure) },
                 correct = if (address) ({ open(NodeTarget.Source(name, SourcesModel.Tab.Settings)) }) else null,
@@ -107,7 +107,7 @@ internal fun ManagedCard(store: KernelStore, m: ManagedStatus) {
     FormSection {
         SourceLine(
             ConfigText.provider(m), first = true, known = true, info = m.userinfo, now = now,
-            read = if (m.pending != null && m.failure == null) Phrase.reason("managed.pending") else m.currentMs?.let { tr(S.updated_682, Format.ago(it, now)) },
+            read = if (m.pending != null && m.failure == null) Phrase.reason("managed.pending") else m.currentMs?.let { tr(S.updated_relative, Format.ago(it, now)) },
             failure = m.failure?.takeIf { !store.managedBusy && cached == null }?.let { RuleSetText.briefly(it.failure) },
             note = listOfNotNull(cached, ConfigText.skipped(m).takeIf { it > 0 }?.let { tr(S.skipped, it) }).joinToString(" · ").ifEmpty { null },
         ) { UpdateButton(store.managedBusy, failed = m.failure != null || store.managedUnasked, update = store::updateManaged) }
@@ -150,7 +150,7 @@ private fun SourceLine(
                 var last by remember { mutableStateOf(failure) }
                 if (failure != null) last = failure
                 AnimatedVisibility(failure != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    Failure(tr(S.update_failed_683, last), correct)
+                    Failure(tr(S.update_failed_reason, last), correct)
                 }
             }
             if (note != null) Text(note, Modifier.padding(top = 8.dp), style = small, color = colors.t3)
@@ -216,7 +216,7 @@ internal fun UpdateButton(updating: Boolean, failed: Boolean, update: () -> Unit
 }
 
 private enum class Update(private val localized: () -> String) {
-    Ready({ tr(S.update) }), Busy({ tr(S.updating) }), Done({ tr(S.updated_685) });
+    Ready({ tr(S.update) }), Busy({ tr(S.updating) }), Done({ tr(S.updated_status) });
 
     val title: String get() = localized()
 }

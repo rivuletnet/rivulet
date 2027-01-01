@@ -5,11 +5,12 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.util.AtomicFile
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import android.util.AtomicFile
 import dev.rivulet.app.system.NotificationChannels
 import dev.rivulet.app.vpn.RivuletVpnService
 import java.io.File
@@ -17,8 +18,9 @@ import java.util.Locale
 import java.util.ServiceLoader
 
 /** A process may format messages with no Activity, including at boot in :vpn. */
-internal fun interface Messages {
+internal interface Messages {
     fun get(@StringRes id: Int): String
+    fun plural(@PluralsRes id: Int, count: Int): String
 }
 
 private val standalone by lazy { ServiceLoader.load(Messages::class.java).single() }
@@ -27,6 +29,9 @@ internal fun tr(@StringRes id: Int, vararg values: Any?): String {
     val pattern = (Language.messages ?: standalone).get(id)
     return if (values.isEmpty()) pattern else String.format(Language.locale, pattern, *values)
 }
+
+internal fun quantity(@PluralsRes id: Int, count: Int): String =
+    (Language.messages ?: standalone).plural(id, count)
 
 internal object Language {
     val choices = listOf("system", "zh", "en", "ru")
@@ -40,7 +45,7 @@ internal object Language {
     fun resolve(preferences: List<Locale>): Locale = preferences.firstNotNullOfOrNull {
         when (it.language) {
             "zh" -> Locale.SIMPLIFIED_CHINESE
-            "ru", "en" -> it
+            "ru", "en" -> it.stripExtensions()
             else -> null
         }
     } ?: Locale.ENGLISH
@@ -87,9 +92,13 @@ internal object Language {
         choice = picked?.takeIf { it in choices } ?: "system"
         val next = resolve(if (choice == "system") preferences else listOf(Locale.forLanguageTag(choice)))
         if (next == locale && messages != null) return
+        dev.rivulet.control.TextTable.language = next.language
         locale = next
         val context = app.createConfigurationContext(Configuration().apply { setLocale(next) })
-        messages = Messages { context.getString(it) }
+        messages = object : Messages {
+            override fun get(id: Int) = context.getString(id)
+            override fun plural(id: Int, count: Int) = context.resources.getQuantityString(id, count, count)
+        }
         NotificationChannels.create(app)
         val manager = app.getSystemService(android.app.NotificationManager::class.java)
         if (manager.getNotificationChannel(dev.rivulet.app.logic.Notices.Channel.Update.id) != null) NotificationChannels.createUpdate(app)

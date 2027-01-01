@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -94,7 +96,7 @@ class TaildropModel(private val store: KernelStore, private val scope: Coroutine
                 } catch (e: Exception) {
                     val message = KernelStore.message(e)
                     transfers[id]?.let { track(it.copy(state = TaildropSendState.Failed, error = message)) }
-                    store.actionError = "发送 ${src.name} 失败：$message"
+                    store.actionError = tr(S.couldn_t_send, src.name, message)
                 } finally {
                     src.close()
                 }
@@ -107,7 +109,7 @@ class TaildropModel(private val store: KernelStore, private val scope: Coroutine
             try {
                 store.connection.call(Methods.tailscaleFileCancel, TaildropCancel(id = t.id, name = t.name))
             } catch (e: Exception) {
-                store.actionError = "取消发送失败：${KernelStore.message(e)}"
+                store.actionError = tr(S.couldn_t_cancel_transfer, KernelStore.message(e))
             }
         }
     }
@@ -179,11 +181,11 @@ class TaildropModel(private val store: KernelStore, private val scope: Coroutine
             val saved = withContext(io) { out.finish() }
             val from = senders.remove(f.name to f.filename)
             receivedFiles = (receivedFiles + ReceivedFile(saved.name, f.name, from, f.size, System.currentTimeMillis(), saved.uri)).takeLast(RECEIVED_LIMIT)
-            store.addRecent(RecentItem.Tone.Quiet, "收到文件 ${saved.name}${from?.let { "（来自 $it）" } ?: ""}", null)
+            store.addRecent(RecentItem.Tone.Quiet, tr(S.received_file, saved.name, from?.let { tr(S.from_suffix, it) } ?: ""), null)
             files.announce(saved, from, f.size)
         } catch (e: Exception) {
             unsaved += f.name to f.filename
-            store.actionError = "保存收到的文件 ${f.filename} 失败：${KernelStore.message(e)}"
+            store.actionError = tr(S.couldn_t_save_received_file, f.filename, KernelStore.message(e))
         }
     }
 

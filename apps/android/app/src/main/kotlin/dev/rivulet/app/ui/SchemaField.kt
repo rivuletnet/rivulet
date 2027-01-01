@@ -82,7 +82,7 @@ fun SchemaField(
     catalog: Catalog, field: Catalog.Field, value: JsonElement?, referable: List<String>, placeholder: String? = null, set: (JsonElement?) -> Unit,
 ) {
     val label = field.title + if (field.required) " *" else ""
-    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.action_default, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
+    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.default_with_value, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
     when (val input = catalog.input(field)) {
         is FieldInput.Nested -> Expandable(field.title, nested = true) {
             input.fields.forEach { f ->

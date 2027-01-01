@@ -7,7 +7,7 @@ import dev.rivulet.control.LatencyResult
 /** How a list of nodes is put in order (the Apple apps' `NodeMarks`). */
 object NodeMarks {
     enum class Order(private val localized: () -> String) {
-        Config({ tr(S.original_order) }), Latency({ tr(S.latency) }), Name({ tr(S.name_417) });
+        Config({ tr(S.original_order) }), Latency({ tr(S.latency) }), Name({ tr(S.name_label) });
 
         val label: String get() = localized()
     }
@@ -31,7 +31,7 @@ object NodeMarks {
 /** Every node: those of the configuration, then the subscriptions'. */
 class NodeInventory(configured: List<String>, subscriptions: List<List<String>>) {
     enum class Origin(private val localized: () -> String) {
-        Any({ "全部来源" }), Local({ "本地节点" }), Subscriptions({ "订阅节点" });
+        Any({ tr(S.all_sources) }), Local({ tr(S.local_nodes) }), Subscriptions({ tr(S.subscription_nodes) });
 
         val label: String get() = localized()
     }

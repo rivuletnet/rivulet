@@ -138,7 +138,7 @@ internal fun PickRow(label: String, shown: String, options: List<Pair<String, St
 /** Its name and what is written beside it; only the file has comments. */
 @Composable
 internal fun RuleWords(model: RulesModel, d: RuleDraft, commented: Boolean, writes: Boolean = true) {
-    Entry(tr(S.name_417), d.name, tr(S.none_464)) { t -> model.write { it.copy(name = t) } }
+    Entry(tr(S.name_label), d.name, tr(S.none_label)) { t -> model.write { it.copy(name = t) } }
     if (!commented) return
     FormDivider()
     if (writes) Entry(tr(S.comment), d.comment, RuleText.ui("add_note"), many = true) { t -> model.write { it.copy(comment = t) } }
@@ -203,7 +203,7 @@ private fun Condition(model: RulesModel, row: RuleDraft.Row, pickApps: () -> Uni
                 Box(Modifier.clickable { naming = true }.semantics { contentDescription = tr(S.condition, label) }) { MenuLabel(label + if (row.negate) tr(S.not) else "") }
                 Menu(expanded = naming, onDismissRequest = { naming = false }) {
                     // What is done to the condition would be out of sight under all it can ask for.
-                    PickItem(tr(S.not_574), row.negate) { naming = false; change { it.copy(negate = !it.negate) } }
+                    PickItem(tr(S.not_label), row.negate) { naming = false; change { it.copy(negate = !it.negate) } }
                     MenuItem(tr(S.remove_condition)) { naming = false; change { null } }
                     Hairline()
                     RuleText.fields.forEach { f ->
@@ -221,11 +221,11 @@ private fun Condition(model: RulesModel, row: RuleDraft.Row, pickApps: () -> Uni
         when {
             apps -> {
                 val name = appNames(LocalContext.current)
-                Chosen(row.values.joinToString("、", transform = name).ifEmpty { tr(S.choose_one) })
+                Chosen(row.values.joinToString(Format.listSeparator, transform = name).ifEmpty { tr(S.choose_one) })
             }
             listed != null -> Box {
                 fun shown(v: String) = if (field?.kind == RuleText.Kind.Bool) if (v == "false") tr(S.no) else tr(S.yes) else RuleText.shown(row.field, v)
-                Chosen(row.values.joinToString("、", transform = ::shown).ifEmpty { tr(S.choose_one) })
+                Chosen(row.values.joinToString(Format.listSeparator, transform = ::shown).ifEmpty { tr(S.choose_one) })
                 Menu(expanded = picking, onDismissRequest = { picking = false }) {
                     // What is written and there no more stays to be taken out.
                     val all = listed + row.values.filter { it !in listed }
@@ -242,7 +242,7 @@ private fun Condition(model: RulesModel, row: RuleDraft.Row, pickApps: () -> Uni
             else -> {
                 val lines = row.field in RuleDraft.LINES
                 InlineText(
-                    if (lines) row.text else row.text.replace(", ", "、"), placeholder(row.field), Modifier.fillMaxWidth(), lines = 1, label = label,
+                    if (lines) row.text else row.text.replace(", ", Format.listSeparator), placeholder(row.field), Modifier.fillMaxWidth(), lines = 1, label = label,
                     keyboard = plain(if (field?.kind == RuleText.Kind.Port) KeyboardType.Text else if (row.field.startsWith("domain")) KeyboardType.Uri else KeyboardType.Text),
                 ) { t -> change { it.copy(text = if (lines) t else t.replace("、", ", ")) } }
             }
@@ -359,7 +359,7 @@ internal fun RuleSwitch(label: String, on: Boolean, set: (Boolean) -> Unit) {
 /** How long a temporary rule is to stay. */
 @Composable
 internal fun RuleLasts(model: RulesModel, d: RuleDraft, until: Long?, keeps: Boolean) {
-    val asIs = until?.let { Format.until(it, model.now) + tr(S.expires_582) } ?: tr(S.never_expires)
+    val asIs = until?.let { tr(S.expiry_time, Format.until(it, model.now)) } ?: tr(S.never_expires)
     fun title(d: Duration) = tr(S.from_now, d.label)
     val now = d.lasts
     FormDivider()
@@ -391,7 +391,7 @@ internal fun RuleReach(model: RulesModel) {
     val changed = model.preview?.changed.orEmpty()
     if (changed.isEmpty() || !model.dirty || model.restored) return
     FormDivider()
-    PairRow(RuleText.ui("affected"), { open = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Figure(tr(S.quantity_550, changed.size)); Chevron() } }
+    PairRow(RuleText.ui("affected"), { open = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Figure(tr(S.record_count, changed.size)); Chevron() } }
     if (open) Sheet({ open = false }, color = Data.colors.card) {
         Text(RuleText.ui("affected"), Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 240.dp)) {
