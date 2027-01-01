@@ -334,11 +334,12 @@
   .controls :global(.seg button) {
     height: 30px;
     padding: 0 4px;
-    gap: 5px;
-    font-size: var(--fs-13);
+    gap: 4px;
+    font-size: min(var(--fs-13), 3.5vw);
   }
   .line {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     min-height: 34px;

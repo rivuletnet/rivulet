@@ -59,6 +59,14 @@ describe.each([false, true])('insight, on a phone: %s', (phone) => {
     expect(text()).not.toContain('youtube.com');
   });
 
+  it('returns to discoveries when leaving a problem and its chart', async () => {
+    await open('problem/1', { phone });
+    expect(text()).toContain('慢在 东京 01');
+    router.go('insight', 'discoveries');
+    await settle();
+    expect(text()).toContain('流量最多的网站');
+  });
+
   it('offers a slow site another node', async () => {
     await open('site/github.com', { phone });
     expect(text()).toContain('换到 香港 01');

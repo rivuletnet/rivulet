@@ -100,7 +100,7 @@
   {/if}
   <div class="below">
     {#if problem}
-      {#key problem.id}<ProblemDetails {problem} />{/key}
+      {#each [problem] as selected (selected.id)}<ProblemDetails problem={selected} />{/each}
     {:else if overview}
       <div class="movers">
         {#each [{ title: tr('流量最多的应用', 'Top apps by traffic', 'Приложения с наибольшим трафиком'), rows: apps }, { title: tr('流量最多的网站', 'Top sites by traffic', 'Сайты с наибольшим трафиком'), rows: sites }] as c (c.title)}
@@ -135,6 +135,7 @@
   }
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
@@ -146,7 +147,7 @@
     position: absolute;
     z-index: 20;
     top: 24px;
-    width: 300px;
+    width: min(300px, 100%);
     padding: 10px 8px;
     border: 1px solid var(--panel-line-strong);
     border-radius: 10px;
@@ -204,5 +205,14 @@
     text-align: center;
     color: var(--t3);
     font-size: var(--fs-13);
+  }
+  @container insight (max-width: 510px) {
+    .movers {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .view {
+      padding-inline: 12px;
+    }
   }
 </style>

@@ -159,7 +159,10 @@
         onpick={(p) => openPoint(app, p)}
       />
     {:else if place.at === 'problem'}
-      {#if discovery.selected}<ProblemDetails problem={discovery.selected} phone />{/if}
+      {#each discovery.selected ? [discovery.selected] : [] as problem (problem.id)}<ProblemDetails
+          {problem}
+          phone
+        />{/each}
     {:else if place.at === 'subject'}
       {@const subject = place.subject}
       {#key subject.key}

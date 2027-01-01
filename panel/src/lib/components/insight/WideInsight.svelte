@@ -115,11 +115,11 @@
     <header>
       <h1>{found ? tr('发现', 'Discovery', 'Обзор') : tr('连接', 'Connections', 'Подключения')}</h1>
       <div class="chips">
-        {#if problem}
+        {#each problem ? [problem] : [] as selected (selected.id)}
           <span class="chip">
-            <Mark shape={shapeOf(problem)} />
+            <Mark shape={shapeOf(selected)} />
             <span class="num">
-              {whenFull(problem, insight.now()).replace(tr(' 起', ' onward', ' и далее'), '')}
+              {whenFull(selected, insight.now(), false)}
             </span>
             <button
               type="button"
@@ -129,7 +129,7 @@
               <Icon name="close" size={12} />
             </button>
           </span>
-        {/if}
+        {/each}
         {#if !found && links.evidence}
           <span class="chip">
             <span class="ellipsis" title={links.evidence.title}>{links.evidence.title}</span>
@@ -285,6 +285,7 @@
   .left {
     display: flex;
     flex: 0 0 214px;
+    min-width: 0;
     flex-direction: column;
     min-height: 0;
     border-right: 1px solid var(--line);
@@ -351,8 +352,9 @@
     flex: none;
     align-items: center;
     gap: 12px;
-    height: 52px;
-    padding: 0 16px 0 20px;
+    min-height: 52px;
+    flex-wrap: wrap;
+    padding: 8px 16px 8px 20px;
   }
   h1 {
     flex: none;
@@ -425,7 +427,7 @@
   .check {
     position: absolute;
     inset: 0 0 0 auto;
-    width: 368px;
+    width: min(100%, 368px);
     padding: 18px 20px;
     overflow-y: auto;
     border-left: 1px solid var(--line);
@@ -441,8 +443,10 @@
     flex: none;
     align-items: center;
     gap: 16px;
-    height: 38px;
-    padding: 0 14px 0 16px;
+    min-height: 38px;
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 4px 14px 4px 16px;
     border-top: 1px solid var(--line);
     font-size: var(--fs-12);
   }
@@ -480,5 +484,24 @@
     align-items: center;
     gap: 8px;
     margin-left: auto;
+  }
+  @container insight (max-width: 440px) {
+    header {
+      gap: 6px;
+      padding-inline: 10px;
+    }
+    header :global(.seg) {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    header :global(.seg button) {
+      padding-inline: 5px;
+    }
+    footer {
+      gap: 0 10px;
+    }
+    .right {
+      flex-wrap: wrap;
+    }
   }
 </style>

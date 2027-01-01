@@ -174,9 +174,13 @@
     <h3>
       {answer.use.direct ? tr('连接延迟', 'Connection latency', 'Задержка подключения') : legName('node')}
     </h3>
-    {#if curve}<Curve {...curve} live height={phone ? 130 : 104} />{:else}<p class="c3">
+    {#each curve ? [curve] : [] as chart (chart.from)}<Curve
+        {...chart}
+        live
+        height={phone ? 130 : 104}
+      />{:else}<p class="c3">
         {tr('样本太少', 'Too few samples', 'Мало данных')}
-      </p>{/if}
+      </p>{/each}
   {:else if answer?.kind === 'app'}
     <Hours hours={answer.hours} height={phone ? 110 : 92} />
   {/if}
@@ -544,5 +548,22 @@
     right: 0;
     bottom: 9px;
     width: auto;
+  }
+  @container insight (max-width: 510px) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      row-gap: 14px;
+    }
+    .identity {
+      grid-row: auto;
+    }
+    .side {
+      margin-top: 0;
+    }
+    .centre,
+    .scroll {
+      overflow: visible;
+    }
   }
 </style>

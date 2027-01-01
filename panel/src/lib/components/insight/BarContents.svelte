@@ -8,8 +8,8 @@
   /** `昨天 21:49–22:19`. */
   export function barSpan(bar: InsightBar, now: number): string {
     const clock = (t: number) => timeOfDay(t).slice(0, 5);
-    const day = dayOf(bar.start_ms, now);
-    return `${day === tr('今天', 'Today', 'Сегодня') ? '' : `${day} `}${clock(bar.start_ms)}–${clock(bar.start_ms + bar.duration_ms)}`;
+    const day = dayOf(bar.start_ms, now, true);
+    return `${day ? `${day} ` : ''}${clock(bar.start_ms)}–${clock(bar.start_ms + bar.duration_ms)}`;
   }
 
   /** The problems that were there during a bar. */

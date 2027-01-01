@@ -22,7 +22,6 @@ export interface Names {
   outbound(name: string): string;
 }
 
-const SUBJECT = '{subject} ';
 const localNetwork = text.word['scope.local_network'] ?? text.objectKind.network ?? '';
 
 export const toneOf = (p: InsightProblem): Tone =>
@@ -65,12 +64,18 @@ export function title(p: InsightProblem, names: Names): string {
   return words ? text.fill(words, { subject }) : subject;
 }
 
-/** `变慢`: the title where the name stands already. */
-export const stateWords = (p: InsightProblem): string => (phrase(p) ?? '').replace(SUBJECT, '');
-
-/** A condition as the problem that makes it so is called. */
+// Compact labels are independent phrases. A full title may put the subject last.
 export function said(condition: InsightCondition, of: Axis): string {
-  return (phraseOf(condition, of === 'site' ? 'site' : 'node') ?? condition).replace(SUBJECT, '');
+  switch (condition) {
+    case 'fine':
+      return tr('正常', 'Normal', 'Норма');
+    case 'slow':
+      return tr('变慢', 'Slow', 'Медленно');
+    case 'failing':
+      return of === 'site'
+        ? tr('打不开', 'Unavailable', 'Недоступен')
+        : tr('连不上', 'Unreachable', 'Нет связи');
+  }
 }
 
 export const legName = (leg: InsightLeg): string => text.leg[leg] ?? leg;
@@ -95,9 +100,9 @@ const clock = (t: number): string => timeOfDay(t).slice(0, 5);
 const midnight = (t: number): number => new Date(t).setHours(0, 0, 0, 0);
 
 /** `今天`, `昨天`, `12月22日`. */
-export function dayOf(t: number, now: number): string {
+export function dayOf(t: number, now: number, omitToday = false): string {
   const days = Math.round((midnight(now) - midnight(t)) / 86_400_000);
-  if (days === 0) return tr('今天', 'Today', 'Сегодня');
+  if (days === 0) return omitToday ? '' : tr('今天', 'Today', 'Сегодня');
   if (days === 1) return tr('昨天', 'Yesterday', 'Вчера');
   const d = new Date(t);
   return tr('$1月$2日', '$1/$2', '$2.$1', d.getMonth() + 1, d.getDate());
@@ -122,9 +127,9 @@ const lasted = (p: InsightProblem): string | null =>
   running(p) ? null : ` · ${lengthOf(Math.max(0, p.last_ms - p.started_ms))}`;
 
 /** `昨天 21:10 · 42 分钟`, `04:51 起`: with its day, for where no day stands above. */
-export function whenFull(p: InsightProblem, now: number): string {
-  const day = dayOf(p.started_ms, now);
-  return `${day === tr('今天', 'Today', 'Сегодня') ? '' : `${day} `}${clock(p.started_ms)}${lasted(p) ?? tr(' 起', ' onward', ' и далее')}`;
+export function whenFull(p: InsightProblem, now: number, markOngoing = true): string {
+  const day = dayOf(p.started_ms, now, true);
+  return `${day ? `${day} ` : ''}${clock(p.started_ms)}${lasted(p) ?? (markOngoing ? tr(' 起', ' onward', ' и далее') : '')}`;
 }
 
 /** The same under a heading that says the day. */

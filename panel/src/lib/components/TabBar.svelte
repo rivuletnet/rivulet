@@ -23,7 +23,7 @@
             aria-label={tr('有临时修改', 'Temporary changes active', 'Есть временные изменения')}
           ></span>{/if}
       </span>
-      {p === 'config' ? tr('配置', 'Config', 'Настройки') : PAGE_LABELS[p]}
+      {PAGE_LABELS[p]}
     </a>
   {/each}
 </nav>
@@ -36,7 +36,8 @@
     bottom: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, 1fr);
+    column-gap: 5px;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     background: var(--panel-bar);
     backdrop-filter: blur(20px);

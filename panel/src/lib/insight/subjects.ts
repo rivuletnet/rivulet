@@ -16,17 +16,7 @@ import type {
   SiteKey,
 } from '../api/schema.gen';
 import { overlaps, type Period } from './pool';
-import {
-  Marked,
-  stateWords,
-  title,
-  toneOf,
-  Troubles,
-  whenFull,
-  type Names,
-  type Tone,
-  type Trouble,
-} from './problems';
+import { Marked, title, toneOf, Troubles, whenFull, type Names, type Tone, type Trouble } from './problems';
 import { Reach, troubledWords, type Troubled } from './reach';
 import { belongs, sitePoint, type Point, type Row } from './rows';
 
@@ -222,7 +212,7 @@ export function statusOf(
       const problem = find(use.problem);
       if (problem)
         return {
-          text: tr('$1，$2', '$1, $2', '$1, $2', stateWords(problem), whenFull(problem, now)),
+          text: tr('$1，$2', '$1, $2', '$1, $2', title(problem, names), whenFull(problem, now)),
           tone: tone(problem),
           problem,
         };

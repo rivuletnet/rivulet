@@ -87,12 +87,12 @@
     </div>
   </div>
   {#if phone}{@render actions()}{/if}
-  {#if curve}
+  {#each curve ? [curve] : [] as chart (chart.from)}
     <div class="curve">
-      <h3>{legName(curve.curve.leg)}</h3>
-      <Curve {...curve} />
+      <h3>{legName(chart.curve.leg)}</h3>
+      <Curve {...chart} />
     </div>
-  {/if}
+  {/each}
   {#if measures.length}
     {@const scale = scaleOf(measures)}
     <div class="measures">
@@ -449,5 +449,17 @@
     margin-top: 22px;
     padding: 0;
     border-block: 1px solid var(--line);
+  }
+  @container insight (max-width: 600px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .cause {
+      padding: 12px;
+    }
+    .foot {
+      padding: 0 12px 8px;
+    }
   }
 </style>

@@ -135,4 +135,7 @@
   button > :global(.ellipsis) {
     flex: 1;
   }
+  :global(html:lang(ru)) .axes :global(.seg button) {
+    padding-inline: 5px;
+  }
 </style>
