@@ -10,7 +10,7 @@ struct DiagnoseView: View {
         Group {
             DiagnosePage(model: app.window.diagnose)
                 .workspacePage()
-                .navigationTitle("诊断")
+                .navigationTitle(phoneText("Diagnostics"))
                 .navigationBarTitleDisplayMode(.inline)
                 .task {
                     guard let target = Screenshot.diagnose else { return }

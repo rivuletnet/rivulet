@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Сканирование QR-кодов подписок, узлов и других устройств.";
+"NSLocalNetworkUsageDescription" = "Создание пар с устройствами в локальной сети для обмена конфигурациями.";
+"Rivulet configuration" = "Конфигурация Rivulet";
+"Shared Rivulet configuration" = "Общая конфигурация Rivulet";
+"JSON with comments" = "JSON с комментариями";

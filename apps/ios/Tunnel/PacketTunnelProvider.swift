@@ -1,5 +1,6 @@
 import Foundation
 @preconcurrency import NetworkExtension
+import RivuletControlBase
 import os
 
 /// The network extension: runs the kernel library (crates/embed) on the configuration in
@@ -17,6 +18,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let reader = DispatchQueue(label: "dev.rivulet.reader")
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
+        TextTable.language = PhoneLanguage.current.rawValue
         let attempt = Startup()
         startup.withLock { $0 = attempt }
         try? FileManager.default.removeItem(at: SharedPaths.lastError)
@@ -54,12 +56,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         let config = SharedPaths.config.path
         // The kernel reads the configuration switched to last, which may be all there is.
         guard FileManager.default.fileExists(atPath: (try? selectedConfig(configPath: config)) ?? config) else {
-            throw VPNFailure("还没有配置，先在 Rivulet 里导入一份")
+            throw VPNFailure(phoneText("Import a configuration in Rivulet first."))
         }
         let plan: TunPlan
         do {
             guard let p = try tunPlan(configPath: config, stateDir: SharedPaths.state.path) else {
-                throw VPNFailure("这份配置接不了这台设备的网络，换一份再启动")
+                throw VPNFailure(phoneText("This configuration can’t route traffic on this device. Choose another one and start the VPN again."))
             }
             plan = p
         } catch let e as EmbedError {

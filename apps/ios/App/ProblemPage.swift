@@ -27,7 +27,7 @@ struct ProblemPage: View {
         .onChange(of: window.lost(id)) { window.leaveLost(id) }
         .defaultScrollAnchor(Screenshot.atBottom("object") ? .bottom : nil)
         .workspacePage()
-        .navigationTitle("问题").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(phoneText("Issues")).navigationBarTitleDisplayMode(.inline)
     }
 
     private func content(_ problem: InsightProblem, detail: InsightProblemDetail?) -> some View {
@@ -120,7 +120,7 @@ private struct Affected: View {
     var body: some View {
         let sites = problem.sites ?? [], apps = problem.apps ?? []
         if sites.isEmpty, apps.isEmpty {
-            Text("没有网站受影响").font(.subheadline).foregroundStyle(Theme.t3)
+            Text(phoneText("No sites affected")).font(.subheadline).foregroundStyle(Theme.t3)
         }
         if !sites.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -129,20 +129,20 @@ private struct Affected: View {
                     let point = LinkPoint(site: item.site)
                     NameRow(window: window, point: point, last: item.site.key == sites.last?.site.key && problem.sitesTotal <= sites.count) {
                         if item.condition == .failing {
-                            Text("\(item.failed) / \(item.flows) 条失败").foregroundStyle(Theme.danger)
+                            Text(phoneText("\(String(item.failed)) / \(String(item.flows)) failed")).foregroundStyle(Theme.danger)
                         } else if item.condition != .fine {
                             Milliseconds(value: item.response.nowMs)
                         }
                     }
                 }
                 if problem.sitesTotal > sites.count {
-                    Text("还有 \(problem.sitesTotal - UInt64(sites.count)) 个").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3).frame(minHeight: 44)
+                    Text(phoneText("\(problem.sitesTotal - UInt64(sites.count)) more")).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3).frame(minHeight: 44)
                 }
             }
         }
         if !apps.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                PartTitle("当时在用网的应用")
+                PartTitle(phoneText("Apps using the network then"))
                 ForEach(apps, id: \.key) { item in
                     let origin = window.discovery.origin(item)
                     NameRow(window: window, point: LinkPoint(.source(origin.kind.rawValue, origin.key), InsightConnections.name(origin, appName: window.appName)),
@@ -208,7 +208,7 @@ struct LinksRow: View {
             HStack(spacing: 6) {
                 Text(InsightMode.links.title).font(.body.weight(.medium)).foregroundStyle(Theme.t1)
                 Spacer(minLength: 0)
-                if let count { Text("\(count) 条").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3) }
+                if let count { Text(phoneText("\(count) connections")).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3) }
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.t4)
             }
             .frame(minHeight: 50)

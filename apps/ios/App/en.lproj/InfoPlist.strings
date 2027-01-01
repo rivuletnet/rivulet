@@ -1,3 +1,5 @@
-/* The Chinese is in project.yml. */
-"NSCameraUsageDescription" = "Scans the QR code of a subscription, a node or another device.";
-"NSLocalNetworkUsageDescription" = "Pairs with devices on your network and shares configurations with them.";
+"NSCameraUsageDescription" = "Scan QR codes for subscriptions, nodes and other devices.";
+"NSLocalNetworkUsageDescription" = "Pair with devices on your local network to share configurations.";
+"Rivulet configuration" = "Rivulet configuration";
+"Shared Rivulet configuration" = "Shared Rivulet configuration";
+"JSON with comments" = "JSON with comments";

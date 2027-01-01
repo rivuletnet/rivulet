@@ -28,7 +28,7 @@ struct TailscaleSetupPage: View {
                     TailscaleAbout(setup: setup)
                     if let failure { FailureLine(text: failure.message, detail: failure.detail) }
                     if let address = setup.address {
-                        Button("拷贝链接") { copy([address.absoluteString]) }.frame(minHeight: 32)
+                        Button(phoneText("Copy link")) { copy([address.absoluteString]) }.frame(minHeight: 32)
                     }
                 }
                 .padding(.horizontal, 24).padding(.top, 24)
@@ -37,12 +37,12 @@ struct TailscaleSetupPage: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 MainButton(
                     title: app.connected ? TextTable.text(.button, "login") : TextTable.text(.message, "tailscale_start_login"),
-                    working: connecting ? "正在启动…" : work != nil || setup.waiting ? "正在打开登录页…" : nil, action: login)
+                    working: connecting ? phoneText("Starting…") : work != nil || setup.waiting ? phoneText("Opening sign-in page…") : nil, action: login)
             }
             .workspacePage()
             .navigationTitle("Tailscale")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(phoneText("Cancel")) { dismiss() } } }
         }
         // The login page's address comes after the endpoint.
         .onChange(of: app.store.tailscale) {

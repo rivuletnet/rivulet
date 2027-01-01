@@ -6,12 +6,19 @@ import SwiftUI
 @main
 struct RivuletApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        // The model and the views cache some of the generated phrases.
+        TextTable.language = PhoneLanguage.current.rawValue
+        _model = State(initialValue: AppModel())
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
+                .environment(\.locale, PhoneLanguage.locale)
                 .task {
                     NetworkMenuStandIn.shown = Screenshot.networkMenu
                     AppDelegate.opened = { [model] tapped in model.open(tapped) }
@@ -95,7 +102,7 @@ struct RootView: View {
                 MoreView(model: model) { content($0) }
                     .background { ruleGuard(.more) }
             } label: {
-                Label { Text("更多") } icon: { NavigationGlyph.more.tabImage }
+                Label { Text(phoneText("More")) } icon: { NavigationGlyph.more.tabImage }
             }
         }
         // Below the tab bar where it stands on top, or a notice would lie over it.
@@ -129,9 +136,9 @@ struct RootView: View {
         // Writing into a managed configuration asks to take it over first.
         .takeoverConfirmation(store: model.window.other ?? model.window.keptConfig?.other ?? model.store)
         .modifier(NoticedRemoval(app: model))
-        .alert("放弃更改？", isPresented: Bindable(model.window).confirmLeaving) {
-            Button("放弃更改", role: .destructive) { model.window.discardAndLeave() }
-            Button("继续编辑", role: .cancel) {}
+        .alert(phoneText("Discard changes?"), isPresented: Bindable(model.window).confirmLeaving) {
+            Button(phoneText("Discard changes"), role: .destructive) { model.window.discardAndLeave() }
+            Button(phoneText("Keep editing"), role: .cancel) {}
         }
     }
 
@@ -233,11 +240,11 @@ struct OfflineNote: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(app.hasConfig ? "VPN 未连接" : "还没有配置", glyph: page.glyph)
+            Label(app.hasConfig ? phoneText("VPN disconnected") : phoneText("No configuration yet"), glyph: page.glyph)
         } description: {
             if case .stopped(let why?) = RunState.of(app) { FailureNote(why: why) }
         } actions: {
-            Button(app.setupStep ?? "启动") { if app.setupStep == nil { app.toggle() } else { app.openGuide() } }
+            Button(app.setupStep ?? phoneText("Start")) { if app.setupStep == nil { app.toggle() } else { app.openGuide() } }
                 .buttonStyle(.glassProminent).controlSize(.large).padding(.top, 8)
         }
     }

@@ -200,7 +200,7 @@ final class AppModel {
         guide = Guide(app: self)
         shareQuestion = ShareQuestion(window.sharing)
         window.sharing.received = { [weak self] in self?.received($0) }
-        window.sharing.missed = { [weak self] in self?.window.said.fail("没收完，请对方再发一次") }
+        window.sharing.missed = { [weak self] in self?.window.said.fail(phoneText("Transfer interrupted. Ask the sender to try again.")) }
         refreshConfig()
         showFirstRun = !hasConfig && (Screenshot.kernelSocket == nil || Screenshot.vpn != nil)
     }
@@ -489,13 +489,13 @@ final class AppModel {
             guard !Task.isCancelled else { return nil }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        return connected || Task.isCancelled ? nil : tunnel.failure ?? VPNFailure("没有连上，请重试")
+        return connected || Task.isCancelled ? nil : tunnel.failure ?? VPNFailure(phoneText("Couldn’t connect. Try again."))
     }
 
     /// What is to be set up before the VPN can be started, if anything.
     var setupStep: String? {
-        if !hasConfig { return guide.begun ? "继续设置" : "导入配置" }
-        return tunnel.loaded && !tunnel.added ? "继续设置" : nil
+        if !hasConfig { return guide.begun ? phoneText("Continue setup") : phoneText("Import configuration") }
+        return tunnel.loaded && !tunnel.added ? phoneText("Continue setup") : nil
     }
 
     /// Opens the first use where it was left.
@@ -513,7 +513,7 @@ final class AppModel {
 
     /// 跟随 · the device whose configuration it is.
     func kind(follows source: FollowSource) -> String {
-        "跟随 · " + (source.deviceName ?? devices.device(source.device)?.name ?? "另一台设备")
+        phoneText("Following · ") + (source.deviceName ?? devices.device(source.device)?.name ?? phoneText("Another device"))
     }
 
     /// The same of an endpoint that is the followed device's; nil for one added here.
@@ -522,7 +522,7 @@ final class AppModel {
     }
 
     /// Something went well: said for a moment, for longer with a way to take it back.
-    func tell(_ text: String, undo: (@MainActor () -> Void)? = nil, undoing: String = "撤销") { window.said.tell(text, undo: undo, undoing: undoing) }
+    func tell(_ text: String, undo: (@MainActor () -> Void)? = nil, undoing: String = phoneText("Undo")) { window.said.tell(text, undo: undo, undoing: undoing) }
 
     /// The configuration `name` came here and is in use: its page, and a word of it with the way
     /// back to `before`, the one that was.
@@ -637,7 +637,7 @@ final class AppModel {
         refreshConfig(force: true)
         if !links.online { tunnel.restart() }
         // The first run goes on to its next step instead.
-        if showFirstRun { guide.arrived() } else { arrived(name, "已跟随「\(name)」") }
+        if showFirstRun { guide.arrived() } else { arrived(name, phoneText("Now following “\(name)”")) }
     }
 
     /// A file another app opened with Rivulet.
@@ -680,21 +680,21 @@ enum RunState: Equatable {
         case _ where app.tunnel.givingUp: .stopping
         case .connected:
             app.store.status.isOpen ? .running : .connecting
-        case .connecting, .reasserting: .starting("正在启动")
+        case .connecting, .reasserting: .starting(phoneText("Starting"))
         case .disconnecting: .stopping
-        default: app.tunnel.busy ? .starting("正在启动") : .stopped(app.tunnel.failure)
+        default: app.tunnel.busy ? .starting(phoneText("Starting")) : .stopped(app.tunnel.failure)
         }
     }
 
     /// The VPN is there, and its kernel is about to answer.
-    static let connecting = RunState.starting("正在连接")
-    private static let stopping = RunState.starting("正在停止")
+    static let connecting = RunState.starting(phoneText("Connecting"))
+    private static let stopping = RunState.starting(phoneText("Stopping"))
 
     var title: String {
         switch self {
         case .running: TextTable.text(.word, "tailscale_state.running")
-        case .starting: "正在启动"
-        case .stopped: "已停止"
+        case .starting: phoneText("Starting")
+        case .stopped: phoneText("Stopped")
         }
     }
 

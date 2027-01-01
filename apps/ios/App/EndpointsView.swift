@@ -60,20 +60,20 @@ struct EndpointRows: View {
             // What was last known of it is not how it is while nothing runs.
             if app.offline { return nil }
             guard let s = store.tailscale.first(where: { $0.name == e.name }) else { return nil }
-            if s.error != nil { return ("出错", Theme.danger) }
+            if s.error != nil { return (phoneText("Error"), Theme.danger) }
             switch s.state {
             case .needsLogin: return (TextTable.text(.word, "tailscale_state.needs_login"), Theme.reject)
             case .needsApproval: return (TextTable.text(.word, "tailscale_state.needs_approval"), Theme.reject)
-            case .starting: return ("正在连接", .secondary)
-            case .running: return ("\(s.onlinePeers) 台在线", .secondary)
+            case .starting: return (phoneText("Connecting"), .secondary)
+            case .running: return (phoneText("\(s.onlinePeers) online"), .secondary)
             case .unknown: return nil
             }
         case EndpointKind.wireguard:
             let wg = WireGuardView(component: e, device: store.device?.settings ?? .null, runtime: store.runtime, stats: nil)
-            if !wg.works { return ("不生效", Theme.reject) }
+            if !wg.works { return (phoneText("Inactive"), Theme.reject) }
             if app.offline { return nil }
-            if wg.error != nil { return ("出错", Theme.danger) }
-            return wg.onlinePeers.map { ("\($0) 个在线", .secondary) }
+            if wg.error != nil { return (phoneText("Error"), Theme.danger) }
+            return wg.onlinePeers.map { (phoneText("Online: \($0)"), .secondary) }
         default:
             return nil
         }
@@ -132,12 +132,12 @@ struct TailscaleEndpointPage: View {
         .navigationTitle(model.shownName ?? "Tailscale")
         .navigationSubtitle(model.shownName.flatMap(app.origin(ofEndpoint:)) ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .pageSearch($model.search, prompt: "名字、地址、标签", pushed: true, when: hasDevices)
+        .pageSearch($model.search, prompt: phoneText("Name, address or tag"), pushed: true, when: hasDevices)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if hasDevices { PeerFilter(filter: $model.filter) }
                 if store.endpoints.contains(where: { $0.name == model.shownName }) {
-                    Button("设置", systemImage: "gearshape") { model.editing = true }
+                    Button(phoneText("Settings"), systemImage: "gearshape") { model.editing = true }
                 }
             }
         }
@@ -206,17 +206,17 @@ struct TailscaleEndpointPage: View {
                 .tint(.primary)
                 .swipeActions(edge: .trailing) {
                     if p.taildropTarget == true {
-                        Button("发送文件", systemImage: "paperplane") { sendingTo = p }
+                        Button(phoneText("Send file"), systemImage: "paperplane") { sendingTo = p }
                             .tint(Theme.accent)
                     }
                 }
                 .contextMenu { menu(p, ts: ts, model: model) }
             }
             if shown.isEmpty {
-                Text(ts.peers.isEmpty ? "还没有设备" : "没有匹配的设备").foregroundStyle(.secondary)
+                Text(ts.peers.isEmpty ? phoneText("No devices yet") : phoneText("No matching devices")).foregroundStyle(.secondary)
             }
         } header: {
-            Text(model.narrowed ? "\(shown.count) / \(ts.peers.count) 台" : "\(ts.peers.count) 台")
+            Text(model.narrowed ? phoneText("Devices: \(shown.count) / \(ts.peers.count)") : phoneText("\(ts.peers.count) devices"))
         }
         .listRowBackground(WorkspaceRow())
     }
@@ -225,25 +225,25 @@ struct TailscaleEndpointPage: View {
     private func menu(_ p: TailscalePeer, ts: TailscaleStatus, model: TailscaleModel) -> some View {
         let store = app.store
         if p.taildropTarget == true {
-            Button("发送文件…", systemImage: "paperplane") { sendingTo = p }
+            Button(phoneText("Send file…"), systemImage: "paperplane") { sendingTo = p }
             if let t = store.transfer(to: p, endpoint: ts.name), t.state == .sending {
-                Button("取消发送 \(t.name)", systemImage: "xmark") { store.cancelTransfer(t) }
+                Button(phoneText("Cancel sending \(t.name)"), systemImage: "xmark") { store.cancelTransfer(t) }
             }
         }
         if p.exitNode && p.exitNodeInUse != true {
-            Button("设为出口节点", systemImage: "arrow.up.forward.circle") { store.useExitNode(p, in: ts) }
+            Button(phoneText("Use as exit node"), systemImage: "arrow.up.forward.circle") { store.useExitNode(p, in: ts) }
         }
         if store.pingResult(p, endpoint: ts.name)?.state == .running {
-            Button("停止探测", systemImage: "stop.circle") { store.stopPing(p, endpoint: ts.name) }
+            Button(phoneText("Stop probing"), systemImage: "stop.circle") { store.stopPing(p, endpoint: ts.name) }
         } else {
-            Button("探测路径", systemImage: "dot.radiowaves.left.and.right") {
+            Button(phoneText("Probe path"), systemImage: "dot.radiowaves.left.and.right") {
                 model.selection = p.id
                 store.ping(p, endpoint: ts.name)
             }
             .disabled(!store.status.isOpen || ts.state != .running)
         }
-        Button("拷贝地址", systemImage: "doc.on.doc") { copy(p.addresses) }
-        Button("拷贝名字", systemImage: "doc.on.doc") { copy([p.name]) }
+        Button(phoneText("Copy address"), systemImage: "doc.on.doc") { copy(p.addresses) }
+        Button(phoneText("Copy device name"), systemImage: "doc.on.doc") { copy([p.name]) }
     }
 
     /// `-openPeer <number>` for screenshots (Debug builds only).
@@ -260,12 +260,12 @@ private struct PeerFilter: View {
 
     var body: some View {
         Menu {
-            Toggle("只看在线", isOn: $filter.online)
+            Toggle(phoneText("Online only"), isOn: $filter.online)
             Divider()
-            Toggle("能当出口节点", isOn: $filter.exit)
-            Toggle("能收文件", isOn: $filter.files)
+            Toggle(phoneText("Can act as exit node"), isOn: $filter.exit)
+            Toggle(phoneText("Can receive files"), isOn: $filter.files)
         } label: {
-            Label(filter.summary ?? "筛选", systemImage: filter.isEmpty
+            Label(filter.summary ?? phoneText("Filter"), systemImage: filter.isEmpty
                 ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
     }
@@ -293,13 +293,13 @@ struct WireGuardEndpointPage: View {
                             Button { model.selection = p.id } label: { WireGuardPeerLine(peer: p) }
                                 .tint(.primary)
                                 .contextMenu {
-                                    Button("拷贝公钥", systemImage: "doc.on.doc") { copy([p.publicKey]) }
-                                    if let e = p.endpoint { Button("拷贝端点", systemImage: "doc.on.doc") { copy([e]) } }
+                                    Button(phoneText("Copy public key"), systemImage: "doc.on.doc") { copy([p.publicKey]) }
+                                    if let e = p.endpoint { Button(phoneText("Copy endpoint"), systemImage: "doc.on.doc") { copy([e]) } }
                                 }
                         }
-                        if wg.peers.isEmpty { Text("还没有对端").foregroundStyle(.secondary) }
+                        if wg.peers.isEmpty { Text(phoneText("No peers yet")).foregroundStyle(.secondary) }
                     } header: {
-                        Text("\(wg.peers.count) 个对端")
+                        Text(phoneText("\(wg.peers.count) peers"))
                     }
                     .listRowBackground(WorkspaceRow())
                 }
@@ -308,7 +308,7 @@ struct WireGuardEndpointPage: View {
                 .navigationSubtitle(app.origin(ofEndpoint: wg.name) ?? "")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("设置", systemImage: "gearshape") { model.editing = true }
+                        Button(phoneText("Settings"), systemImage: "gearshape") { model.editing = true }
                     }
                 }
                 .navigationDestination(item: $model.selection) { id in
@@ -328,7 +328,7 @@ struct WireGuardEndpointPage: View {
             } else if !store.configurationRead {
                 LateProgress().navigationTitle("WireGuard")
             } else {
-                ContentUnavailableView("没有 WireGuard 端点", object: .wireguard)
+                ContentUnavailableView(phoneText("No WireGuard endpoint"), object: .wireguard)
                     .navigationTitle("WireGuard")
             }
         }
@@ -384,9 +384,9 @@ struct EndpointFormPage: View {
                 status
                 EndpointFields(editor: editor) {
                     if EndpointKind.receivesFiles(editor.draft.type), !editor.isNew {
-                        Section("收到的文件") {
-                            LabeledContent("保存到", value: "文件 › 我的 iPhone › Rivulet")
-                            Button("在“文件”里查看") { openURL(SettingsView.filesURL()) }
+                        Section(phoneText("Received files")) {
+                            LabeledContent(phoneText("Saved to"), value: phoneText("Files › On My \(UIDevice.current.model) › Rivulet"))
+                            Button(phoneText("Show in Files")) { openURL(SettingsView.filesURL()) }
                         }
                     }
                 }
@@ -405,12 +405,12 @@ struct EndpointFormPage: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(phoneText("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if editor.busy {
                         ProgressView()
                     } else {
-                        Button(editor.isNew ? "添加" : "保存") {
+                        Button(editor.isNew ? phoneText("Add") : phoneText("Save")) {
                             editor.save { name in
                                 dismiss()
                                 done(name)
@@ -435,18 +435,18 @@ struct EndpointFormPage: View {
                     editor.load(text: text)
                 } failed: {
                     scanning = false
-                    editor.error = "相机用不了"
+                    editor.error = phoneText("Camera unavailable")
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             }
-            Button("选择 .conf 文件…", systemImage: "doc.badge.plus") { importing = true }
-            Button(scanning ? "停止扫码" : "扫码", systemImage: "qrcode.viewfinder") {
+            Button(phoneText("Choose a .conf file…"), systemImage: "doc.badge.plus") { importing = true }
+            Button(scanning ? phoneText("Stop scanning") : phoneText("Scan QR code"), systemImage: "qrcode.viewfinder") {
                 if scanning { scanning = false } else {
                     Task {
                         scanning = if Screenshot.camera != nil { true } else { await AVCaptureDevice.requestAccess(for: .video) }
-                        if !scanning { editor.error = "没有相机权限" }
+                        if !scanning { editor.error = phoneText("Camera access denied") }
                     }
                 }
             }
@@ -471,7 +471,7 @@ struct EndpointFormPage: View {
                 }
             } label: {
                 HStack {
-                    Text("删除端点…")
+                    Text(phoneText("Delete endpoint…"))
                     Spacer()
                     if checking || removal.saving { ProgressView() }
                 }
@@ -490,7 +490,7 @@ struct EndpointFormPage: View {
     }
 
     private var title: String {
-        editor.isNew ? "添加 \(editor.store.catalog.label(editor.draft.type))" : editor.draft.name
+        editor.isNew ? phoneText("Add \(editor.store.catalog.label(editor.draft.type))") : editor.draft.name
     }
 
     /// What saving failed with and what a wg-quick file left out.
@@ -501,7 +501,7 @@ struct EndpointFormPage: View {
                     Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.danger)
                 }
                 if !editor.ignored.isEmpty {
-                    Text("未导入 " + editor.ignored.joined(separator: "、")).foregroundStyle(.secondary)
+                    Text(phoneText("Not imported: ") + editor.ignored.joined(separator: PhoneLanguage.listSeparator)).foregroundStyle(.secondary)
                 }
             }
             .font(.footnote)
@@ -514,7 +514,7 @@ struct EndpointFormPage: View {
         do {
             editor.load(text: try String(contentsOf: url, encoding: .utf8), file: url.lastPathComponent)
         } catch {
-            editor.error = "\(url.lastPathComponent) 读不出来"
+            editor.error = phoneText("Can’t read \(url.lastPathComponent)")
         }
     }
 }
@@ -534,10 +534,10 @@ struct LocalProxySheet: View {
             }
             .portForm(store: store, listener: .proxy)
             .workspacePage()
-            .navigationTitle("本机代理")
+            .navigationTitle(phoneText("Local proxy"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(phoneText("Done")) { dismiss() } }
             }
         }
         .presentationDetents([.medium])
@@ -559,12 +559,12 @@ private struct RemovalButtons: View {
 
     var body: some View {
         if removal.error == nil {
-            Button("删除端点", role: .destructive) {
+            Button(phoneText("Delete endpoint"), role: .destructive) {
                 Task { if await removal.remove() { removed() } else { refused() } }
             }
-            Button("取消", role: .cancel, action: kept)
+            Button(phoneText("Cancel"), role: .cancel, action: kept)
         } else {
-            Button("好", role: .cancel, action: kept)
+            Button(phoneText("OK"), role: .cancel, action: kept)
         }
     }
 }
@@ -576,8 +576,11 @@ private struct RemovalWords: View {
         if let error = removal.error {
             Text(error)
         } else {
-            let flows = removal.affectedFlows.map { $0 > 0 ? "\($0) 条相关连接保持不断。" : "" } ?? ""
-            Text(flows + (removal.type == EndpointKind.tailscale ? "保留本机的 Tailscale 登录身份。" : "保留本机的 WireGuard 密钥。"))
+            let flows = removal.affectedFlows.map { $0 > 0 ? phoneText("\($0) related connections will stay open.") : "" } ?? ""
+            let kept = removal.type == EndpointKind.tailscale
+                ? phoneText("You’ll stay signed in to Tailscale on this device.")
+                : phoneText("The WireGuard key will stay on this device.")
+            Text(flows.isEmpty ? kept : flows + "\n" + kept)
         }
     }
 }

@@ -24,7 +24,7 @@ struct ConfigView: View {
                 List {
                     Section {
                         if let model = app.window.keptConfig, model.refreshFailed {
-                            FailureLine(text: "读不到配置")
+                            FailureLine(text: phoneText("Can’t read configuration"))
                             Button(TextTable.text(.button, "retry_managed")) { model.retryRefresh() }
                         } else {
                             ReadingRow()
@@ -58,11 +58,11 @@ private struct AddMenu: View {
 
     var body: some View {
         Menu {
-            Button("导入…", systemImage: "square.and.arrow.down") { app.beginImport() }
-            Button("空白配置…", systemImage: "doc") { app.asking.naming = .blank }
+            Button(phoneText("Import…"), systemImage: "square.and.arrow.down") { app.beginImport() }
+            Button(phoneText("Blank configuration…"), systemImage: "doc") { app.asking.naming = .blank }
             Button { app.openPairing(follows: true) } label: { Label(menu: TextTable.text(.message, "guide_follow") + "…", .followedConfig) }
         } label: {
-            Label("添加配置", systemImage: "plus").labelStyle(.iconOnly)
+            Label(phoneText("Add configuration"), systemImage: "plus").labelStyle(.iconOnly)
         }
         .disabled(model.works)
     }
@@ -76,15 +76,15 @@ private struct ProfileActions: View {
 
     var body: some View {
         let asking = app.asking
-        Button("改名…", systemImage: "pencil") { asking.naming = .rename(profile.name) }
-        Button("复制…", systemImage: "doc.on.doc") { asking.naming = .copy(profile.name) }
+        Button(phoneText("Rename…"), systemImage: "pencil") { asking.naming = .rename(profile.name) }
+        Button(phoneText("Duplicate…"), systemImage: "doc.on.doc") { asking.naming = .copy(profile.name) }
         if profile.follows != nil, !app.offline {
-            Button("停止跟随…", systemImage: "xmark") { asking.stopping = profile.name }
+            Button(phoneText("Stop following…"), systemImage: "xmark") { asking.stopping = profile.name }
         }
         Divider()
         Button(role: .destructive) { asking.deleting = profile.name } label: {
-            Label("删除…", systemImage: "trash")
-            if profile.current { Text("正在使用") }
+            Label(phoneText("Delete…"), systemImage: "trash")
+            if profile.current { Text(phoneText("Currently in use")) }
         }.disabled(profile.current)
     }
 }
@@ -117,9 +117,9 @@ private struct ProfileList: View {
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !profile.current {
-                            Button("删除", systemImage: "trash") { app.asking.deleting = profile.name }.tint(Theme.danger)
+                            Button(phoneText("Delete"), systemImage: "trash") { app.asking.deleting = profile.name }.tint(Theme.danger)
                         }
-                        Button("改名", systemImage: "pencil") { app.asking.naming = .rename(profile.name) }
+                        Button(phoneText("Rename"), systemImage: "pencil") { app.asking.naming = .rename(profile.name) }
                     }
                 }
             }
@@ -134,7 +134,7 @@ private struct ProfileList: View {
     }
 
     private func use(_ profile: ProfileInfo) -> some View {
-        Button("使用这份配置", systemImage: "checkmark.circle") { model.switchProfile(profile.name) }
+        Button(phoneText("Use this configuration"), systemImage: "checkmark.circle") { model.switchProfile(profile.name) }
     }
 }
 
@@ -172,7 +172,7 @@ private struct ProfileRow: View {
         .animation(.smooth(duration: 0.24), value: on)
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(on ? "使用中" : "")
+        .accessibilityValue(on ? phoneText("In use") : "")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -202,7 +202,7 @@ extension AppModel {
     func problem(of model: ConfigModel) -> String? {
         switch configCheck {
         case .invalid(let reason) where offline: return reason
-        case .ok(vpn: false, _) where offline: return "这份配置接不了这台设备的网络"
+        case .ok(vpn: false, _) where offline: return phoneText("This configuration can’t route traffic on this device.")
         default: break
         }
         if model.needsFile { return model.fileNotice }
@@ -289,7 +289,7 @@ struct ProfilePage: View {
                 ProfileNotes(app: app, model: model)
                 if let name, asks {
                     MainButton(
-                        title: "使用这份配置", working: model.switching == name ? "正在切换" : nil, done: model.switched == name ? "使用中" : nil,
+                        title: phoneText("Use this configuration"), working: model.switching == name ? phoneText("Switching") : nil, done: model.switched == name ? phoneText("In use") : nil,
                         enabled: !model.works
                     ) { model.switchProfile(name) }
                     .transition(.opacity)
@@ -320,7 +320,7 @@ struct ProfilePage: View {
     private var subtitle: String {
         guard let profile else { return "" }
         let kind = profile.follows.map { app.kind(follows: $0) } ?? TextTable.text(.message, profile.source != nil ? "profile_provider" : "profile_own")
-        return kind + " · " + (inUse ? "使用中" : TextTable.text(.message, "profile_unused"))
+        return kind + " · " + (inUse ? phoneText("In use") : TextTable.text(.message, "profile_unused"))
     }
 
     /// The store that holds it as the kernel has it.
@@ -337,11 +337,11 @@ struct ProfilePage: View {
                 Button { handingBack = true } label: { Label(menu: TextTable.text(.message, "follow_again"), .subscription) }
                     .disabled(store.managedBusy)
             }
-            Button("原文", systemImage: "curlybraces") { app.showsText = true }
+            Button(phoneText("Source text"), systemImage: "curlybraces") { app.showsText = true }
                 .disabled(!facts.read && (model.viewing != name || model.viewedSource == nil))
             // The page's own, not what was viewed before it.
             let given = model.given.flatMap { $0.name == name ? $0 : nil }
-            Button("分享…", systemImage: "square.and.arrow.up") {
+            Button(phoneText("Share…"), systemImage: "square.and.arrow.up") {
                 app.asking.sharing = given.map { ShareModel($0, sharing: app.window.sharing) }
             }
             .disabled(given == nil)
@@ -350,7 +350,7 @@ struct ProfilePage: View {
                 ProfileActions(app: app, model: model, profile: profile)
             }
         } label: {
-            Label("更多", systemImage: "ellipsis").labelStyle(.iconOnly)
+            Label(phoneText("More"), systemImage: "ellipsis").labelStyle(.iconOnly)
         }
         .disabled(model.works)
     }
@@ -372,8 +372,8 @@ struct ProfilePage: View {
         if inUse, let follow = model.store.follow {
             FollowSection(store: model.store, status: follow, offline: app.offline, open: app.window.open(addition:)) { app.asking.stopping = follow.name }
         } else if let source = profile?.follows {
-            Section { LabeledContent("来源", value: DeviceLinks.source(source, as: name ?? "")) } header: {
-                Label("跟随", object: .followedConfig)
+            Section { LabeledContent(phoneText("Source"), value: DeviceLinks.source(source, as: name ?? "")) } header: {
+                Label(phoneText("Following"), object: .followedConfig)
             }
         }
         if let source = profile?.source {
@@ -387,13 +387,13 @@ struct ProfilePage: View {
             }
         }
         if inUse, let dnsNotice {
-            Section("本机不生效") { Text(dnsNotice).textSelection(.enabled) }
+            Section(phoneText("Inactive on this device")) { Text(dnsNotice).textSelection(.enabled) }
         }
         if inUse, model.needsFile {
             Section { FileRecovery(model: model) }
         }
         if facts.read {
-            Section("内容") {
+            Section(phoneText("Contents")) {
                 ConfigContentsGrid(model: model, config: facts.config, inUse: inUse, pages: true) {
                     app.open($0, of: inUse ? nil : name)
                 } showText: { app.showsText = true }
@@ -421,7 +421,7 @@ struct ProfilePage: View {
     private func failure(_ reason: String?, again: @escaping () -> Void) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                Text("读不到这份配置").foregroundStyle(Theme.danger)
+                Text(phoneText("Can’t read this configuration")).foregroundStyle(Theme.danger)
                 if let reason { Text(reason).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
             }
             Button(TextTable.text(.button, "retry_managed"), action: again)
@@ -432,7 +432,7 @@ struct ProfilePage: View {
         let versions = facts.versions
         let list = model.historyFocus == nil ? ConfigText.history(versions.entries, current: versions.current) : model.historyRows
         if !list.isEmpty {
-            Section("版本记录") {
+            Section(phoneText("Version history")) {
                 ForEach(list.prefix(model.historyLimit(expanded: showAllHistory)), id: \.generation) { h in
                     let file = versions.entries.contains(h)
                     let current = file && h.generation == versions.current, returns = file && !current && versions.returns
@@ -440,16 +440,16 @@ struct ProfilePage: View {
                         .listRowBackground(WorkspaceRow().overlay { if model.focusedHistory?.generation == h.generation { Color.accentColor.opacity(0.16) } })
                         .id(model.focusedHistory == nil && h.generation == list.prefix(4).last?.generation ? "changes" : "\(h.generation)")
                         .swipeActions {
-                            if returns { Button("回退") { rollback = h.generation }.tint(Theme.accent) }
+                            if returns { Button(phoneText("Revert")) { rollback = h.generation }.tint(Theme.accent) }
                         }
                         .contextMenu {
                             if returns {
-                                Button("回退到这一版", systemImage: "arrow.uturn.backward") { rollback = h.generation }
+                                Button(phoneText("Revert to this version"), systemImage: "arrow.uturn.backward") { rollback = h.generation }
                             }
                         }
                 }
                 if list.count > 4 {
-                    Button(showAllHistory ? "收起" : "全部 \(min(list.count, 30)) 条") { showAllHistory.toggle() }
+                    Button(showAllHistory ? phoneText("Collapse") : phoneText("Show all (\(min(list.count, 30)))")) { showAllHistory.toggle() }
                 }
             }
         }
@@ -464,7 +464,7 @@ struct ProfilePage: View {
         }
         dnsNotice = affected.first.map { (_, reason) in
             let text = ReasonText.text(reason.code, reason.params, message: reason.code.rawValue)
-            return "\(text) [\(reason.code.rawValue)] · \(affected.map { $0.0 }.joined(separator: "、"))"
+            return "\(text) [\(reason.code.rawValue)] · \(affected.map { $0.0 }.joined(separator: PhoneLanguage.listSeparator))"
         }
     }
 }
@@ -476,7 +476,7 @@ private struct ReadingRow: View {
     var body: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text("正在读取…").foregroundStyle(.secondary)
+            Text(phoneText("Reading…")).foregroundStyle(.secondary)
         }
         .opacity(late ? 1 : 0)
         .task {
@@ -532,7 +532,7 @@ struct ProfileTextPage: View {
             }
         }
         .workspacePage()
-        .navigationTitle("原文")
+        .navigationTitle(phoneText("Source text"))
         .navigationSubtitle([model.editorProfile, model.viewing == nil ? nil : TextTable.text(.message, "profile_unused")].compactMap { $0 }.joined(separator: " · "))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(model.keepDraft)
@@ -570,28 +570,28 @@ private struct ProfileDialogs: ViewModifier {
                 SharePage(model: sharing).overlay(alignment: .bottom) { SaidLayer(said: app.window.said) }
             }
             .alert(
-                "删除配置「\(asking.deleting ?? "")」？", isPresented: Binding(get: { asking.deleting != nil }, set: { if !$0 { asking.deleting = nil } }),
+                phoneText("Delete configuration “\(asking.deleting ?? "")”?"), isPresented: Binding(get: { asking.deleting != nil }, set: { if !$0 { asking.deleting = nil } }),
                 presenting: asking.deleting
             ) { name in
-                Button("删除", role: .destructive) {
+                Button(phoneText("Delete"), role: .destructive) {
                     app.window.keptConfig?.deleteProfile(name) { if app.shownProfile == name { app.shownProfile = nil } }
                 }
-                Button("取消", role: .cancel) {}
+                Button(phoneText("Cancel"), role: .cancel) {}
             } message: { name in
                 if let followed = DeviceLinks.followed(by: DeviceLinks.followers(of: name, in: app.store.links)) { Text(followed) }
             }
             .alert(
-                "停止跟随，留下「\(asking.stopping ?? "")」？", isPresented: Binding(get: { asking.stopping != nil }, set: { if !$0 { asking.stopping = nil } }),
+                phoneText("Stop following and keep “\(asking.stopping ?? "")”?"), isPresented: Binding(get: { asking.stopping != nil }, set: { if !$0 { asking.stopping = nil } }),
                 presenting: asking.stopping
             ) { name in
-                Button("停止跟随") { app.store.stopFollowing(name) }
-                Button("取消", role: .cancel) {}
+                Button(phoneText("Stop following")) { app.store.stopFollowing(name) }
+                Button(phoneText("Cancel"), role: .cancel) {}
             }
             .alert(
-                "放弃未保存的草稿？", isPresented: Binding(get: { app.window.keptConfig?.confirmDiscard == true }, set: { app.window.keptConfig?.confirmDiscard = $0 })
+                phoneText("Discard the unsaved draft?"), isPresented: Binding(get: { app.window.keptConfig?.confirmDiscard == true }, set: { app.window.keptConfig?.confirmDiscard = $0 })
             ) {
-                Button("放弃草稿并继续", role: .destructive) { app.window.keptConfig?.discardAndContinue() }
-                Button("取消", role: .cancel) { app.showsText = true }
+                Button(phoneText("Discard draft and continue"), role: .destructive) { app.window.keptConfig?.discardAndContinue() }
+                Button(phoneText("Cancel"), role: .cancel) { app.showsText = true }
             }
     }
 }
@@ -609,7 +609,7 @@ private struct ProfileNameSheet: View {
         NavigationStack {
             WorkspaceForm {
                 Section {
-                    TextField("名字", text: $name, prompt: Text("比如 日常、机场A"))
+                    TextField(phoneText("Name"), text: $name, prompt: Text(phoneText("For example, Home or Work")))
                         .focused($typing).autocorrectionDisabled().submitLabel(.done)
                         .onSubmit { if problem == nil, !trimmed.isEmpty { done() } }
                     if let problem { Text(problem).font(.subheadline).foregroundStyle(Theme.danger) }
@@ -619,15 +619,15 @@ private struct ProfileNameSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("好", action: done).disabled(trimmed.isEmpty || problem != nil) }
+                ToolbarItem(placement: .cancellationAction) { Button(phoneText("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(phoneText("OK"), action: done).disabled(trimmed.isEmpty || problem != nil) }
             }
         }
         .presentationDetents([.medium])
         .onAppear {
             switch naming {
             case .rename(let old): name = old
-            case .copy(let from): name = ImportPlan.profileName(from + " 副本", taken: Set(model.profiles.map(\.name)))
+            case .copy(let from): name = ImportPlan.profileName(from + phoneText(" copy"), taken: Set(model.profiles.map(\.name)))
             case .blank: break
             }
             typing = true
@@ -636,9 +636,9 @@ private struct ProfileNameSheet: View {
 
     private var title: String {
         switch naming {
-        case .blank: "新建空白配置"
-        case .copy(let from): "复制「\(from)」"
-        case .rename(let old): "给「\(old)」改名"
+        case .blank: phoneText("New blank configuration")
+        case .copy(let from): phoneText("Duplicate “\(from)”")
+        case .rename(let old): phoneText("Rename “\(old)”")
         }
     }
 
@@ -647,11 +647,11 @@ private struct ProfileNameSheet: View {
     /// Said only once it is so.
     private var problem: String? {
         if trimmed.hasPrefix(".") || trimmed.contains(where: { "/\\:".contains($0) }) || trimmed.rangeOfCharacter(from: .controlCharacters) != nil {
-            return "名字不能含 / \\ :，不能以点开头"
+            return phoneText("Names can’t contain / \\ : or start with a dot.")
         }
-        if trimmed.utf8.count > 100 { return "名字太长" }
+        if trimmed.utf8.count > 100 { return phoneText("Name too long") }
         let mine: String? = if case .rename(let old) = naming { old } else { nil }
-        return trimmed != mine && (trimmed == "默认" || model.profiles.contains { $0.name == trimmed }) ? "名称已被使用" : nil
+        return trimmed != mine && (trimmed == "默认" || model.profiles.contains { $0.name == trimmed }) ? phoneText("Name already in use") : nil
     }
 
     private func done() {

@@ -36,7 +36,7 @@ struct MoreView<Content: View>: View {
                             LabeledContent {
                                 if let value = proxyValue { Text(value).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7) }
                             } label: {
-                                Label("本机代理", systemImage: "arrow.left.arrow.right.square")
+                                Label(phoneText("Local proxy"), systemImage: "arrow.left.arrow.right.square")
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -57,7 +57,7 @@ struct MoreView<Content: View>: View {
                 .listRowBackground(WorkspaceRow())
             }
             .workspacePage()
-            .navigationTitle("更多")
+            .navigationTitle(phoneText("More"))
             .navigationDestination(for: MoreStep.self) { step in
                 switch step {
                 case .page(let p): page(p)
@@ -112,7 +112,7 @@ struct MoreView<Content: View>: View {
     /// `端口 7488`, or `关`.
     private var proxyValue: String? {
         guard let d = model.store.device?.settings else { return nil }
-        return DeviceShape.proxyPort(d).map { "端口 \(String($0))" } ?? TextTable.text(.word, "switch.off")
+        return DeviceShape.proxyPort(d).map { phoneText("Port \(String($0))") } ?? TextTable.text(.word, "switch.off")
     }
 
     /// The pushed page: the one shown when it has no tab, nothing at the list. It stays while
@@ -186,7 +186,7 @@ struct MoreView<Content: View>: View {
         let store = model.store
         guard store.status.isOpen else { return model.configInfo?.name }
         var parts = [store.info?.profile?.name].compactMap { $0 }
-        if store.overlayCount > 0 { parts.append("临时 \(store.overlayCount)") }
+        if store.overlayCount > 0 { parts.append(phoneText("Temporary: \(store.overlayCount)")) }
         return parts.joined(separator: " · ")
     }
 }

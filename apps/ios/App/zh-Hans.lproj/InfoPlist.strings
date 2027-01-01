@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "扫描订阅、节点或另一台设备的二维码。";
+"NSLocalNetworkUsageDescription" = "和局域网里的设备配对，互相分享配置。";
+"Rivulet configuration" = "Rivulet 配置";
+"Shared Rivulet configuration" = "Rivulet 分享的配置";
+"JSON with comments" = "带注释的 JSON";

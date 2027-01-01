@@ -96,7 +96,7 @@ private struct HomeToolbar: ToolbarContent {
 /// The page's title where a phone has it. The system's own changes its size with what else is in
 /// the bar, and moves for a subtitle: this one has room for both from the start.
 private struct HomeTitle: View {
-    static let connected = "VPN 已连接"
+    static let connected = phoneText("VPN connected")
     let running: Bool
 
     var body: some View {
@@ -116,7 +116,7 @@ private struct ModeMenu: View {
     var body: some View {
         let mode = store.runtime?.mode ?? "rule"
         Menu {
-            Picker("模式", selection: Binding(get: { store.runtime?.mode ?? "rule" }, set: { store.setMode($0) })) {
+            Picker(phoneText("Mode"), selection: Binding(get: { store.runtime?.mode ?? "rule" }, set: { store.setMode($0) })) {
                 ForEach(store.modes, id: \.self) { Text(Labels.mode($0)).tag($0) }
             }
             .pickerStyle(.inline)
@@ -130,7 +130,7 @@ private struct ModeMenu: View {
             .contentShape(Rectangle())
         }
         .tint(.primary)
-        .accessibilityLabel("模式")
+        .accessibilityLabel(phoneText("Mode"))
         .accessibilityValue(Labels.mode(mode))
         .sensoryFeedback(.selection, trigger: mode)
     }
@@ -143,7 +143,7 @@ private struct VPNButton: View {
     var body: some View {
         let tunnel = model.tunnel
         let on = tunnel.isOn || tunnel.busy || tunnel.status == .disconnecting
-        let title = on ? "停止" : "启动"
+        let title = on ? phoneText("Stop") : phoneText("Start")
         let button = Button(action: model.toggle) {
             // The bar would keep a label's symbol only.
             HStack(spacing: 6) {
@@ -205,7 +205,7 @@ private struct StoppedHome: View {
         switch state {
         case .running: ""
         case .starting(let why): why
-        case .stopped: model.hasConfig ? "VPN 未连接" : model.guide.begun ? "还没设置完" : "还没有配置"
+        case .stopped: model.hasConfig ? phoneText("VPN disconnected") : model.guide.begun ? phoneText("Setup incomplete") : phoneText("No configuration yet")
         }
     }
 
@@ -227,6 +227,7 @@ struct FailureNote: View {
     /// Each sentence on a line of its own, and no line that ends within a word: Chinese text may
     /// otherwise break after any character.
     private static func lines(_ text: String) -> String {
+        guard PhoneLanguage.current == .zh else { return text }
         let words = NLTokenizer(unit: .word)
         words.string = text
         var lines = text

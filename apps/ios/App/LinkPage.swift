@@ -26,7 +26,7 @@ struct LinkPage: View {
         .defaultScrollAnchor(Screenshot.atBottom("detail") ? .bottom : nil)
         .returns(to: place)
         .workspacePage()
-        .navigationTitle("连接").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(phoneText("Connection")).navigationBarTitleDisplayMode(.inline)
         .toolbar { if let current = state.inspected ?? state.reference { menu(current.trace) } }
         .task(id: state.inspected?.id) {
             guard let row = state.inspected?.trace.row else { return }
@@ -34,10 +34,10 @@ struct LinkPage: View {
             guard state.paused == nil, row.kind == .active else { return }
             await model.flows.loadTiming(row)
         }
-        .sheet(isPresented: $record) { sheet("完整记录") { trace in
+        .sheet(isPresented: $record) { sheet(phoneText("Full record")) { trace in
             FlowSheetView(sheet: model.sheet(trace.row, outbounds: window.outbounds), origin: nil, target: trace.row.target)
         } }
-        .sheet(isPresented: $rule) { sheet("核对规则") { trace in
+        .sheet(isPresented: $rule) { sheet(phoneText("Check rules")) { trace in
             LinkRuleCheck(window: window, model: model, trace: trace).id(trace.id)
         } }
     }
@@ -55,11 +55,11 @@ struct LinkPage: View {
 
     private func menu(_ trace: LinkTrace) -> some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Menu("连接操作", systemImage: "ellipsis") {
+            Menu(phoneText("Connection actions"), systemImage: "ellipsis") {
                 LinkActions(window: window, state: state, model: model, trace: trace)
                 Divider()
-                Button { rule = true } label: { Label(menu: "核对规则", .rule) }
-                Button("完整记录", systemImage: "info.circle") { record = true }
+                Button { rule = true } label: { Label(menu: phoneText("Check rules"), .rule) }
+                Button(phoneText("Full record"), systemImage: "info.circle") { record = true }
             }
         }
     }
@@ -71,15 +71,15 @@ struct LinkPage: View {
             header(current)
             if comparison != nil {
                 HStack {
-                    Text("对照 #\(primary.trace.row.id)").foregroundStyle(Theme.t2)
+                    Text(phoneText("Compare with #\(String(primary.trace.row.id))")).foregroundStyle(Theme.t2)
                     Spacer()
-                    Button("结束对照") { state.finishComparison() }
+                    Button(phoneText("End comparison")) { state.finishComparison() }
                 }
                 .font(.subheadline.monospacedDigit())
             } else if let reply = listing.pool.reply {
                 Button {
                     state.compare(to: reply, at: listing.frame.end)
-                } label: { Label("对照同目标", systemImage: "rectangle.split.2x1") }
+                } label: { Label(phoneText("Compare same destination"), systemImage: "rectangle.split.2x1") }
             }
             ForEach(facts.sections) { section in
                 VStack(alignment: .leading, spacing: 0) {
@@ -167,9 +167,9 @@ private struct LinkFieldRow: View {
             }.buttonStyle(.plain)
         case .point(let point):
             Menu {
-                Button("只看相关连接", systemImage: "line.3.horizontal.decrease") { window.narrow(state, to: point) }
+                Button(phoneText("Show related connections only"), systemImage: "line.3.horizontal.decrease") { window.narrow(state, to: point) }
                 LinkPinButton(state: window.links, points: [point])
-                Button("拷贝名称", systemImage: "doc.on.doc") { copy([point.title]) }
+                Button(phoneText("Copy name"), systemImage: "doc.on.doc") { copy([point.title]) }
             } label: {
                 HStack(spacing: 5) {
                     Text(point.title)

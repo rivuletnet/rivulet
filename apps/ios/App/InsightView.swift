@@ -63,9 +63,9 @@ private struct ModeSwitch: View {
                 if count > 0 {
                     Text(String(count)).font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.page)
                         .padding(.horizontal, 4).frame(minWidth: 17, minHeight: 17).background(Theme.reject, in: Capsule())
-                        .accessibilityLabel("\(count) 个正在发生的问题")
+                        .accessibilityLabel(phoneText("\(count) active issues"))
                 }
-            }.font(.system(size: 15)).frame(minWidth: 68, minHeight: 34).padding(.horizontal, count > 0 ? 6 : 0)
+            }.font(.system(size: 15)).frame(minWidth: 68, minHeight: 34).padding(.horizontal, 8)
         }
     }
 }

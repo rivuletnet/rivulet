@@ -82,22 +82,22 @@ struct NodeEditing: ViewModifier {
                 if let edit = model?.editing, edit.id != opened?.id { opened = edit }
             }
             .alert(
-                "删除「\(deleting ?? "")」？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                phoneText("Delete “\(deleting ?? "")”?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 presenting: deleting
             ) { tag in
                 if let model, model.deleteProblem(tag).isEmpty {
                     if model.isSource(tag) {
-                        Button("删除", role: .destructive) { model.deleteSource(tag) }
+                        Button(phoneText("Delete"), role: .destructive) { model.deleteSource(tag) }
                     } else if model.canWriteDelete(tag) {
-                        Button("从配置文件删除", role: .destructive) { model.delete(tag, mode: .write) }
+                        Button(phoneText("Delete from configuration file"), role: .destructive) { model.delete(tag, mode: .write) }
                     }
                     if model.store.runs, !model.withoutEffect(tag), !model.isSource(tag) {
-                        Button("临时去掉 1 小时") { model.delete(tag, mode: .temporary) }
+                        Button(phoneText("Remove for 1 hour")) { model.delete(tag, mode: .temporary) }
                     }
                 } else {
-                    Button("好") {}
+                    Button(phoneText("OK")) {}
                 }
-                Button("取消", role: .cancel) {}
+                Button(phoneText("Cancel"), role: .cancel) {}
             } message: { tag in
                 Text(model?.deleteMessage(tag) ?? "")
             }
@@ -140,7 +140,7 @@ private struct NodesRoot: View {
                     NavigationLink(value: NodesStep.scope(.all)) {
                         HStack(spacing: 10) {
                             Image(systemName: "square.grid.2x2").foregroundStyle(Theme.t2).accessibilityHidden(true)
-                            Text("全部节点").foregroundStyle(Theme.t1)
+                            Text(phoneText("All nodes")).foregroundStyle(Theme.t1)
                             Spacer(minLength: 8)
                             Text("\(total)").monospacedDigit().foregroundStyle(Theme.t3)
                         }
@@ -149,7 +149,7 @@ private struct NodesRoot: View {
                 .listRowBackground(WorkspaceRow())
             }
             if !groups.isEmpty {
-                Section("分组") {
+                Section(phoneText("Groups")) {
                     ForEach(groups, id: \.self) { g in
                         let chosen = store.selected(g)
                         NavigationLink(value: NodesStep.scope(.group(g))) {
@@ -160,7 +160,7 @@ private struct NodesRoot: View {
                                 latency: !store.runs ? nil : chosen.flatMap { store.role($0) == .block ? nil : store.latency($0) })
                         }
                         .contextMenu {
-                            if !store.followed { Button("编辑组…", systemImage: "slider.horizontal.3") { model.selection = g } }
+                            if !store.followed { Button(phoneText("Edit group…"), systemImage: "slider.horizontal.3") { model.selection = g } }
                             if store.runs {
                                 Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test([g]) }
                                     .disabled(!store.status.isOpen)
@@ -171,7 +171,7 @@ private struct NodesRoot: View {
                 .listRowBackground(WorkspaceRow())
             }
             if !sources.isEmpty || provider != nil {
-                Section("订阅来源") {
+                Section(phoneText("Subscription sources")) {
                     if let provider { row(.provider, provider) }
                     ForEach(sources, id: \.self) { row(.source($0), SourceOverview(model: model, tag: $0)) }
                 }
@@ -182,10 +182,10 @@ private struct NodesRoot: View {
         .workspacePage()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu("添加", systemImage: "plus") {
+                Menu(phoneText("Add"), systemImage: "plus") {
                     AddNodeButton(model: model, scope: .all)
-                    if !store.followed { Button { model.beginNewGroup() } label: { Label(menu: "新建组", .group) } }
-                    Button(action: addNodes) { Label(menu: "添加订阅", .subscription) }
+                    if !store.followed { Button { model.beginNewGroup() } label: { Label(menu: phoneText("New group"), .group) } }
+                    Button(action: addNodes) { Label(menu: phoneText("Add subscription"), .subscription) }
                 }
                 .disabled(store.catalog.isEmpty)
             }
@@ -194,7 +194,7 @@ private struct NodesRoot: View {
             if empty, !store.configurationRead {
                 LateProgress()
             } else if empty {
-                ContentUnavailableView("没有节点", object: .node)
+                ContentUnavailableView(phoneText("No nodes"), object: .node)
             }
         }
         .navigationDestination(for: NodesStep.self) { step in
@@ -236,7 +236,7 @@ private struct DirectoryRow: View {
                 Text(title).foregroundStyle(Theme.t1).truncationMode(.middle)
                 if warn {
                     Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(Theme.reject)
-                        .accessibilityLabel("更新失败")
+                        .accessibilityLabel(phoneText("Update failed"))
                 }
                 Spacer(minLength: 8)
                 Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3).fixedSize()
@@ -264,14 +264,14 @@ private struct SourceActions: View {
     var body: some View {
         if !source.local {
             if model.store.runs {
-                Button("更新", systemImage: "arrow.clockwise") { source.update(model) }
+                Button(phoneText("Update"), systemImage: "arrow.clockwise") { source.update(model) }
                     .disabled(source.updating || !model.store.status.isOpen)
             }
         }
         if source.editable {
-            Button("清洗…", systemImage: "line.3.horizontal.decrease") { source.open(.cleaning, in: model) }
-            Button("编辑订阅…", systemImage: "slider.horizontal.3") { source.open(.settings, in: model) }
-            Button("删除这个来源…", systemImage: "trash", role: .destructive) { delete(source.tag) }
+            Button(phoneText("Clean up…"), systemImage: "line.3.horizontal.decrease") { source.open(.cleaning, in: model) }
+            Button(phoneText("Edit subscription…"), systemImage: "slider.horizontal.3") { source.open(.settings, in: model) }
+            Button(phoneText("Delete this source…"), systemImage: "trash", role: .destructive) { delete(source.tag) }
         }
     }
 }
@@ -286,7 +286,7 @@ private struct AddNodeButton: View {
                 Button(t.title) { model.beginNewNode(type: t.type, in: scope) }
             }
         } label: {
-            Label(menu: "添加节点", .node)
+            Label(menu: phoneText("Add node"), .node)
         }
         .disabled(model.nodeTypes.isEmpty)
     }
@@ -323,7 +323,13 @@ struct MemberPage: View {
                         .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3)
                 case .all:
                     if origins {
-                        TextTabs(options: NodeDirectory.Origin.allCases, selection: $origin) { $0.rawValue } count: {
+                        TextTabs(options: NodeDirectory.Origin.allCases, selection: $origin) { origin in
+                            switch origin {
+                            case .any: phoneText("All origins")
+                            case .local: phoneText("Local nodes")
+                            case .subscriptions: phoneText("Subscription nodes")
+                            }
+                        } count: {
                             store.nodeInventory.members(from: $0).count
                         }
                     }
@@ -343,40 +349,40 @@ struct MemberPage: View {
             if members.isEmpty, !store.configurationRead {
                 LateProgress()
             } else if members.isEmpty {
-                ContentUnavailableView("没有成员", object: .node)
+                ContentUnavailableView(phoneText("No members"), object: .node)
             } else if shown.isEmpty {
                 ContentUnavailableView {
-                    Label("没有匹配的节点", systemImage: "magnifyingglass")
+                    Label(phoneText("No matching nodes"), systemImage: "magnifyingglass")
                 } actions: {
-                    Button("清除筛选") { search = ""; origin = .any }
+                    Button(phoneText("Clear filters")) { search = ""; origin = .any }
                 }
             }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .unusedProfile(store)
-        .pageSearch($search, prompt: "搜索节点", pushed: true)
+        .pageSearch($search, prompt: phoneText("Search nodes"), pushed: true)
         .toolbar {
             if store.runs { ToolbarItem(placement: .primaryAction) {
                 let targets = NodeDirectory.probeTargets(group: group, shown: shown, filtered: filtered)
-                Button(filtered ? "测 \(targets?.count ?? 0) 个" : TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") {
+                Button(filtered ? phoneText("Test (\(targets?.count ?? 0))") : TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") {
                     if let targets { store.test(targets) }
                 }
                 .disabled(!store.status.isOpen || targets == nil)
             } }
             ToolbarItem(placement: .primaryAction) {
-                Menu("更多", systemImage: "ellipsis") {
+                Menu(phoneText("More"), systemImage: "ellipsis") {
                     switch scope {
                     case .source(let tag): SourceActions(model: model, source: SourceOverview(model: model, tag: tag), delete: delete)
                     case .provider: if let source = SourceOverview(providerOf: store) { SourceActions(model: model, source: source, delete: delete) }
                     case .group(let tag):
                         AddNodeButton(model: model, scope: scope)
-                        if !store.followed { Button("编辑组…", systemImage: "slider.horizontal.3") { model.selection = tag } }
+                        if !store.followed { Button(phoneText("Edit group…"), systemImage: "slider.horizontal.3") { model.selection = tag } }
                     case .all: AddNodeButton(model: model, scope: scope)
                     }
                     Divider()
-                    Toggle("显示协议", isOn: $details)
-                    Picker("排序", systemImage: "arrow.up.arrow.down", selection: $order) {
+                    Toggle(phoneText("Show protocols"), isOn: $details)
+                    Picker(phoneText("Sort"), systemImage: "arrow.up.arrow.down", selection: $order) {
                         ForEach(NodeMarks.Order.allCases.filter { store.runs || $0 != .latency }, id: \.self) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.menu)
@@ -392,13 +398,13 @@ struct MemberPage: View {
         case .group(let g): return (g, store.members(g), g)
         case .source(let t): return (t, store.members(t), store.selected(t) != nil ? t : nil)
         case .provider: return (store.provider?.name ?? "", store.providerNodes, nil)
-        case .all: return ("全部节点", store.nodeInventory.all, nil)
+        case .all: return (phoneText("All nodes"), store.nodeInventory.all, nil)
         }
     }
 
     private func caption(_ group: String, count: String) -> String {
         let store = model.store
-        let parts = ["\(store.typeLabel(group) ?? TextTable.text(.objectKind, "group")) · \(count) 个", store.autoState(group, now: Date())]
+        let parts = [phoneText("\(store.typeLabel(group) ?? TextTable.text(.objectKind, "group")) · \(count)"), store.autoState(group, now: Date())]
         return parts.compactMap { $0 }.joined(separator: " · ")
     }
 }
@@ -415,9 +421,9 @@ private struct SourceHeader: View {
             SourceMark(fraction: quota?.fraction, local: source.local)
             VStack(alignment: .leading, spacing: 3) {
                 if let quota {
-                    Text.run(Text("剩余 ").foregroundStyle(Theme.t3), Text(quota.remaining).fontWeight(.medium), Text(" / " + quota.total).foregroundStyle(Theme.t3))
+                    Text.run(Text(phoneText("Remaining: ")).foregroundStyle(Theme.t3), Text(quota.remaining).fontWeight(.medium), Text(" / " + quota.total).foregroundStyle(Theme.t3))
                 }
-                let notes = [expiry.map { "\($0) 到期" }, source.failed ? nil : source.caption].compactMap { $0 }
+                let notes = [expiry.map { phoneText("Expires \($0)") }, source.failed ? nil : source.caption].compactMap { $0 }
                 if !notes.isEmpty { Text(notes.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.t3) }
                 if source.failed, let status = source.status {
                     Button { source.open(.nodes, in: model) } label: {
@@ -431,7 +437,7 @@ private struct SourceHeader: View {
             if !source.local, model.store.runs {
                 Button { source.update(model) } label: {
                     if source.updating { ProgressView() }
-                    else { Label("更新订阅", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
+                    else { Label(phoneText("Update subscription"), systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
                 }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .disabled(!model.store.status.isOpen || source.updating)
@@ -467,11 +473,11 @@ struct NodeDetail: View {
                 ComponentEditor(model: model, delete: delete)
                     // For screenshots of the save buttons (`-editorScroll bottom`).
                     .environment(\.editorStartsAtBottom, Screenshot.atBottom("editor"))
-                    .navigationTitle(model.editing?.original == nil ? "添加节点" : "编辑节点")
+                    .navigationTitle(model.editing?.original == nil ? phoneText("Add node") : phoneText("Edit node"))
                     .toolbar {
                         if let tag = model.editing?.original {
                             ToolbarItem(placement: .primaryAction) {
-                                Menu("更多", systemImage: "ellipsis") {
+                                Menu(phoneText("More"), systemImage: "ellipsis") {
                                     NodeActions(model: model, tag: tag, scope: .all, editing: true, delete: delete)
                                 }
                             }
