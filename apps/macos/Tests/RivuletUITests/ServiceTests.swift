@@ -151,7 +151,7 @@ func env(kernel: String? = "/Applications/Rivulet.app/Contents/Helpers/rivulet",
         #expect(s.message?.contains("仍是旧版本") == true)
     }
 
-    @Test func aStopOnPurposeIsNoOutage() async {
+    @Test func aStopOnPurposeIsNoOutage() async throws {
         let kernel = SampleKernel()
         let store = KernelStore(connection: kernel)
         store.disconnectGrace = .milliseconds(300)
@@ -161,6 +161,7 @@ func env(kernel: String? = "/Applications/Rivulet.app/Contents/Helpers/rivulet",
         #expect(await until { store.status.isOpen })
         store.expectStop()
         kernel.send(.status(.retrying(reason: "gone")))
+        try #require(await until { !store.status.isOpen })
         try? await Task.sleep(for: .milliseconds(600))
         #expect(alerts.isEmpty)
         #expect(StatusText.line(store) == "已停止")

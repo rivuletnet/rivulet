@@ -247,7 +247,7 @@ private final class Readout: NSView {
         peak.frame = CGRect(x: x, y: baseline - peak.firstBaselineOffsetFromTop, width: max(0, bounds.width - x), height: 17)
         peak.isHidden = !showPeak
         setAccessibilityLabel(name)
-        setAccessibilityValue(value == nil ? L("暂无数据，%@", text) : L("%@ %@，%@", digits, suffix, text))
+        setAccessibilityValue(value == nil ? L("正在读取…") : L("%@ %@，%@", digits, suffix, text))
     }
 }
 
@@ -572,7 +572,9 @@ private final class TrafficHistoryView: NSView, NSPopoverDelegate {
     }
 
     override func accessibilityValueDescription() -> String? {
-        guard let point = inspected ?? newest.flatMap({ slots[$0] }) else { return L("暂无数据") }
+        guard let point = inspected ?? newest.flatMap({ slots[$0] }) else {
+            return model.store.seconds.isEmpty ? L("正在读取…") : L("暂无数据")
+        }
         let down = TextTable.text(.word, "side.download")
         let up = TextTable.text(.word, "side.upload")
         let qualifier = range == .minute ? "" : L("均速")
