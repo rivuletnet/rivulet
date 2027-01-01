@@ -263,7 +263,7 @@ public sealed class LogTests
         model.Load();
         await Sample.Until(() => model.Now.Recent.Any(r => r.Overlay == made.Id));
         var said = Assert.Single(model.Now.Recent, r => r.Text.Contains("ycombinator.com", StringComparison.Ordinal));
-        Assert.Equal(("ycombinator.com 改走 直连，1 小时后换回 · App", true), (said.Text, said.Undoable));
+        Assert.Equal(("ycombinator.com → direct，1 小时后换回 · App", true), (said.Text, said.Undoable));
         await model.TakeBack(said);
         Assert.DoesNotContain(sample.Store.Config!.Overlays, o => o.Id == made.Id);
         await Sample.Until(() => model.Now.Recent.All(r => !r.Undoable));

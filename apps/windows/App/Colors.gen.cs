@@ -12,6 +12,7 @@ public static partial class Theme
     public static readonly Tint T3 = new(0xff6e6e73, 0xffa1a1a8);
     public static readonly Tint T4 = new(0xff8e8e93, 0xff8a8a91);
     public static readonly Tint OnAccent = new(0xffffffff, 0xffffffff);
+    public static readonly Tint Shadow = new(0xff000000, 0xff000000);
     public static readonly Tint CodePaper = new(0xffffffff, 0xffffffff);
     public static readonly Tint CodeInk = new(0xff000000, 0xff000000);
     public static readonly Tint IconPlate = new(0xfff4f4f6, 0xffdcdce0);

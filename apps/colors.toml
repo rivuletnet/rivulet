@@ -140,7 +140,6 @@ kind = "general"
 meaning = "阴影和遮罩，用时再降低不透明度"
 light = "#000000"
 dark = "#000000"
-clients = ["apple", "android", "panel"]
 
 [[color]]
 name = "templateInk"

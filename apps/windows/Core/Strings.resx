@@ -712,6 +712,7 @@
   <data name="NodeSourceOne" xml:space="preserve"><value> {0} node source</value></data>
   <data name="NodeSourceOther" xml:space="preserve"><value> {0} node sources</value></data>
   <data name="NodeSources" xml:space="preserve"><value>Node sources</value></data>
+  <data name="Nodes" xml:space="preserve"><value>Nodes</value></data>
   <data name="NodesAndGroups" xml:space="preserve"><value>Nodes and groups</value></data>
   <data name="NodesAndSelectors" xml:space="preserve"><value>Nodes and groups</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>

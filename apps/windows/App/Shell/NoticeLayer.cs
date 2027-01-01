@@ -14,7 +14,7 @@ public sealed partial class NoticeLayer : Grid
     private readonly Grid _pile = new() { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly StackPanel _cards = Build.Column(8);
     private readonly ScrollViewer _scroll;
-    private readonly Border _shade = new() { Background = new Tint(0x30000000, 0x64000000).Brush, Visibility = Visibility.Collapsed };
+    private readonly Border _shade = new() { Background = Theme.Shadow.Fade(0.19, 0.39).Brush, Visibility = Visibility.Collapsed };
     private readonly Border[] _backs = [new(), new()];
     private readonly Border _hour;
     private readonly Ticker _stay, _settle;

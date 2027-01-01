@@ -712,6 +712,7 @@
   <data name="NodeSourceOne" xml:space="preserve"><value> {0} 个节点来源</value></data>
   <data name="NodeSourceOther" xml:space="preserve"><value> {0} 个节点来源</value></data>
   <data name="NodeSources" xml:space="preserve"><value>节点来源</value></data>
+  <data name="Nodes" xml:space="preserve"><value>节点</value></data>
   <data name="NodesAndGroups" xml:space="preserve"><value>节点和组</value></data>
   <data name="NodesAndSelectors" xml:space="preserve"><value>节点和选择组</value></data>
   <data name="None" xml:space="preserve"><value>无</value></data>

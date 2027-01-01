@@ -712,6 +712,7 @@
   <data name="NodeSourceOne" xml:space="preserve"><value> {0} источник узлов</value></data>
   <data name="NodeSourceOther" xml:space="preserve"><value> {0} источников узлов</value></data>
   <data name="NodeSources" xml:space="preserve"><value>Источники узлов</value></data>
+  <data name="Nodes" xml:space="preserve"><value>Узлы</value></data>
   <data name="NodesAndGroups" xml:space="preserve"><value>Узлы и группы</value></data>
   <data name="NodesAndSelectors" xml:space="preserve"><value>Узлы и группы</value></data>
   <data name="None" xml:space="preserve"><value>Нет</value></data>
