@@ -44,6 +44,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press opens the app without toggling the VPN. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- A configuration file from another app's share sheet (sent from the Mac). Files
                  named .jsonc have no registered type, so other apps send them under several. -->
             <intent-filter android:label="@string/import_to">
