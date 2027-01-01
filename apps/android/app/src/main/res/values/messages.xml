@@ -916,10 +916,10 @@
     <string name="app_closed_first">App closed first</string>
     <string name="remote_closed_first">Remote closed first</string>
     <string name="closed_by_rivulet">Closed by Rivulet</string>
-    <string name="slowed_duration">%1$sSlowed %2$s → %3$s · Duration %4$s</string>
+    <string name="slowed_duration">%1$s · Slowed %2$s → %3$s · Duration %4$s</string>
     <string name="total">" · Total %1$s"</string>
     <string name="no_recovery_observed">" · No recovery observed: %1$s"</string>
-    <string name="stalls">%1$sStalls: %2$s%3$s%4$s</string>
+    <string name="stalls">%1$s · Stalls: %2$s%3$s%4$s</string>
     <string name="unrecognized_status">Unrecognized</string>
     <string name="ms">%1$s · %2$s ms</string>
     <string name="establishing">Establishing</string>

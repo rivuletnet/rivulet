@@ -68,7 +68,7 @@ data class RuleAdding(
         val detail: String? get() = if (row.field == "port") tr(S.port_value, row.values.joinToString(Format.listSeparator)) else null
 
         companion object {
-            val all: List<List<Known>> = listOf(
+            val all: List<List<Known>> get() = listOf(
                 RuleText.protocols.map { Known(RuleText.shown("protocol", it), RuleDraft.Row(field = "protocol", text = it)) },
                 RuleText.networks.map { Known(if (it == "icmp") "ping" else RuleText.shown("network", it), RuleDraft.Row(field = "network", text = it)) },
                 listOf("SSH" to "22", tr(S.remote_desktop) to "3389", tr(S.mail) to "25, 110, 143, 465, 587, 993, 995").map { (title, ports) -> Known(title, RuleDraft.Row(field = "port", text = ports)) },

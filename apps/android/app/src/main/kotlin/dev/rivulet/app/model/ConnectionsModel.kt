@@ -1,5 +1,6 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.Language
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Format
@@ -140,6 +141,7 @@ class ConnectionsModel(
 
     private var users = 0
     private var session = store.connectionEpoch
+    private var rowLocale = Language.locale
 
     private fun resetFeed() {
         readVersion++
@@ -172,6 +174,11 @@ class ConnectionsModel(
         users += 1
         if (users > 1) return
         if (session != store.connectionEpoch) disconnected()
+        if (rowLocale != Language.locale) {
+            // Closed rows keep the wording of their end reason until the feed is read again.
+            rowLocale = Language.locale
+            resetFeed()
+        }
         store.connections = this
         store.setPageKinds(KEY, PAGE_KINDS)
         scope.launch { loadRules() }

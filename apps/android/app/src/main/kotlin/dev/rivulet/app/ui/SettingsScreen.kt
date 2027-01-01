@@ -90,6 +90,7 @@ fun SettingsScreen(app: RivuletApplication, vpnApps: VpnAppsModel, contentPaddin
 
 @Composable
 internal fun LanguageSetting(app: RivuletApplication) {
+    val activity = androidx.activity.compose.LocalActivity.current
     var expanded by remember { mutableStateOf(false) }
     val labels = listOf(tr(S.follow_system), "简体中文", "English", "Русский")
     FormSection {
@@ -100,7 +101,12 @@ internal fun LanguageSetting(app: RivuletApplication) {
                     text = { Text(labels[index]) },
                     modifier = Modifier.semantics { selected = choice == Language.choice },
                     trailingIcon = { if (choice == Language.choice) Icon(Icons.Outlined.Check, contentDescription = null) },
-                    onClick = { expanded = false; Language.select(app, choice) },
+                    onClick = {
+                        expanded = false
+                        val previous = Language.locale
+                        Language.select(app, choice)
+                        if (android.os.Build.VERSION.SDK_INT < 33 && previous != Language.locale) activity?.recreate()
+                    },
                 )
             }
         }

@@ -49,6 +49,11 @@ class MainActivity : ComponentActivity() {
     /** The system's page where the user lets this app install its update. */
     private val installing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { app.updates.answered() }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        Language.attach(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

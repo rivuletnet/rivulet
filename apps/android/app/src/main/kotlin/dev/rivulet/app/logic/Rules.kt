@@ -66,17 +66,18 @@ object RuleText {
     data class Field(val key: String, val label: String, val kind: Kind)
 
     /** Condition fields and their names, in the order the field menu lists them. */
-    val fields by androidx.compose.runtime.derivedStateOf { listOf(
-        Field("domain_suffix", tr(S.domain_suffix), Kind.Text), Field("domain", tr(S.domain), Kind.Text), Field("domain_keyword", tr(S.domain_keyword), Kind.Text),
-        Field("domain_wildcard", tr(S.domain_wildcard), Kind.Text), Field("domain_regex", tr(S.domain_regex), Kind.Text), Field("rule_set", Phrase.kind("rule_set"), Kind.Ref),
-        Field("ip_cidr", tr(S.ip_range), Kind.Text), Field("ip_is_private", tr(S.private_address), Kind.Bool), Field("port", tr(S.port), Kind.Port),
-        Field("port_range", tr(S.port_range), Kind.Text), Field("network", tr(S.protocol), Kind.Network), Field("ip_protocol", tr(S.ip_protocol), Kind.Text),
-        Field("process_name", tr(S.process_name), Kind.Text), Field("process_path", tr(S.process_path), Kind.Text), Field("package_name", Phrase.kind("app"), Kind.Text),
-        Field("protocol", tr(S.app_protocol), Kind.Text), Field("inbound", tr(S.inbound), Kind.Ref), Field("mode", tr(S.mode), Kind.Ref),
-        Field("network_type", tr(S.network_type), Kind.NetworkType), Field("wifi_ssid", tr(S.wi_fi_name), Kind.Text), Field("preferred_by", tr(S.component_claim), Kind.Ref),
-        Field("source_ip_cidr", tr(S.source_ip_range), Kind.Text), Field("source_ip_is_private", tr(S.private_source_address), Kind.Bool),
-        Field("source_port", tr(S.source_port), Kind.Port), Field("source_port_range", tr(S.source_port_range), Kind.Text), Field("auth_user", tr(S.authenticated_user), Kind.Text),
-    )
+    val fields by androidx.compose.runtime.derivedStateOf {
+        listOf(
+            Field("domain_suffix", tr(S.domain_suffix), Kind.Text), Field("domain", tr(S.domain), Kind.Text), Field("domain_keyword", tr(S.domain_keyword), Kind.Text),
+            Field("domain_wildcard", tr(S.domain_wildcard), Kind.Text), Field("domain_regex", tr(S.domain_regex), Kind.Text), Field("rule_set", Phrase.kind("rule_set"), Kind.Ref),
+            Field("ip_cidr", tr(S.ip_range), Kind.Text), Field("ip_is_private", tr(S.private_address), Kind.Bool), Field("port", tr(S.port), Kind.Port),
+            Field("port_range", tr(S.port_range), Kind.Text), Field("network", tr(S.protocol), Kind.Network), Field("ip_protocol", tr(S.ip_protocol), Kind.Text),
+            Field("process_name", tr(S.process_name), Kind.Text), Field("process_path", tr(S.process_path), Kind.Text), Field("package_name", Phrase.kind("app"), Kind.Text),
+            Field("protocol", tr(S.app_protocol), Kind.Text), Field("inbound", tr(S.inbound), Kind.Ref), Field("mode", tr(S.mode), Kind.Ref),
+            Field("network_type", tr(S.network_type), Kind.NetworkType), Field("wifi_ssid", tr(S.wi_fi_name), Kind.Text), Field("preferred_by", tr(S.component_claim), Kind.Ref),
+            Field("source_ip_cidr", tr(S.source_ip_range), Kind.Text), Field("source_ip_is_private", tr(S.private_source_address), Kind.Bool),
+            Field("source_port", tr(S.source_port), Kind.Port), Field("source_port_range", tr(S.source_port_range), Kind.Text), Field("auth_user", tr(S.authenticated_user), Kind.Text),
+        )
     }
     private val index = fields.withIndex().associate { it.value.key to it.index }
 

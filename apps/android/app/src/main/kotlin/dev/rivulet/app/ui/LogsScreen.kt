@@ -69,7 +69,7 @@ import dev.rivulet.app.model.LogsModel
 import dev.rivulet.control.LogLevel
 
 /**
- * The kernel's log in Chinese, from each line's event: its kind's icon, the sentence with the
+ * The localized kernel log, from each line's event: its kind's icon, the sentence with the
  * objects it names to open, an error's red dot or a warning's orange one, the same line in a
  * row folded with a count. A line without an event stays as the kernel wrote it, grey. Tapping
  * a line shows its fields and the kernel's own text, to copy. Read only while the page is

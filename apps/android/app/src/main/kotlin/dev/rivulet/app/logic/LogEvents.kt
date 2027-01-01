@@ -48,8 +48,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * A kernel log line as the page shows it: its kind, a sentence in Chinese with the objects it
- * names, and its fields in Chinese. Read from the event the line carries (`LogEntry.event`, the
+ * A kernel log line as the page shows it: its kind, a localized sentence with the objects it
+ * names, and its fields. Read from the event the line carries (`LogEntry.event`, the
  * same event `events.subscribe` sends); a line without one stays as the kernel wrote it, of kind
  * [Kind.Other]. The sentence is the text table's phrase for the event (`apps/text.toml`, family
  * `event`), the objects it names made links; the `when` has no `else`, and `LogEventsTest`

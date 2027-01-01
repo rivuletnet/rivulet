@@ -25,6 +25,11 @@ import kotlinx.coroutines.launch
 class ShareActivity : ComponentActivity() {
     private val app get() = application as RivuletApplication
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        Language.attach(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

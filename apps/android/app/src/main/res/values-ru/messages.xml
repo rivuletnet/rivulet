@@ -916,10 +916,10 @@
     <string name="app_closed_first">Сначала закрыло приложение</string>
     <string name="remote_closed_first">Сначала закрыла другая сторона</string>
     <string name="closed_by_rivulet">Закрыто Rivulet</string>
-    <string name="slowed_duration">%1$sЗамедление %2$s → %3$s · Длительность %4$s</string>
+    <string name="slowed_duration">%1$s · Замедление %2$s → %3$s · Длительность %4$s</string>
     <string name="total">" · Всего %1$s"</string>
     <string name="no_recovery_observed">" · Без восстановления: %1$s"</string>
-    <string name="stalls">%1$sПауз: %2$s%3$s%4$s</string>
+    <string name="stalls">%1$s · Пауз: %2$s%3$s%4$s</string>
     <string name="unrecognized_status">Не распознано</string>
     <string name="ms">%1$s · %2$s мс</string>
     <string name="establishing">Установка связи</string>

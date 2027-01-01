@@ -1,5 +1,6 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.Language
 import dev.rivulet.app.R.string as S
 import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
@@ -298,7 +299,7 @@ private fun SwitchGroup(model: InsightModel, group: String, from: String, to: St
     val target = Labels.outbound(to)
     val said = tr(if (back) S.group_restore else S.group_switch, name, target)
     CapsuleButton(onClick = { model.subjects.switchGroup(group, from = from, to = to) }, Modifier.semantics { contentDescription = said }) {
-        Text(if (back) tr(S.group_restore, short, fitting(target)) else (if (short.first().code < 128) tr(S.switch_entire_group) else tr(S.switch_entire_group_compact)) + short, maxLines = 1)
+        Text(if (back) tr(S.group_restore, short, fitting(target)) else (if (Language.locale.language != "zh" || short.first().code < 128) tr(S.switch_entire_group) else tr(S.switch_entire_group_compact)) + short, maxLines = 1)
     }
 }
 

@@ -55,6 +55,14 @@ internal object Language {
         else -> "${locale.language}/"
     }
 
+    // Android 12 lacks app locales. Give framework and Compose controls the same
+    // resources as our own labels without changing the application's system locale list.
+    fun attach(activity: android.app.Activity) {
+        if (Build.VERSION.SDK_INT < 33) {
+            activity.applyOverrideConfiguration(Configuration().apply { setLocale(Language.locale) })
+        }
+    }
+
     private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "language"))
 
     /** Android 13 shares the choice with system settings. On Android 12 the pages write it
@@ -69,7 +77,7 @@ internal object Language {
             }
         } else {
             val file = file(app)
-            val stream = file.startWrite()
+            val stream = try { file.startWrite() } catch (_: java.io.IOException) { return }
             try {
                 stream.write(value.toByteArray())
                 file.finishWrite(stream)

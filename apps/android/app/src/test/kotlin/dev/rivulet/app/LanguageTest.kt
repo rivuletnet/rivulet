@@ -2,18 +2,29 @@ package dev.rivulet.app
 
 import androidx.test.core.app.ApplicationProvider
 import dev.rivulet.app.logic.Catalog
+import dev.rivulet.app.logic.ComponentChange
 import dev.rivulet.app.logic.FieldInput
 import dev.rivulet.app.logic.Format
-import dev.rivulet.app.logic.JsonText
+import dev.rivulet.app.logic.Notices
+import dev.rivulet.app.logic.PatchChange
 import dev.rivulet.app.logic.RuleText
 import dev.rivulet.app.logic.choiceTitle
 import dev.rivulet.app.logic.input
+import dev.rivulet.app.model.LogsModel
 import dev.rivulet.app.ui.contentsLine
-import dev.rivulet.app.logic.Notices
 import dev.rivulet.app.ui.MorePage
 import dev.rivulet.app.ui.Page
+import dev.rivulet.control.LogEntry
+import dev.rivulet.control.LogLevel
+import dev.rivulet.control.RivuletJson
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,10 +44,19 @@ class LanguageTest {
     @Test
     fun labelsFollowTheAppLanguageWithoutRestartingTheVpn() {
         val app = ApplicationProvider.getApplicationContext<TestApplication>()
+        val revoked = Notices.revoked.title
+        val logs = LogsModel(app.store, app.scope)
+        val event = LogEventsTest.event("profile_changed", """{"name":"日常"}""")
+        val entry = LogEntry(event = event, level = LogLevel.Info, message = "", seq = 1, timeMs = 1)
+        assertEquals("切到配置 日常", logs.event(entry).text)
         assertEquals("洞察", Page.Insight.title)
         assertEquals("域名", RuleText.field("domain")?.label)
         assertEquals("节点和组", Notices.Channel.Nodes.label)
         Language.select(app, "ru")
+        assertEquals("Выбрана конфигурация 日常", logs.event(entry).text)
+        assertNotEquals(revoked, Notices.revoked.title)
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        assertEquals("Узлы и группы", manager.getNotificationChannel(Notices.Channel.Nodes.id).name.toString())
         assertEquals("Аналитика", Page.Insight.title)
         assertEquals("Узел", Page.Nodes.title)
         assertEquals("Правила", Page.Rules.title)
@@ -61,17 +81,27 @@ class LanguageTest {
         val app = ApplicationProvider.getApplicationContext<TestApplication>()
         val catalog = Catalog.of(Repo.configSchema)
         val spec = catalog.spec("tsubasa")!!
+        val password = (spec.primary + spec.more).single { it.name == "password" }
         val streams = (spec.primary + spec.more).single { it.name == "streams" }
         val choices = (catalog.input(streams) as FieldInput.Select).choices
-        fun checkLabels(language: String, enabled: String, disabled: String, intro: String) {
+        fun checkLabels(language: String, passwordTitle: String, enabled: String, disabled: String, intro: String) {
             Language.select(app, language)
+            assertEquals(passwordTitle, password.title)
+            assertEquals("密码?", password.copy(schemaTitle = "密码?").title)
             assertEquals(listOf(enabled, disabled), choices.map { catalog.choiceTitle(streams, it) })
-            assertEquals(listOf("true", "false"), choices.map(JsonText::canonical))
+            val config = JsonObject(emptyMap())
+            for ((value, expected) in choices.zip(listOf(true, false))) {
+                val node = JsonObject(mapOf("name" to JsonPrimitive("名字"), "type" to JsonPrimitive("tsubasa"), streams.name to value))
+                val patch = ComponentChange.save(node, spec.kind, null, emptyMap(), config, catalog)
+                val saved = RivuletJson.parseToJsonElement(PatchChange.json(patch)).jsonArray.single().jsonObject.getValue("value")
+                assertEquals(JsonPrimitive(expected), saved.jsonObject["streams"])
+                assertEquals(node, saved)
+            }
             assertEquals("Streams", streams.title)
-            org.junit.Assert.assertTrue(streams.description.startsWith(intro))
+            assertTrue(streams.description.startsWith(intro))
         }
-        checkLabels("zh", "强制使用可靠流", "只用 IP 包", "省略时")
-        checkLabels("en", "Require reliable streams", "IP packets only", "By default")
-        checkLabels("ru", "Требовать надёжные потоки", "Только IP-пакеты", "По умолчанию")
+        checkLabels("zh", "密码", "强制使用可靠流", "只用 IP 包", "省略时")
+        checkLabels("en", "Password", "Require reliable streams", "IP packets only", "By default")
+        checkLabels("ru", "Пароль", "Требовать надёжные потоки", "Только IP-пакеты", "По умолчанию")
     }
 }

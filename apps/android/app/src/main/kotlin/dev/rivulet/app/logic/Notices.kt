@@ -241,7 +241,7 @@ object Notices {
 
     /** Android's own: onRevoke, when another VPN took over or the system settings switched it
      * off; which of the two is not told, so the title does not say. */
-    val revoked = Note(
+    val revoked get() = Note(
         "vpn_revoked", Channel.Revoked, TextTable.message.getValue("vpn_revoked"), TextTable.message.getValue("vpn_revoked/body"), null,
         listOf(Button.Reconnect),
     )
