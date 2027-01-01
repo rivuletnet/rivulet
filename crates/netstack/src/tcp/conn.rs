@@ -447,6 +447,8 @@ pub(crate) struct Conn {
     pub(crate) timer_key: Option<Instant>,
     pub(crate) wake_recv_queued: bool,
     pub(crate) wake_send_queued: bool,
+    /// Queue length indexing this connection in the send share waiters.
+    pub(crate) share_wait: Option<i64>,
     /// Whether the connection is on the list of windows limited by memory
     /// pressure.
     pub(crate) pressure_listed: bool,
@@ -600,6 +602,7 @@ impl Conn {
             defer_at: None,
             wake_recv_queued: false,
             wake_send_queued: false,
+            share_wait: None,
             pressure_listed: false,
             rx_ms: 0,
             end_reason: EndReason::None,
@@ -2129,11 +2132,6 @@ impl Conn {
             self.end_reason = EndReason::Aborted;
             self.release(EndReason::Aborted);
         }
-        // Unacknowledged data will never be acknowledged now.
-        let left: usize = self.sndbuf.iter().map(|(_, b)| b.len()).sum();
-        if left > 0 {
-            self.shared.unqueued(left, global);
-            self.sndbuf.clear();
-        }
+        self.shared.finish_send(global);
     }
 }

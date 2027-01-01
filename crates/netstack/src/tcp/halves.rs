@@ -92,8 +92,8 @@ impl EndReason {
     }
 }
 
-/// Bytes in a receive inbox once the receiver accounted for what it left
-/// behind; far below any real balance.
+/// A queue whose remaining bytes were accounted for on teardown.
+/// Far below any real balance.
 const POISONED: i64 = i64::MIN / 2;
 
 /// State shared by the loop's connection entry and the engine's halves.
@@ -117,8 +117,10 @@ pub(crate) struct ConnShared {
     /// update; `u64::MAX` when not armed.
     pub(crate) notify_at: AtomicU64,
     /// Bytes the engine handed over and the application has not yet
-    /// acknowledged.
+    /// acknowledged. Set to POISONED when the loop removes this connection.
     pub(crate) send_queued: AtomicI64,
+    /// One share request at most, in the control mailbox or on the loop.
+    pub(crate) waiting_for_share: AtomicBool,
     pub(crate) send_waker: AtomicWaker,
     /// No more data can be sent: the connection ended or the stack sent FIN.
     pub(crate) send_closed: AtomicBool,
@@ -153,6 +155,44 @@ impl ConnShared {
         let prev = self.inbox_bytes.fetch_add(len as i64, SeqCst);
         crossed(&global.rx_busy, prev, prev + len as i64);
         prev > POISONED / 2
+    }
+    /// Reserve before publishing the new balance: finish can take the
+    /// entire balance even before the data reaches the mailbox.
+    fn queue_bytes(&self, len: i64, global: &TcpGlobal) -> io::Result<()> {
+        global.tx_queued.fetch_add(len, SeqCst);
+        let mut queued = self.send_queued.load(SeqCst);
+        loop {
+            if queued == POISONED {
+                global.tx_queued.fetch_sub(len, SeqCst);
+                // The loop may have checked share waiters before this refund.
+                global.control.wake();
+                return Err(self.end().error());
+            }
+            if queued == 0 {
+                global.tx_busy.fetch_add(1, SeqCst);
+            }
+            match self
+                .send_queued
+                .compare_exchange(queued, queued + len, SeqCst, SeqCst)
+            {
+                Ok(_) => return Ok(()),
+                Err(now) => {
+                    if queued == 0 {
+                        global.tx_busy.fetch_sub(1, SeqCst);
+                    }
+                    queued = now;
+                }
+            }
+        }
+    }
+    /// The balance includes undrained messages and the send half's pending
+    /// chunk. A stale message must never debit a reused slot.
+    pub(crate) fn finish_send(&self, global: &TcpGlobal) {
+        let left = self.send_queued.swap(POISONED, SeqCst);
+        if left > 0 {
+            global.tx_busy.fetch_sub(1, SeqCst);
+            global.tx_queued.fetch_sub(left, SeqCst);
+        }
     }
     /// Records that `len` bytes the engine sent left the send queue
     /// (acknowledged, or never to be sent).
@@ -234,6 +274,16 @@ pub(crate) fn fair_share(
     Some((limit / sharing).max(floor))
 }
 impl TcpGlobal {
+    pub(crate) fn has_send_share(&self, queued: i64) -> bool {
+        fair_share(
+            self.tx_limit,
+            self.tx_queued.load(SeqCst),
+            &self.tx_busy,
+            queued > 0,
+            self.tx_floor,
+        )
+        .is_none_or(|share| queued < share as i64)
+    }
     pub(crate) fn rx_buffered(&self) -> usize {
         self.rx_buffered.load(SeqCst).max(0) as usize
     }
@@ -679,20 +729,8 @@ struct TcpSend {
 }
 
 impl TcpSend {
-    /// How much may be queued now: the connection's buffer, or its share of
-    /// the stack's while that is more than half full.
-    fn limit(&self) -> i64 {
-        let queued = self.shared.send_queued.load(SeqCst);
-        match fair_share(
-            self.global.tx_limit,
-            self.global.tx_queued.load(SeqCst),
-            &self.global.tx_busy,
-            queued > 0,
-            self.global.tx_floor,
-        ) {
-            Some(share) => self.limit.min(share as i64),
-            None => self.limit,
-        }
+    fn has_room(&self, queued: i64) -> bool {
+        queued < self.limit && self.global.has_send_share(queued)
     }
     fn check_open(&self) -> io::Result<()> {
         if self.fin_queued {
@@ -754,15 +792,23 @@ impl SendStream for TcpSend {
         if this.poll_push(cx)?.is_pending() {
             return Poll::Pending;
         }
-        if this.shared.send_queued.load(SeqCst) >= this.limit() {
-            this.shared.send_waker.register(cx.waker());
-            // The loop may have freed room, or closed, before registration.
-            this.check_open()?;
-            if this.shared.send_queued.load(SeqCst) >= this.limit() {
-                return Poll::Pending;
-            }
+        if this.has_room(this.shared.send_queued.load(SeqCst)) {
+            return Poll::Ready(Ok(()));
         }
-        Poll::Ready(Ok(()))
+        this.shared.send_waker.register(cx.waker());
+        // The loop may have freed room, or closed, before registration.
+        this.check_open()?;
+        let queued = this.shared.send_queued.load(SeqCst);
+        if this.has_room(queued) {
+            return Poll::Ready(Ok(()));
+        }
+        // A full local buffer always needs an ACK of its own. Otherwise,
+        // another connection alone can make this sender ready. The loop
+        // rechecks the share even if it changed before this request arrived.
+        if queued < this.limit && !this.shared.waiting_for_share.swap(true, SeqCst) {
+            let _ = this.global.control.try_send(Control::WaitForShare(this.id));
+        }
+        Poll::Pending
     }
     fn start_send(self: Pin<&mut Self>, buf: Buf) -> io::Result<()> {
         let this = self.get_mut();
@@ -774,9 +820,7 @@ impl SendStream for TcpSend {
         if len == 0 {
             return Ok(());
         }
-        let prev = this.shared.send_queued.fetch_add(len as i64, SeqCst);
-        crossed(&this.global.tx_busy, prev, prev + len as i64);
-        this.global.tx_queued.fetch_add(len as i64, SeqCst);
+        this.shared.queue_bytes(len as i64, &this.global)?;
         this.queue(SendItem::Data(buf.freeze()))
     }
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {

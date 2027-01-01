@@ -19,8 +19,11 @@ use rivulet_core::{
 use std::{
     io,
     net::SocketAddr,
-    sync::Arc,
-    task::{Context, Poll, Waker},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering::SeqCst},
+    },
+    task::{Context, Poll, Wake, Waker},
     time::{Duration, Instant},
 };
 
@@ -145,11 +148,21 @@ impl T {
         )
     }
     fn with(config: TcpConfig, caps: OffloadCaps, mtu: usize, client: &str, server: &str) -> Self {
+        Self::with_mailbox(config, caps, mtu, client, server, 4096)
+    }
+    fn with_mailbox(
+        config: TcpConfig,
+        caps: OffloadCaps,
+        mtu: usize,
+        client: &str,
+        server: &str,
+        capacity: usize,
+    ) -> Self {
         let (poller, waker) = Poller::new().unwrap();
         let pool = BufPool::new(64 << 20);
         let counters = Arc::new(Counters::default());
         let em = Emitter::new(pool.clone(), 0, caps, mtu);
-        let mut core = TcpCore::new(config, em, counters.clone(), waker, 4096);
+        let mut core = TcpCore::new(config, em, counters.clone(), waker, capacity);
         core.isn_override = Some(ISS);
         Self {
             core,
@@ -1669,6 +1682,144 @@ fn busy_connections_share_the_send_buffer() {
     assert_eq!(queue(&mut t, &mut b, 256 << 10), 128 << 10);
     // A is over its share now.
     assert!(a.send.as_mut().poll_ready(&mut cx()).is_pending());
+}
+
+#[derive(Default)]
+struct WakeCount(AtomicUsize);
+impl Wake for WakeCount {
+    fn wake(self: Arc<Self>) {
+        self.0.fetch_add(1, SeqCst);
+    }
+}
+
+#[test]
+fn send_budget_wakes_when_other_connections_drain() {
+    let mut t = T::new(
+        crate::stack::StackConfig::default()
+            .with_compact_memory()
+            .tcp,
+    );
+    let mut streams: Vec<_> = (40000..40008)
+        .map(|port| {
+            t.client.set_port(port);
+            t.established()
+        })
+        .collect();
+    let block = vec![1; 256 << 10];
+    for d in &mut streams {
+        send(&mut t, d, &block);
+    }
+    t.step();
+    let wakes = Arc::new(WakeCount::default());
+    let waker = Waker::from(wakes.clone());
+    let mut cx = Context::from_waker(&waker);
+    let a = &mut streams[0].send;
+    assert!(a.as_mut().poll_ready(&mut cx).is_pending());
+    // A partial ACK on another stream doesn't change A's share.
+    t.send(Seg::new(C1, S1 + 1, ACK));
+    assert_eq!(wakes.0.load(SeqCst), 0);
+    for port in 40001..40008 {
+        t.client.set_port(port);
+        t.send(Seg::new(C1, 0, RST));
+    }
+    // Nothing happened on A itself. Only poll it again after a wake.
+    assert_eq!(wakes.0.load(SeqCst), 1);
+    assert!(matches!(
+        a.as_mut().poll_ready(&mut cx),
+        Poll::Ready(Ok(()))
+    ));
+}
+
+#[test]
+fn send_budget_ack_wakes_only_senders_with_room() {
+    let mut t = T::new(
+        TcpConfig::default()
+            .with_send_buffer_total(12_000)
+            .with_send_share_floor(0),
+    );
+    let mut a = t.established();
+    t.client.set_port(40001);
+    let mut b = t.established();
+    t.client.set_port(40002);
+    let mut c = t.established();
+    send(&mut t, &mut a, &[0; 4000]);
+    send(&mut t, &mut b, &[0; 6000]);
+    send(&mut t, &mut c, &[0; 1000]);
+    t.step();
+    let aw = Arc::new(WakeCount::default());
+    let bw = Arc::new(WakeCount::default());
+    for (d, count) in [(&mut a, &aw), (&mut b, &bw)] {
+        let waker = Waker::from(count.clone());
+        assert!(
+            d.send
+                .as_mut()
+                .poll_ready(&mut Context::from_waker(&waker))
+                .is_pending()
+        );
+    }
+    // C's ACK arrives before the loop takes the wait requests. The share
+    // grows from 4000 to 6000, which still leaves B exactly full.
+    t.send(Seg::new(C1, S1 + 1000, ACK));
+    assert_eq!(aw.0.load(SeqCst), 1);
+    assert_eq!(bw.0.load(SeqCst), 0);
+    // Now the balance falls to half the budget and pressure lifts.
+    t.client.set_port(40000);
+    t.send(Seg::new(C1, S1 + 4000, ACK));
+    assert_eq!(bw.0.load(SeqCst), 1);
+}
+
+fn small_mailbox(capacity: usize) -> T {
+    T::with_mailbox(
+        TcpConfig::default(),
+        OffloadCaps::default(),
+        1500,
+        "10.0.0.2:40000",
+        "192.0.2.1:443",
+        capacity,
+    )
+}
+
+fn send_budget(t: &T) -> (i64, usize) {
+    let global = &t.core.env.global;
+    (global.tx_queued.load(SeqCst), global.tx_busy.load(SeqCst))
+}
+
+#[test]
+fn send_budget_reclaims_pending_data_when_the_mailbox_is_full() {
+    let mut t = small_mailbox(1);
+    let mut d = t.established();
+    send(&mut t, &mut d, b"a");
+    send(&mut t, &mut d, b"bc");
+    assert!(d.send.as_mut().poll_flush(&mut cx()).is_pending());
+    assert_eq!(send_budget(&t), (3, 1));
+    drop(d);
+    t.step();
+    assert_eq!(t.core.len(), 0);
+    assert_eq!(send_budget(&t), (0, 0));
+}
+
+#[test]
+fn send_budget_reclaims_stale_data_across_slot_reuse() {
+    let mut t = small_mailbox(2);
+    let mut d = t.established();
+    send(&mut t, &mut d, b"a");
+    send(&mut t, &mut d, b"bc");
+    drop(d);
+    // Abort runs before data. Only the first message fits this pass.
+    assert!(t.core.drain(t.now, &mut t.tx, 1));
+    t.core.output(t.now, &mut t.tx, 1, false);
+    t.core.wake();
+    t.out();
+    assert_eq!(t.core.len(), 0);
+    let mut next = t.established();
+    assert_eq!(t.stats().tcp_stale, 1);
+    assert_eq!(send_budget(&t), (0, 0));
+    send(&mut t, &mut next, b"new");
+    t.step();
+    assert_eq!(t.one().payload, b"new");
+    assert_eq!(send_budget(&t), (3, 1));
+    t.send(Seg::new(C1, S1 + 3, ACK));
+    assert_eq!(send_budget(&t), (0, 0));
 }
 
 #[test]
