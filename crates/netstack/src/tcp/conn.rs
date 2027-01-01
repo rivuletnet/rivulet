@@ -415,7 +415,7 @@ pub(crate) struct Conn {
     // Receive side.
     irs: u64,
     rcv_nxt: u64,
-    /// Right edge of the window last advertised.
+    /// Furthest right edge promised to the peer, including earlier ACKs.
     rcv_adv: u64,
     last_ack_sent: u64,
     ooo: Ooo,
@@ -1615,10 +1615,11 @@ impl Conn {
         let wnd = self.rcv_window(env);
         let promised = self.rcv_adv.saturating_sub(self.rcv_nxt);
         let shift = if syn { 0 } else { self.neg.rcv_shift };
-        let unit = 1u64 << shift;
-        // Never move the right edge back (RFC 9293 section 3.8.6.2.2).
-        let field = (wnd >> shift).max(promised.div_ceil(unit)).min(0xffff);
-        self.rcv_adv = self.rcv_nxt + (field << shift);
+        // Rounding up on every sub-unit ACK would grow the window even
+        // with a stalled reader. Round down on the wire but still accept
+        // everything covered by earlier advertisements (RFC 7323 §2.4).
+        let field = (wnd.max(promised) >> shift).min(0xffff);
+        self.rcv_adv = self.rcv_adv.max(self.rcv_nxt + (field << shift));
         self.arm_window_notify(env);
         field as u16
     }

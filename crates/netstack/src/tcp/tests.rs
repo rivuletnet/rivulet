@@ -691,6 +691,37 @@ fn window_scale_is_negotiated_and_capped() {
 }
 
 #[test]
+fn scaled_window_does_not_grant_credit_for_rounding() {
+    // The SYN-ACK promises 8192 bytes. Each subsequent window unit is
+    // eight bytes. Keep the reader stalled across sub-unit ACKs.
+    let mut t = T::new(TcpConfig::default().with_recv_buffer(8192, 256 << 10));
+    let mut d = t.establish(Seg::syn(IRS));
+    t.out();
+    let mut seq = C1;
+    for _ in 0..16 {
+        t.send(Seg::new(seq, S1, ACK).data(&[1]));
+        seq += 1;
+    }
+    let acks = t.out();
+    let last = acks.last().unwrap();
+    assert_eq!(last.ack + u32::from(last.window) * 8, C1 + 8192);
+    // Leave two bytes in the original window. A scaled zero cannot
+    // revoke our promise to accept them if they are already in flight.
+    for chunk in [1; 8190 - 16].chunks(1024) {
+        t.send(Seg::new(seq, S1, ACK).data(chunk));
+        seq += chunk.len() as u32;
+    }
+    let acks = t.out();
+    let last = acks.last().unwrap();
+    assert_eq!((last.ack, last.window), (C1 + 8190, 0));
+    t.send(Seg::new(seq, S1, ACK).data(&[1, 1]));
+    let Poll::Ready(Ok(Some(all))) = recv(&mut d) else {
+        panic!("expected queued data")
+    };
+    assert_eq!(all.as_slice().len(), 8192);
+}
+
+#[test]
 fn slow_reader_closes_the_window_and_reading_reopens_it() {
     // 8 KiB of window, no growth, so the numbers are easy.
     let config = TcpConfig::default().with_recv_buffer(8192, 8192);
