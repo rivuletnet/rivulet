@@ -450,6 +450,40 @@ async fn transfer_files(mut client: Client) {
 
 #[cfg(windows)]
 #[tokio::test]
+async fn disconnect_ends_file_passing_but_keeps_the_copy() -> io::Result<()> {
+    use rivulet_windows::pipe::{FileAccess, PipeClient};
+    use std::os::windows::io::{AsHandle, AsRawHandle};
+    use tokio::net::windows::named_pipe::ServerOptions;
+
+    let dir = tempfile::tempdir()?;
+    let path = local::socket_path(dir.path());
+    let mut server = ServerOptions::new()
+        .first_pipe_instance(true)
+        .reject_remote_clients(true)
+        .create(&path)?;
+    let mut client = local::connect(&path).await?;
+    server.connect().await?;
+    let peer = PipeClient::identify(server.as_handle())?;
+    let file = tempfile::tempfile_in(dir.path())?;
+    let handle = file.as_raw_handle() as u64;
+    client.write_u64(handle).await?;
+    let mut copy = peer.file(server.read_u64().await?, FileAccess::Write)?;
+
+    // The process and the handle stay live after the connection goes away.
+    drop(client);
+    let end = timeout(Duration::from_secs(3), server.read_u8()).await?;
+    assert!(
+        matches!(end, Err(e) if matches!(e.kind(), io::ErrorKind::UnexpectedEof | io::ErrorKind::BrokenPipe))
+    );
+    assert!(peer.file(handle, FileAccess::Write).is_err());
+    drop(file);
+    std::io::Write::write_all(&mut copy, b"still open")?;
+    assert_eq!(copy.metadata()?.len(), 10);
+    Ok(())
+}
+
+#[cfg(windows)]
+#[tokio::test]
 async fn only_the_current_local_taildrop_request_can_use_a_file_handle() {
     use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
     let fx = Fixture::start(ServerOptions::default()).await;

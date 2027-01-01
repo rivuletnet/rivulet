@@ -17,8 +17,9 @@ use windows_sys::{
     Wdk::{
         Foundation::{NtQueryObject, ObjectBasicInformation},
         Storage::FileSystem::{
-            FILE_MODE_INFORMATION, FILE_SYNCHRONOUS_IO_ALERT, FILE_SYNCHRONOUS_IO_NONALERT,
-            FileModeInformation, NtQueryInformationFile,
+            FILE_MODE_INFORMATION, FILE_PIPE_CONNECTED_STATE, FILE_PIPE_LOCAL_INFORMATION,
+            FILE_SYNCHRONOUS_IO_ALERT, FILE_SYNCHRONOUS_IO_NONALERT, FileModeInformation,
+            FilePipeLocalInformation, NtQueryInformationFile,
         },
     },
     Win32::{
@@ -121,6 +122,7 @@ impl PipeClient {
         if handle == 0 || handle > i32::MAX as u64 {
             return Err(io::ErrorKind::InvalidInput.into());
         }
+        self.check_connected()?;
         let caller = client_token(self.pipe.as_handle())?;
         let process = self.process.as_raw_handle();
         let owner = Token::query(self.process.as_handle())?;
@@ -157,6 +159,9 @@ impl PipeClient {
         })?;
         // SAFETY: the successful duplication returned a new handle we own.
         let copy = unsafe { OwnedHandle::from_raw_handle(copy) };
+        // Cancellation can close the pipe and free the handle number while
+        // we check access. Discard the copy before doing any I/O in that case.
+        self.check_connected()?;
         // SAFETY: the handle is live; non-files and pipes are refused.
         if unsafe { GetFileType(copy.as_raw_handle()) } != FILE_TYPE_DISK
             || !synchronous(copy.as_handle())?
@@ -172,6 +177,27 @@ impl PipeClient {
             return Err(io::ErrorKind::InvalidInput.into());
         }
         Ok(file)
+    }
+
+    // The pipe retains the PID and identification token after its client
+    // closes, even with no more bytes to read. Check the actual pipe state.
+    fn check_connected(&self) -> io::Result<()> {
+        let mut status = IO_STATUS_BLOCK::default();
+        let mut info = FILE_PIPE_LOCAL_INFORMATION::default();
+        // SAFETY: a live pipe and buffers for the status and local information.
+        check_status(unsafe {
+            NtQueryInformationFile(
+                self.pipe.as_raw_handle(),
+                &mut status,
+                (&raw mut info).cast(),
+                size_of_val(&info) as u32,
+                FilePipeLocalInformation,
+            )
+        })?;
+        if info.NamedPipeState != FILE_PIPE_CONNECTED_STATE {
+            return Err(io::ErrorKind::BrokenPipe.into());
+        }
+        Ok(())
     }
 }
 
@@ -268,6 +294,31 @@ mod tests {
     use windows_sys::Win32::Security::{DuplicateToken, SecurityIdentification};
 
     #[test]
+    fn a_duplicate_can_have_less_access_than_the_open_file() -> io::Result<()> {
+        use windows_sys::Win32::Storage::FileSystem::FILE_READ_ATTRIBUTES;
+        let file = File::open(std::env::current_exe()?)?;
+        let mut copy = ptr::null_mut();
+        // SAFETY: duplicate our own test file with only metadata access.
+        let attributes = unsafe {
+            let me = GetCurrentProcess();
+            succeeded(DuplicateHandle(
+                me,
+                file.as_raw_handle(),
+                me,
+                &mut copy,
+                FILE_READ_ATTRIBUTES,
+                0,
+                0,
+            ))?;
+            File::from_raw_handle(copy)
+        };
+        assert!(FileAccess::Read.allows(&file)?);
+        assert!(!FileAccess::Read.allows(&attributes)?);
+        assert!(!FileAccess::Write.allows(&attributes)?);
+        Ok(())
+    }
+
+    #[test]
     fn identification_must_grant_the_duplicate_right() -> io::Result<()> {
         let me = Token::current()?;
         let mut handle = ptr::null_mut();
@@ -280,12 +331,16 @@ mod tests {
             ))?;
             Token::from(OwnedHandle::from_raw_handle(handle))
         };
-        let process = OwnedHandle::from(Process::current()?);
+        let process = OwnedHandle::from(Process::open_for(std::process::id(), READ_CONTROL)?);
         assert!(may_duplicate(&caller, process.as_handle())?);
 
-        // Exercise denial on a disposable kernel object without changing
-        // the permissions of a running process. Our own handle stays valid.
-        let private = Event::auto_reset()?;
+        // Unlike an unnamed event, a named event has a security descriptor.
+        // Exercise denial without changing a running process's permissions.
+        let private = Event::named(&format!(
+            r"Local\rivulet-test-duplicate-{}-{}",
+            std::process::id(),
+            Process::current()?.started()?,
+        ))?;
         Descriptor::parse("D:P(D;;GA;;;WD)")?.apply_to(private.as_handle())?;
         assert!(!may_duplicate(&caller, private.as_handle())?);
         Ok(())
