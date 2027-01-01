@@ -431,6 +431,10 @@ impl Packets {
             let mut config = StackConfig::default().with_pool(pool);
             if self.compact {
                 config = config.with_compact_tunnel_memory();
+            } else {
+                // IP packets share the outer path with parity and feedback.
+                // Bound the aggregate flight across competing TCP senders.
+                config.tcp.recv_buffer_total = config.tcp.recv_buffer_total.min(4 << 20);
             }
             let (stack, port) = ChannelStack::new(channel, config);
             let handle = stack.handle();

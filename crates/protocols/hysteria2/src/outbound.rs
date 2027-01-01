@@ -212,6 +212,11 @@ impl Connector {
         let index = crypto::random_u64() as usize % self.ports.len();
         let address = SocketAddr::new(ip, self.ports[index]);
         let mut transport = stream_transport(self.compact);
+        if self.compact {
+            // Leave room for MAX_DATA to travel back when several streams
+            // share a fast path. This connection used to have no byte cap.
+            transport.receive_window((6u32 << 20).into());
+        }
         transport.smooth_datagrams(true);
         // Keep a quiet tunnel warm between requests. The pool still retires
         // unused sessions independently of transport traffic.
