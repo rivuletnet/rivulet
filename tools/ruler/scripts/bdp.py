@@ -129,6 +129,33 @@ private_key_path = "key.pem"
     return ["vpn.toml", "hosts.toml", "--jobs", "2"]
 
 
+def sing_box_config(kind, node, profile, device):
+    config = dict(log=dict(level="warn"),
+                  inbounds=[dict(type="socks", listen="127.0.0.1", listen_port=PROXY)],
+                  route=dict(final="lab"))
+    if kind == "wireguard":
+        endpoint = dict(profile["endpoints"][0], **device["endpoints"]["lab"])
+        endpoint["tag"] = endpoint.pop("name")
+        endpoint["mtu"] = 1420
+        config["endpoints"] = [endpoint]
+    else:
+        outbound = dict(node)
+        outbound["tag"] = outbound.pop("name")
+        if kind == "direct":
+            del outbound["server"]
+        else:
+            outbound.update(server=PEER, server_port=PORT)
+        if kind == "socks":
+            outbound["version"] = "5"
+        if kind == "naive":
+            # Only compare H2. Cronet uses TCP unless QUIC is requested.
+            del outbound["http_version"]
+        if kind == "snell6":
+            outbound.update(type="snell", version=6, mode="default")
+        config["outbounds"] = [outbound]
+    Path("sing-box.json").write_text(json.dumps(config))
+
+
 def configure(opts, ns):
     protocol = opts["case"]["protocol"]
     kind, _, version = protocol.partition("-")
@@ -197,10 +224,15 @@ def configure(opts, ns):
             inbound.update(ss)
         Path("server.json").write_text(json.dumps(dict(log=dict(level="error"), inbounds=[inbound])))
         args = ["run", "-c", "server.json"]
+    if kind == "vmess":
+        node["security"] = "aes-128-gcm"
     if opts["server"]:
         profile["nodes"] = [node]
     profile["rules"] = [dict(ip_cidr=dest + "/32", to="direct" if expected == CLIENT else "lab")]
     client_env = os.environ.copy()
+    if opts["case"]["client"] == "sing-box":
+        sing_box_config(kind, node, profile, device)
+        return dest, expected, args, peer_env, client_env
     for part in ("state", "runtime", "config", "cache"):
         Path(part).mkdir(mode=0o700)
         client_env[f"RIVULET_{part.upper()}_DIR"] = str(Path(part).resolve())
@@ -369,7 +401,11 @@ def main(opts):
         if opts["server"]:
             peer = stack.enter_context(process(ns + [opts["server"]] + args, peer_env))
         if not raw:
-            args = ["taskset", "-c", opts["client_cpus"], opts["binary"], "run", "--log-level", "warn"]
+            args = ["taskset", "-c", opts["client_cpus"], opts["binary"], "run"]
+            if case["client"] == "sing-box":
+                args += ["-c", "sing-box.json", "--disable-color"]
+            else:
+                args += ["--log-level", "warn"]
             if opts["shape"]:
                 # No privileged service is installed. The scope lives only as long as the client.
                 derive = case["protocol"].startswith("tsubasa")

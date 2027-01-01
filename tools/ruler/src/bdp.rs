@@ -2,7 +2,7 @@
 //! Run one isolated worker per sample so even the warm-up starts with a fresh tunnel.
 use crate::{
     GuardArgs,
-    adapter::{Adapter, Rivulet},
+    adapter::{Adapter, Rivulet, SingBox},
     fetch, guard, pin, shape, tsubasa, util,
 };
 use serde::{Deserialize, Serialize};
@@ -59,6 +59,7 @@ can put a sample slightly above 100%. Efficiency is n/a without wire traffic.
 Examples:
   sudo rivulet-ruler bdp --protocols raw,direct
   sudo rivulet-ruler bdp --protocols tsubasa-streams,hysteria2 --flows 4
+  sudo rivulet-ruler bdp --sing-box --protocols wireguard,tuic --rounds 2
   sudo rivulet-ruler bdp --baseline /path/to/previous/rivulet --rounds 3"
 )]
 pub struct Args {
@@ -74,6 +75,10 @@ pub struct Args {
     /// Also run this release binary, alternating order between rounds.
     #[arg(long)]
     baseline: Option<PathBuf>,
+    /// Compare with the verified sing-box fixture. With all, select only
+    /// matched protocols. Uses normal memory settings for both clients.
+    #[arg(long, conflicts_with_all = ["baseline", "shape"])]
+    sing_box: bool,
     /// Base round trip in milliseconds, split equally over the two directions.
     #[arg(long, default_value_t = 180, value_parser = clap::value_parser!(u32).range(1..=1000))]
     rtt_ms: u32,
@@ -101,8 +106,29 @@ pub struct Args {
     guard: GuardArgs,
 }
 
-fn protocols(names: &[String]) -> Result<Vec<&str>, String> {
-    let supported = |name: &str| !name.starts_with("snell") || cfg!(target_arch = "aarch64");
+fn protocols(names: &[String], sing_box: bool) -> Result<Vec<&str>, String> {
+    let supported = |name: &str| {
+        (!name.starts_with("snell") || cfg!(target_arch = "aarch64"))
+            && (!sing_box
+                || matches!(
+                    name,
+                    "raw"
+                        | "direct"
+                        | "wireguard"
+                        | "snell6"
+                        | "vless"
+                        | "vmess"
+                        | "trojan"
+                        | "ss"
+                        | "ss2022"
+                        | "anytls"
+                        | "socks"
+                        | "http"
+                        | "naive-h2"
+                        | "hysteria2"
+                        | "tuic"
+                ))
+    };
     if names == ["all"] {
         return Ok(PROTOCOLS.iter().copied().filter(|p| supported(p)).collect());
     }
@@ -110,7 +136,12 @@ fn protocols(names: &[String]) -> Result<Vec<&str>, String> {
         if !PROTOCOLS.contains(&name.as_str()) || !supported(name) {
             return Err(format!(
                 "unsupported protocol {name:?}; choose from {} (Snell needs arm64)",
-                PROTOCOLS.join(", ")
+                PROTOCOLS
+                    .iter()
+                    .copied()
+                    .filter(|p| supported(p))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ));
         }
     }
@@ -261,7 +292,7 @@ fn record(file: &mut File, row: &Value) -> Result<(), String> {
 }
 
 pub fn run(args: Args) -> Result<ExitCode, String> {
-    let protocols = protocols(&args.protocols)?;
+    let protocols = protocols(&args.protocols, args.sing_box)?;
     if !rustix::process::geteuid().is_root() {
         return Err("bdp requires root in an isolated Linux VM".into());
     }
@@ -274,13 +305,25 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
     if !cpus.active() {
         return Err("bdp needs at least two CPUs".into());
     }
-    let mut binaries = vec![("rivulet", Rivulet::new(&root, args.rivulet, false)?)];
-    if let Some(path) = args.baseline {
-        binaries.push(("baseline", Rivulet::baseline(&root, path)?));
-    }
     let mut hashes = BTreeMap::new();
-    for (name, binary) in &binaries {
-        hashes.insert(name.to_string(), binary.program().sha256.clone());
+    let client = Rivulet::new(&root, args.rivulet, false)?;
+    let mut binaries = vec![("rivulet", client.path().to_owned())];
+    hashes.insert("rivulet".to_owned(), client.program().sha256.clone());
+    if let Some(path) = args.baseline {
+        let old = Rivulet::baseline(&root, path)?;
+        binaries.push(("baseline", old.path().to_owned()));
+        hashes.insert("baseline".to_owned(), old.program().sha256.clone());
+    } else if args.sing_box {
+        let other = SingBox::new(&root, None)?;
+        binaries.push(("sing-box", other.path().to_owned()));
+        hashes.insert("sing-box".to_owned(), other.program().sha256.clone());
+        if protocols.contains(&"naive-h2") {
+            let lib = fetch::cronet_path(&root);
+            hashes.insert(
+                util::display_path(&lib, &root),
+                fetch::verify_installed(&lib)?,
+            );
+        }
     }
     for protocol in &protocols {
         if let Some(peer) = server(&root, protocol)? {
@@ -308,6 +351,9 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
         "memory_high":shape::MEMORY_HIGH, "client_cpus":pin::list(&cpus.client),
         "driver_cpus":pin::list(&cpus.driver), "warmup_seconds":4, "seconds":10,
     });
+    if args.sing_box {
+        params["sing_box_version"] = json!(fetch::SING_BOX_VERSION);
+    }
     record(
         &mut file,
         &json!({"type":"environment","version":1,"settings":params,
@@ -319,20 +365,21 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
     let mut failed = false;
     let mut count = 0;
     for round in 1..=args.rounds {
+        // Alternate within a sweep and reverse each pair on the next sweep.
+        let mut order = binaries.clone();
         for &protocol in &protocols {
             params["server"] = json!(server(&root, protocol)?);
             for direction in &args.direction {
                 for &flows in &args.flows {
-                    for (name, binary) in &binaries {
-                        if protocol == "raw" && *name == "baseline" {
+                    for (name, binary) in &order {
+                        if protocol == "raw" && *name != "rivulet" {
                             continue;
                         }
                         let name = if protocol == "raw" { "kernel" } else { *name };
                         let label = format!("{round} {name} {protocol} {direction} x{flows}");
                         let mut row = json!({"type":"sample","round":round,"client":name,"protocol":protocol,"direction":direction,"flows":flows});
                         params["case"] = row.clone();
-                        params["binary"] =
-                            json!(binary.path().canonicalize().map_err(|e| e.to_string())?);
+                        params["binary"] = json!(binary.canonicalize().map_err(|e| e.to_string())?);
                         let start = Instant::now();
                         print!("{label}: ");
                         let verdict = sample(&params, flows, args.rate_mbps, &mut row)
@@ -356,6 +403,9 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
                         row["disturbed"] = json!(disturbed);
                         record(&mut file, &row)?;
                     }
+                    if protocol != "raw" {
+                        order.reverse();
+                    }
                 }
             }
         }
@@ -372,6 +422,16 @@ pub fn run(args: Args) -> Result<ExitCode, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn comparison_only_selects_matching_transports() {
+        let all = ["all".to_owned()];
+        let paired = protocols(&all, true).unwrap();
+        assert!(paired.contains(&"wireguard"));
+        assert!(!paired.contains(&"naive-h3"));
+        assert!(protocols(&["tsubasa".to_owned()], true).is_err());
+        assert!(protocols(&all, false).unwrap().contains(&"tsubasa"));
+    }
+
     #[test]
     fn distinguish_unused_capacity_from_transport_overhead() {
         let slices = vec![vec![10_000_000]; 10];
