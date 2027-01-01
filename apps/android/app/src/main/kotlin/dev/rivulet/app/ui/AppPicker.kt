@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -72,7 +74,7 @@ fun RuleAppsScreen(model: RulesModel, row: Long, nav: NavHostController) {
         AppPicker(
             chosen, padding, noteColor = Data.colors.reject, checked = { it.pkg in chosen },
             // The kernel cannot tell which of these a connection is from, so a rule never matches them.
-            note = { a -> if (a.shared.isEmpty()) null else "共用 UID，规则认不出" }, selectable = { it.shared.isEmpty() },
+            note = { a -> if (a.shared.isEmpty()) null else tr(S.rules_can_t_distinguish_apps_with_the) }, selectable = { it.shared.isEmpty() },
         ) { app, on ->
             model.updateDraft { d -> d.copy(rows = d.rows.map { if (it.id == row) it.choosing(app.pkg, on) else it }) }
         }
@@ -88,13 +90,13 @@ fun VpnAppsScreen(model: VpnAppsModel, error: String?, busy: Boolean, nav: NavHo
     val leave = discardGuard(model.changed && !busy, back, discard = model::discard)
     val shown = model.shown
     SubScaffold(
-        "进 VPN 的应用", nav, onBack = leave, wash = Wash.Page,
+        tr(S.apps_using_vpn), nav, onBack = leave, wash = Wash.Page,
         bottomBar = { EditBar(model.actions(error, busy, back::go)) },
     ) { padding ->
         AppPicker(
             shown.packages, padding, enabled = model.editable, listed = shown.mode != AppScope.Mode.All,
             checked = { AppChoices.covers(shown.packages, it) },
-            note = { a -> if (a.shared.isEmpty()) null else "一起生效：" + a.shared.joinToString("、") { it.name } },
+            note = { a -> if (a.shared.isEmpty()) null else tr(S.also_applies_to) + a.shared.joinToString("、") { it.name } },
             header = {
                 Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
                     Segments(AppScope.Mode.entries, shown.mode, { it.title }, enabled = model.editable) { model.choose(it) }
@@ -111,13 +113,13 @@ fun VpnAppsScreen(model: VpnAppsModel, error: String?, busy: Boolean, nav: NavHo
 private fun VpnAppsModel.actions(error: String?, busy: Boolean, done: () -> Unit): EditActions {
     val waits = pending && !changed
     return EditActions(
-        shows = changed || waits || error != null || busy, ready = waits || changed && problem == null && editable, title = if (waits) "重新连接" else "保存并重新连接",
+        shows = changed || waits || error != null || busy, ready = waits || changed && problem == null && editable, title = if (waits) tr(S.reconnect) else tr(S.save_and_reconnect),
         save = { if (waits) reconnect() else save(done) }, discard = if (changed) ::discard else null, message = error ?: problem ?: if (waits) NOT_YET else null, busy = busy,
     )
 }
 
 /** Saved, and the VPN that runs was built before. */
-internal const val NOT_YET = "重新连接后生效"
+internal val NOT_YET: String get() = tr(S.takes_effect_on_reconnect)
 
 /**
  * The apps of this phone to choose from: a search, whether the system's own show, then the
@@ -166,7 +168,7 @@ private fun AppPicker(
         item(key = "tools") {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FindField(query, Modifier.weight(1f)) { query = it }
-                ToggleChip(selected = system, onClick = { system = !system }, label = { Text("系统应用") })
+                ToggleChip(selected = system, onClick = { system = !system }, label = { Text(tr(S.system_apps)) })
             }
         }
         if (chooseChinese != null) item(key = "chinese") {
@@ -178,7 +180,7 @@ private fun AppPicker(
                     chooseChinese(left.map { it.pkg })
                 },
                 enabled = enabled && left.isNotEmpty(), modifier = Modifier.padding(horizontal = 16.dp),
-            ) { Text(if (left.isEmpty()) "选中国内应用" else "选中国内应用 ${left.size}", style = MaterialTheme.typography.labelLarge.tabular) }
+            ) { Text(if (left.isEmpty()) tr(S.select_chinese_apps) else tr(S.select_chinese_apps_64, left.size), style = MaterialTheme.typography.labelLarge.tabular) }
         }
         if (listing == null) {
             item(key = "loading") {
@@ -191,19 +193,19 @@ private fun AppPicker(
             AppRow(a.name, a.pkg, a.pkg, note(a), noteColor, on, enabled && (on || selectable(a))) { toggle(a, it) }
         }
         if (listing.chosen.isNotEmpty() || listing.missing.isNotEmpty()) {
-            heading("已选", selected.size)
+            heading(tr(S.selected), selected.size)
             items(listing.chosen, key = { it.pkg }, contentType = { "app" }, itemContent = row)
             items(listing.missing, key = { it }, contentType = { "app" }) { pkg ->
-                AppRow(pkg, null, "未安装", null, noteColor, pkg in selected, enabled) { toggle(InstalledApp(pkg, pkg), it) }
+                AppRow(pkg, null, tr(S.not_installed), null, noteColor, pkg in selected, enabled) { toggle(InstalledApp(pkg, pkg), it) }
             }
         }
         if (listing.others.isNotEmpty()) {
-            if (listing.chosen.isNotEmpty() || listing.missing.isNotEmpty()) heading("其他", listing.others.size)
+            if (listing.chosen.isNotEmpty() || listing.missing.isNotEmpty()) heading(tr(S.other), listing.others.size)
             items(listing.others, key = { it.pkg }, contentType = { "app" }, itemContent = row)
         }
         if (listing.chosen.isEmpty() && listing.missing.isEmpty() && listing.others.isEmpty()) {
             item(key = "none") {
-                Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) { Text("没有匹配的应用", color = Data.colors.t3) }
+                Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) { Text(tr(S.no_matching_apps), color = Data.colors.t3) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +97,7 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                 StatusDot(dot)
                 Spacer(Modifier.width(8.dp))
                 Text(wg.stateText, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = tr(S.settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Column(Modifier.padding(start = 18.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!wg.works) {
@@ -104,7 +106,7 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                             val fields = model.store.catalog.deviceEndpointFields()
                             Caption("缺 " + wg.missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
-                        QuietButton(onClick = settings) { Text("设置") }
+                        QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
                     return@Column
                 }
@@ -190,7 +192,7 @@ fun WireGuardPeerScreen(model: EndpointModel, endpoint: String, key: String, nav
             item {
                 Block("状态") {
                     Row {
-                        Key("连接")
+                        Key(tr(S.connections))
                         when (p.online) {
                             true -> Text("在线", color = Data.colors.ok)
                             false -> Text("离线", color = MaterialTheme.colorScheme.onSurfaceVariant)

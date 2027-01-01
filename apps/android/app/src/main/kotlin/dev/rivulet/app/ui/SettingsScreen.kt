@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.rivulet.app.BuildConfig
+import dev.rivulet.app.Language
 import dev.rivulet.app.RivuletApplication
 import dev.rivulet.app.logic.Phrase
 import dev.rivulet.app.model.UpdateModel
@@ -54,30 +57,49 @@ fun SettingsScreen(app: RivuletApplication, vpnApps: VpnAppsModel, contentPaddin
             FormSection(header = "VPN") {
                 val open = app.store.status.isOpen
                 val problem = vpnApps.savedProblem ?: NOT_YET.takeIf { vpnApps.pending }
-                SettingRow("进 VPN 的应用", if (open) vpnApps.saved.summary else "没有连上", problem?.takeIf { open }, onClick = openApps)
+                SettingRow(tr(S.apps_using_vpn), if (open) vpnApps.saved.summary else tr(S.disconnected), problem?.takeIf { open }, onClick = openApps)
                 FormDivider()
                 kept?.let { k ->
-                    SwitchRow("开机时启动", k.startAtBoot) { app.link.set(VpnSettings.START_AT_BOOT, it) }
+                    SwitchRow(tr(S.start_at_boot), k.startAtBoot) { app.link.set(VpnSettings.START_AT_BOOT, it) }
                     FormDivider()
                 }
-                FormValueRow(KEEP_ALIVE, if (keep.done) "已设好" else "没设好", openKeepAlive, if (keep.done) colors.t3 else colors.reject)
+                FormValueRow(KEEP_ALIVE, if (keep.done) tr(S.set_up) else tr(S.not_set_up), openKeepAlive, if (keep.done) colors.t3 else colors.reject)
                 FormDivider()
                 if (RivuletTile.canAsk && kept?.tileAdded == false) {
                     FormValueRow(QUICK_SWITCH, "", { RivuletTile.ask(context, app.link) }, chevron = false)
                     FormDivider()
                 }
                 // The way from the page that opens to the switch is each maker's own.
-                FormValueRow("始终开启的 VPN", if (kept?.alwaysOn == true) "已打开" else "系统设置", { Background.open(context, Background.vpnSettings()) })
+                FormValueRow(tr(S.always_on_vpn), if (kept?.alwaysOn == true) tr(S.enabled) else tr(S.system_settings), { Background.open(context, Background.vpnSettings()) })
             }
         }
         item(key = "notifications") {
             FormSection {
-                if (notifications?.ask?.allowed == false) FormValueRow("通知", "没打开", openNotifications, colors.reject)
-                else FormValueRow("通知", notifications?.let { "已开 ${it.count} 项" }.orEmpty(), openNotifications)
+                if (notifications?.ask?.allowed == false) FormValueRow(tr(S.notifications), tr(S.disabled), openNotifications, colors.reject)
+                else FormValueRow(tr(S.notifications), notifications?.let { tr(S.enabled_38, it.count) }.orEmpty(), openNotifications)
             }
         }
+        item(key = "language") { LanguageSetting(app) }
         item(key = "appearance") { Appearance(app.settings.wash) { app.settings.wash = it } }
         item(key = "about") { About(kernelVersion(app), openGuide.takeIf { app.sample == null }, app.updates, openLicenses) }
+    }
+}
+
+@Composable
+internal fun LanguageSetting(app: RivuletApplication) {
+    var expanded by remember { mutableStateOf(false) }
+    val labels = listOf(tr(S.follow_system), "简体中文", "English", "Русский")
+    FormSection {
+        FormValueRow(tr(S.language), labels[Language.choices.indexOf(Language.choice)], { expanded = true })
+        Menu(expanded, { expanded = false }) {
+            Language.choices.forEachIndexed { index, choice ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(labels[index]) },
+                    trailingIcon = { if (choice == Language.choice) Icon(Icons.Outlined.Check, contentDescription = null) },
+                    onClick = { expanded = false; Language.select(app, choice) },
+                )
+            }
+        }
     }
 }
 
@@ -93,7 +115,7 @@ internal fun About(kernel: String, openGuide: (() -> Unit)?, updates: UpdateMode
             copied = false
         }
     }
-    FormSection(header = "关于") {
+    FormSection(header = tr(S.about)) {
         val update = updates?.store?.update
         if (update == null) FormValueRow("Rivulet", BuildConfig.VERSION_NAME)
         else {
@@ -102,26 +124,30 @@ internal fun About(kernel: String, openGuide: (() -> Unit)?, updates: UpdateMode
             SwitchRow(Phrase.message("update.daily"), updates.store.updatesDaily, onChange = updates.store::checkDaily)
         }
         FormDivider()
-        FormValueRow("内核", kernel)
+        FormValueRow(tr(S.core), kernel)
         FormDivider()
-        FormValueRow("许可证", "GPL-3.0-or-later")
+        FormValueRow(tr(S.license), "GPL-3.0-or-later")
         FormDivider()
         FormValueRow(Phrase.message("open_source_licenses"), "", openLicenses)
         FormDivider()
-        FormRow(onClick = { copy(context, "version", "Rivulet ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n内核 $kernel"); copied = true }) {
-            Text("拷贝版本信息", style = MaterialTheme.typography.bodyLarge, color = colors.accentText, modifier = Modifier.weight(1f))
+        FormRow(onClick = { copy(context, "version", tr(S.rivulet_ncore, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, kernel)); copied = true }) {
+            Text(tr(S.copy_version_info), style = MaterialTheme.typography.bodyLarge, color = colors.accentText, modifier = Modifier.weight(1f))
             Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null, tint = if (copied) colors.ok else colors.accentText, modifier = Modifier.size(20.dp))
         }
+        FormDivider()
+        FormValueRow(tr(S.manual), "", {
+            Background.open(context, listOf(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Language.manual))))
+        })
         if (openGuide == null) return@FormSection
         FormDivider()
-        FormRow(onClick = openGuide) { Text("开始使用 Rivulet", style = MaterialTheme.typography.bodyLarge, color = colors.accentText) }
+        FormRow(onClick = openGuide) { Text(tr(S.get_started_with_rivulet), style = MaterialTheme.typography.bodyLarge, color = colors.accentText) }
     }
 }
 
 private fun kernelVersion(app: RivuletApplication): String {
     val running = app.store.info?.let { it.build.ifEmpty { it.version } }
     if (running != null) return running
-    if (app.sample != null) return "样例"
+    if (app.sample != null) return tr(S.sample)
     return runCatching { dev.rivulet.embed.version() }.getOrDefault("—")
 }
 

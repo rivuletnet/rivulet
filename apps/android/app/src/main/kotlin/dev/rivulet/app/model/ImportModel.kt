@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -441,7 +443,7 @@ class ImportModel(
      * the address. */
     val title: String
         get() = when (val p = preview) {
-            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) Phrase.kind("node") else "配置"
+            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) Phrase.kind("node") else tr(S.configuration)
             is Preview.Nodes -> p.name ?: called ?: (p.nodes as? ImportPlan.Nodes.Source)?.let { ImportPlan.host(it.url) } ?: Phrase.kind("node")
             null -> ""
         }

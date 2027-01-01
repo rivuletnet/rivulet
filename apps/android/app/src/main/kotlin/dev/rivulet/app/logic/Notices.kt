@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Conclusion
 import dev.rivulet.control.ConclusionButton
 import dev.rivulet.control.ConclusionKind
@@ -16,10 +18,12 @@ import dev.rivulet.control.TextTable
  */
 object Notices {
     /** The notification channels' groups: the two levels that notify, and the app's messages. */
-    enum class Group(val id: String, val label: String) {
-        NeedsYou("needs_you", TextTable.level.getValue("needs_you")),
-        TellsWhy("tells_why", TextTable.level.getValue("tells_why")),
-        Messages("messages", "应用消息"),
+    enum class Group(val id: String, private val localized: () -> String) {
+        NeedsYou("needs_you", { TextTable.level.getValue("needs_you") }),
+        TellsWhy("tells_why", { TextTable.level.getValue("tells_why") }),
+        Messages("messages", { tr(S.app_messages) });
+
+        val label: String get() = localized()
     }
 
     /** How much a channel interrupts when it is created; the user can change that later, the app
@@ -28,25 +32,26 @@ object Notices {
 
     /** The notifications by what they are about, each with its switch in the app and its channel of
      * the system's: in the order, the groups and the words of the iPhone's. */
-    enum class Channel(val id: String, val label: String, val group: Group, val weight: Weight = Weight.Plain) {
-        Nodes("attention_nodes", "节点和组", Group.NeedsYou, Weight.High),
-        Network("attention_device", TextTable.objectKind.getValue("network"), Group.NeedsYou),
-        Subscriptions("attention_subscriptions", TextTable.objectKind.getValue("subscription"), Group.NeedsYou),
-        RuleSets("attention_rule_sets", TextTable.objectKind.getValue("rule_set"), Group.NeedsYou),
-        Tailscale("attention_tailscale", "Tailscale", Group.NeedsYou),
-        TellsWhy("attention_slower", TextTable.level.getValue("tells_why"), Group.TellsWhy),
+    enum class Channel(val id: String, private val localized: () -> String, val group: Group, val weight: Weight = Weight.Plain) {
+        Nodes("attention_nodes", { tr(S.nodes_and_groups) }, Group.NeedsYou, Weight.High),
+        Network("attention_device", { TextTable.objectKind.getValue("network") }, Group.NeedsYou),
+        Subscriptions("attention_subscriptions", { TextTable.objectKind.getValue("subscription") }, Group.NeedsYou),
+        RuleSets("attention_rule_sets", { TextTable.objectKind.getValue("rule_set") }, Group.NeedsYou),
+        Tailscale("attention_tailscale", { "Tailscale" }, Group.NeedsYou),
+        TellsWhy("attention_slower", { TextTable.level.getValue("tells_why") }, Group.TellsWhy),
 
         /** Told once as it begins, without a sound. No less important than the others: the system
          * would fold it into the VPN's own, and its button with it. */
-        Viewing("attention_viewing", "有设备在查看", Group.Messages),
+        Viewing("attention_viewing", { tr(S.a_device_is_viewing) }, Group.Messages),
 
         /** Without a sound, as a file asks nothing of the user. */
-        Files("taildrop_received", "收到文件", Group.Messages, Weight.Silent),
-        Revoked("vpn_revoked", TextTable.message.getValue("vpn_revoked"), Group.Messages, Weight.High),
+        Files("taildrop_received", { tr(S.files_received) }, Group.Messages, Weight.Silent),
+        Revoked("vpn_revoked", { TextTable.message.getValue("vpn_revoked") }, Group.Messages, Weight.High),
 
         /** Only in a build that has a source of updates. */
-        Update("software_update", TextTable.message.getValue("update.title"), Group.Messages, Weight.Silent),
-        ;
+        Update("software_update", { TextTable.message.getValue("update.title") }, Group.Messages, Weight.Silent);
+
+        val label: String get() = localized()
 
         /** Whether it is on before the user touches it. */
         val onByDefault: Boolean get() = this != TellsWhy
@@ -124,7 +129,7 @@ object Notices {
 
         /** Asks for the local network permission, or opens the system's settings for it. */
         data object AllowLocalNetwork : Button {
-            override val label: String get() = "允许"
+            override val label: String get() = tr(S.allow)
         }
 
         /** Stops letting the paired device [device] look at this phone (`link.disallow`). */
@@ -134,7 +139,7 @@ object Notices {
 
         /** Opens the app and starts the VPN: the system asks first while another VPN holds it. */
         data object Reconnect : Button {
-            override val label: String get() = "重新连接"
+            override val label: String get() = tr(S.reconnect)
         }
     }
 
@@ -201,7 +206,7 @@ object Notices {
 
     /** Whoever added a tailnet out of curiosity gets rid of it where it asks for its login. */
     private fun unwanted(c: Conclusion): Button? =
-        if (c.kind.raw == "tailscale_needs_login") Button.Open("不要了", Target.RemoveEndpoint(c.`object`.name)) else null
+        if (c.kind.raw == "tailscale_needs_login") Button.Open(tr(S.no_thanks), Target.RemoveEndpoint(c.`object`.name)) else null
 
     /** The channel a conclusion of [kind] is notified on, by its level; none for a network that
      * wants a login, as the system opens the login page itself. */

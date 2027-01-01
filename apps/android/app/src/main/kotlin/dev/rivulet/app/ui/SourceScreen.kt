@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -290,7 +292,7 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
                 step.problem != null -> Text(step.problem!!, style = MaterialTheme.typography.bodyLarge, color = Data.colors.reject, maxLines = 1)
             }
             Box {
-                Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = "更多") { menu = true }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = tr(S.more)) { menu = true }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Pending, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(22.dp))
                 }
                 Menu(expanded = menu, onDismissRequest = { menu = false }) {

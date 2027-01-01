@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Change
 import dev.rivulet.control.ConfigImportFormat
 import dev.rivulet.control.ConfigImportStatus
@@ -31,7 +33,7 @@ object ConfigText {
 
     /** Where a generation came from: `启动`, `改了配置文件`, `临时修改`. */
     fun source(s: HistorySource?): String = when (s) {
-        HistorySource.Startup -> "启动"
+        HistorySource.Startup -> tr(S.start)
         HistorySource.StartupChanged -> "启动时配置变了"
         HistorySource.Apply -> "重新读取配置文件"
         HistorySource.Write -> "改了配置文件"

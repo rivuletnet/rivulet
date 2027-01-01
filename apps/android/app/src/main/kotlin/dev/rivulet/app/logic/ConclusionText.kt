@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Conclusion
 import dev.rivulet.control.ConclusionAction
 import dev.rivulet.control.ConclusionButton
@@ -108,9 +110,9 @@ object ConclusionText {
     fun duration(ms: Long): String {
         val s = ms / 1000
         return when {
-            s >= 3600 -> "${s / 3600} 小时" + if (s % 3600 >= 60) " ${s % 3600 / 60} 分" else ""
+            s >= 3600 -> tr(S.h, s / 3600) + if (s % 3600 >= 60) " ${s % 3600 / 60} 分" else ""
             s >= 60 -> "${s / 60} 分"
-            else -> "$s 秒"
+            else -> tr(S.s, s)
         }
     }
 

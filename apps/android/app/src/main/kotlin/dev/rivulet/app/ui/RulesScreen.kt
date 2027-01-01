@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
@@ -575,7 +577,7 @@ private fun QueryCard(model: RulesModel, locate: () -> Unit, page: () -> Unit) {
                 else e.reason?.let { Text(it, style = quiet, color = colors.t3) }
                 FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (model.needsResolution) QuietButton(model::resolveSearch, enabled = !model.resolving) { Text(Phrase.stage("resolve")) }
-                    if (model.writes || model.store.runs) QuietButton({ model.addDestination(); page() }) { Text("改走…") }
+                    if (model.writes || model.store.runs) QuietButton({ model.addDestination(); page() }) { Text(tr(S.route_via_more)) }
                     if (e.rows.isNotEmpty()) QuietButton({ trace = true }) { Text("判定过程") }
                 }
             }
@@ -626,7 +628,7 @@ internal fun outcome(store: KernelStore, e: Explanation): String? = when (val v 
         val groups = if (v.chain.lastOrNull() == v.outbound) v.chain.dropLast(1) else v.chain
         (groups + Labels.outbound(v.outbound)).joinToString(" → ")
     }
-    is Explanation.Verdict.Reject -> if (v.drop) "丢弃" else "拦截"
+    is Explanation.Verdict.Reject -> if (v.drop) "丢弃" else tr(S.block)
     is Explanation.Verdict.Pending -> if (v.need == "resolve") "待解析域名" else "待识别域名"
     is Explanation.Verdict.Error -> v.message
     null -> if (e.matched == null) "无结论" else null

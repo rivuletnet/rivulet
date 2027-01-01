@@ -66,6 +66,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** The app with the sample kernel, for the tests that run the real activity. */
 class TestApplication : RivuletApplication() {
+    override fun systemLanguages() = listOf(java.util.Locale.SIMPLIFIED_CHINESE)
     override fun sampleMode() = true
 
     /** The system's installer. */

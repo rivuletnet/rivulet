@@ -160,8 +160,10 @@ data class LinkTrace(val row: FlowRow, val naming: LinkNaming = LinkNaming.plain
 }
 
 /** The orders a list of connections can be in. */
-enum class LinkOrder(val title: String) {
-    Recent("最近开始"), Ended("最近结束"), DownRate("下载速率"), UpRate("上传速率"), Bytes("累计流量"), Latency("首字节耗时");
+enum class LinkOrder(private val localized: () -> String) {
+    Recent({ "最近开始" }), Ended({ "最近结束" }), DownRate({ "下载速率" }), UpRate({ "上传速率" }), Bytes({ "累计流量" }), Latency({ "首字节耗时" });
+
+    val title: String get() = localized()
 
     /** Follows what goes on in a connection, so the order would never rest by itself. */
     val live: Boolean get() = this == DownRate || this == UpRate || this == Bytes

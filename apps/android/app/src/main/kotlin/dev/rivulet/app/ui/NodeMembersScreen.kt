@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -166,7 +168,7 @@ fun NodeMembersScreen(
             }
             var more by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "更多") }
+                IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = tr(S.more)) }
                 Menu(expanded = more, onDismissRequest = { more = false }) {
                     NodeMarks.Order.entries.filter { store.runs || it != NodeMarks.Order.Latency }.forEach { o ->
                         DropdownMenuItem(
@@ -371,7 +373,7 @@ private fun MemberTile(
         Modifier.fillMaxWidth().clip(shape).background(colors.card).background(tint)
             .then(if (inUse) Modifier.border(1.dp, colors.accentText.copy(alpha = 0.55f), shape) else Modifier)
             .semantics { if (group != null) selected = inUse }
-            .combinedClickable(onLongClick = press, onLongClickLabel = "更多", onClick = use)
+            .combinedClickable(onLongClick = press, onLongClickLabel = tr(S.more), onClick = use)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {

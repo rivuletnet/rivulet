@@ -1,5 +1,7 @@
 package dev.rivulet.app.vpn
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import dev.rivulet.control.KernelTransport
@@ -11,13 +13,13 @@ import java.io.IOException
 /** Connects to the kernel's control socket with Android's `LocalSocket`. */
 class LocalSocketTransport(private val socket: File) : KernelTransport {
     override suspend fun open(): MessageChannel {
-        if (!socket.exists()) throw IOException("内核没有运行")
+        if (!socket.exists()) throw IOException(tr(S.core_isn_t_running))
         val s = LocalSocket()
         try {
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
         } catch (e: IOException) {
             s.close()
-            throw IOException("内核没有运行：${e.message}")
+            throw IOException(tr(S.core_isn_t_running_182, e.message))
         }
         val output = s.outputStream
         return StreamChannel(s.inputStream, output, s) { bytes, fd ->

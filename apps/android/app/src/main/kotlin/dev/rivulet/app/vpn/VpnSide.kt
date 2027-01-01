@@ -79,6 +79,7 @@ class VpnSide(private val app: Application, val scope: CoroutineScope, val paths
 
     /** What may have changed in the system's settings: a permission, whether the VPN is always on. */
     fun recheck() {
+        if (app is dev.rivulet.app.RivuletApplication) dev.rivulet.app.Language.refresh(app)
         runtime.look()
         notified = notifies()
         wifiNames.recheck()

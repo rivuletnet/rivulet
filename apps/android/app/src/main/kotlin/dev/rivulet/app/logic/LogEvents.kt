@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.AttentionItem
 import dev.rivulet.control.AttentionResolution
 import dev.rivulet.control.BatchSocket
@@ -54,9 +56,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * renders a sample of each kind.
  */
 data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Field> = emptyList(), val raw: Boolean = false) {
-    enum class Kind(val title: String) {
-        Config("配置"), Node("节点和选择组"), RuleSet(TextTable.objectKind.getValue("rule_set")), Tailscale("Tailscale"), Dns("DNS"),
-        System("系统和服务"), Other("其他"),
+    enum class Kind(private val localized: () -> String) {
+        Config({ tr(S.configuration) }), Node({ "节点和选择组" }), RuleSet({ TextTable.objectKind.getValue("rule_set") }), Tailscale({ "Tailscale" }), Dns({ "DNS" }),
+        System({ "系统和服务" }), Other({ tr(S.other) });
+
+        val title: String get() = localized()
     }
 
     /** An object a line names, which the page can open. */
@@ -174,7 +178,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             return when {
                 actor == "App" || actor.endsWith(" App") -> "App"
                 actor.startsWith("rivulet ") || actor == "SIGHUP" -> "命令行"
-                actor == "startup" -> "启动"
+                actor == "startup" -> tr(S.start)
                 actor == "expiry" -> "到期"
                 actor.startsWith("rollback to ") -> "回滚"
                 else -> actor
@@ -187,7 +191,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
 
         /** Where a configuration generation came from: its history source, else who applied it. */
         fun origin(c: dev.rivulet.control.ConfigChange): String? = when (c.source?.raw) {
-            "startup", "startup_changed" -> "启动"
+            "startup", "startup_changed" -> tr(S.start)
             "managed_update" -> TextTable.objectKind["subscription"]
             "conversion" -> "导入"
             "device" -> "本机设置"
@@ -247,7 +251,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
         fun render(event: Event): LogEvent? = when (val p = event.payload) {
             is Event.Payload.FakeipChanged -> line(Kind.Dns, "fakeip_changed") { this["reason"] = reason(p.value.code, p.value.params, p.value.code.raw) }
             is Event.Payload.FlowOpened -> p.value.let { flow ->
-                line(Kind.Node, "flow_opened", f("来源" to flow.source, "入站" to flow.inbound, "连接" to "#${flow.id}")) {
+                line(Kind.Node, "flow_opened", f("来源" to flow.source, "入站" to flow.inbound, tr(S.connections) to "#${flow.id}")) {
                     this["destination"] = flow.destination
                     part("outbound", out(flow.route.outbound))
                 }
@@ -737,8 +741,8 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
             return when (step) {
                 is Lifecycle.Started -> system("Rivulet ${step.build} 启动", f("配置文件" to step.config, "控制接口" to step.controlSocket))
                 is Lifecycle.Stopping -> system("收到 ${step.signal}，正在停止")
-                Lifecycle.Stopped -> system("已停止")
-                is Lifecycle.Draining -> system("等 ${step.open} 条连接结束", f("最多等" to "${step.timeoutS} 秒"))
+                Lifecycle.Stopped -> system(tr(S.stopped))
+                is Lifecycle.Draining -> system("等 ${step.open} 条连接结束", f("最多等" to tr(S.s, step.timeoutS)))
                 is Lifecycle.ClosingFlows -> {
                     val why = when (step.cause.raw) {
                         "timeout" -> "等待超时"
@@ -765,7 +769,7 @@ data class LogEvent(val kind: Kind, val parts: List<Part>, val fields: List<Fiel
                 is Lifecycle.UpgradeSpawned -> system("新进程已启动", f("进程" to "${step.pid}"))
                 is Lifecycle.UpgradeTookOver -> system(
                     "升级完成，${step.build}",
-                    f("用时" to "${step.elapsedMs} ms", "待结束连接" to "${step.draining}", "其中 TUN" to "${step.tun}", "最多等" to "${step.drainTimeoutS} 秒"),
+                    f("用时" to "${step.elapsedMs} ms", "待结束连接" to "${step.draining}", "其中 TUN" to "${step.tun}", "最多等" to tr(S.s, step.drainTimeoutS)),
                 )
                 is Lifecycle.UpgradeFailed -> system("升级失败，本进程继续运行", f("错误" to step.error))
                 is Lifecycle.ControlStopped -> system(if (step.error == null) "控制接口已停止" else "控制接口出错，停止运行", f("错误" to step.error))

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -176,7 +178,7 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
                 StatusDot(dot)
                 Spacer(Modifier.width(8.dp))
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = tr(S.settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (running) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -191,7 +193,7 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
                             val fields = store.catalog.deviceEndpointFields()
                             Caption("缺 " + missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
-                        QuietButton(onClick = settings) { Text("设置") }
+                        QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
                     ts == null -> Unit
                     running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

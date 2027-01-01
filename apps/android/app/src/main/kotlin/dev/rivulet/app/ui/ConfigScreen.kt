@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -155,7 +157,7 @@ private fun ProfileAsks(ask: ProfileAsk, models: PageModels, named: (ProfileNami
     val model = models.config
     ask.naming?.let { n -> NameDialog(model, n, done = { named(n, it) }) { ask.naming = null } }
     ask.using?.let { name ->
-        ConfirmSheet("使用「$name」？", "使用", message = "切换后清除 ${model.store.overlayCount} 项临时修改。", onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
+        ConfirmSheet("使用「$name」？", tr(S.use), message = "切换后清除 ${model.store.overlayCount} 项临时修改。", onDismiss = { ask.using = null }) { model.switchTo(name, ask.usingShown) }
     }
     ask.deleting?.let { name ->
         ConfirmSheet("删除「$name」？", "删除", danger = true, onDismiss = { ask.deleting = null }) { model.delete(name, deleted) }
@@ -175,7 +177,7 @@ private fun ProfileAsk.use(name: String, model: ConfigModel, shown: Boolean = fa
 /** What can be done with the configuration [p], from its row or its page. */
 @Composable
 private fun ProfileMenu(p: ProfileInfo, model: ConfigModel, ask: ProfileAsk, use: Boolean, close: () -> Unit) {
-    if (use && p.name != model.current) MenuItem("使用", Icons.Outlined.CheckCircle, enabled = !model.busy) { close(); ask.use(p.name, model) }
+    if (use && p.name != model.current) MenuItem(tr(S.use), Icons.Outlined.CheckCircle, enabled = !model.busy) { close(); ask.use(p.name, model) }
     MenuItem("改名…", Icons.Outlined.Edit, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Rename(p.name) }
     MenuItem("复制…", Icons.Outlined.ContentCopy, enabled = !model.busy) { close(); ask.naming = ProfileNaming.Copy(p.name) }
     if (p.follows != null && model.store.status.isOpen) MenuItem("停止跟随…", ObjectIcons.Devices) { close(); ask.stopping = p.name }
@@ -288,7 +290,7 @@ private fun ProfileRow(p: ProfileInfo, follow: FollowStatus?, current: Boolean, 
     val colors = Data.colors
     var more by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).combinedClickable(onLongClick = { more = true }, onLongClickLabel = "更多", onClick = open).padding(start = FormInset, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).combinedClickable(onLongClick = { more = true }, onLongClickLabel = tr(S.more), onClick = open).padding(start = FormInset, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(ObjectIcons.profile(p), contentDescription = null, tint = if (current) colors.accent else colors.t3, modifier = Modifier.size(24.dp))
@@ -313,7 +315,7 @@ internal fun Waiting(model: ConfigModel, padding: PaddingValues, openText: () ->
         var again by remember { mutableStateOf(false) }
         val failure = model.failure?.takeUnless { again } ?: return@Box CircularProgressIndicator()
         if (model.fileText != null && model.wrong.isNotEmpty()) return@Box Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("这份配置用不了", style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
+            Text(tr(S.this_configuration_can_t_be_used), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { model.wrong.take(3).forEach { ProblemLine(it) } }
             PrimaryButton("打开原文", onClick = openText)
         }
@@ -364,7 +366,7 @@ fun ProfileScreen(models: PageModels, app: RivuletApplication, name: String, nav
             if (info != null) {
                 var open by remember { mutableStateOf(false) }
                 Box {
-                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "更多") }
+                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more)) }
                     Menu(expanded = open, onDismissRequest = { open = false }) {
                         val close = { open = false }
                         // Nothing to make one's own before the first download.
@@ -469,7 +471,11 @@ private const val VERSION_MS = 5_000L
 private const val FEW = 4
 private const val MANY = 30
 
-private enum class Use(val title: String) { Offered("使用这份配置"), Going("正在切换"), Done("使用中") }
+private enum class Use(private val localized: () -> String) {
+    Offered({ "使用这份配置" }), Going({ "正在切换" }), Done({ "使用中" });
+
+    val title: String get() = localized()
+}
 
 /** The page's main button, at the bottom where the thumb is, over the tab bar. */
 @Composable
@@ -544,7 +550,7 @@ private fun ProfileContents(model: ConfigModel, name: String, store: KernelStore
         }
         if (history.isNotEmpty()) {
             item(key = "history") {
-                Section("版本记录", Modifier.animateItem()) {
+                Section(tr(S.version_history), Modifier.animateItem()) {
                     AnimatedContent(
                         history, contentKey = { it.map { v -> v.entry.generation to v.entry.source } }, label = "history",
                         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) using SizeTransform { _, _ -> tween(220) } },
@@ -727,7 +733,7 @@ internal data class ConfigTile(val icon: ImageVector, val label: String, val cou
 internal fun configTiles(c: ConfigText.Contents, profile: String? = null): List<ConfigTile> = listOf(
     ConfigTile(ObjectIcons.Subscription, "节点来源", c.sources, listOfNotNull(c.provider?.let { it to MembersRoute(NodeScope.Provider, null, profile) }) + c.sourceNames.map { it to MembersRoute(NodeScope.Source(it), null, profile) }),
     ConfigTile(ObjectIcons.Node, Phrase.kind("node"), c.nodes, listOf("全部节点" to if (profile == null) NodesRoute else ProfileNodesRoute(profile))),
-    ConfigTile(ObjectIcons.Group, "组", c.groups, c.groupNames.map { it to MembersRoute(NodeScope.Group(it), null, profile) }),
+    ConfigTile(ObjectIcons.Group, tr(S.group), c.groups, c.groupNames.map { it to MembersRoute(NodeScope.Group(it), null, profile) }),
     ConfigTile(ObjectIcons.Rule, Phrase.rule, c.rules, listOf(Phrase.rule to if (profile == null) RulesRoute() else ProfileRulesRoute(profile))),
     ConfigTile(ObjectIcons.RuleSet, Phrase.kind("rule_set"), c.ruleSets, listOf(Phrase.kind("rule_set") to if (profile == null) RulesRoute(sets = true) else ProfileRulesRoute(profile, sets = true))),
     ConfigTile(ObjectIcons.Dns, "DNS 服务器", c.dnsServers, emptyList()),
@@ -749,7 +755,7 @@ fun ContentsCard(c: ConfigText.Contents, profile: String?, openPage: (Route) -> 
             }
             val names = when (label) {
                 "节点来源" -> listOfNotNull(c.provider) + c.sourceNames
-                "组" -> c.groupNames
+                tr(S.group) -> c.groupNames
                 Phrase.kind("endpoint") -> c.endpointNames
                 else -> emptyList()
             }
@@ -787,7 +793,7 @@ private fun OverlayRow(o: Overlay, revoke: () -> Unit) {
             Text(o.note ?: "第 ${o.id} 条临时修改", maxLines = 1, overflow = TextOverflow.Ellipsis)
             Caption(listOfNotNull(Format.ago(o.createdAtMs, now), LogEvent.who(o.actor, o.account), o.expiresAtMs?.let { "${Format.until(it, now)}撤销" } ?: "直到撤销").joinToString(" · "))
         }
-        TextButton(onClick = revoke) { Text("撤销") }
+        TextButton(onClick = revoke) { Text(tr(S.undo)) }
     }
 }
 
@@ -828,7 +834,7 @@ private fun HistorySheet(v: ConfigText.Listed, onDismiss: () -> Unit, rollback: 
             }
             Figure("时间", "${Format.minuteClock(h.appliedAtMs)} · ${Format.ago(h.appliedAtMs, now)}")
             ConfigText.who(h)?.let { Figure("发起", it) }
-            h.profile?.let { Figure("配置", it) }
+            h.profile?.let { Figure(tr(S.configuration), it) }
             val changes = ConfigText.changeLines(h)
             if (changes.isNotEmpty()) {
                 Hairline()

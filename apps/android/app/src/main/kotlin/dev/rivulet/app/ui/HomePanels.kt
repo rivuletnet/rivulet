@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,7 +99,7 @@ internal fun NetworkPanel(store: KernelStore, input: Insight.Input, link: VpnLin
                 Icon(networkIcon(network.kind), contentDescription = null, Modifier.size(PanelIcon), tint = if (problem) colors.reject else colors.homeCaption)
                 Spacer(Modifier.width(9.dp))
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(network.name ?: "未知网络", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                    Text(network.name ?: tr(S.unknown_network), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                     Chevron()
                 }
                 Spacer(Modifier.width(8.dp))
@@ -111,7 +113,7 @@ internal fun NetworkPanel(store: KernelStore, input: Insight.Input, link: VpnLin
 @Composable
 private fun FamilyMarks(network: Insight.NetworkSummary) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     if (network.ipv4 != Insight.Family.Unused) FamilyMark("IPv4", network.ipv4)
-    if (network.ipv6 != Insight.Family.Unused) FamilyMark(if (network.ipv6 == Insight.Family.Handled) "IPv6 已绕过" else "IPv6", network.ipv6)
+    if (network.ipv6 != Insight.Family.Unused) FamilyMark(if (network.ipv6 == Insight.Family.Handled) tr(S.ipv_bypassed) else "IPv6", network.ipv6)
 }
 
 /** The network in use (the iPhone's `OverviewNetworkDetails`): its whole name, to change by a tap,
@@ -123,12 +125,12 @@ private fun NetworkSheet(store: KernelStore, input: Insight.Input, network: Insi
     val id = input.info?.network?.id
     Sheet(close, rememberSheet(whole = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("当前网络", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            NetworkName(store, id, network.name ?: "未知网络", MaterialTheme.typography.bodyLarge, maxLines = 3)
+            Text(tr(S.current_network), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            NetworkName(store, id, network.name ?: tr(S.unknown_network), MaterialTheme.typography.bodyLarge, maxLines = 3)
             id?.let(store::network)?.takeIf { NetworkText.userName(it) != null }?.let {
                 Text(NetworkText.fallback(it), style = MaterialTheme.typography.bodyMedium, color = colors.t2)
             }
-            if (network.ipv4 != Insight.Family.Unused || network.ipv6 != Insight.Family.Unused) SheetLine("网络协议") { FamilyMarks(network) }
+            if (network.ipv4 != Insight.Family.Unused || network.ipv6 != Insight.Family.Unused) SheetLine(tr(S.network_protocols)) { FamilyMarks(network) }
             DirectFigures(network)
             if (id != null) for (c in Conclusions.about(input.conclusions, ConclusionObjectKind.Network, id).filter { it.level != ConclusionLevel.RecordOnly }) {
                 Text(
@@ -136,7 +138,7 @@ private fun NetworkSheet(store: KernelStore, input: Insight.Input, network: Insi
                     color = if (Conclusions.isProblem(c)) colors.reject else colors.t2,
                 )
             }
-            TextButton(discoveries, Modifier.align(Alignment.End)) { Text("在洞察中查看") }
+            TextButton(discoveries, Modifier.align(Alignment.End)) { Text(tr(S.view_in_insights)) }
         }
     }
 }
@@ -150,7 +152,7 @@ private fun DirectAndRuntime(direct: @Composable () -> Unit, memoryBytes: Long, 
     val touch: @Composable () -> Unit = {
         Box(
             Modifier.clip(ControlShape).clickable(onClickLabel = RUNTIME, onClick = onClick)
-                .semantics { contentDescription = listOfNotNull(memory?.let { "内存 $it" }, uptime?.let { "已运行 $it" }).joinToString() },
+                .semantics { contentDescription = listOfNotNull(memory?.let { tr(S.memory, it) }, uptime?.let { tr(S.uptime_125, it) }).joinToString() },
         )
     }
     val figures: @Composable () -> Unit = {
@@ -209,7 +211,7 @@ private fun DirectLatency(network: Insight.NetworkSummary) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LatencyBar(measure, maxOf(100.0, Math.ceil(highest / 50) * 50), tint, Modifier.weight(1f, fill = false).widthIn(max = 104.dp).fillMaxWidth())
                 measure.reference?.let {
-                    Text("平时 " + Insight.ms(it), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal).tabular, color = colors.homeCaption, maxLines = 1)
+                    Text(tr(S.usually) + Insight.ms(it), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal).tabular, color = colors.homeCaption, maxLines = 1)
                 }
             }
         }
@@ -231,10 +233,10 @@ internal fun DirectPanel(input: Insight.Input) {
 /** What connecting directly takes, and how much goes that way. */
 @Composable
 private fun DirectFigures(network: Insight.NetworkSummary) {
-    SheetValue("直连延迟", network.direct?.let { Insight.ms(it.median) } ?: "—")
-    network.direct?.reference?.let { SheetValue("平时", Insight.ms(it)) }
-    network.share?.let { SheetValue("直连流量占比", HomeData.percent((it * 1000).toLong(), 1000)) }
-    SheetValue("直连记录", "TCP ${network.tcpFlows}   UDP ${network.udpFlows}")
+    SheetValue(tr(S.direct_latency), network.direct?.let { Insight.ms(it.median) } ?: "—")
+    network.direct?.reference?.let { SheetValue(tr(S.usual), Insight.ms(it)) }
+    network.share?.let { SheetValue(tr(S.direct_traffic_share), HomeData.percent((it * 1000).toLong(), 1000)) }
+    SheetValue(tr(S.direct_connections), "TCP ${network.tcpFlows}   UDP ${network.udpFlows}")
 }
 
 /** A median on a thin rail, with a tick where it usually is. */
@@ -261,7 +263,7 @@ internal fun NodesPanel(readings: HomeReadings, open: (HomeTarget) -> Unit) {
     val shown = readings.nodes.take(HomeReadings.SHOWN)
     Panel {
         PanelTitle(
-            if (readings.global) "全局节点" else Phrase.kind("node"), ObjectIcons.Node, metric = "往返延迟".takeIf { shown.isNotEmpty() },
+            if (readings.global) tr(S.global_node) else Phrase.kind("node"), ObjectIcons.Node, metric = tr(S.round_trip).takeIf { shown.isNotEmpty() },
         ) { open(HomeTarget.Nodes) }
         if (shown.isEmpty()) Empty()
         Readings(shown, readings.limit, HomeInset, open = open)
@@ -272,10 +274,10 @@ internal fun NodesPanel(readings: HomeReadings, open: (HomeTarget) -> Unit) {
 internal fun ServicesPanel(readings: HomeReadings, network: String?, rules: RulesModel?, open: (HomeTarget) -> Unit) {
     var moving: HomeReadings.Entry? by remember { mutableStateOf(null) }
     if (rules != null) moving?.let { site ->
-        ExitSheet(rules.store, site.title + " 改走", rules.exits, null, { moving = null }) { to -> rules.send(SiteKey(key = site.name, name = site.title), to) }
+        ExitSheet(rules.store, site.title + tr(S.route_via), rules.exits, null, { moving = null }) { to -> rules.send(SiteKey(key = site.name, name = site.title), to) }
     }
     Panel {
-        PanelTitle("常用服务", ObjectIcons.Site, readings.serviceCount, "首字节时间".takeIf { readings.services.isNotEmpty() }) { open(HomeTarget.Sites(network)) }
+        PanelTitle(tr(S.frequent_services), ObjectIcons.Site, readings.serviceCount, tr(S.first_byte).takeIf { readings.services.isNotEmpty() }) { open(HomeTarget.Sites(network)) }
         if (readings.services.isEmpty()) Empty()
         Readings(readings.services, readings.limit, HomeInset + ServiceIcon + 10.dp, move = if (rules?.sends == true) ({ moving = it }) else null, open)
     }
@@ -307,7 +309,7 @@ private fun PanelTitle(title: String, icon: ImageVector, count: Int = 0, metric:
 
 @Composable
 private fun Empty() {
-    Text("暂无记录", Modifier.padding(horizontal = HomeInset, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.homeCaption)
+    Text(tr(S.no_records_yet), Modifier.padding(horizontal = HomeInset, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.homeCaption)
 }
 
 private val ServiceIcon = 26.dp
@@ -330,7 +332,7 @@ private fun ReadingRow(entry: HomeReadings.Entry, limit: Double, move: ((HomeRea
     var menu by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().combinedClickable(onLongClick = if (move == null) null else ({ menu = true }), onLongClickLabel = if (move == null) null else "更多", onClick = onClick)
+            Modifier.fillMaxWidth().combinedClickable(onLongClick = if (move == null) null else ({ menu = true }), onLongClickLabel = if (move == null) null else tr(S.more), onClick = onClick)
                 .heightIn(min = 52.dp).padding(horizontal = HomeInset, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -341,7 +343,7 @@ private fun ReadingRow(entry: HomeReadings.Entry, limit: Double, move: ((HomeRea
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(entry.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    if (entry.flagged) Icon(Icons.Rounded.Warning, contentDescription = "有问题", Modifier.size(14.dp), tint = colors.reject)
+                    if (entry.flagged) Icon(Icons.Rounded.Warning, contentDescription = tr(S.issue_detected), Modifier.size(14.dp), tint = colors.reject)
                 }
                 if (entry.subtitle.isNotEmpty()) Text(entry.subtitle, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = colors.homeCaption, maxLines = 1, overflow = if (service) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis)
             }
@@ -356,12 +358,12 @@ private fun ReadingRow(entry: HomeReadings.Entry, limit: Double, move: ((HomeRea
                     )
                 }
                 val usual = entry.measure?.reference
-                if (entry.slower && usual != null) Text("平时 " + Insight.ms(usual), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal).tabular, color = colors.homeCaption, maxLines = 1)
+                if (entry.slower && usual != null) Text(tr(S.usually) + Insight.ms(usual), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal).tabular, color = colors.homeCaption, maxLines = 1)
             }
             Spacer(Modifier.width(10.dp))
             LatencyBar(entry.bar, limit, if (entry.slower) colors.reject else colors.legNode, Modifier.width(58.dp))
         }
-        if (move != null) Menu(menu, { menu = false }) { MenuItem("改走…", Icons.AutoMirrored.Outlined.AltRoute) { menu = false; move(entry) } }
+        if (move != null) Menu(menu, { menu = false }) { MenuItem(tr(S.route_via_more), Icons.AutoMirrored.Outlined.AltRoute) { menu = false; move(entry) } }
     }
 }
 

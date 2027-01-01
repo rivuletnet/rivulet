@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.CaptureActual
 import dev.rivulet.control.CaptureSettings
 import dev.rivulet.control.CaptureStatus
@@ -37,7 +39,11 @@ data class DiagnoseRow(
     /** Label and value pairs shown when the row is expanded. */
     val details: List<Detail>,
 ) {
-    enum class Step(val title: String) { Capture("接管"), Dns("DNS"), Route("路由"), Probe("试连"), Events("事件") }
+    enum class Step(private val localized: () -> String) {
+        Capture({ "接管" }), Dns({ "DNS" }), Route({ "路由" }), Probe({ "试连" }), Events({ "事件" });
+
+        val title: String get() = localized()
+    }
 
     enum class State { Ok, Warning, Failed, Skipped }
 
@@ -175,12 +181,12 @@ data class DiagnoseRow(
                 val rule = r.rule?.let { i -> "#${i + 1}" + (r.ruleName?.let { " $it" } ?: "") } ?: "默认"
                 // Worded as the connections page does: the groups, then the node.
                 val chain = r.chain.ifEmpty { listOf(r.outbound ?: "—") }.map(Labels::outbound)
-                val target = if (r.reject != null) "拦截" else chain.joinToString(" → ")
+                val target = if (r.reject != null) tr(S.block) else chain.joinToString(" → ")
                 value = "$rule → $target"
                 details += Detail(Phrase.rule, rule)
                 if (r.chain.isNotEmpty()) details += Detail("链路", r.chain.map(Labels::outbound).joinToString(" › "))
                 r.outbound?.let { details += Detail("出站", Labels.outbound(it)) }
-                r.reject?.let { details += Detail("拦截", it.raw) }
+                r.reject?.let { details += Detail(tr(S.block), it.raw) }
             }
             details += common(s.assumptions, s.assumptionDetails, s.failure, s.skipped, s.code, s.params)
             return DiagnoseRow(Step.Route, state(s.failure, s.skipped), value, s.elapsedMs, s.elapsedUs, details)
@@ -198,7 +204,7 @@ data class DiagnoseRow(
                         null -> "—"
                     }
                 } else if (p.tcpConnected && s.failure == null) { // reaching it is not much when the handshake then failed
-                    if (p.tlsHandshake) "已连接 · TLS" else "已连接"
+                    if (p.tlsHandshake) "已连接 · TLS" else tr(S.connected)
                 } else {
                     "未连上"
                 }
@@ -311,8 +317,10 @@ object CaptureText {
 }
 
 /** The timeline's filter: events grouped by what they are about. */
-enum class DiagnoseEventGroup(val title: String) {
-    Network(Phrase.kind("network")), Capture("接管"), Outbound("出站"), Group("组"), Dns("DNS");
+enum class DiagnoseEventGroup(private val localized: () -> String) {
+    Network({ Phrase.kind("network") }), Capture({ "接管" }), Outbound({ "出站" }), Group({ tr(S.group) }), Dns({ "DNS" });
+
+    val title: String get() = localized()
 
     companion object {
         fun of(k: DiagnoseEventKind): DiagnoseEventGroup = when (k) {
@@ -326,7 +334,7 @@ enum class DiagnoseEventGroup(val title: String) {
         /** `出错`, `重建`, `切换`. */
         fun label(k: DiagnoseEventKind): String = when (k) {
             DiagnoseEventKind.CaptureChanged -> Phrase.reason("capture.changed")
-            DiagnoseEventKind.ComponentError -> "出错"
+            DiagnoseEventKind.ComponentError -> tr(S.error)
             DiagnoseEventKind.ComponentRebuilt -> "重建"
             DiagnoseEventKind.SelectorChanged -> "手动切换"
             DiagnoseEventKind.GroupSwitched -> "自动切换"

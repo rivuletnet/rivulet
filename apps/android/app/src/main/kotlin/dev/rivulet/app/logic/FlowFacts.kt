@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ClosedBy
 import dev.rivulet.control.DomainSource
 import dev.rivulet.control.FlowOriginKind
@@ -68,7 +70,11 @@ object FlowFacts {
 
     data class Section(val title: String, val summary: Summary?, val tone: Tone, val rows: List<Row>)
 
-    enum class State(val title: String) { Active("活动"), Ended("已结束"), Failed("失败"), Rejected("拦截"), FellBack(InsightConnections.fallback) }
+    enum class State(private val localized: () -> String) {
+        Active({ "活动" }), Ended({ "已结束" }), Failed({ "失败" }), Rejected({ tr(S.block) }), FellBack({ InsightConnections.fallback });
+
+        val title: String get() = localized()
+    }
 
     /** Where it failed, in words, and the kernel's own words after it. */
     data class Failure(val words: String, val raw: String?)
@@ -133,7 +139,7 @@ object FlowFacts {
         )
         return when (s) {
             State.Failed -> h.copy(failure = Failure(failureWords(r, direct), raw(r)))
-            State.Rejected, State.FellBack -> h.copy(failure = Failure(r.ending ?: "拦截", null))
+            State.Rejected, State.FellBack -> h.copy(failure = Failure(r.ending ?: tr(S.block), null))
             State.Active, State.Ended -> h.copy(
                 down = bytes(r.downloaded), up = bytes(r.uploaded), peak = peak(r)?.let(::rate),
                 current = if (r.kind == FlowRow.Kind.Active) max(r.downRate, r.upRate).let { if (it > 0) rate(it.toDouble()) else Figure("空闲") } else null,
@@ -201,7 +207,7 @@ object FlowFacts {
         val rows = mutableListOf<Pair<Row, Double?>>()
         fun usual(stage: InsightOutboundStage?): Pair<String?, Double?> {
             val ref = stage?.reference ?: return null to null
-            return ref.medianMs?.let { "平时 " + Insight.ms(it) } to ref.p90Ms
+            return ref.medianMs?.let { tr(S.usually) + Insight.ms(it) } to ref.p90Ms
         }
         fun add(key: String, v: Double?, mark: String? = null, ref: Pair<String?, Double?> = null to null, failedHere: Boolean = false) {
             if (failedHere) {
@@ -241,7 +247,7 @@ object FlowFacts {
         if (rule.isNotEmpty()) rows += Row(Phrase.rule, Value.Text(rule))
         val name = when {
             r.fellBack && r.outbound.isNotEmpty() -> if (direct) Phrase.direct else r.outbound
-            r.kind == FlowRow.Kind.Rejected || c.role == Catalog.Role.Block -> "拦截"
+            r.kind == FlowRow.Kind.Rejected || c.role == Catalog.Role.Block -> tr(S.block)
             direct -> Phrase.direct
             else -> {
                 r.detail?.remote?.let { rows += Row("节点地址", Value.Mono(it)) }
@@ -255,7 +261,7 @@ object FlowFacts {
                 }
                 r.timing?.nodeRttMs?.let { rtt ->
                     val usual = c.outbound?.nodeRtt?.reference
-                    rows += Row("往返", Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { "平时 " + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
+                    rows += Row("往返", Value.Text(Insight.ms(rtt)), usual = usual?.medianMs?.let { tr(S.usually) + Insight.ms(it) }, tone = if (usual?.p90Ms?.let { rtt > it } == true) Tone.Warn else Tone.Plain)
                 }
                 r.outbound
             }
@@ -336,7 +342,7 @@ object FlowFacts {
         } else if (isAddress(destHost) && destHost != host && r.domainSource != DomainSource.Fakeip) {
             rows += Row("地址", Value.Mono(destHost))
         }
-        if (!port.isNullOrEmpty()) rows += Row("端口", Value.Text("$port · ${r.network.raw.uppercase()}"))
+        if (!port.isNullOrEmpty()) rows += Row(tr(S.port), Value.Text("$port · ${r.network.raw.uppercase()}"))
         handshake(r, host)?.let { rows += Row(Phrase.stage("tls"), Value.Text(it)) }
         domainSource(r)?.let { rows += Row("域名来自", Value.Text(it)) }
         val shown = if (isAddress(host)) r.target?.let(InsightConnections::name) ?: host else host
@@ -424,7 +430,7 @@ object FlowFacts {
         ClosedBy.Client -> "App 先关"
         ClosedBy.Remote -> "对方先关"
         ClosedBy.Idle -> Phrase.reason("flow.idle_timeout")
-        ClosedBy.Error -> "出错"
+        ClosedBy.Error -> tr(S.error)
         ClosedBy.Kernel -> "Rivulet 关闭"
         is ClosedBy.Unknown -> c.raw
     }

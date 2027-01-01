@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConclusionEnd
 import dev.rivulet.control.ConclusionLevel
 import dev.rivulet.control.ConclusionObjectKind
@@ -197,10 +199,10 @@ class ProblemWords(
             val minutes = ms / 60_000
             val hours = minutes / 60
             return when {
-                minutes < 1 -> "不到 1 分钟"
-                minutes < 60 -> "$minutes 分钟"
-                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) "$hours 小时" else "$hours 小时 ${minutes % 60} 分"
-                else -> if (hours % 24 == 0L) "${hours / 24} 天" else "${hours / 24} 天 ${hours % 24} 小时"
+                minutes < 1 -> tr(S.less_than_min)
+                minutes < 60 -> tr(S.min, minutes)
+                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) tr(S.h, hours) else tr(S.h_min, hours, minutes % 60)
+                else -> if (hours % 24 == 0L) tr(S.d, hours / 24) else tr(S.d_h, hours / 24, hours % 24)
             }
         }
 

@@ -4,7 +4,11 @@ import dev.rivulet.control.LatencyResult
 
 /** How a list of nodes is put in order (the Apple apps' `NodeMarks`). */
 object NodeMarks {
-    enum class Order(val label: String) { Config("原顺序"), Latency("延迟"), Name("名称") }
+    enum class Order(private val localized: () -> String) {
+        Config({ "原顺序" }), Latency({ "延迟" }), Name({ "名称" });
+
+        val label: String get() = localized()
+    }
 
     /** [tags] filtered by [search] (case-insensitive, on the name) and put in [order]. By latency,
      * tested ones come first from fastest; failed and untested keep their order after them. */
@@ -24,7 +28,11 @@ object NodeMarks {
 
 /** Every node: those of the configuration, then the subscriptions'. */
 class NodeInventory(configured: List<String>, subscriptions: List<List<String>>) {
-    enum class Origin(val label: String) { Any("全部来源"), Local("本地节点"), Subscriptions("订阅节点") }
+    enum class Origin(private val localized: () -> String) {
+        Any({ "全部来源" }), Local({ "本地节点" }), Subscriptions({ "订阅节点" });
+
+        val label: String get() = localized()
+    }
 
     val imported: Set<String> = subscriptions.flatten().toSet()
     val all: List<String> = (configured + imported).distinct()

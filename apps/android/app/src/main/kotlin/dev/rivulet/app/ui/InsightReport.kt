@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,7 +127,7 @@ internal fun InsightReport(store: KernelStore, padding: PaddingValues) {
             else "${retained}将保留原文，可能包含私密信息。关闭的类别用代号替换。")
         item {
             Box(Modifier.inset().padding(vertical = 8.dp)) {
-                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) "1 小时" else "${it / 24} 天" }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
+                Segments(listOf(1, 24, 168, 840), hours, { if (it == 1) "1 小时" else tr(S.d, it / 24) }, enabled = !busy) { if (hours != it) { invalidate(); hours = it } }
             }
         }
         item { PartTitle("保留原文", Modifier.inset().padding(top = 10.dp)) }

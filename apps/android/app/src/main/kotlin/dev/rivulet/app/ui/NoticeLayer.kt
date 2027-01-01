@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -503,7 +505,7 @@ private fun Hour(modifier: Modifier, open: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.History, contentDescription = null, Modifier.size(24.dp).padding(2.dp), tint = colors.t3)
-        Text("近 1 小时", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.t1)
+        Text(tr(S.last_hour), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.t1)
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, Modifier.size(18.dp), tint = colors.t3)
     }
 }
@@ -536,7 +538,7 @@ private fun NoticeCard(
         Column(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).width(column).onSizeChanged { measured(it.height) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
-                    Modifier.weight(1f).clickable(enabled = !quiet, onClickLabel = if (item.target == null) null else "查看详情", role = Role.Button, onClick = tap)
+                    Modifier.weight(1f).clickable(enabled = !quiet, onClickLabel = if (item.target == null) null else tr(S.view_details), role = Role.Button, onClick = tap)
                         .then(if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
                         .heightIn(min = CardHeight).padding(end = 10.dp, top = 7.dp, bottom = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -635,7 +637,7 @@ internal fun NoticePill(state: NoticesState, all: List<HomeNotice>, history: (()
                 all.isEmpty() -> history?.invoke()
                 else -> state.open = true
             }
-        }.semantics { contentDescription = if (state.open) PUT_AWAY else if (items.isEmpty() && history != null) "近 1 小时" else "${items.ifEmpty { all }.size} 条提醒" })
+        }.semantics { contentDescription = if (state.open) PUT_AWAY else if (items.isEmpty() && history != null) tr(S.last_hour) else tr(S.alerts, items.ifEmpty { all }.size) })
             .heightIn(min = BarControl).widthIn(min = BarControl),
         contentAlignment = Alignment.Center,
     ) {
@@ -670,7 +672,7 @@ internal fun NoticePill(state: NoticesState, all: List<HomeNotice>, history: (()
 
 private val FaceIn = fadeIn(tween(160)) + scaleIn(spring(0.7f, 300f), 0.5f)
 private val FaceOut = fadeOut(tween(100)) + scaleOut(tween(140), 0.5f)
-private const val PUT_AWAY = "收起提醒"
+private val PUT_AWAY: String get() = tr(S.collapse_alerts)
 
 @Composable
 private fun Cross() = Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, contentDescription = null, Modifier.size(20.dp), tint = Data.colors.t2) }

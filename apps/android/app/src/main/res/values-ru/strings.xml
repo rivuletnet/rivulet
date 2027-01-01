@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_to">Импорт в Rivulet</string>
+    <string name="send_to">Отправить через Rivulet…</string>
+    <string name="language">Язык</string>
+    <string name="follow_system">Как в системе</string>
+    <string name="manual">Руководство</string>
+    <string name="in_duration">через %1$s</string>
+    <string name="named_group">Группа «%1$s»</string>
+    <string name="connect_stage">Подключение</string>
+</resources>

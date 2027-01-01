@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,7 +116,7 @@ private fun Destination(model: RulesModel, e: RuleEditing, lookup: RuleEditing.L
 private fun Target(model: RulesModel, e: RuleEditing) {
     val d = e.draft
     Block("走向") {
-        Segments(RuleDraft.Action.entries, d.action, { if (it == RuleDraft.Action.Route) "走出口" else "拦截" }) { a -> model.updateDraft { it.copy(action = a) } }
+        Segments(RuleDraft.Action.entries, d.action, { if (it == RuleDraft.Action.Route) "走出口" else tr(S.block) }) { a -> model.updateDraft { it.copy(action = a) } }
         if (d.action == RuleDraft.Action.Route) {
             var choosing by remember { mutableStateOf(false) }
             ChoiceField("出口", d.outbound.ifEmpty { null }?.let { shortName(Labels.outbound(it), model.store.summary.subscriptions) } ?: "选一个", open = choosing) { choosing = true }

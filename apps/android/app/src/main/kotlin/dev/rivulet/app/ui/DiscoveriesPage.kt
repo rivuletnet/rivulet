@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -229,7 +231,7 @@ private fun LazyListScope.problems(ways: InsightWays, problems: List<InsightProb
 private fun LazyListScope.movers(ways: InsightWays, report: DiscoveryReport, axis: LinkKey.Axis) {
     val rows = report.movers(axis)
     val shown = rows.take(MOVERS)
-    item(key = axis.name) { PartTitle(moversTitle(axis), Modifier.inset().padding(top = 20.dp), more = "全部".takeIf { rows.size > MOVERS }) { ways.movers(axis) } }
+    item(key = axis.name) { PartTitle(moversTitle(axis), Modifier.inset().padding(top = 20.dp), more = tr(S.all).takeIf { rows.size > MOVERS }) { ways.movers(axis) } }
     if (rows.isEmpty()) item(key = "no" + axis.name) { PartEmpty("没有记录") }
     itemsIndexed(shown, key = { _, m -> m.key }) { i, m -> MoverRow(ways, m, rows.first().total, last = i == shown.lastIndex) }
 }

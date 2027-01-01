@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.model.KernelStore
 import dev.rivulet.control.Conclusion
 import dev.rivulet.control.ConclusionKind
@@ -44,7 +46,7 @@ object Links {
     /** How a device stands: connected and how, or looking at this phone ([viewing]), or since when
      * it is not connected. */
     fun line(d: LinkedDevice, nowMs: Long, viewing: Boolean = false): String {
-        if (d.state == LinkState.Connected) return ReasonText.join(if (viewing) TextTable.message.getValue("link_viewing") else "已连接", path(d.via))
+        if (d.state == LinkState.Connected) return ReasonText.join(if (viewing) TextTable.message.getValue("link_viewing") else tr(S.connected), path(d.via))
         val key = "link_state.${d.state.raw}"
         // A computer has no VPN to turn off: its kernel stops.
         val word = "$key/computer".takeIf { d.platform != LinkPlatform.Ios && d.platform != LinkPlatform.Android }?.let(TextTable.word::get) ?: TextTable.word[key]

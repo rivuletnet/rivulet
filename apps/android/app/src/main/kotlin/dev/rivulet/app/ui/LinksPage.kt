@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -201,7 +203,7 @@ private fun ListOptions(model: InsightModel, state: LinkInvestigation, frame: Li
 
 private fun period(p: LinkInvestigation.Period) = "近 ${p.minutes} 分钟"
 
-private fun currentNetwork(store: KernelStore): String = store.info?.network?.id?.let(store::networkName) ?: "当前网络"
+private fun currentNetwork(store: KernelStore): String = store.info?.network?.id?.let(store::networkName) ?: tr(S.current_network)
 
 /** The button with the rest of a page's actions. */
 @Composable
@@ -548,7 +550,7 @@ private fun SubjectChooser(model: InsightModel, state: LinkInvestigation, now: L
     Sheet(dismiss, color = Data.colors.card) {
         Column(Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(axisTitle(axis), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
-            FindField(query, prompt = "搜索" + axisTitle(axis)) { query = it }
+            FindField(query, prompt = tr(S.search) + axisTitle(axis)) { query = it }
         }
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             if (pins.isNotEmpty() && query.isBlank()) {
@@ -558,7 +560,7 @@ private fun SubjectChooser(model: InsightModel, state: LinkInvestigation, now: L
                 }
                 item(key = "rest") { SheetLabel(axisTitle(axis)) }
             }
-            if (query.isBlank()) item(key = "all") { ChooserRow(model, "全部", null, all.sumOf { if (it.point.id.own && state.evidence == null) 0 else it.count }, on = chosen == null) { state.choose(axis, null); dismiss() } }
+            if (query.isBlank()) item(key = "all") { ChooserRow(model, tr(S.all), null, all.sumOf { if (it.point.id.own && state.evidence == null) 0 else it.count }, on = chosen == null) { state.choose(axis, null); dismiss() } }
             items(rows, key = { "${it.point.id.name}:${it.point.id.kind}" }) { choice ->
                 ChooserRow(
                     model, choice.point.title, choice.point, choice.count, choice, hosts = state.status != Show.Failed,

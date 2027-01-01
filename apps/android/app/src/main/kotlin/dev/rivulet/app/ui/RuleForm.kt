@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -299,7 +301,7 @@ private fun NetworkNow(store: KernelStore, row: RuleDraft.Row, ask: (WifiNameAcc
             offer == WifiNameAccess.Offer.TurnOnLocation -> TextButton(onClick = { ask(offer) }) { Text("打开定位") }
             access?.refused == true -> TextButton(onClick = {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-            }) { Text("系统设置") }
+            }) { Text(tr(S.system_settings)) }
         }
     }
 }
@@ -313,7 +315,7 @@ internal fun RouteRow(model: RulesModel, d: RuleDraft) {
     var open by remember { mutableStateOf(false) }
     val now = if (d.action == RuleDraft.Action.Reject) if (d.drop) DROP else REJECT else d.outbound
     fun label(tag: String) = when (tag) {
-        REJECT -> "拦截"
+        REJECT -> tr(S.block)
         DROP -> "丢弃"
         else -> Labels.outbound(tag)
     }
@@ -403,7 +405,7 @@ internal fun RuleReach(model: RulesModel) {
 internal fun RouteChangeRow(store: KernelStore, c: RouteChange, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.weight(1f)) {
         Text(c.domain ?: c.destination, style = MaterialTheme.typography.bodyMedium, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-        Caption(listOfNotNull(if (c.scope == dev.rivulet.control.FlowScope.Active) "正在连接" else "已结束", c.process?.let(appNames(LocalContext.current)), c.sniff?.label).joinToString(" · "))
+        Caption(listOfNotNull(if (c.scope == dev.rivulet.control.FlowScope.Active) tr(S.connecting) else "已结束", c.process?.let(appNames(LocalContext.current)), c.sniff?.label).joinToString(" · "))
     }
     Caption("${RuleOps.refusal(c.before) ?: c.before.outbound?.let(Labels::outbound) ?: "—"} →")
     val refusal = RuleOps.refusal(c.after)

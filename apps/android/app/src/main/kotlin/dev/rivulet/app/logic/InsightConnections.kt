@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.FlowOrigin
 import dev.rivulet.control.FlowOriginKind
 import dev.rivulet.control.FlowTarget
@@ -11,7 +13,11 @@ import dev.rivulet.control.TextTable
  * way out, and which connections show (the Apple apps' `InsightConnections`). */
 object InsightConnections {
     /** Which connections count: the toolbar's 全部、活动、失败、拦截. */
-    enum class Show(val title: String) { All("全部"), Active("活动"), Failed("失败"), Rejected("拦截") }
+    enum class Show(private val localized: () -> String) {
+        All({ tr(S.all) }), Active({ "活动" }), Failed({ "失败" }), Rejected({ tr(S.block) });
+
+        val title: String get() = localized()
+    }
 
     /** An origin in words: an app's own name when [appName] knows it, a process, a device's
      * address, what the kernel itself was doing. */
@@ -33,7 +39,7 @@ object InsightConnections {
         "diagnostics" -> "测速和诊断"
         "dns" -> "DNS"
         "nodes" -> "节点连接"
-        "other" -> "其他"
+        "other" -> tr(S.other)
         else -> key
     }
 
@@ -58,7 +64,7 @@ object InsightConnections {
 
     /** The way out a row names: the node, 直连, the endpoint; 拦截 for a refused one. */
     fun exit(r: FlowRow, role: Catalog.Role?): String = when {
-        r.kind == FlowRow.Kind.Rejected && !(r.fellBack && r.outbound.isNotEmpty()) || role == Catalog.Role.Block -> "拦截"
+        r.kind == FlowRow.Kind.Rejected && !(r.fellBack && r.outbound.isNotEmpty()) || role == Catalog.Role.Block -> tr(S.block)
         else -> Labels.outbound(r.outbound).ifEmpty { "未路由" }
     }
 }

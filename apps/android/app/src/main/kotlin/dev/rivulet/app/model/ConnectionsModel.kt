@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -224,7 +226,7 @@ class ConnectionsModel(
         activeVerified = active != null
         if (closed != null) closedThrough = started
         val missing = listOfNotNull(
-            "活动连接".takeIf { active == null }, "已结束连接".takeIf { closed == null }, "拦截记录".takeIf { rejected == null },
+            tr(S.active_connections).takeIf { active == null }, "已结束连接".takeIf { closed == null }, "拦截记录".takeIf { rejected == null },
         )
         unavailable = missing.takeIf { it.isNotEmpty() }?.joinToString("、", postfix = "暂时读不到")
         if (missing.size == 3) {

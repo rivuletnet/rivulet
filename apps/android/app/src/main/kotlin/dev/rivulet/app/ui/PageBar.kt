@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +109,7 @@ private fun BarLine(title: @Composable () -> Unit, back: BarBack?, modifier: Mod
 
 /** The way out of a page. */
 internal class BarBack(val icon: ImageVector, val label: String, val go: () -> Unit) {
-    constructor(go: () -> Unit) : this(Icons.AutoMirrored.Outlined.ArrowBack, "返回", go)
+    constructor(go: () -> Unit) : this(Icons.AutoMirrored.Outlined.ArrowBack, tr(S.back), go)
 }
 
 /** Buttons side by side on one capsule; nothing at all when there are none now. */

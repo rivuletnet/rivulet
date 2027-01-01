@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -113,7 +115,7 @@ internal fun WayTimes(way: InsightSiteOutbound, slowIn: InsightLeg?) {
     val small = MaterialTheme.typography.bodySmall.tabular
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         WayRow("现在", parts, { it.nowMs }, scale, way.response.nowMs, 18.dp, FontWeight.SemiBold, ::tint)
-        if (usual > 0) WayRow("平时", parts, { it.usualMs }, scale, way.response.usualMs, 8.dp, FontWeight.Normal) { colors.leg(it).copy(alpha = 0.5f) }
+        if (usual > 0) WayRow(tr(S.usual), parts, { it.usualMs }, scale, way.response.usualMs, 8.dp, FontWeight.Normal) { colors.leg(it).copy(alpha = 0.5f) }
         FlowRow(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             parts.forEach { part ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {

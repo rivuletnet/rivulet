@@ -213,7 +213,11 @@ internal fun UpdateButton(updating: Boolean, failed: Boolean, update: () -> Unit
     }
 }
 
-private enum class Update(val title: String) { Ready("更新"), Busy("正在更新"), Done("已更新") }
+private enum class Update(private val localized: () -> String) {
+    Ready({ "更新" }), Busy({ "正在更新" }), Done({ "已更新" });
+
+    val title: String get() = localized()
+}
 
 /** How long the check stays. */
 private const val DONE_MS = 1_600L

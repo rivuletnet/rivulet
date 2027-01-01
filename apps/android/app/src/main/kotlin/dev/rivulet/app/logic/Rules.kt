@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.FindingLevel
 import dev.rivulet.control.HistoryRule
 import dev.rivulet.control.Overlay
@@ -66,10 +68,10 @@ object RuleText {
     val fields = listOf(
         Field("domain_suffix", "域名后缀", Kind.Text), Field("domain", "域名", Kind.Text), Field("domain_keyword", "域名关键字", Kind.Text),
         Field("domain_wildcard", "域名通配", Kind.Text), Field("domain_regex", "域名正则", Kind.Text), Field("rule_set", Phrase.kind("rule_set"), Kind.Ref),
-        Field("ip_cidr", "IP 段", Kind.Text), Field("ip_is_private", "私有地址", Kind.Bool), Field("port", "端口", Kind.Port),
+        Field("ip_cidr", "IP 段", Kind.Text), Field("ip_is_private", "私有地址", Kind.Bool), Field("port", tr(S.port), Kind.Port),
         Field("port_range", "端口范围", Kind.Text), Field("network", "协议", Kind.Network), Field("ip_protocol", "IP 协议", Kind.Text),
         Field("process_name", "进程名", Kind.Text), Field("process_path", "进程路径", Kind.Text), Field("package_name", Phrase.kind("app"), Kind.Text),
-        Field("protocol", "应用协议", Kind.Text), Field("inbound", "入站", Kind.Ref), Field("mode", "模式", Kind.Ref),
+        Field("protocol", "应用协议", Kind.Text), Field("inbound", "入站", Kind.Ref), Field("mode", tr(S.mode), Kind.Ref),
         Field("network_type", "网络类型", Kind.NetworkType), Field("wifi_ssid", "Wi-Fi 名称", Kind.Text), Field("preferred_by", "组件认领", Kind.Ref),
         Field("source_ip_cidr", "来源 IP 段", Kind.Text), Field("source_ip_is_private", "来源是私有地址", Kind.Bool),
         Field("source_port", "来源端口", Kind.Port), Field("source_port_range", "来源端口范围", Kind.Text), Field("auth_user", "认证用户", Kind.Text),
@@ -239,7 +241,7 @@ object RuleText {
 
     /** Where the rule sends a connection: the outbound, `拦截` or `丢弃`. */
     fun target(rule: JsonElement): String {
-        if (isReject(rule)) return if (rule["method"].string == "drop") "丢弃" else "拦截"
+        if (isReject(rule)) return if (rule["method"].string == "drop") "丢弃" else tr(S.block)
         return rule["to"].string ?: "—"
     }
 

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -210,7 +212,7 @@ private fun Picker(model: NodesModel, e: ComponentEditing, search: String, from:
             Text(it, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = Data.colors.danger, modifier = Modifier.padding(horizontal = FormMargin).padding(bottom = 10.dp))
         }
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = room) {
-            listHeader("own", "节点和组")
+            listHeader("own", tr(S.nodes_and_groups))
             items(shown.size, key = { "own:${shown[it]}" }) { i ->
                 val tag = shown[i]
                 val taken = tag in group.members

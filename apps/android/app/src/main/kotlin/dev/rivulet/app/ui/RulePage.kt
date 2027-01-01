@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -314,7 +316,7 @@ private fun Lately(c: RuleAdding.Choice, title: String, app: Boolean, on: Boolea
         beside, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = Data.colors.t3,
         maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.End,
     ) else beside?.let { Figure(it) }
-    if (on) Icon(Icons.Rounded.Check, contentDescription = "已选", Modifier.size(20.dp), tint = Data.colors.accentText)
+    if (on) Icon(Icons.Rounded.Check, contentDescription = tr(S.selected), Modifier.size(20.dp), tint = Data.colors.accentText)
 }
 
 // MARK: Comments

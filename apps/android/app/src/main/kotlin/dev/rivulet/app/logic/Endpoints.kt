@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Conclusion
 import dev.rivulet.control.ConclusionLevel
 import dev.rivulet.control.ConclusionObjectKind
@@ -459,10 +461,10 @@ data class WireGuardView(
         get() = when {
             !works -> Phrase.bare(Phrase.reason("config.device_identity_missing"))
             state == "running" -> Phrase.word("tailscale_state.running")
-            state == "stopped" -> "已停止"
-            state == "draining" -> "正在停止"
+            state == "stopped" -> tr(S.stopped)
+            state == "draining" -> tr(S.stopping)
             state == null -> "未启动"
-            else -> "出错"
+            else -> tr(S.error)
         }
 
     /** An error the kernel reported, when the state is one. */

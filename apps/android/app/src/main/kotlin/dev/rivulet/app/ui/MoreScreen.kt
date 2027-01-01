@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -98,7 +100,7 @@ fun MoreScreen(store: KernelStore, contentPadding: PaddingValues, open: (MoreTar
                 MoreRow(MorePage.Config.icon, MorePage.Config.title, configSummary(store)) { open(MoreTarget.Page(MorePage.Config)) }
                 FormDivider(54.dp)
                 val port = DeviceShape.proxyPort(store.device?.settings)
-                MoreRow(ObjectIcons.LocalProxy, "本机代理", if (store.device == null) null else port?.toString() ?: Phrase.word("switch.off")) { proxy = true }
+                MoreRow(ObjectIcons.LocalProxy, tr(S.local_proxy), if (store.device == null) null else port?.toString() ?: Phrase.word("switch.off")) { proxy = true }
                 FormDivider(54.dp)
                 MoreRow(MorePage.Devices.icon, MorePage.Devices.title, devicesSummary(store)) { open(MoreTarget.Page(MorePage.Devices)) }
             }
@@ -214,7 +216,7 @@ private fun LocalProxySheet(store: KernelStore, dismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("本机代理", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(tr(S.local_proxy), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 Switch(
                     checked = port != null, enabled = store.deviceEditable,
                     onCheckedChange = { on -> store.finishProxy(on) },
@@ -235,7 +237,7 @@ private fun LocalProxySheet(store: KernelStore, dismiss: () -> Unit) {
             Field(
                 value = store.proxyDraft ?: DeviceShape.savedProxyPort(settings).toString(),
                 onValueChange = { store.proxyDraft = it },
-                enabled = port != null && store.deviceEditable, singleLine = true, label = { Text("端口") },
+                enabled = port != null && store.deviceEditable, singleLine = true, label = { Text(tr(S.port)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { store.finishProxy(); focus.clearFocus() }),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && !switching) store.finishProxy() },

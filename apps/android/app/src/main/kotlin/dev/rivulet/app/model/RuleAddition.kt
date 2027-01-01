@@ -33,12 +33,13 @@ data class RuleAdding(
     /** Whether anything was typed, or chosen for one turned away from. */
     val begun: Boolean get() = typed.isNotEmpty() || aside.values.any { about -> about.rows.any { it.values.isNotEmpty() } }
 
-    enum class What(val label: String) {
-        Site(Phrase.kind("site")), App(Phrase.kind("app")), RuleSet(Phrase.kind("rule_set")), Protocol("协议"),
+    enum class What(private val localized: () -> String) {
+        Site({ Phrase.kind("site") }), App({ Phrase.kind("app") }), RuleSet({ Phrase.kind("rule_set") }), Protocol({ "协议" }),
 
         /** Any conditions at all. */
-        Other(""),
-        ;
+        Other({ "" });
+
+        val label: String get() = localized()
 
         companion object {
             /** The usual ones. */

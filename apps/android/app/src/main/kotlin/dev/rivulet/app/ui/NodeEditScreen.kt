@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,7 +88,7 @@ private fun EditorMenu(model: NodesModel, tag: String, delete: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "更多") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = tr(S.more)) }
         Menu(expanded = open, onDismissRequest = { open = false }) {
             val close = { open = false }
             if (store.summary.roles[tag] == Catalog.Role.Node) MenuItem("以此为模板新建", Icons.Outlined.LibraryAdd) { close(); model.beginNewNodeLike(tag) }
@@ -122,7 +124,7 @@ private fun NodeForm(model: NodesModel, e: ComponentEditing, padding: androidx.c
         if (spec != null) {
             item(key = "primary") {
                 Spacer(Modifier.height(20.dp))
-                FormHeader("连接", small = true)
+                FormHeader(tr(S.connections), small = true)
                 FormSection {
                     Rows(spec.primary) { f -> SchemaRow(model.catalog, f, e.value[f.name], referable) { model.setField(f.name, it) } }
                 }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.array
 import dev.rivulet.control.get
 import dev.rivulet.control.string
@@ -17,7 +19,11 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @Serializable
 data class AppScope(val mode: Mode = Mode.All, val packages: List<String> = emptyList()) {
-    enum class Mode(val title: String) { All("全部"), Only("仅所选"), Except("除了所选") }
+    enum class Mode(private val localized: () -> String) {
+        All({ tr(S.all) }), Only({ tr(S.selected_only) }), Except({ tr(S.except_selected) });
+
+        val title: String get() = localized()
+    }
 
     /** The same apps in the same way, in whatever order; no list says as much as [Mode.All]. */
     fun same(o: AppScope): Boolean = normal.mode == o.normal.mode && normal.packages.toSet() == o.normal.packages.toSet()
@@ -32,8 +38,8 @@ data class AppScope(val mode: Mode = Mode.All, val packages: List<String> = empt
     val summary: String
         get() = when (normal.mode) {
             Mode.All -> Mode.All.title
-            Mode.Only -> "仅 ${packages.size} 个应用"
-            Mode.Except -> "除了 ${packages.size} 个应用"
+            Mode.Only -> tr(S.selected_apps, packages.size)
+            Mode.Except -> tr(S.excluded_apps, packages.size)
         }
 
     /** The device settings' items that change to declare this scope; the TUN's other fields stay. */

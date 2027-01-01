@@ -1,5 +1,7 @@
 package dev.rivulet.app.vpn
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.Service
 import android.content.ComponentName
 import android.content.Context
@@ -315,6 +317,6 @@ class BoundLink(
     companion object {
         /** How long its process may take to come up. */
         const val PATIENCE_MS = 10_000L
-        const val NO_ANSWER = "内核没有回应"
+        val NO_ANSWER: String get() = tr(S.core_didn_t_respond)
     }
 }

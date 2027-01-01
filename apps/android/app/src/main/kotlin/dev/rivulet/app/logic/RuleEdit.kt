@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.RejectMethod
 import dev.rivulet.control.RouteOutcome
 import dev.rivulet.control.get
@@ -288,5 +290,5 @@ object RuleOps {
     }
 
     /** How a connection is refused in the preview, `拦截` or `丢弃`; null for one that goes out. */
-    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) "丢弃" else "拦截" }
+    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) "丢弃" else tr(S.block) }
 }

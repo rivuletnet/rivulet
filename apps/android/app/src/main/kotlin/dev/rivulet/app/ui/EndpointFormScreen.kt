@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -122,7 +124,7 @@ fun EndpointFormScreen(model: EndpointModel, route: EndpointFormRoute, nav: NavH
             }
             if (more.isNotEmpty()) {
                 item(key = "more") {
-                    Expandable("更多") {
+                    Expandable(tr(S.more)) {
                         Fields(editor, catalog, more, referable)
                         if (editor.memberOf.isNotEmpty() && type == EndpointKind.TAILSCALE) Expandable("在这些组里", nested = true) { Groups(editor) }
                     }

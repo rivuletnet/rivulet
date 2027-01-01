@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.LocalActivity
@@ -160,7 +162,7 @@ internal fun ImportScreen(model: ImportModel, close: () -> Unit, follow: () -> U
 @Composable
 internal fun ReadButton(model: ImportModel, go: () -> Unit = model::read) {
     val focus = LocalFocusManager.current
-    BottomAction(if (model.error != null && model.canRead) Phrase.button("retry_managed") else "继续", busy = model.reading, enabled = model.canRead && !model.scanning, cancel = model::cancel, wash = Wash.Page) {
+    BottomAction(if (model.error != null && model.canRead) Phrase.button("retry_managed") else tr(S.action_continue), busy = model.reading, enabled = model.canRead && !model.scanning, cancel = model::cancel, wash = Wash.Page) {
         focus.clearFocus()
         go()
     }
@@ -238,7 +240,7 @@ internal fun Receiving(app: RivuletApplication) {
     if (nearby.seen) Caption("附近的人可以分享给这台设备", Modifier.padding(horizontal = 16.dp), maxLines = 2)
     else if (nearby.trouble == "denied" && !app.localNetwork.asking) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Caption("不能访问本地网络", Modifier.weight(1f, fill = false), maxLines = 2)
-        TextButton(onClick = app.localNetwork::allow) { Text("去设置") }
+        TextButton(onClick = app.localNetwork::allow) { Text(tr(S.open_settings)) }
     }
 }
 

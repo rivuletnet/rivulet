@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,13 +109,13 @@ internal fun RuleLeaving(model: RulesModel, leave: () -> Unit) {
                 SheetChoice(if (!writes) HOUR else if (new) "添加" else "保存", SheetChoice.Kind.Main, model::saveAndLeave).takeIf { able },
                 SheetChoice(if (new) "不添加" else "不保存", SheetChoice.Kind.Danger, model::discardAndLeave),
             ),
-            cancel = "继续编辑", dismiss = model::stay,
+            cancel = tr(S.keep_editing), dismiss = model::stay,
         )
     }
     model.confirmingAll?.let { how ->
         ChoiceSheet(
             RuleText.ui("all_prompt"),
-            listOf(SheetChoice("继续", SheetChoice.Kind.Main) { model.save(how, sure = true) }), dismiss = model::stay,
+            listOf(SheetChoice(tr(S.action_continue), SheetChoice.Kind.Main) { model.save(how, sure = true) }), dismiss = model::stay,
         )
     }
 }

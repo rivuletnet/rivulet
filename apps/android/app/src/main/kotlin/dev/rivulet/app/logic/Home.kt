@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.OutboundStats
 import dev.rivulet.control.Stats
 import kotlin.math.max
@@ -29,22 +31,22 @@ object HomeData {
     fun activeCaption(outbounds: List<OutboundStats>, roles: Map<String, Catalog.Role>, active: Long): List<String> {
         val ways = outbounds.groupBy { roles[it.name]?.takeIf { role -> role != Catalog.Role.Group } ?: Catalog.Role.Node }
         val counts = listOf(
-            "代理" to Catalog.Role.Node, Phrase.direct to Catalog.Role.Direct, "组网" to Catalog.Role.Endpoint, "拦截" to Catalog.Role.Block,
+            tr(S.proxy) to Catalog.Role.Node, Phrase.direct to Catalog.Role.Direct, tr(S.mesh) to Catalog.Role.Endpoint, tr(S.block) to Catalog.Role.Block,
         ).mapNotNull { (label, role) ->
             ways[role].orEmpty().sumOf { it.activeFlows }.takeIf { it > 0 }?.let { "$label $it" }
         }
-        if (counts.isEmpty()) return listOf(if (active == 0L) "现在没有连接" else "暂无出口统计")
-        return counts.joinToString(" · ").let { listOf("按出口 $it", it) }
+        if (counts.isEmpty()) return listOf(if (active == 0L) tr(S.no_connections_now) else tr(S.no_outbound_statistics_yet))
+        return counts.joinToString(" · ").let { listOf(tr(S.by_outbound, it), it) }
     }
 
     /** `3 小时 12 分`, `5 分钟`, `2 天 3 小时`. */
     fun uptime(sinceMs: Long, nowMs: Long): String {
         val s = max(0L, (nowMs - sinceMs) / 1000)
         return when {
-            s < 60 -> "不到 1 分钟"
-            s < 3600 -> "${s / 60} 分钟"
-            s < 86400 -> "${s / 3600} 小时 ${s % 3600 / 60} 分"
-            else -> "${s / 86400} 天 ${s % 86400 / 3600} 小时"
+            s < 60 -> tr(S.less_than_min)
+            s < 3600 -> tr(S.min, s / 60)
+            s < 86400 -> tr(S.h_min, s / 3600, s % 3600 / 60)
+            else -> tr(S.d_h, s / 86400, s % 86400 / 3600)
         }
     }
 

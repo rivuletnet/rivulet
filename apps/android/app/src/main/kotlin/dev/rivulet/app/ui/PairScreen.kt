@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -113,7 +115,7 @@ internal fun PairScreen(model: PairModel, localNetwork: LocalNetwork, close: () 
             model.problem?.let { p -> item(key = "error") { ProblemLine(p.text, Modifier.padding(horizontal = 4.dp), p.next) } }
             if (joined == null && !localNetwork.granted && model.error != null) {
                 item(key = "network") {
-                    ProblemLine(TextTable.message.getValue("local_network"), Modifier.padding(horizontal = 4.dp)) { TextButton(onClick = localNetwork::allow) { Text("允许") } }
+                    ProblemLine(TextTable.message.getValue("local_network"), Modifier.padding(horizontal = 4.dp)) { TextButton(onClick = localNetwork::allow) { Text(tr(S.allow)) } }
                 }
             }
         }
@@ -213,7 +215,7 @@ internal fun rememberCamera(answer: (Boolean) -> Unit): () -> Unit {
 internal fun CameraRefused() {
     val context = LocalContext.current
     ProblemLine("没有相机权限") {
-        TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }) { Text("去设置") }
+        TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }) { Text(tr(S.open_settings)) }
     }
 }
 
@@ -235,7 +237,7 @@ internal fun CodeScanner(found: (String) -> Unit, failed: () -> Unit) {
 /** The other device's configurations, each to follow. */
 @Composable
 private fun JoinedProfiles(model: PairModel, joined: LinkJoined) {
-    FormSection(header = "配置") {
+    FormSection(header = tr(S.configuration)) {
         if (joined.profiles.isEmpty()) FormRow { Text("没有配置", color = Data.colors.t3) }
         joined.profiles.forEachIndexed { i, p ->
             if (i > 0) FormDivider()

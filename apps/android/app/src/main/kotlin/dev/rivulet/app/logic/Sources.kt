@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConfigFact
 import dev.rivulet.control.ConfigFacts
 import dev.rivulet.control.ConfigImportFragment
@@ -46,7 +48,11 @@ data class CleaningStep(
     val renames: List<Pair<String, String>> = if (kind == Kind.Rename) listOf("" to "") else emptyList(),
     val order: SortOrder = SortOrder.Name,
 ) {
-    enum class Kind(val title: String) { Include("保留"), Exclude("去掉"), Rename("改名"), Dedupe("去重"), Sort("排序") }
+    enum class Kind(private val localized: () -> String) {
+        Include({ "保留" }), Exclude({ "去掉" }), Rename({ "改名" }), Dedupe({ "去重" }), Sort({ "排序" });
+
+        val title: String get() = localized()
+    }
 
     val step: ProcessStep
         get() = when (kind) {
@@ -324,10 +330,10 @@ object ImportPlan {
 
     fun kindLabel(kind: String): String = when (kind) {
         "node" -> Phrase.kind("node")
-        "group" -> "组"
+        "group" -> tr(S.group)
         "rule" -> Phrase.rule
         "subscription" -> "节点来源"
-        "setting" -> "设置"
+        "setting" -> tr(S.settings)
         "rule_set", "rule-provider" -> Phrase.kind("rule_set")
         "dns" -> "DNS"
         else -> kind

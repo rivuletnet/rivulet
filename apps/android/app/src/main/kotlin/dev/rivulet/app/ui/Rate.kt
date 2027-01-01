@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
@@ -33,7 +35,7 @@ import dev.rivulet.app.logic.Format
 @Composable
 internal fun Rate(value: Double?, peak: Double?, showPeak: Boolean, label: String, still: Boolean, modifier: Modifier) {
     val (number, unit) = value?.let(Format::split) ?: ("—" to "B")
-    val fastest = peak?.let { "峰值 " + Format.rate(it) }
+    val fastest = peak?.let { tr(S.peak) + Format.rate(it) }
     Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$label $number $unit/s", fastest).joinToString("，") }) {
         val sample = Reading(value ?: 0.0, number, "$unit/s")
         // Forget the last live value at either end of an inspection, including release.

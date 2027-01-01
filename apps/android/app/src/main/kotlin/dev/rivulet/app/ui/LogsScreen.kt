@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -221,7 +223,7 @@ private fun LineSheet(line: LogLine, dismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clip(ControlShape).background(colors.fill).padding(12.dp),
                 )
             }
-            QuietButton(onClick = { copy(context, "日志", raw) }) {
+            QuietButton(onClick = { copy(context, tr(S.logs), raw) }) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("拷贝")
@@ -243,14 +245,14 @@ fun LogsActions(model: LogsModel) {
         )
     }
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "更多") }
+        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more)) }
         Menu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text("拷贝全部") },
                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                 onClick = {
                     menu = false
-                    copy(context, "日志", LogLine.rawText(model.lines.flatMap { it.entries }))
+                    copy(context, tr(S.logs), LogLine.rawText(model.lines.flatMap { it.entries }))
                 },
             )
             Hairline()

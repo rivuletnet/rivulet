@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_to">导入到 Rivulet</string>
+    <string name="send_to">用 Rivulet 发给…</string>
+    <string name="language">语言</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="manual">使用手册</string>
+    <string name="in_duration">%1$s后</string>
+    <string name="named_group">%1$s 组</string>
+    <string name="connect_stage">连接</string>
+</resources>

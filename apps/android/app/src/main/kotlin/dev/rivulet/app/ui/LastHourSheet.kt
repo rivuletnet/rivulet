@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +61,7 @@ internal fun LastHourSheet(model: LastHourModel, store: KernelStore, notices: Li
     var chosen by remember { mutableStateOf(false) }
     Sheet(model::close, state, colors.card) {
         Text(
-            "近 1 小时", Modifier.fillMaxWidth().padding(horizontal = PageInset).padding(bottom = 6.dp).semantics { heading() },
+            tr(S.last_hour), Modifier.fillMaxWidth().padding(horizontal = PageInset).padding(bottom = 6.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, color = colors.t1,
         )
         val timeline = model.timeline

@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,7 +38,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The insight tab: 连接 is about who, 发现 about when. */
-enum class InsightMode(val title: String) { Links("连接"), Discoveries("发现") }
+enum class InsightMode(private val localized: () -> String) {
+    Links({ tr(S.connections) }), Discoveries({ "发现" });
+
+    val title: String get() = localized()
+}
 
 /** What the insight's pages share: the live connections and the lists over them, what the kernel
  * found and how an app, a site or an outbound is doing. */
@@ -170,7 +176,7 @@ class InsightModel(
         val troubled = HostReach.words(live.troubled)?.let { SubjectStatus(it, if (live.trouble != null) ProblemTone.Failing else ProblemTone.Note, failed = true) }
         val failed = troubled.takeIf { live.fails }
         val fine = SubjectStatus("正常", ProblemTone.Note)
-        val none = SubjectStatus("没有连接", ProblemTone.Note)
+        val none = SubjectStatus(tr(S.not_connected), ProblemTone.Note)
         return when (answer) {
             null -> null
             is SubjectReport.Answer.Site -> (live.trouble?.problem ?: discovery.running(answer.detail.usage.problem))

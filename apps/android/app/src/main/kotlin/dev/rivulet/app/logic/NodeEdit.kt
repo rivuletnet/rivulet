@@ -200,8 +200,10 @@ fun Catalog.newComponent(spec: Catalog.TypeSpec, name: String): Map<String, Json
 }
 
 /** How long a temporary change lasts; one that is to stay goes into the file. */
-enum class Duration(val label: String, val ms: Long) {
-    HalfHour("30 分钟", 1_800_000), Hour("1 小时", 3_600_000), Day("1 天", 86_400_000)
+enum class Duration(private val localized: () -> String, val ms: Long) {
+    HalfHour({ "30 分钟" }, 1_800_000), Hour({ "1 小时" }, 3_600_000), Day({ "1 天" }, 86_400_000);
+
+    val label: String get() = localized()
 }
 
 /** A change as patch operations: against the configuration in effect (temporary) and against the

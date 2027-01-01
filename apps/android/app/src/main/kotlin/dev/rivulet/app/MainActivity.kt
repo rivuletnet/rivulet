@@ -1,5 +1,7 @@
 package dev.rivulet.app
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Intent
 import android.net.VpnService
 import androidx.lifecycle.lifecycleScope
@@ -154,7 +156,7 @@ class MainActivity : ComponentActivity() {
         // first time (`--es switch slow`, or `refused`).
         if (BuildConfig.DEBUG) when (intent.getStringExtra("switch")) {
             "slow" -> app.sample?.switchTakesMs = 3_000
-            "refused" -> app.sample?.fail(dev.rivulet.control.Methods.profileSwitch.name, dev.rivulet.control.RpcException(dev.rivulet.control.ErrorCode.INVALID_CONFIG, "端口 7488 已被占用"))
+            "refused" -> app.sample?.fail(dev.rivulet.control.Methods.profileSwitch.name, dev.rivulet.control.RpcException(dev.rivulet.control.ErrorCode.INVALID_CONFIG, tr(S.port_is_in_use)))
         }
         // Debug, sample kernel: a newer version of the app (`--es update available`, `downloading`, `ready`,
         // `failed`, `current`).

@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.TextTable
 import dev.rivulet.control.LatencyErrorKind
 import dev.rivulet.control.LatencyResult
@@ -45,32 +47,32 @@ object Format {
 
     private fun significant(v: Double, bytes: Boolean): String = when {
         bytes -> v.roundToLong().toString()
-        v >= 99.95 -> String.format(Locale.ROOT, "%.0f", v)
-        v >= 9.995 -> String.format(Locale.ROOT, "%.1f", v)
-        else -> String.format(Locale.ROOT, "%.2f", v)
+        v >= 99.95 -> String.format(dev.rivulet.app.Language.locale, "%.0f", v)
+        v >= 9.995 -> String.format(dev.rivulet.app.Language.locale, "%.1f", v)
+        else -> String.format(dev.rivulet.app.Language.locale, "%.2f", v)
     }
 
     /** `8 分钟前`, `刚刚`. */
     fun ago(ms: Long, nowMs: Long): String {
         val seconds = max(0.0, (nowMs - ms) / 1000.0)
         return when {
-            seconds < 45 -> "刚刚"
-            seconds < 3600 -> "${(seconds / 60).roundToLong()} 分钟前"
-            seconds < 86400 -> "${(seconds / 3600).toLong()} 小时前"
-            else -> "${(seconds / 86400).toLong()} 天前"
+            seconds < 45 -> tr(S.just_now)
+            seconds < 3600 -> tr(S.min_ago, (seconds / 60).roundToLong())
+            seconds < 86400 -> tr(S.h_ago, (seconds / 3600).toLong())
+            else -> tr(S.d_ago, (seconds / 86400).toLong())
         }
     }
 
     /** `52 分钟后`, `2 小时后`. */
-    fun until(ms: Long, nowMs: Long): String = remaining(ms, nowMs) + "后"
+    fun until(ms: Long, nowMs: Long): String = tr(S.in_duration, remaining(ms, nowMs))
 
     /** The same where there is little room: `52 分钟`. */
     fun remaining(ms: Long, nowMs: Long): String {
         val seconds = max(0.0, (ms - nowMs) / 1000.0)
         return when {
-            seconds < 60 -> "不到 1 分钟"
-            seconds < 3600 -> "${kotlin.math.ceil(seconds / 60).toLong()} 分钟"
-            else -> "${(seconds / 3600).toLong()} 小时"
+            seconds < 60 -> tr(S.less_than_min)
+            seconds < 3600 -> tr(S.min, kotlin.math.ceil(seconds / 60).toLong())
+            else -> tr(S.h, (seconds / 3600).toLong())
         }
     }
 
@@ -78,9 +80,9 @@ object Format {
     fun interval(ms: Long): String {
         val minutes = max(1L, ms / 60_000)
         return when {
-            minutes % 1440 == 0L -> "${minutes / 1440} 天"
-            minutes % 60 == 0L -> "${minutes / 60} 小时"
-            else -> "$minutes 分钟"
+            minutes % 1440 == 0L -> tr(S.d, minutes / 1440)
+            minutes % 60 == 0L -> tr(S.h, minutes / 60)
+            else -> tr(S.min, minutes)
         }
     }
 
@@ -88,15 +90,18 @@ object Format {
     fun elapsed(fromMs: Long, nowMs: Long): String {
         val s = max(0L, (nowMs - fromMs) / 1000)
         return when {
-            s < 60 -> "$s 秒"
-            s < 3600 -> "${s / 60} 分钟"
-            else -> "${s / 3600} 小时 ${s % 3600 / 60} 分"
+            s < 60 -> tr(S.s, s)
+            s < 3600 -> tr(S.min, s / 60)
+            else -> tr(S.h_min, s / 3600, s % 3600 / 60)
         }
     }
 
-    fun date(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(ms))
+    fun date(ms: Long): String = when (val locale = dev.rivulet.app.Language.locale) {
+        Locale.SIMPLIFIED_CHINESE -> SimpleDateFormat("yyyy-MM-dd", locale)
+        else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+    }.format(Date(ms))
 
-    fun clock(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(ms))
+    fun clock(ms: Long): String = SimpleDateFormat("HH:mm:ss", dev.rivulet.app.Language.locale).format(Date(ms))
 
     /**
      * A line of parts joined by ` · ` that breaks only between parts: inside a part, spaces do
@@ -104,7 +109,7 @@ object Format {
      * two characters of a part on the next.
      */
     fun keepParts(text: String): String {
-        if (text.isEmpty()) return text
+        if (text.isEmpty() || dev.rivulet.app.Language.locale.language != "zh") return text
         // The dot stays with the part before it; the line breaks after it.
         return text.split(" · ").joinToString("\u00a0· ") { part ->
             val b = StringBuilder(part.length * 2)
@@ -120,7 +125,7 @@ object Format {
     }
 
     /** `10:16`, local time. */
-    fun hourMinute(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+    fun hourMinute(ms: Long): String = SimpleDateFormat("HH:mm", dev.rivulet.app.Language.locale).format(Date(ms))
 
     /** A duration the kernel reports twice: in microseconds when it can (`8.4 ms`, `42 ms`), else
      * in whole milliseconds as they are (`8 ms`, `<1 ms`). As the Apple apps' `Format.ms(us:ms:)`. */
@@ -134,12 +139,12 @@ object Format {
         val value = us / 1000.0
         return when {
             value < 0.05 -> "<0.1"
-            value < 9.95 -> String.format(Locale.ROOT, "%.1f", value)
+            value < 9.95 -> String.format(dev.rivulet.app.Language.locale, "%.1f", value)
             else -> "${value.roundToLong()}"
         }
     }
 
-    fun minuteClock(ms: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(ms))
+    fun minuteClock(ms: Long): String = SimpleDateFormat("HH:mm", dev.rivulet.app.Language.locale).format(Date(ms))
 }
 
 /** Labels for modes and states, as the panel shows them. Protocol names come from the
@@ -159,12 +164,16 @@ object Labels {
      * in words, any other by the name it was given. */
     fun outbound(tag: String): String = when (tag) {
         "direct" -> Phrase.direct
-        "block" -> "拦截"
+        "block" -> tr(S.block)
         else -> tag
     }
 
     /** `媒体组`, `Proxy 组`: a group's name where it stands among other things. */
-    fun asGroup(tag: String): String = if (tag.endsWith("组")) tag else tag + if (tag.last().code < 128) " 组" else "组"
+    fun asGroup(tag: String): String = when {
+        dev.rivulet.app.Language.locale.language != "zh" -> tr(S.named_group, tag)
+        tag.endsWith("组") -> tag
+        else -> tag + if (tag.lastOrNull()?.code?.let { it < 128 } == true) " 组" else "组"
+    }
 }
 
 object LatencyText {
@@ -209,13 +218,13 @@ object LatencyText {
     fun figures(r: LatencyResult): String? {
         val cold = r.coldMs
         if (r.error != null || cold == null) return null
-        return r.unifiedMs?.let { "统一延迟 ${format(it)} · 新建连接 ${format(cold)}" } ?: "新建连接 ${format(cold)}（第二个请求没有成功，没有统一延迟）"
+        return r.unifiedMs?.let { tr(S.unified_latency_new_connection, format(it), format(cold)) } ?: tr(S.new_connection_second_request_failed_no_unified, format(cold))
     }
 
     /** `解析 0 · 连接 202 · 握手 61 · 请求 61 ms`: the new connection's stages that completed, or null. */
     fun stages(r: LatencyResult): String? {
         val s = r.segments ?: return null
-        val parts = listOf(Phrase.word("latency_stage.resolve") to s.resolveMs, "连接" to s.connectMs, Phrase.word("latency_stage.tls") to s.handshakeMs, Phrase.word("latency_stage.http") to s.requestMs)
+        val parts = listOf(Phrase.word("latency_stage.resolve") to s.resolveMs, tr(S.connect_stage) to s.connectMs, Phrase.word("latency_stage.tls") to s.handshakeMs, Phrase.word("latency_stage.http") to s.requestMs)
             .mapNotNull { (label, ms) -> ms?.let { "$label $it" } }
         return if (parts.isEmpty()) null else parts.joinToString(" · ") + " ms"
     }
@@ -225,7 +234,7 @@ object LatencyText {
 
     /** The stages that completed, in order. */
     fun segments(s: LatencySegments): List<Segment> = listOf(
-        Triple(Phrase.word("latency_stage.resolve"), s.resolveMs, s.resolveUs), Triple("连接", s.connectMs, s.connectUs),
+        Triple(Phrase.word("latency_stage.resolve"), s.resolveMs, s.resolveUs), Triple(tr(S.connect_stage), s.connectMs, s.connectUs),
         Triple(Phrase.word("latency_stage.tls"), s.handshakeMs, s.handshakeUs), Triple(Phrase.word("latency_stage.http"), s.requestMs, s.requestUs),
     ).mapNotNull { (label, ms, us) -> ms?.let { Segment(label, it, us) } }
 

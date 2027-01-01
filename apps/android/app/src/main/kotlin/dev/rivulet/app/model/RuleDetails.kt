@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Duration
 import dev.rivulet.app.logic.FlowRow
 import dev.rivulet.app.logic.JsonText
@@ -45,7 +47,7 @@ data class Saving(val toFile: Boolean, val duration: Duration = Duration.Hour)
 
 /** What was just done, told at the foot of the page, the way back from it, and the [version] it
  * made of the configuration [profile], or of the one in use. */
-class Said(val text: String, val action: String = "撤销", val version: Long? = null, val profile: String? = null, val undo: (() -> Unit)? = null)
+class Said(val text: String, val action: String = tr(S.undo), val version: Long? = null, val profile: String? = null, val undo: (() -> Unit)? = null)
 
 // Reading
 

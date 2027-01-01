@@ -267,8 +267,20 @@ open class RivuletApplication : Application() {
         }
     }
 
+    internal open fun systemLanguages(): List<java.util.Locale> {
+        val list = if (android.os.Build.VERSION.SDK_INT >= 33) getSystemService(android.app.LocaleManager::class.java).systemLocales
+            else resources.configuration.locales
+        return List(list.size()) { list[it]!! }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Language.refresh(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        Language.refresh(this)
         tellOfChanges()
         paths = KernelPaths(this)
         paths.create()

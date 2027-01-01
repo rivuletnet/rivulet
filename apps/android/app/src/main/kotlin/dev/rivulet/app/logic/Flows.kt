@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.DomainSource
 import dev.rivulet.control.Flow
 import dev.rivulet.control.FlowEnd
@@ -241,7 +243,7 @@ data class FlowRow(
             ending = f.end?.let { endLabel(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { rejectLabel(it.cause, it.method, it.code, it.params) },
             endingHelp = f.end?.let { e -> e.error?.let { ReasonText.help(e.code, e.params, it) } } ?: f.rejection?.let { ReasonText.help(it.code, it.params, it.reason) },
             rejectedRule = f.rejection?.let { rejectedRule(it.code, it.params, it.reason) },
-            failure = f.end?.let { failure(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { "拦截" },
+            failure = f.end?.let { failure(it.reason, it.error, it.code, it.params) } ?: f.rejection?.let { tr(S.block) },
             endCode = f.end?.code ?: f.rejection?.code, endReason = f.end?.reason, endError = f.end?.error ?: f.rejection?.reason,
             factKeys = f.route.factKeys.orEmpty(), destinationFamily = f.destinationFamily,
             origin = f.origin, target = f.target, detail = f.detail,
@@ -252,7 +254,7 @@ data class FlowRow(
             domainSource = r.domainSource, service = r.service,
             sniff = r.sniff, application = r.app, process = r.process, network = r.network, inbound = r.inbound, source = r.source, outbound = "", reason = r.reason, startedMs = atMs,
             endedMs = atMs, state = FlowState.Rejected, ending = rejectLabel(r.cause, r.method, r.code, r.params),
-            endingHelp = ReasonText.help(r.code, r.params, r.reason), rejectedRule = rejectedRule(r.code, r.params, r.reason), failure = "拦截",
+            endingHelp = ReasonText.help(r.code, r.params, r.reason), rejectedRule = rejectedRule(r.code, r.params, r.reason), failure = tr(S.block),
             endCode = r.code, endError = r.reason, origin = r.origin, target = r.target,
         )
 
@@ -262,7 +264,7 @@ data class FlowRow(
             code?.let { ReasonText.phrase(it, params.orEmpty()) }?.let { return it }
             val base = when (reason) {
                 FlowEndReason.Completed -> Phrase.reason("flow.completed")
-                FlowEndReason.Error -> "出错"
+                FlowEndReason.Error -> tr(S.error)
                 FlowEndReason.IdleTimeout -> Phrase.reason("flow.idle_timeout")
                 FlowEndReason.Closed -> Phrase.reason("flow.closed")
                 FlowEndReason.Reload -> Phrase.reason("flow.reload")

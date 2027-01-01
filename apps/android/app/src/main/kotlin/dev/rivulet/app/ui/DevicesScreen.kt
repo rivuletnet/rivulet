@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -185,7 +187,7 @@ private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: Linked
     val problem = model.profilesProblem?.takeIf { asked > 0 }
     val list = model.profiles?.takeIf { it.first == d.id }?.second
     var following by remember { mutableStateOf<String?>(null) }
-    FormSection(header = "配置".takeIf { followed.isNotEmpty() || asked > 0 }) {
+    FormSection(header = tr(S.configuration).takeIf { followed.isNotEmpty() || asked > 0 }) {
         followed.forEach { p ->
             FormRow(onClick = { open(p.local) }) {
                 Column(Modifier.weight(1f)) {

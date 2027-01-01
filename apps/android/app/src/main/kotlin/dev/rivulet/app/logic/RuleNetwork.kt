@@ -29,9 +29,11 @@ object RuleNetwork {
     }
 
     /** What the kernel lacks to decide a condition: neither it nor its negation holds then. */
-    enum class Lacking(val text: String) {
-        Network("没有网络，现在判断不了"),
-        WifiName("读不到 Wi-Fi 名称，现在判断不了"),
+    enum class Lacking(private val localized: () -> String) {
+        Network({ "没有网络，现在判断不了" }),
+        WifiName({ "读不到 Wi-Fi 名称，现在判断不了" });
+
+        val text: String get() = localized()
     }
 
     /** What is lacking for a condition on [field] on [network]: a name only matters on Wi-Fi,

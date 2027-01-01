@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
@@ -109,7 +111,7 @@ private fun Nearby(nearby: NearbyModel, localNetwork: LocalNetwork, send: (Nearb
             FormRow {
                 Icon(Icons.Outlined.Warning, contentDescription = null, tint = Data.colors.reject, modifier = Modifier.size(22.dp))
                 Text(if (trouble == "denied") "不能访问本地网络" else "找不了附近的设备", Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-                if (trouble == "denied") TextButton(onClick = localNetwork::allow) { Text("去设置") }
+                if (trouble == "denied") TextButton(onClick = localNetwork::allow) { Text(tr(S.open_settings)) }
             }
         } else if (devices.isEmpty()) FormRow {
             CircularProgressIndicator(Modifier.padding(2.dp).size(18.dp), strokeWidth = 2.dp)

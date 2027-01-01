@@ -57,8 +57,10 @@ class DiscoveryReport(
     private val appName: (String) -> String?,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    enum class Span(val title: String, val length: Long) {
-        Day("24 小时", DAY_MS), Days("10 天", 10 * DAY_MS);
+    enum class Span(private val localized: () -> String, val length: Long) {
+        Day({ "24 小时" }, DAY_MS), Days({ "10 天" }, 10 * DAY_MS);
+
+        val title: String get() = localized()
 
         /** Quarter hours or three hours at a time, and twice that where the chart is narrow. */
         fun bars(narrow: Boolean): Long = (if (this == Day) 96L else 80L) / if (narrow) 2 else 1

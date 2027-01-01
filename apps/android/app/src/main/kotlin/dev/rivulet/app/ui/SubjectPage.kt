@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +144,7 @@ private fun Facts(facts: List<SubjectFact>, modifier: Modifier) {
                     is SubjectFact.Value.Text -> Text(value.text, style = style, color = colors.t1, maxLines = 2)
                     is SubjectFact.Value.Latency -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Milliseconds(value.now, Modifier.alignByBaseline(), weight = FontWeight.SemiBold)
-                        value.usual?.let { Text("平时 " + dev.rivulet.app.logic.FlowFacts.ms(it).text, Modifier.alignByBaseline(), style = style, color = colors.t3, maxLines = 1) }
+                        value.usual?.let { Text(tr(S.usually) + dev.rivulet.app.logic.FlowFacts.ms(it).text, Modifier.alignByBaseline(), style = style, color = colors.t3, maxLines = 1) }
                     }
                     is SubjectFact.Value.Moved -> if (value.perSecond) Both(Format.rate(value.down.toDouble()), Format.rate(value.up.toDouble())) else Both(Format.bytes(value.down), Format.bytes(value.up))
                 }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.LatencyResult
 import dev.rivulet.control.TaildropSendState
 import dev.rivulet.control.TaildropSending
@@ -70,7 +72,7 @@ object PeerText {
     fun lastOnline(p: TailscalePeer, nowMs: Long): String {
         val seen = p.lastSeenMs ?: return "离线"
         val ago = Format.ago(seen, nowMs)
-        return if (ago == "刚刚") "刚刚在线" else "${ago}在线"
+        return if (ago == tr(S.just_now)) "刚刚在线" else "${ago}在线"
     }
 
     /** A role a device has beside its name. */
@@ -177,7 +179,7 @@ object TailscaleText {
         endpoints.isEmpty() -> null
         endpoints.any { it.state == TailscaleState.NeedsLogin } -> Phrase.word("tailscale_state.needs_login")
         endpoints.any { it.state == TailscaleState.NeedsApproval } -> Phrase.word("tailscale_state.needs_approval")
-        endpoints.all { it.state == TailscaleState.Starting } -> "正在连接"
+        endpoints.all { it.state == TailscaleState.Starting } -> tr(S.connecting)
         else -> "${endpoints.sumOf(::onlinePeers)} 台在线"
     }
 
