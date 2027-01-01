@@ -219,6 +219,24 @@ fn reason_phrases_fill_only_the_params_the_kernel_sends() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
+// A translated sentence can still contain an untranslated menu path. Check the
+// templates before inserting user-supplied names, which may use any script.
+#[test]
+fn translated_phrases_do_not_leak_chinese_labels() {
+    for family in text::load(&repo_root()).unwrap() {
+        for entry in family.entries {
+            for (lang, phrase) in [("en", entry.en), ("ru", entry.ru)] {
+                assert!(
+                    !chinese(&phrase),
+                    "{}.{} ({lang}): {phrase}",
+                    family.name,
+                    entry.key
+                );
+            }
+        }
+    }
+}
+
 /// App users on phones need an alternative to shell commands in every language.
 #[test]
 fn what_to_do_next_is_never_only_a_command() {
@@ -238,7 +256,6 @@ fn what_to_do_next_is_never_only_a_command() {
                 );
             }
         }
-        assert!(!chinese(&entry.en) && !chinese(&entry.ru), "{}", entry.key);
     }
 }
 
