@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // Groups as the kernel runs them (`state.get` `groups`): manual ones choose a member when
 // told to, automatic ones (`urltest`, `fallback`) choose their TCP and UDP members by
 // probing. Subscriptions bring groups of their own that the file does not list.
@@ -68,20 +69,30 @@ export function autoLine(status: GroupStatus, now: number, name: (tag: string) =
   return {
     tcp: tcp ? name(tcp) : '—',
     udp: udp && udp !== tcp ? name(udp) : null,
-    probe: status.last_probe_ms ? `探测于 ${ago(status.last_probe_ms, now)}` : '还没探测',
+    probe: status.last_probe_ms
+      ? tr('探测于 $1', 'Probed $1', 'Проверка $1', ago(status.last_probe_ms, now))
+      : tr('还没探测', 'Not probed yet', 'Ещё не проверено'),
     inUse: status.in_use,
   };
 }
 
 const SWITCH_REASONS: Record<GroupSwitch['reason'], string> = {
-  probe: '探测',
-  failure: '原节点失败',
+  probe: tr('探测', 'Probe', 'Проверка'),
+  failure: tr('原节点失败', 'Previous node failed', 'Сбой предыдущего узла'),
   recovered: GROUP_RECOVERED,
 };
 
 /** A line for 最近: `自动选择 的 TCP 换到 香港 01（探测）`. */
 export function groupSwitchText(s: GroupSwitch, name: (tag: string) => string): string {
   if (s.network === 'udp' && !s.member) return phrase('group.no_udp_member', { group: s.group }) ?? s.group;
-  const to = s.member ? name(s.member) : '无可用节点';
-  return `${s.group} 的 ${s.network === 'udp' ? 'UDP' : 'TCP'} 换到 ${to}（${SWITCH_REASONS[s.reason] ?? s.reason}）`;
+  const to = s.member ? name(s.member) : tr('无可用节点', 'No available nodes', 'Нет доступных узлов');
+  return tr(
+    '$1 的 $2 换到 $3（$4）',
+    '$1 switched $2 to $3 ($4)',
+    '$1: $2 переключён на $3 ($4)',
+    s.group,
+    s.network === 'udp' ? 'UDP' : 'TCP',
+    to,
+    SWITCH_REASONS[s.reason] ?? s.reason,
+  );
 }

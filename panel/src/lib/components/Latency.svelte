@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import type { LatencyResult } from '../api/schema.gen';
   import { latencyText, latencyTitle, latencyTone } from '../nodes';
   import Dot from './Dot.svelte';
@@ -17,13 +19,17 @@
   }
   let { result, testing = false, now, ontest, disabled = false, tag = '', inline = false }: Props = $props();
 
-  let title = $derived(testing ? '正在测速' : latencyTitle(result, now));
+  let title = $derived(
+    testing ? tr('正在测速', 'Testing latency', 'Проверка задержки') : latencyTitle(result, now),
+  );
   let failed = $derived(!!result?.error);
 </script>
 
 {#snippet value()}
   {#if testing}
-    <span class="pulse" aria-hidden="true"></span><span class="muted">测量中</span>
+    <span class="pulse" aria-hidden="true"></span><span class="muted">
+      {tr('测量中', 'Measuring', 'Измерение')}
+    </span>
   {:else}
     <Dot tone={latencyTone(result)} />
     <span class:muted={!result} class:failed>{latencyText(result)}</span>
@@ -35,7 +41,13 @@
     type="button"
     class="latency num"
     {title}
-    aria-label="{tag}：{testing ? '正在测速' : latencyText(result)}，点按重新测速"
+    aria-label={tr(
+      '$1：$2，点按重新测速',
+      '$1: $2. Tap to retest',
+      '$1: $2. Нажмите для повторного замера',
+      tag,
+      testing ? tr('正在测速', 'Testing latency', 'Проверка задержки') : latencyText(result),
+    )}
     disabled={disabled || testing}
     onclick={(e) => {
       e.stopPropagation();

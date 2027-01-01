@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // The traffic chart every client draws the same way (`RivuletKit/Logic/TrafficChart.swift`;
 // `traffic-chart.test.ts` checks the constants against it): dense bars a pixel apart, no
 // corners and no tracks behind them. Download stands above a thin zero line and takes most of
@@ -92,5 +93,9 @@ export function layout(slots: (RatePoint | null)[], width: number, height: numbe
 
 /** Under the chart's left edge; the right one is `现在`. */
 export function rangeStart(range: TrafficRange): string {
-  return range === 'minute' ? '−60 秒' : range === 'hour' ? '−1 小时' : '0:00';
+  return range === 'minute'
+    ? tr('−60 秒', '−60 s', '−60 с')
+    : range === 'hour'
+      ? tr('−1 小时', '−1 hr', '−1 ч')
+      : '0:00';
 }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { WORDS } from '../words';
   import { RANGE_STEP_MS, slots, type RatePoint, type Slot, type TrafficRange } from '../api/traffic';
   import { speed, timeOfDay } from '../format';
@@ -69,8 +71,15 @@
     const end = s.t + step;
     const ago = Math.max(0, Math.round((now - end) / step));
     const time = range === 'minute' ? timeOfDay(s.t) : timeOfDay(s.t).slice(0, 5);
-    if (ago === 0) return `${time} · 刚刚`;
-    return `${time} · ${ago} ${range === 'minute' ? '秒' : '分钟'}前`;
+    if (ago === 0) return tr('$1 · 刚刚', '$1 · just now', '$1 · только что', time);
+    return tr(
+      '$1 · $2 $3前',
+      '$1 · $2 $3 ago',
+      '$1 · $2 $3 назад',
+      time,
+      ago,
+      range === 'minute' ? tr('秒', 's', 'с') : tr('分钟', 'min', 'мин'),
+    );
   }
 
   let selected = $derived(hover !== null ? (list[hover] ?? null) : null);
@@ -88,12 +97,23 @@
 
   let summary = $derived.by(() => {
     const span =
-      range === 'minute' ? '过去 60 秒每秒' : range === 'hour' ? '过去 60 分钟每分钟' : '今天每小时';
-    return `${span}的下载和上传速度`;
+      range === 'minute'
+        ? tr('过去 60 秒每秒', 'every second for the past minute', 'по секундам за последнюю минуту')
+        : range === 'hour'
+          ? tr('过去 60 分钟每分钟', 'every minute for the past hour', 'по минутам за последний час')
+          : tr('今天每小时', 'every hour today', 'по часам за сегодня');
+    return tr('$1的下载和上传速度', 'Download and upload speeds $1', 'Скорость загрузки и отправки $1', span);
   });
   let selectedText = $derived.by(() => {
     if (!selected?.point) return '';
-    return `${when(selected)}，下载 ${speed(selected.point.down)}，上传 ${speed(selected.point.up)}`;
+    return tr(
+      '$1，下载 $2，上传 $3',
+      '$1, download $2, upload $3',
+      '$1, загрузка $2, отправка $3',
+      when(selected),
+      speed(selected.point.down),
+      speed(selected.point.up),
+    );
   });
 </script>
 
@@ -106,7 +126,12 @@
     aria-valuemin={0}
     aria-valuemax={list.length - 1}
     aria-valuenow={hover ?? newestIndex}
-    aria-valuetext={selectedText || '用左右方向键查看每个时间点'}
+    aria-valuetext={selectedText ||
+      tr(
+        '用左右方向键查看每个时间点',
+        'Use left and right arrows to explore the chart',
+        'Используйте стрелки влево и вправо для просмотра графика',
+      )}
     tabindex="0"
     bind:this={area}
     bind:clientWidth={width}
@@ -149,7 +174,7 @@
   </div>
   <div class="ends num" aria-hidden="true">
     <span>{rangeStart(range)}</span>
-    <span>现在</span>
+    <span>{tr('现在', 'Now', 'Сейчас')}</span>
   </div>
 </div>
 

@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // Read-only views over the configuration document, which the protocol carries as plain
 // JSON. Only the fields the panel shows are read; everything else is left alone. What a
 // type is called and how it is treated comes from the schema's catalog.
@@ -161,7 +162,11 @@ export function modeLabel(mode: string): string {
   return MODE_LABELS[mode] ?? mode;
 }
 
-const POLICY_LABELS = { disconnect: '断开旧连接', preserve: '保留旧连接', drain: '旧连接自然结束' } as const;
+const POLICY_LABELS = {
+  disconnect: tr('断开旧连接', 'Close existing connections', 'Закрыть подключения'),
+  preserve: tr('保留旧连接', 'Keep existing connections', 'Сохранить подключения'),
+  drain: tr('旧连接自然结束', 'Let existing connections finish', 'Дождаться завершения'),
+} as const;
 export function policyLabel(p: OutboundView['policy']): string {
   return p ? POLICY_LABELS[p] : '';
 }

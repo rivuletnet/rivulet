@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { useApp } from '../stores/context';
   import { PAGE_LABELS, TAB_PAGES, href, router, tabFor } from '../stores/router.svelte';
   import Icon from './Icon.svelte';
@@ -7,14 +9,21 @@
   const app = useApp();
 </script>
 
-<nav class="tabbar" aria-label="主导航">
+<nav class="tabbar" aria-label={tr('主导航', 'Main navigation', 'Основная навигация')}>
   {#each TAB_PAGES as p (p)}
-    <a href={href(p)} aria-current={tabFor(router.page) === p ? 'page' : undefined}>
+    <a
+      aria-label={PAGE_LABELS[p]}
+      href={href(p)}
+      aria-current={tabFor(router.page) === p ? 'page' : undefined}
+    >
       <span class="icon">
         <Icon name={NAV_ICONS[p]} size={24} />
-        {#if p === 'config' && app.overlays.length}<span class="badge" aria-label="有临时修改"></span>{/if}
+        {#if p === 'config' && app.overlays.length}<span
+            class="badge"
+            aria-label={tr('有临时修改', 'Temporary changes active', 'Есть временные изменения')}
+          ></span>{/if}
       </span>
-      {PAGE_LABELS[p]}
+      {p === 'config' ? tr('配置', 'Config', 'Настройки') : PAGE_LABELS[p]}
     </a>
   {/each}
 </nav>
@@ -42,7 +51,7 @@
     height: 49px;
     padding-top: 2px;
     color: var(--t4);
-    font-size: var(--fs-11);
+    font-size: min(var(--fs-11), 2.85vw);
     line-height: 14px;
     text-decoration: none;
   }

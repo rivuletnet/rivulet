@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from './lib/locale';
+
   import { onMount } from 'svelte';
   import { currentSession, logout, socketUrl, type Session } from './lib/api/auth';
   import { createKernel } from './lib/api/kernel';
@@ -48,7 +50,11 @@
     currentSession().then(
       (s) => (s ? enter(s) : (phase = 'login')),
       () => {
-        notice = '连不上内核，确认它在运行后再登录';
+        notice = tr(
+          '连不上内核，确认它在运行后再登录',
+          'Cannot reach the core. Check that it’s running before signing in.',
+          'Нет связи с ядром. Перед входом убедитесь, что оно запущено.',
+        );
         phase = 'login';
       },
     );
@@ -58,7 +64,7 @@
   $effect(() => {
     if (app.status === 'unauthorized') {
       app.stop();
-      notice = '登录已失效，请重新登录';
+      notice = tr('登录已失效，请重新登录', 'Session expired. Sign in again.', 'Сеанс истёк. Войдите снова.');
       phase = 'login';
     }
   });
@@ -84,7 +90,11 @@
     <main class="content" class:wide={router.page === 'insight'}>
       {#if app.outdated}
         <button class="outdated" type="button" onclick={() => window.location.reload()}>
-          内核已更新，点此刷新页面
+          {tr(
+            '内核已更新，点此刷新页面',
+            'The core was updated. Refresh this page',
+            'Ядро обновлено. Обновить страницу',
+          )}
         </button>
       {/if}
       {#if router.page === 'overview'}

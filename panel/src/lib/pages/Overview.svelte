@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Language from '../components/Language.svelte';
+  import { plural, tr } from '../locale';
+
   import { WORDS } from '../words';
   import { isAuto } from '../groups';
   import Card from '../components/Card.svelte';
@@ -48,12 +51,18 @@
   );
 
   async function setMode(m: string) {
-    const ok = await app.run(() => app.kernel.rpc.call('mode.set', { mode: m }), '切换模式失败');
+    const ok = await app.run(
+      () => app.kernel.rpc.call('mode.set', { mode: m }),
+      tr('切换模式失败', 'Could not switch modes', 'Не удалось сменить режим'),
+    );
     if (ok) app.runtime = await app.kernel.rpc.state();
   }
 
   function select(group: string, member: string) {
-    void app.run(() => app.kernel.rpc.call('selector.select', { group, member }), '切换节点失败');
+    void app.run(
+      () => app.kernel.rpc.call('selector.select', { group, member }),
+      tr('切换节点失败', 'Could not switch nodes', 'Не удалось сменить узел'),
+    );
   }
 
   function memberItems(g: (typeof groups)[number]) {
@@ -65,7 +74,14 @@
         value: m,
         label: m,
         detail: o ? o.label : undefined,
-        aside: flows ? `${flows} 条连接` : undefined,
+        aside: flows
+          ? plural(
+              flows,
+              '条连接',
+              ['connection', 'connections'],
+              ['подключение', 'подключения', 'подключений'],
+            )
+          : undefined,
         asideTone: 'muted' as const,
         selected: m === current,
       };
@@ -105,7 +121,13 @@
 
 {#snippet overlayChip()}
   {#if app.networkLabel}
-    <Tag size="md" icon={networkIcon(app.info?.network?.kind)} title="当前网络">{app.networkLabel}</Tag>
+    <Tag
+      size="md"
+      icon={networkIcon(app.info?.network?.kind)}
+      title={tr('当前网络', 'Current network', 'Текущая сеть')}
+    >
+      {app.networkLabel}
+    </Tag>
   {/if}
   {#if needsYou.length}
     <Menu
@@ -123,10 +145,12 @@
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={id}
-          aria-label="待处理 {needsYou.length} 项"
+          aria-label={tr('待处理 $1 项', 'Needs attention: $1', 'Требуют внимания: $1', needsYou.length)}
         >
           <Tag tone="reject" size="md" icon="warning">
-            {ui.phone ? needsYou.length : `待处理 ${needsYou.length}`}
+            {ui.phone
+              ? needsYou.length
+              : tr('待处理 $1', 'Needs attention: $1', 'Требуют внимания: $1', needsYou.length)}
           </Tag>
         </button>
       {/snippet}
@@ -135,9 +159,15 @@
   {#if app.overlays.length}
     <a class="chip-link" href={href('config')}>
       <Tag tone="overlay" size="md" icon="clock">
-        {app.overlays.length} 条临时修改{nextExpiry && !ui.phone
-          ? ` · ${span(nextExpiry - app.now)}后到期`
-          : ''}
+        {tr(
+          '$1 条临时修改$2',
+          'Temporary changes: $1$2',
+          'Временные изменения: $1$2',
+          app.overlays.length,
+          nextExpiry && !ui.phone
+            ? tr(' · $1后到期', ' · expires in $1', ' · истекает через $1', span(nextExpiry - app.now))
+            : '',
+        )}
       </Tag>
     </a>
   {/if}
@@ -158,7 +188,7 @@
     {#if modeList.length > 1}
       <div class="mode">
         <Segmented
-          label="模式"
+          label={tr('模式', 'Mode', 'Режим')}
           options={modeList.map((m) => ({ value: m, label: modeLabel(m) }))}
           value={mode}
           size={ui.phone ? 'lg' : 'md'}
@@ -172,7 +202,11 @@
 {/snippet}
 
 <div class="page">
-  <PageHeader title="概览" badges={overlayChip} actions={ui.phone ? undefined : controls} />
+  <PageHeader
+    title={tr('概览', 'Overview', 'Обзор')}
+    badges={overlayChip}
+    actions={ui.phone ? undefined : controls}
+  />
   {#if ui.phone}{@render controls()}{/if}
 
   <TrafficCard />
@@ -204,7 +238,7 @@
   {/if}
 
   {#if ui.phone}
-    <section class="phone-list" aria-label="出口">
+    <section class="phone-list" aria-label={tr('出口', 'Outbounds', 'Выходы')}>
       {#each groups as g (g.name)}
         {@const { member, shown } = current(g)}
         {@const o = app.outbounds.find((x) => x.name === member)}
@@ -219,7 +253,14 @@
           {#if app.latency[member] || app.testing.has(member)}
             <Latency result={app.latency[member]} testing={app.testing.has(member)} now={app.now} inline />
           {:else}
-            <span class="latency num">{perGroup[g.name] ?? 0} 条连接</span>
+            <span class="latency num">
+              {plural(
+                perGroup[g.name] ?? 0,
+                '条连接',
+                ['connection', 'connections'],
+                ['подключение', 'подключения', 'подключений'],
+              )}
+            </span>
           {/if}
           <Icon name="chevron-right" />
         </a>
@@ -231,7 +272,9 @@
             <span class="phone-value ts-value"><Dot tone={dotTone(tailnet.tone)} />{tailnet.label}</span>
           </span>
           <!-- An empty cell keeps the chevron in its column. -->
-          <span class="latency num">{tailnet.running ? `${tailnet.online} 个在线` : ''}</span>
+          <span class="latency num">
+            {tailnet.running ? tr('$1 个在线', '$1 online', 'В сети: $1', tailnet.online) : ''}
+          </span>
           <Icon name="chevron-right" />
         </a>
       {/if}
@@ -250,7 +293,7 @@
                 <Tag size="xs">{g.label}</Tag>
               {:else}
                 <Menu
-                  label="{g.name}的成员"
+                  label={tr('$1的成员', 'Members of $1', 'Участники группы «$1»', g.name)}
                   heading={g.name}
                   items={memberItems(g)}
                   onselect={(m) => select(g.name, m)}
@@ -263,10 +306,15 @@
                       aria-haspopup="menu"
                       aria-expanded={open}
                       aria-controls={id}
-                      aria-label="切换{g.name}的节点"
+                      aria-label={tr(
+                        '切换$1的节点',
+                        'Switch node for $1',
+                        'Сменить узел группы «$1»',
+                        g.name,
+                      )}
                       disabled={!app.can('selector.select')}
                     >
-                      切换<Icon name="chevron-up-down" />
+                      {tr('切换', 'Switch', 'Сменить')}<Icon name="chevron-up-down" />
                     </button>
                   {/snippet}
                 </Menu>
@@ -287,10 +335,24 @@
                   inline
                 />
               {/if}
-              <span><b>{perGroup[g.name] ?? 0}</b> 条连接</span>
+              <span>
+                {plural(
+                  perGroup[g.name] ?? 0,
+                  '条连接',
+                  ['connection', 'connections'],
+                  ['подключение', 'подключения', 'подключений'],
+                )}
+              </span>
               {#if stats}
-                <span title="{member} 累计的下载和上传">
-                  累计 <b>{size(stats.downloaded_bytes + stats.uploaded_bytes)}</b>
+                <span
+                  title={tr(
+                    '$1 累计的下载和上传',
+                    'Total downloaded and uploaded via $1',
+                    'Всего загружено и отправлено через $1',
+                    member,
+                  )}
+                >
+                  {tr('累计', 'Total', 'Всего')} <b>{size(stats.downloaded_bytes + stats.uploaded_bytes)}</b>
                 </span>
               {/if}
             </div>
@@ -302,12 +364,24 @@
         <a
           class="ts-link"
           href={href('tailscale')}
-          aria-label="Tailscale：{tailnet.label}{tailnet.running ? `，${tailnet.online} 个对端在线` : ''}"
+          aria-label={tr(
+            'Tailscale：$1$2',
+            'Tailscale: $1$2',
+            'Tailscale: $1$2',
+            tailnet.label,
+            tailnet.running
+              ? tr('，$1 个对端在线', ', peers online: $1', ', пиров в сети: $1', tailnet.online)
+              : '',
+          )}
         >
           <Card label="Tailscale">
             <div class="tile">
               <div class="row-head">
-                <h2>Tailscale{tailnet.endpoints > 1 ? ` · ${tailnet.endpoints} 个端点` : ''}</h2>
+                <h2>
+                  Tailscale{tailnet.endpoints > 1
+                    ? tr(' · $1 个端点', ' · endpoints: $1', ' · точек подключения: $1', tailnet.endpoints)
+                    : ''}
+                </h2>
                 <span class="go"><Icon name="chevron-right" /></span>
               </div>
               <div class="node">
@@ -315,14 +389,25 @@
                 <span class="node-proto ellipsis">
                   {first?.node?.name ??
                     (first?.state === 'needs_login'
-                      ? '打开查看登录链接'
+                      ? tr(
+                          '打开查看登录链接',
+                          'Open to see the sign-in link',
+                          'Откройте для просмотра ссылки для входа',
+                        )
                       : first?.state === 'needs_approval'
-                        ? '在管理后台批准这台设备'
+                        ? tr(
+                            '在管理后台批准这台设备',
+                            'Approve this device in the admin console',
+                            'Одобрите устройство в консоли администратора',
+                          )
                         : first?.name)}
                 </span>
               </div>
               <div class="node-meta num">
-                {#if tailnet.running}<span><b>{tailnet.online}</b> / {tailnet.peers} 在线</span>{/if}
+                {#if tailnet.running}<span>
+                    <b>{tailnet.online}</b>
+                    {tr('/ $1 在线', '/ $1 online', '/ $1 в сети', tailnet.peers)}
+                  </span>{/if}
                 {#if first?.home_relay}<span>DERP <b>{first.home_relay}</b></span>{/if}
               </div>
             </div>
@@ -332,9 +417,11 @@
     </div>
   {/if}
 
-  <Card title="最近">
+  <Card title={tr('最近', 'Recent activity', 'Недавние события')}>
     {#snippet header()}
-      <a class="all" href={href('config')}>{ui.phone ? '全部' : '全部时间线'}</a>
+      <a class="all" href={href('config')}>
+        {ui.phone ? tr('全部', 'All', 'Все') : tr('全部时间线', 'Full timeline', 'Вся история')}
+      </a>
     {/snippet}
     <ul class="events">
       {#each app.activity.slice(0, ui.phone ? 3 : 5) as a (a.key)}
@@ -352,10 +439,11 @@
           <span class="when num">{a.span ?? ago(a.t, app.now)}</span>
         </li>
       {:else}
-        <li class="none">还没有动态</li>
+        <li class="none">{tr('还没有动态', 'No activity yet', 'Событий пока нет')}</li>
       {/each}
     </ul>
   </Card>
+  <Language />
 </div>
 
 <style>
@@ -460,7 +548,7 @@
   }
   .findings {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
     gap: 12px;
   }
   .finding-list {
