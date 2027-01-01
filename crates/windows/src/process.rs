@@ -32,7 +32,7 @@ impl Process {
     pub fn open_to_end(pid: u32) -> io::Result<Self> {
         Self::open_for(pid, PROCESS_TERMINATE)
     }
-    fn open_for(pid: u32, more: u32) -> io::Result<Self> {
+    pub(crate) fn open_for(pid: u32, more: u32) -> io::Result<Self> {
         let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE | more;
         // SAFETY: plain values; the result is checked.
         let handle = unsafe { OpenProcess(access, 0, pid) };

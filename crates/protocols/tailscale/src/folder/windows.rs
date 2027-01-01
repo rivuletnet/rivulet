@@ -1,6 +1,9 @@
 use super::Entry;
 use crate::taildrop::Place;
-use rivulet_windows::fs::{create_private_dir, free_space, links, rename_new};
+use rivulet_windows::{
+    fs::{create_private_dir, free_space, links, rename_new},
+    pipe::FileAccess,
+};
 use std::{
     fs::{File, OpenOptions},
     io,
@@ -131,12 +134,10 @@ impl Folder {
     pub fn give(&self, _: &File) {}
 }
 
-/// Clients pass no files on Windows; what cannot be read fails when it is.
-pub(crate) fn readable(_: &File) -> io::Result<bool> {
-    Ok(true)
+pub(crate) fn readable(file: &File) -> io::Result<bool> {
+    FileAccess::Read.allows(file)
 }
 
-/// As [`readable`].
-pub(crate) fn writable(_: &File) -> io::Result<bool> {
-    Ok(true)
+pub(crate) fn writable(file: &File) -> io::Result<bool> {
+    FileAccess::Write.allows(file)
 }

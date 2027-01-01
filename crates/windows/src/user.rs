@@ -16,8 +16,9 @@ use windows_sys::Win32::{
     Security::{
         Authorization::ConvertStringSidToSidW, CheckTokenMembership, CreateWellKnownSid,
         DuplicateToken, GetTokenInformation, LookupAccountNameW, LookupAccountSidW,
-        SecurityIdentification, TOKEN_DUPLICATE, TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER,
-        TokenElevation, TokenUser, WinBuiltinAdministratorsSid,
+        SID_AND_ATTRIBUTES, SecurityIdentification, TOKEN_DUPLICATE, TOKEN_ELEVATION,
+        TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TOKEN_STATISTICS, TokenElevation,
+        TokenIntegrityLevel, TokenStatistics, TokenUser, WinBuiltinAdministratorsSid,
     },
     System::{
         Pipes::GetNamedPipeClientProcessId,
@@ -71,14 +72,42 @@ impl Token {
         Self::open(process.as_raw_handle())
     }
     fn open(process: HANDLE) -> io::Result<Self> {
+        Self::open_with(process, TOKEN_QUERY | TOKEN_DUPLICATE)
+    }
+    pub(crate) fn query(process: BorrowedHandle<'_>) -> io::Result<Self> {
+        Self::open_with(process.as_raw_handle(), TOKEN_QUERY)
+    }
+    fn open_with(process: HANDLE, access: u32) -> io::Result<Self> {
         let mut token = ptr::null_mut();
         // SAFETY: an open process and a place for the result.
-        check(unsafe { OpenProcessToken(process, TOKEN_QUERY | TOKEN_DUPLICATE, &mut token) })?;
+        check(unsafe { OpenProcessToken(process, access, &mut token) })?;
         // SAFETY: just opened, owned by nobody else.
         Ok(Self(unsafe { OwnedHandle::from_raw_handle(token) }))
     }
     /// The user.
     pub fn user(&self) -> io::Result<String> {
+        self.sid(TokenUser)
+    }
+    pub(crate) fn integrity(&self) -> io::Result<String> {
+        self.sid(TokenIntegrityLevel)
+    }
+    pub(crate) fn logon(&self) -> io::Result<(i32, u32)> {
+        let mut stats = TOKEN_STATISTICS::default();
+        let mut length = 0;
+        // SAFETY: the output is aligned and large enough for TOKEN_STATISTICS.
+        check(unsafe {
+            GetTokenInformation(
+                self.0.as_raw_handle(),
+                TokenStatistics,
+                (&raw mut stats).cast(),
+                size_of_val(&stats) as u32,
+                &mut length,
+            )
+        })?;
+        let id = stats.AuthenticationId;
+        Ok((id.HighPart, id.LowPart))
+    }
+    fn sid(&self, class: TOKEN_INFORMATION_CLASS) -> io::Result<String> {
         // A structure followed by a SID of at most 68 bytes.
         let mut buffer = [0u64; 32];
         let mut length = 0;
@@ -86,15 +115,15 @@ impl Token {
         check(unsafe {
             GetTokenInformation(
                 self.0.as_raw_handle(),
-                TokenUser,
+                class,
                 buffer.as_mut_ptr().cast(),
                 size_of_val(&buffer) as u32,
                 &mut length,
             )
         })?;
-        // SAFETY: on success the buffer starts with a `TOKEN_USER`.
-        let user = unsafe { &*buffer.as_ptr().cast::<TOKEN_USER>() };
-        sid_text(user.User.Sid)
+        // SAFETY: TOKEN_USER and TOKEN_MANDATORY_LABEL both start with a SID_AND_ATTRIBUTES.
+        let entry = unsafe { &*buffer.as_ptr().cast::<SID_AND_ATTRIBUTES>() };
+        sid_text(entry.Sid)
     }
     /// Whether it runs elevated, or as a service.
     pub fn is_elevated(&self) -> io::Result<bool> {

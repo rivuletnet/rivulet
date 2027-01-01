@@ -652,9 +652,22 @@ async fn files_need_full_control_and_the_local_socket() {
             reply["error"]["message"]
                 .as_str()
                 .unwrap()
-                .contains("local control socket"),
+                .contains("local control"),
             "{reply}"
         );
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        // A live read/write handle in the server process is still meaningless over HTTP.
+        let file = tempfile::tempfile().unwrap();
+        for mut request in [send, take] {
+            request["file_handle"] = (file.as_raw_handle() as usize).into();
+            let denied = call(&mut ws_phone, request.clone()).await;
+            assert_eq!(denied["error"]["code"], -32007, "{denied}");
+            let reply = call(&mut ws_admin, request).await;
+            assert_eq!(reply["error"]["code"], -32602, "{reply}");
+        }
     }
     // A path in the parameters is not a way around it.
     let with_path = json!({"jsonrpc":"2.0","id":4,"method":"tailscale.file.send",

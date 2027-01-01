@@ -13,13 +13,14 @@ use crate::{
     methods::{OperationLevel, Reply, Request},
 };
 use futures_util::{StreamExt, stream::FuturesUnordered};
+#[cfg(windows)]
+use rivulet_windows::pipe::PipeClient;
 use serde::Serialize;
 use serde_json::{
     Value, json,
     value::{RawValue, to_raw_value},
 };
 use std::{
-    fs::File,
     future::Future,
     io::{self, Write},
     num::NonZeroUsize,
@@ -273,7 +274,14 @@ impl Server {
                     let stop = signal.clone();
                     let (limit, replies) = (options.message_limit.get(), options.reply_limit.get());
                     tasks.spawn(async move {
-                        let transport = LineTransport { input: crate::frame::SocketReader::new(read, limit), output: write };
+                        #[cfg(windows)]
+                        let (read, client) = read;
+                        let transport = LineTransport {
+                            input: crate::frame::SocketReader::new(read, limit),
+                            output: write,
+                            #[cfg(windows)]
+                            client,
+                        };
                         connection(transport, handler.as_ref(), events.as_ref(), replies, stop, Gate::Local).await
                     });
                 }
@@ -407,13 +415,18 @@ enum Accepted {
     Answered(Option<Response>),
 }
 
+#[cfg(unix)]
+type Files<'a> = dyn FnMut() -> Option<std::fs::File> + Send + 'a;
+#[cfg(windows)]
+type Files<'a> = Option<&'a PipeClient>;
+
 /// Checks a request.
 fn accept<H: Handler, E: EventSource>(
     handler: &H,
     source: &E,
     subscription: &mut Option<EventSubscription>,
     caller: &Caller,
-    files: &mut (dyn FnMut() -> Option<File> + Send),
+    files: &mut Files<'_>,
     mut request: Value,
 ) -> Accepted {
     let Some(obj) = request.as_object_mut() else {
@@ -441,13 +454,36 @@ fn accept<H: Handler, E: EventSource>(
             Ok(req)
         })
         .and_then(|mut req| {
-            // Descriptors come in the order their requests do.
+            #[cfg(windows)]
+            if obj.contains_key("file_handle") && crate::local::file_access(name).is_none() {
+                return Err(RpcError::new(
+                    ErrorCode::InvalidParams,
+                    "unexpected file_handle",
+                ));
+            }
             if let Some(slot) = req.file_slot() {
+                // Descriptors come in the order their requests do.
+                #[cfg(unix)]
                 let file = files().ok_or_else(|| {
                     RpcError::new(
                         ErrorCode::InvalidParams,
                         "this method needs a file passed with the request (a descriptor sent \
                          with SCM_RIGHTS on the local control socket)",
+                    )
+                })?;
+                #[cfg(windows)]
+                let file = (|| {
+                    if caller.origin() != Origin::Local {
+                        return None;
+                    }
+                    let access = crate::local::file_access(name)?;
+                    let handle = obj.get("file_handle")?.as_u64()?;
+                    files.as_ref()?.file(handle, access).ok()
+                })()
+                .ok_or_else(|| {
+                    RpcError::new(
+                        ErrorCode::InvalidParams,
+                        "this method needs a valid file_handle on the local control pipe",
                     )
                 })?;
                 *slot = crate::types::PassedFile::new(file);
@@ -494,7 +530,7 @@ async fn process<H: Handler, E: EventSource>(
     source: &E,
     subscription: &mut Option<EventSubscription>,
     caller: &Caller,
-    files: &mut (dyn FnMut() -> Option<File> + Send),
+    files: &mut Files<'_>,
     bytes: &[u8],
     limit: usize,
 ) -> Result<Processed, FrameError> {
@@ -559,8 +595,13 @@ pub(crate) trait Transport: Send {
     fn recv(&mut self) -> impl Future<Output = Result<Option<Vec<u8>>, FrameError>> + Send;
     /// Sends one message.
     fn send(&mut self, frame: Frame) -> impl Future<Output = io::Result<()>> + Send;
+    #[cfg(windows)]
+    fn pipe_client(&self) -> Option<&PipeClient> {
+        None
+    }
     /// The oldest descriptor the client passed and no request took yet.
-    fn take_file(&mut self) -> Option<File> {
+    #[cfg(unix)]
+    fn take_file(&mut self) -> Option<std::fs::File> {
         None
     }
 }
@@ -568,6 +609,8 @@ pub(crate) trait Transport: Send {
 struct LineTransport {
     input: crate::frame::SocketReader,
     output: WriteHalf,
+    #[cfg(windows)]
+    client: Option<PipeClient>,
 }
 impl Transport for LineTransport {
     async fn recv(&mut self) -> Result<Option<Vec<u8>>, FrameError> {
@@ -576,8 +619,13 @@ impl Transport for LineTransport {
     async fn send(&mut self, frame: Frame) -> io::Result<()> {
         frame.send(&mut self.output).await
     }
-    fn take_file(&mut self) -> Option<File> {
+    #[cfg(unix)]
+    fn take_file(&mut self) -> Option<std::fs::File> {
         self.input.take_file()
+    }
+    #[cfg(windows)]
+    fn pipe_client(&self) -> Option<&PipeClient> {
+        self.client.as_ref()
     }
 }
 
@@ -662,7 +710,10 @@ pub(crate) async fn connection<H: Handler, E: EventSource>(
                 let Some(caller) = gate.caller() else {
                     return Ok(());
                 };
+                #[cfg(unix)]
                 let mut files = || transport.take_file();
+                #[cfg(windows)]
+                let mut files = transport.pipe_client();
                 let result = process(
                     handler,
                     source,

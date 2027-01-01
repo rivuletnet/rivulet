@@ -122,6 +122,7 @@ impl SocketReader {
     }
 
     /// The oldest descriptor not taken yet.
+    #[cfg(unix)]
     pub(crate) fn take_file(&mut self) -> Option<std::fs::File> {
         self.files.pop_front()
     }
