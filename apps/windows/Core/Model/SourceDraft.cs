@@ -172,7 +172,11 @@ public sealed class SourceDraft
                 var present = taken.Where(t => ComponentChange.Find(config, "groups", t.Key) is not null).ToDictionary();
                 return [.. ComponentChange.Put(value, "subscriptions", original, config), .. FollowedFile.Into(config, "subscriptions", [name], present, m => m == original ? name : m)];
             }
-            return new(L.F("EditNamed", Original), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null) { Renamed = Renamed is var (from, to) ? ("subscriptions", from, to) : null };
+            return new(L.F("EditNamed", Original), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null)
+            {
+                OverlayNote = "~ " + Original,
+                Renamed = Renamed is var (from, to) ? ("subscriptions", from, to) : null,
+            };
         }
     }
 
@@ -313,7 +317,8 @@ public sealed partial class RuleSetDraft
                 return Original is null ? there is null ? [ComponentChange.Op("upsert", "rule_sets", name, value)] : null
                     : there is { } now && JsonElement.DeepEquals(now, _was!.Value) ? [ComponentChange.Op("upsert", "rule_sets", name, value)] : null;
             }
-            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), name), view => On(view.Config) is { } effective ? new(effective, On(view.File.Config)) : null);
+            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), name), view => On(view.Config) is { } effective ? new(effective, On(view.File.Config)) : null)
+            { OverlayNote = (Original is null ? "+ " : "~ ") + name };
         }
     }
 }

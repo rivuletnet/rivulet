@@ -326,19 +326,26 @@ public sealed partial class RulesModel(KernelStore store)
         {
             var rules = RuleOrigin.List(view);
             return beside is null ? RuleChange.Insert(rules, rules.Count, value, comment) : Again(rules, beside) is { } there ? RuleChange.Insert(rules, there.Index + (under ? 1 : 0), value, comment, under, joins && !under ? RuleChange.Alone(view, rules, there.Index) : null) : null;
-        });
+        }) { OverlayNote = "+ " + RouteNote(value, at) };
     }
 
+    private static string RuleLabel(JsonElement rule, int at) => RuleText.Name(rule) ?? $"#{at + 1}";
+
+    private static string RouteNote(JsonElement rule, int at) =>
+        $"{RuleLabel(rule, at)} → {DeviceShape.Text(rule, "to") ?? DeviceShape.Text(rule, "action")}";
+
     public static Edit Replace(RuleOrigin rule, JsonElement value, string? comment = null) =>
-        new(L.F("EditRule", RuleText.Title(value)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Replace(there, value, comment) : null);
-    public static Edit Remove(RuleOrigin rule) => new(L.F("RemoveRule", RuleText.Title(rule.Rule)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Remove(there) : null);
+        new(L.F("EditRule", RuleText.Title(value)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Replace(there, value, comment) : null)
+        { OverlayNote = "~ " + RouteNote(value, rule.Index) };
+    public static Edit Remove(RuleOrigin rule) => new(L.F("RemoveRule", RuleText.Title(rule.Rule)), view => Again(RuleOrigin.List(view), rule) is { } there ? RuleChange.Remove(there) : null)
+        { OverlayNote = "− " + RuleLabel(rule.Rule, rule.Index) };
 
     /// <summary>Moves a rule so that it is in that place afterwards.</summary>
     public static Edit Move(RuleOrigin rule, RuleLayout.Place to) => new(L.F("MoveRuleToPosition", RuleText.Title(rule.Rule), to.At + 1), view =>
     {
         var rules = RuleOrigin.List(view);
         return Again(rules, rule) is { } there && to.At < rules.Count ? RuleChange.Move(rules, there, to.At, to.Under, to.Under ? null : RuleChange.Alone(view, rules, to.At, there)) : null;
-    });
+    }) { OverlayNote = $"#{rule.Index + 1} → #{to.At + 1}" };
 
     /// <summary>Turns a rule on or off.</summary>
     public static Edit Disable(RuleOrigin rule, bool disabled) => Replace(rule, new RuleDraft(rule.Rule) { Disabled = disabled }.Rule);

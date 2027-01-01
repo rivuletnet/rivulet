@@ -604,14 +604,15 @@ extension RulesModel {
         commitError = nil
         if e.mode == .write && store.isManaged {
             saving = false
-            return takeOver(c, doing: Self.note(e, list: list), failed: { ($0.commitError, $0.leaving) = ($1, nil) }, then: { await $0.saved(e, verifying: verifyingTarget) })
+            return takeOver(c, doing: Self.summary(e), failed: { ($0.commitError, $0.leaving) = ($1, nil) }, then: { await $0.saved(e, verifying: verifyingTarget) })
         }
-        let note = Self.note(e, list: list)
+        let note = Self.summary(e)
+        let overlayNote = Self.overlayNote(e)
         let base = generation
         committing = true
         Task {
             do {
-                let made = try await apply(c, mode: e.mode, duration: e.duration, note: note, base: base)
+                let made = try await apply(c, mode: e.mode, duration: e.duration, note: note, overlayNote: overlayNote, base: base)
                 await saved(e, verifying: verifyingTarget)
                 if e.inPlace, let made { await tell(e.isNew ? L("已添加") : L("已保存"), undoing: base, made: made) }
             } catch {
@@ -651,20 +652,30 @@ extension RulesModel {
 
     /// The version of the configuration a write made; a temporary change says itself how to take it back.
     @discardableResult
-    func apply(_ c: RuleChange, mode: RuleEditing.Mode, duration: RerouteDraft.Duration, note: String, base: UInt64?) async throws -> UInt64? {
+    func apply(_ c: RuleChange, mode: RuleEditing.Mode, duration: RerouteDraft.Duration, note: String, overlayNote: String? = nil, base: UInt64?) async throws -> UInt64? {
         let connection = store.calls
         guard let base, base == generation, mode != .write || c.write != nil else { throw RuleConflict() }
         if mode == .write, let ops = c.write {
             return try await connection.call(
                 Methods.configWrite, WritePatch(actor: KernelStore.actor, baseGeneration: base, basePath: path, connectionPolicy: .disconnect, patch: RuleChange.json(ops))).generation
         } else {
-            try await store.modify(note, RuleChange.json(c.overlay), for: duration, base: base, policy: .disconnect)
+            try await store.modify(overlayNote, RuleChange.json(c.overlay), for: duration, base: base, policy: .disconnect, saying: "\(note) · \(duration.label)")
             return nil
         }
     }
 
-    /// The history's note for a change: `新增规则「x」`.
-    static func note(_ e: RuleEditing, list: [RuleOrigin]) -> String {
+    /// Only names, positions and routing values travel with the temporary change.
+    private static func overlayNote(_ e: RuleEditing) -> String {
+        let name = e.draft.name.trimmingCharacters(in: .whitespaces)
+        let to = e.draft.action == .reject ? "reject" : e.draft.outbound
+        switch e.kind {
+        case .new(let at): return "+ \(name.isEmpty ? "#\(at + 1)" : name) → \(to)"
+        case .edit(let i): return "~ \(name.isEmpty ? "#\(i + 1)" : name) → \(to)"
+        case .move(let from, let to): return "#\(from + 1) → #\(to + 1)"
+        }
+    }
+
+    private static func summary(_ e: RuleEditing) -> String {
         let name = e.draft.name.trimmingCharacters(in: .whitespaces)
         let label = name.isEmpty ? RuleText.conditions(e.draft.rule) : name
         switch e.kind {
@@ -717,7 +728,7 @@ extension RulesModel {
         }
         Task {
             do {
-                let made = try await apply(c, mode: mode, duration: duration, note: L("去掉规则「%@」", label), base: base)
+                let made = try await apply(c, mode: mode, duration: duration, note: L("去掉规则「%@」", label), overlayNote: "− \(o.name ?? "#\(o.index + 1)")", base: base)
                 await written()
                 if told, let made { await tell(L("已删除"), undoing: base, made: made) }
             } catch {

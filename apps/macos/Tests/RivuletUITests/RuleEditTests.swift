@@ -151,6 +151,8 @@ import Testing
         rules.commit()
         #expect(await until { rules.verifySince != nil })
         let add = try #require(kernel.sent.last { $0.method == Methods.overlayAdd.name })
+        let overlay = try JSONDecoder().decode(NewOverlay.self, from: Data(add.params.utf8))
+        #expect(overlay.note == "+ #1 → direct")
         #expect(add.params.contains("www.example.com") && add.params.contains(#""expires_in_ms":3600000"#))
         #expect(!add.params.contains("domain_suffix") && !kernel.calls.contains(Methods.configWrite.name))
     }

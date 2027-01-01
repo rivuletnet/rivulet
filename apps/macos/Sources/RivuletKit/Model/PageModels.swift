@@ -909,7 +909,7 @@ extension KernelStore {
         do {
             if ends {
                 try await modify(
-                    TextTable.text(.message, "history_rule_to", ["what": draft.target, "outbound": outboundName(draft.outbound)]), Reroute.patch(rule, position: draft.position), for: draft.duration,
+                    "\(draft.target) → \(draft.outbound)", Reroute.patch(rule, position: draft.position), for: draft.duration,
                     base: draft.generation, policy: .disconnect, saying: done)
             } else {
                 try await write(rule, for: draft.target, at: draft.position, base: draft.generation, saying: done)
@@ -943,13 +943,13 @@ extension KernelStore {
         }
     }
 
-    /// Puts a temporary modification into effect, and says so: `done`, or the note and how long.
+    /// Keep the localized confirmation separate from the note shared with other clients.
     /// Its end treats the connections as `policy` says too.
-    func modify(_ note: String, _ patch: String, for duration: RerouteDraft.Duration, base: UInt64?, policy: ConnectionPolicy? = nil, saying done: String? = nil) async throws {
+    func modify(_ note: String?, _ patch: String, for duration: RerouteDraft.Duration, base: UInt64?, policy: ConnectionPolicy? = nil, saying done: String) async throws {
         let added = try await connection.call(
             Methods.overlayAdd,
             NewOverlay(actor: KernelStore.actor, baseGeneration: base, connectionPolicy: policy, expiresInMs: duration.milliseconds, note: note, patch: patch))
-        onChanged?(done ?? "\(note) · \(duration.label)", added.id)
+        onChanged?(done, added.id)
     }
 
     /// Outbounds a host can be sent to: selector groups first, then the rest by name.

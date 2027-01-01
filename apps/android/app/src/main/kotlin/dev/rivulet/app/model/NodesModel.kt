@@ -19,7 +19,6 @@ import dev.rivulet.app.logic.FieldInput
 import dev.rivulet.app.logic.FollowedFile
 import dev.rivulet.app.logic.JsonText
 import dev.rivulet.app.logic.PatchChange
-import dev.rivulet.app.logic.Phrase
 import dev.rivulet.app.logic.Profile
 import dev.rivulet.app.logic.input
 import dev.rivulet.app.logic.newComponent
@@ -297,7 +296,7 @@ class NodesModel(val store: KernelStore, private val scope: CoroutineScope) {
     fun commit(done: () -> Unit) {
         val e = editing ?: return
         if (committing || patch(e) == null) return
-        val note = if (e.original == null) tr(S.add_named, e.name) else tr(S.edit_named, e.original)
+        val note = if (e.original == null) "+ ${e.name}" else "~ ${e.original}"
         committing = true
         commitError = null
         scope.launch {
@@ -337,7 +336,7 @@ class NodesModel(val store: KernelStore, private val scope: CoroutineScope) {
             try {
                 val patch = if (!toFile) BoundPatch(PlanTarget.Overlay, ComponentRemoval(tag, kind.section, effective, catalog).ops, generation)
                 else BoundPatch.file(if (FollowedFile.follows(file)) FollowedFile.remove(file, tag) else ComponentRemoval(tag, kind.section, file, catalog).ops, generation, provided)
-                if (!store.apply(patch, duration, Phrase.message("history_source_removed/unknown", "name" to tag))) return@launch
+                if (!store.apply(patch, duration, "− $tag")) return@launch
                 load()
                 done()
             } catch (ex: Exception) {

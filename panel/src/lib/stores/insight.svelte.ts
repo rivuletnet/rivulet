@@ -665,7 +665,7 @@ export class SubjectReport {
       () =>
         app.kernel.rpc.call('overlay.add', {
           patch: JSON.stringify(change.overlay),
-          note: name,
+          note: `${key} → ${outbound}`,
           expires_in_ms: expires,
           base_generation: config.generation,
           connection_policy: 'disconnect',

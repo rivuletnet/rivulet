@@ -350,7 +350,7 @@
     return () => window.removeEventListener('beforeunload', warn);
   });
 
-  let change = $derived.by((): { c: RuleChange; what: string; note: string } | null => {
+  let change = $derived.by((): { c: RuleChange; what: string; note?: string } | null => {
     if (block) {
       if (!noteChanged) return null;
       return {
@@ -367,7 +367,6 @@
           ],
         },
         what: message['rule.edit_note'] ?? '',
-        note: tr('修改规则注释', 'Edit rule comments', 'Изменить комментарии к правилу'),
       };
     }
     if (move) {
@@ -383,17 +382,19 @@
             name,
             move.to + 1,
           ),
-          note: tr('规则「$1」调整顺序', 'Reorder rule “$1”', 'Переместить правило «$1»', name),
+          note: `#${move.from + 1} → #${move.to + 1}`,
         }
       );
     }
     if (selected === null || !draft) return null;
-    const name = draft.name.trim() || describeConditions(fromDraft(draft));
+    // The note is shared across clients. Keep translated descriptions in the preview.
+    const name = draft.name.trim() || `#${(selected === 'new' ? newAt : selected) + 1}`;
+    const to = draft.action === 'reject' ? 'reject' : draft.outbound;
     if (removing && typeof selected === 'number') {
       return {
         c: removeChange(list, fileRules, selected),
         what: tr('删掉这条规则后', 'After deleting this rule', 'После удаления правила'),
-        note: tr('删除规则「$1」', 'Delete rule “$1”', 'Удалить правило «$1»', name),
+        note: `− ${name}`,
       };
     }
     const value = fromDraft(draft);
@@ -403,15 +404,15 @@
       return {
         c: insertChange(list, fileRules, newAt, value, comment),
         what: tr('加上这条规则后', 'With this rule', 'С этим правилом'),
-        note: tr('新增规则「$1」', 'Add rule “$1”', 'Добавить правило «$1»', name),
+        note: `+ ${name} → ${to}`,
       };
     const was = list[selected]?.rule;
-    const what =
-      was && was.disabled !== value.disabled
-        ? value.disabled
-          ? tr('停用这条规则后', 'After disabling this rule', 'После отключения правила')
-          : tr('启用这条规则后', 'After enabling this rule', 'После включения правила')
-        : tr('改动后', 'After the change', 'После изменения');
+    const toggled = (was?.disabled === true) !== draft.disabled;
+    const what = toggled
+      ? value.disabled
+        ? tr('停用这条规则后', 'After disabling this rule', 'После отключения правила')
+        : tr('启用这条规则后', 'After enabling this rule', 'После включения правила')
+      : tr('改动后', 'After the change', 'После изменения');
     return {
       c: replaceChange(
         list,
@@ -421,12 +422,7 @@
         noteChanged ? comment : undefined,
       ),
       what,
-      note:
-        was && was.disabled !== value.disabled
-          ? value.disabled
-            ? tr('规则「$1」停用这条规则', 'Disable rule “$1”', 'Отключить правило «$1»', name)
-            : tr('规则「$1」启用这条规则', 'Enable rule “$1”', 'Включить правило «$1»', name)
-          : tr('规则「$1」改动', 'Edit rule “$1”', 'Изменить правило «$1»', name),
+      note: toggled ? `~ ${name} · disabled=${draft.disabled}` : `~ ${name} → ${to}`,
     };
   });
 

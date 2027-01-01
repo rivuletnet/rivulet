@@ -135,7 +135,7 @@
           patch: draft.patch,
           base_generation: preview.base_generation,
           expires_in_ms: expiry === 'forever' ? null : Number(expiry),
-          note: draft.note.trim() || null,
+          note: draft.note || null,
         });
         app.toast(tr('已添加临时修改', 'Temporary change added', 'Добавлено временное изменение'));
       }
