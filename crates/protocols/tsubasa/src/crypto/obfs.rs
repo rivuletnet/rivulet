@@ -22,6 +22,35 @@ impl Obfs {
         Ok(Self(Some(Arc::new(cipher))))
     }
 
+    // §7.1 uses the first sealed bytes instead of an explicit nonce.
+    pub(super) fn mask(&self, packet: &mut [u8]) {
+        if let Some(key) = &self.0 {
+            let mut sample = [0; 16];
+            sample[..12].copy_from_slice(&packet[8..20]);
+            key.encrypt_block(&mut sample);
+            for (byte, mask) in packet[..8].iter_mut().zip(sample) {
+                *byte ^= mask;
+            }
+        }
+    }
+
+    pub(super) fn unmask<'a>(&self, mut packet: &'a [u8]) -> io::Result<Cow<'a, [u8]>> {
+        if self.0.is_none() {
+            return Ok(Cow::Borrowed(packet));
+        }
+        if let [23, 3, 3, a, b, body @ ..] = packet
+            && usize::from(u16::from_be_bytes([*a, *b])) == body.len()
+        {
+            packet = body;
+        }
+        if packet.len() < 25 {
+            return Err(invalid("short Tsubasa obfs packet"));
+        }
+        let mut packet = packet.to_vec();
+        self.mask(&mut packet);
+        Ok(Cow::Owned(packet))
+    }
+
     pub(super) fn encode(
         &self,
         len: usize,

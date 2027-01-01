@@ -1,4 +1,4 @@
-//! Tsubasa v2 client handshake and long-header packets (§§2–4, 6–7, 8.1).
+//! Tsubasa v2 client handshake and data packets (§§2–4, 6–7, 8.1).
 use rivulet_tls::crypto::{
     self, AES_GCM_TAG_LEN, Aes256Gcm, Argon2Params, MLKEM768_CIPHERTEXT_LEN, MlKem768, hmac_sha256,
     random, random_u64,
@@ -22,6 +22,7 @@ const MAX_INIT: usize = 280;
 const PATHS: usize = 16;
 const NUMBER_LIMIT: u64 = 1 << 56;
 const HEADER: usize = 12;
+pub(super) const SHORT: u64 = 1 << 15;
 pub(super) const OVERHEAD: usize = HEADER + AES_GCM_TAG_LEN;
 
 type Secret = Zeroizing<[u8; 32]>;
@@ -315,6 +316,14 @@ impl Session {
         self.capabilities
     }
 
+    pub(crate) fn short(&self) -> bool {
+        self.capabilities & SHORT != 0
+    }
+
+    pub(crate) fn header_len(&self) -> usize {
+        if self.short() { 8 } else { HEADER }
+    }
+
     pub(crate) fn id(&self) -> [u8; 4] {
         self.id
     }
@@ -359,16 +368,27 @@ impl Session {
         }
         let counter = ((u64::from(phase | path) << 56) | *next).to_be_bytes();
         *next += 1;
-        self.obfs.encode(OVERHEAD + frame.len(), |packet| {
-            let (header, sealed) = packet.split_at_mut(HEADER);
+        let width = self.header_len();
+        let mut seal = |packet: &mut [u8]| {
+            let (header, sealed) = packet.split_at_mut(width);
             header[..4].copy_from_slice(&self.id);
-            header[4..].copy_from_slice(&counter);
+            header[4] = counter[0];
+            header[5..].copy_from_slice(&counter[HEADER - width + 1..]);
             let mut nonce = [0; 12];
             nonce[4..].copy_from_slice(&counter);
             self.send
                 .seal_to(&nonce, frame, header, sealed)
                 .map_err(io::Error::other)
-        })
+        };
+        let size = width + AES_GCM_TAG_LEN + frame.len();
+        if width == 8 {
+            let mut packet = vec![0; size];
+            seal(&mut packet)?;
+            self.obfs.mask(&mut packet);
+            Ok(packet)
+        } else {
+            self.obfs.encode(size, seal)
+        }
     }
 
     pub(crate) fn open(&mut self, packet: &[u8]) -> io::Result<(u8, u64, Vec<u8>)> {
@@ -379,17 +399,36 @@ impl Session {
     }
 
     fn open_packet(&mut self, packet: &[u8]) -> io::Result<(u8, u64, Vec<u8>)> {
-        let packet = self.obfs.decode(packet)?;
-        if packet.len() <= OVERHEAD || packet[..4] != self.id {
+        let width = self.header_len();
+        let packet = if self.short() {
+            self.obfs.unmask(packet)?
+        } else {
+            self.obfs.decode(packet)?
+        };
+        if packet.len() <= width + AES_GCM_TAG_LEN || packet[..4] != self.id {
             return Err(invalid("invalid Tsubasa packet header"));
         }
-        let (header, sealed) = packet.split_at(HEADER);
+        let (header, sealed) = packet.split_at(width);
         let path = header[4] ^ self.phase();
         if usize::from(path) >= PATHS {
             return Err(invalid("invalid Tsubasa path or phase"));
         }
         let mut nonce = [0; 12];
-        nonce[4..].copy_from_slice(&header[4..]);
+        if self.short() {
+            let next = self.received[usize::from(path)]
+                .as_ref()
+                .map_or(0, |w| w.next());
+            let suffix = u32::from_be_bytes([0, header[5], header[6], header[7]]);
+            let distance = ((suffix.wrapping_sub(next as u32) << 8) as i32) >> 8;
+            let number = next
+                .checked_add_signed(i64::from(distance))
+                .filter(|n| *n < NUMBER_LIMIT)
+                .ok_or_else(|| invalid("invalid short counter"))?;
+            nonce[4..].copy_from_slice(&number.to_be_bytes());
+            nonce[4] = header[4];
+        } else {
+            nonce[4..].copy_from_slice(&header[4..]);
+        }
         let mut frame = vec![0; sealed.len() - AES_GCM_TAG_LEN];
         self.recv
             .open_to(&nonce, sealed, header, &mut frame)
@@ -397,7 +436,7 @@ impl Session {
         if kem::is_kem(&frame) != self.needs_kem() {
             return Err(invalid("unexpected Tsubasa frame for key phase"));
         }
-        let number = u64::from_be_bytes(header[4..].try_into().unwrap()) & (NUMBER_LIMIT - 1);
+        let number = u64::from_be_bytes(nonce[4..].try_into().unwrap()) & (NUMBER_LIMIT - 1);
         if !self.received[usize::from(path)]
             .get_or_insert_default()
             .accept(number)

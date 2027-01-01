@@ -1,10 +1,11 @@
 //! Client-initiated TCP streams. Connection and credit survive wire rekeying.
-//! Only long headers are negotiated.
+mod envelope;
 mod flow;
 mod packet;
 mod pipe;
 mod stripes;
 mod upload;
+pub(super) use envelope::Envelope;
 use flow::{DEFAULT, Flow, TOTAL, WINDOW};
 use packet::{Event, Received, put};
 use rivulet_core::{
@@ -65,7 +66,11 @@ pub(super) struct Streams {
 
 pub(super) fn channel(pool: BufPool) -> (Handle, Streams) {
     let (tx, open) = mpsc::channel(32);
-    let token = (rivulet_tls::crypto::random_u64() as u32 | 0x80000000).to_be_bytes();
+    use std::sync::atomic::{AtomicU8, Ordering};
+    // A new connection advances the alias byte (§5.11). Rekeying keeps it.
+    static NEXT: AtomicU8 = AtomicU8::new(0);
+    let mut token = (rivulet_tls::crypto::random_u64() as u32 | 0x80000000).to_be_bytes();
+    token[3] = NEXT.fetch_add(1, Ordering::Relaxed);
     (
         Handle(tx),
         Streams {
@@ -265,28 +270,16 @@ impl Streams {
             }
         }
     }
+    #[cfg(test)]
     pub fn input(&mut self, frame: &[u8]) {
-        let Some((&[15, a, b, t0, t1, t2, t3], rest)) = frame.split_first_chunk::<7>() else {
-            return;
-        };
-        if self.token != [t0, t1, t2, t3] {
-            return;
-        }
-        let Some(data) = rest.get(..u16::from_be_bytes([a, b]) as usize) else {
-            return;
-        };
-        if let Some(flags) = data.strip_prefix(&[0])
-            && !flags.is_empty()
-            && flags.len() >= 2
-            && flags[0] as usize == flags.len() - 1
-            && flags[1..].iter().all(|&b| b == 15)
-        {
+        Envelope::default().input(self, frame, CAP)
+    }
+
+    fn receive(&mut self, packet: packet::Packet<'_>) {
+        if packet.gone {
             self.ended = true;
             return;
         }
-        let Some(packet) = packet::parse(data) else {
-            return;
-        };
         if let Some(ack) = &packet.ack {
             if ack.last > self.number {
                 return;

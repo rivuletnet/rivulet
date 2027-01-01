@@ -162,7 +162,7 @@ fn rejects_bad_server_hello_and_echo() {
 #[test]
 fn data_uses_distinct_directional_headers() {
     let psk = psk();
-    let look = Look::new(&psk, [1, 2, 3, 4]).unwrap();
+    let look = Look::new(&psk, [1, 2, 3, 4], 12).unwrap();
     let mut packet = vec![1, 2, 3, 4, 128];
     packet.resize(80, 0x65);
     let wire = look.wrap(&packet).unwrap();
@@ -190,7 +190,7 @@ fn answer(psk: &Psk, hybrid: &Hybrid, dcid: &[u8; 8], cut: usize) -> (Vec<u8>, V
     plain.extend((0x4000 | prefix.len() as u16).to_be_bytes());
     plain.extend_from_slice(prefix);
     let (packet, header) = initial_secrets(dcid).1.keys();
-    let cid = Look::new(psk, [1, 2, 3, 4]).unwrap().cid;
+    let cid = Look::new(psk, [1, 2, 3, 4], 12).unwrap().cid;
     let mut initial = vec![0xc0, 0, 0, 0, 1, 0, 8];
     initial.extend(cid);
     initial.push(0);
@@ -276,10 +276,22 @@ fn reordered_coalesced_and_forged_handshake_candidates() {
         assert_eq!(session.id(), [1, 2, 3, 4]);
         assert_eq!(pn, 0);
         assert!(large);
-        let look = Look::new(&psk, session.id()).unwrap();
+        let look = Look::new(&psk, session.id(), session.header_len()).unwrap();
         let packet = session.seal(0, &[3]).unwrap();
         assert_eq!(packet[4], 0x80);
         let data = look.wrap(&packet).unwrap();
         assert_eq!(&data[1..9], Packet::next(&mut &first[..]).unwrap().source);
     }
+}
+
+#[test]
+fn short_look_masks_only_the_eight_byte_header() {
+    let look = Look::new(&psk(), [1, 2, 3, 4], 8).unwrap();
+    let packet: Vec<u8> = (0..25).collect();
+    let wire = look.wrap(&packet).unwrap();
+    assert_ne!(wire[9..17], packet[..8]);
+    assert_eq!(wire[17..], packet[8..]);
+    let mut reply = wire[8..].to_vec();
+    reply[0] = 0x40;
+    assert_eq!(look.unwrap(&reply).unwrap(), packet);
 }

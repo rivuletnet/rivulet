@@ -149,9 +149,20 @@ fn exchange_retries_repairs_and_replaces_phase_zero() {
     let old = seal(&mut tx, 0, &[3]);
     assert!(session.open(&old).is_err());
     assert!(session.kem_receive(&old).is_err());
-    let malformed = seal(&mut tx, 1, &frame(3, 13, 13, 0, &pieces[0]));
+    let malformed = seal(
+        &mut tx,
+        1,
+        &frame(crate::crypto::OVERHEAD, 3, 13, 13, 0, &pieces[0]),
+    );
     assert!(session.kem_receive(&malformed).is_err());
-    let coded = frame(4, 13, 0, 1234, &fec::repair(&pieces, 1234));
+    let coded = frame(
+        crate::crypto::OVERHEAD,
+        4,
+        13,
+        0,
+        1234,
+        &fec::repair(&pieces, 1234),
+    );
     let repair = seal(&mut tx, 2, &coded);
     let mut damaged = repair.clone();
     damaged[18] ^= 1;
@@ -167,7 +178,11 @@ fn exchange_retries_repairs_and_replaces_phase_zero() {
     );
     // Deliver the remaining pieces out of order. Source 0 is lost.
     for i in (1..13).rev() {
-        let packet = seal(&mut tx, 4 + i as u64, &frame(3, 13, i as u8, 0, &pieces[i]));
+        let packet = seal(
+            &mut tx,
+            4 + i as u64,
+            &frame(crate::crypto::OVERHEAD, 3, 13, i as u8, 0, &pieces[i]),
+        );
         assert_eq!(session.kem_receive(&packet).unwrap(), i == 1);
     }
     assert!(session.open(&repair).is_err());

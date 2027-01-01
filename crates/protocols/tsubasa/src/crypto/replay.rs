@@ -18,6 +18,10 @@ impl Default for Window {
 }
 
 impl Window {
+    pub(super) fn next(&self) -> u64 {
+        self.highest + 1
+    }
+
     /// Call only after authenticating the packet.
     pub(super) fn accept(&mut self, number: u64) -> bool {
         let word = number / 64;

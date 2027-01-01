@@ -99,7 +99,7 @@ impl Link {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use rivulet_core::{
         addr::DomainName,
@@ -109,7 +109,7 @@ mod tests {
     use std::net::IpAddr;
     use tokio::net::UdpSocket;
 
-    struct Local;
+    pub(in crate::tunnel) struct Local;
     impl DirectUdp for Local {
         fn bind(&self, ipv6: bool, port: u16) -> io::Result<Option<DirectSocket>> {
             assert!(!ipv6);
@@ -184,14 +184,14 @@ mod tests {
                 }
             };
             // Neither an unauthenticated response nor an expired route gets data.
-            peer.input(&mut link, 1, &[0; 32]).await.unwrap();
+            peer.input(&mut link, 1, &[0; 32], None).await.unwrap();
             assert!(!peer.paths[1].live());
             primary
                 .send_to(&server.seal(1, &[3]).unwrap(), source)
                 .await
                 .unwrap();
             let (index, n) = receive(&mut peer.paths, 0, &mut buf).await.unwrap();
-            peer.input(&mut link, index, &buf[..n]).await.unwrap();
+            peer.input(&mut link, index, &buf[..n], None).await.unwrap();
             assert!(peer.paths[1].live());
             peer.paths[0].last -= DEAD;
             peer.send(vec![vec![3, 42]]).await.unwrap();
@@ -200,7 +200,7 @@ mod tests {
             peer.paths[0].fail();
             peer.write(0, &[0x43]).await.unwrap();
             assert!(!peer.paths[0].live());
-            peer.input(&mut link, 0, &server.seal(0, &[3]).unwrap())
+            peer.input(&mut link, 0, &server.seal(0, &[3]).unwrap(), None)
                 .await
                 .unwrap();
             assert!(peer.paths[0].live());

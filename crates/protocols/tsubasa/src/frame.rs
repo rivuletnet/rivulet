@@ -21,6 +21,9 @@ const REPAIR_HEADER: usize = 13;
 
 pub(crate) struct Frames {
     sequence: u32,
+    pub(super) compact: bool,
+    received: u32,
+    generation: u32,
     limit: usize,
     fec: Option<fec::Fec>,
     packets: reassembly::Packets,
@@ -30,6 +33,9 @@ impl Frames {
     pub(crate) fn new(fec: bool) -> Self {
         Self {
             sequence: 0,
+            compact: false,
+            received: 0,
+            generation: 0,
             limit: MAX_FRAME,
             fec: fec.then(fec::Fec::default),
             packets: reassembly::Packets::default(),
@@ -108,40 +114,98 @@ impl Frames {
         out
     }
 
+    fn source<'a>(&mut self, bytes: &'a [u8]) -> Option<Source<'a>> {
+        let source = if self.compact && bytes.first() == Some(&0x14) {
+            let (&[_, a, b, c], data) = bytes.split_first_chunk::<4>()?;
+            if !(1..=MTU).contains(&data.len()) {
+                return None;
+            }
+            let seq = extend(self.received, u32::from_be_bytes([0, a, b, c]), 24);
+            Source {
+                raw: bytes,
+                seq,
+                data,
+                fragment: None,
+            }
+        } else {
+            Source::parse(bytes)?
+        };
+        if source.seq.wrapping_sub(self.received) as i32 > 0 {
+            self.received = source.seq;
+        }
+        Some(source)
+    }
+
+    fn generation(&mut self, frame: &[u8], compact: bool) -> u32 {
+        let id = if compact {
+            extend(self.generation, short(frame, 1) as u32, 16)
+        } else {
+            word(frame, 1)
+        };
+        if id.wrapping_sub(self.generation) as i32 > 0 {
+            self.generation = id;
+        }
+        id
+    }
+
     pub(crate) fn receive(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
         let mut out = Vec::new();
-        let recovered = match frame.first() {
-            Some(&FECDATA) if frame.len() >= SOURCE_HEADER => {
-                let Some(source) = Source::parse(&frame[SOURCE_HEADER..]) else {
+        let recovered = match frame.first().copied() {
+            Some(kind @ (FECDATA | 0x15))
+                if (kind == FECDATA && frame.len() >= SOURCE_HEADER)
+                    || (kind == 0x15 && self.compact && frame.len() >= 4) =>
+            {
+                let compact = kind == 0x15;
+                let (index, h) = if compact {
+                    (usize::from(frame[3]), 4)
+                } else {
+                    (short(frame, 5), SOURCE_HEADER)
+                };
+                let Some(source) = self.source(&frame[h..]) else {
                     return out;
                 };
-                // Deliver the original immediately, even without a local decoder.
                 out.extend(self.packets.accept(&source));
+                let generation = self.generation(frame, compact);
                 let Some(fec) = &mut self.fec else {
                     return out;
                 };
-                fec.source(word(frame, 1), short(frame, 5), source.raw)
+                fec.source(generation, index, source.raw)
             }
-            Some(&FECREPAIR) if frame.len() >= REPAIR_HEADER => {
+            Some(FECREPAIR) if frame.len() >= REPAIR_HEADER => {
+                self.generation(frame, false);
                 let Some(fec) = &mut self.fec else {
                     return out;
                 };
                 fec.repair(frame)
             }
+            Some(0x16) if self.compact && frame.len() >= 5 => {
+                let id = self.generation(frame, true);
+                let Some(fec) = &mut self.fec else {
+                    return out;
+                };
+                let seed = crate::coding::repair_seed(id, u16::from(frame[4]));
+                fec.decode(id, usize::from(frame[3]) + 1, seed, &frame[5..])
+            }
             _ => {
-                if let Some(source) = Source::parse(frame) {
+                if let Some(source) = self.source(frame) {
                     out.extend(self.packets.accept(&source));
                 }
                 return out;
             }
         };
         for bytes in recovered {
-            if let Some(source) = Source::parse(&bytes) {
+            if let Some(source) = self.source(&bytes) {
                 out.extend(self.packets.accept(&source));
             }
         }
         out
     }
+}
+
+fn extend(high: u32, value: u32, bits: u32) -> u32 {
+    let shift = 32 - bits;
+    let delta = ((value.wrapping_sub(high) << shift) as i32) >> shift;
+    high.wrapping_add_signed(delta)
 }
 
 // Only read fields after checking the corresponding fixed header.

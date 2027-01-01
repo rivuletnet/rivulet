@@ -3,11 +3,14 @@ use crate::coding;
 
 fn original(first: u64, i: u64) -> Vec<u8> {
     let mut out = Vec::new();
-    for n in [first + i, first + i - 1, 11, i, i] {
+    for n in [first + i, first + i - 1] {
         put(&mut out, n);
     }
     // Mix even and odd lengths, including implicit padding in the equations.
     out.extend(std::iter::repeat_n(6, i as usize % 5));
+    for n in [11, i, i] {
+        put(&mut out, n);
+    }
     out
 }
 
@@ -222,4 +225,25 @@ fn cancelling_a_wait_keeps_the_job_but_dropping_the_session_retires_it() {
         release.send(()).unwrap();
         blocker.await.unwrap();
     });
+}
+
+#[test]
+fn switching_to_split_repairs_reuses_originals_but_discards_whole_equations() {
+    let originals: Vec<_> = (0..3).map(|i| original(1, i)).collect();
+    let mut rx = Stripes::default();
+    receive(&mut rx, &originals[0]);
+    for seed in [10, 11] {
+        // Both rows describe invalid all-zero symbols. Processing the
+        // whole-packet batch must not consume the retained original.
+        let mut whole = repair(1, 3, seed, &[0; 16]);
+        whole[2] = 0x14;
+        assert!(receive(&mut rx, &whole).is_empty());
+    }
+    assert!(rx.groups[&1].whole);
+    assert!(rx.groups[&1].batch.matrix.is_some());
+    for seed in 0..3 {
+        assert!(receive(&mut rx, &encode(&originals, seed)).is_empty());
+    }
+    assert_eq!(receive(&mut rx, &encode(&originals, 3)), originals[1..]);
+    assert_eq!(rx.slots, 0);
 }
