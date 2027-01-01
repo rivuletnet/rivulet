@@ -9,6 +9,7 @@
 1. [帧级发送节奏](datagram-pacing.patch) 默认关闭，Hysteria2 客户端启用。检查每批 DATAGRAM 的帧数和间隔能否减少官方服务端 128 帧接收队列的溢出，以及等待期间 STREAM 和 ACK 能否发送。过滤词为 `pacing_tests`。
 2. [BBR](bbr.patch) 按往返时间内的送达速率估算带宽，按控制器速率发送，起步窗口为 32 个包。检查恒定带宽和速率变化时的吞吐和排队。过滤词为 `congestion::bbr::test`。
 3. [连接流控](max-data.patch) 在对端用完已通告的连接额度时，立即用 MAX_DATA 归还已读但尚未通告的额度。过滤词为 `max_data_`。在干净的同版上游源码中，可先仅应用补丁的 `src/tests/mod.rs` 部分，再加入 `src/connection/streams/state.rs` 部分，两次运行 `cargo test --locked --lib max_data_`。检查小额读取发生在额度耗尽前、后两种顺序，且有余额时仍按窗口的八分之一批量更新。
+4. [写入顺序](writer-turns.patch) 连接恢复发送额度后，轮换首个被唤醒的流。用 `blocked_writers_share_repeated_small_grants` 检查四条流持续争用小额更新时能否各自前进。
 
 ## 重建与升级
 

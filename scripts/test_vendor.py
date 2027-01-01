@@ -29,7 +29,7 @@ class Vendor(unittest.TestCase):
         self.tree = self.root / "third_party/quinn-proto"
         self.tree.mkdir(parents=True)
         self.files = {"LICENSE-MIT": "", "LICENSE-APACHE": ""}
-        for name in ("datagram-pacing", "bbr", "max-data"):
+        for name in ("datagram-pacing", "bbr", "max-data", "writer-turns"):
             self.files[name] = "before\n"
             (self.tree / f"{name}.patch").write_text(
                 f"--- a/{name}\n+++ b/{name}\n@@ -1 +1 @@\n-before\n+after\n"
