@@ -1050,6 +1050,32 @@
   <data name="TUNIsOff" xml:space="preserve"><value>TUN is off</value></data>
   <data name="TUNStillActive" xml:space="preserve"><value>TUN still active</value></data>
   <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="TaildropAuto" xml:space="preserve"><value>Save automatically</value></data>
+  <data name="TaildropAutoHint" xml:space="preserve"><value>Files from all Tailscale networks wait in the inbox until you save them or turn this on.</value></data>
+  <data name="TaildropCancelFailed" xml:space="preserve"><value>Couldn’t cancel the transfer.</value></data>
+  <data name="TaildropChoose" xml:space="preserve"><value>Choose the folder for received files</value></data>
+  <data name="TaildropDeleteFailed" xml:space="preserve"><value>Couldn’t delete the file. Try again.</value></data>
+  <data name="TaildropDenied" xml:space="preserve"><value>Access denied. Check the folder and core permissions.</value></data>
+  <data name="TaildropDirect" xml:space="preserve"><value>The core saves files directly to taildrop_directory.</value></data>
+  <data name="TaildropDisabled" xml:space="preserve"><value>File sharing is off</value></data>
+  <data name="TaildropDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="TaildropEmpty" xml:space="preserve"><value>No files waiting to be saved</value></data>
+  <data name="TaildropListFailed" xml:space="preserve"><value>Couldn’t load the inbox. Check that the core is running and allows access.</value></data>
+  <data name="TaildropMissing" xml:space="preserve"><value>The file was moved or is no longer available.</value></data>
+  <data name="TaildropReady" xml:space="preserve"><value>Ready to send and receive</value></data>
+  <data name="TaildropRetained" xml:space="preserve"><value>The copy could not be confirmed. Check this file before using it.</value></data>
+  <data name="TaildropSaveAll" xml:space="preserve"><value>Download all</value></data>
+  <data name="TaildropSaveFailed" xml:space="preserve"><value>Couldn’t save the file. Check the folder and free space, then try again.</value></data>
+  <data name="TaildropSend" xml:space="preserve"><value>Send files…</value></data>
+  <data name="TaildropSendFailed" xml:space="preserve"><value>Couldn’t send the file. Choose a readable file, not a folder or shortcut.</value></data>
+  <data name="TaildropSending" xml:space="preserve"><value>Sending {0}%</value></data>
+  <data name="TaildropSent" xml:space="preserve"><value>Sent</value></data>
+  <data name="TaildropSettings" xml:space="preserve"><value>Received file settings</value></data>
+  <data name="TaildropTargets" xml:space="preserve"><value>Can receive files</value></data>
+  <data name="TaildropTo" xml:space="preserve"><value>Send to {0}</value></data>
+  <data name="TaildropUpdate" xml:space="preserve"><value>Update the core to send or download files on Windows.</value></data>
+  <data name="TaildropView" xml:space="preserve"><value>View files</value></data>
+  <data name="TaildropWaiting" xml:space="preserve"><value>Waiting to download · {0}</value></data>
   <data name="TailscaleSignInAgain" xml:space="preserve"><value>Sign in to Tailscale again on this device</value></data>
   <data name="Teal" xml:space="preserve"><value>Teal</value></data>
   <data name="TemporarilyChanged" xml:space="preserve"><value>temporarily changed</value></data>

@@ -29,6 +29,8 @@ public sealed class Preferences(uint home) : IUpdateMemory
     public bool ToldRunning { get; set; }
     /// <summary>The Tailscale endpoint added here that still waits for its first login.</summary>
     public string? JoiningTailscale { get; set; }
+    public bool TaildropSave { get; set; } = true;
+    public string? TaildropFolder { get; set; }
     /// <summary>The newer version whose arrival the user saw, the one Windows told of, and the one that was to take this one's place.</summary>
     public string? ToldUpdate { get; set; }
     public string? NotifiedUpdate { get; set; }
@@ -60,6 +62,8 @@ public sealed class Preferences(uint home) : IUpdateMemory
         Begun = _kept.Switch(nameof(Begun), Begun);
         ToldRunning = _kept.Switch(nameof(ToldRunning), ToldRunning);
         JoiningTailscale = _kept.Text(nameof(JoiningTailscale), JoiningTailscale);
+        TaildropSave = _kept.Switch(nameof(TaildropSave), TaildropSave);
+        TaildropFolder = _kept.Text(nameof(TaildropFolder), TaildropFolder);
         ToldUpdate = _kept.Text(nameof(ToldUpdate), ToldUpdate);
         NotifiedUpdate = _kept.Text(nameof(NotifiedUpdate), NotifiedUpdate);
         TriedUpdate = _kept.Text(nameof(TriedUpdate), TriedUpdate);

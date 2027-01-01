@@ -78,6 +78,10 @@ public interface IKernelConnection
     /// </summary>
     Task<R> Call<P, R>(RpcMethod<P, R> method, P parameters, TimeSpan? timeout = null, CancellationToken cancel = default);
 
+    /// <summary>Passes an open, synchronous disk file to the local kernel for a Taildrop request.</summary>
+    Task<R> CallFile<P, R>(RpcMethod<P, R> method, P parameters, FileStream file) =>
+        throw new RpcException(ErrorCode.Unsupported, L.Get("TaildropUpdate"));
+
     /// <summary>The event kinds to receive, replacing the previous set; sent again after every reconnect.</summary>
     void Subscribe(IReadOnlySet<EventKind> kinds);
 }

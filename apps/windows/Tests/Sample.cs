@@ -20,21 +20,32 @@ internal sealed class Sample
     /// <summary>A call whose answer is a moment behind the others', by name.</summary>
     public string? Late { get; set; }
 
+    public Action? AfterFile { get; set; }
+
     private Sample(string? scene)
     {
         // The test's own context tells of changes on several threads at once, where the app has one.
         var context = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(null);
-        Store = new(new Watched(Kernel = new(scene, live: false), Asked, () => Beyond, p => Refuses(p), () => Late));
+        Store = new(new Watched(Kernel = new(scene, live: false), Asked, () => Beyond, p => Refuses(p), () => Late, () => AfterFile?.Invoke()));
         SynchronizationContext.SetSynchronizationContext(context);
     }
 
-    private sealed class Watched(SampleKernel kernel, ConcurrentQueue<object> asked, Func<string> beyond, Func<object?, string?> refuses, Func<string?> late) : IKernelConnection
+    private sealed class Watched(SampleKernel kernel, ConcurrentQueue<object> asked, Func<string> beyond, Func<object?, string?> refuses, Func<string?> late, Action afterFile) : IKernelConnection
     {
         public IAsyncEnumerable<KernelSignal> Signals => kernel.Signals;
         public void Start() => kernel.Start();
         public void Stop() => kernel.Stop();
         public void Subscribe(IReadOnlySet<EventKind> kinds) => kernel.Subscribe(kinds);
+        public async Task<R> CallFile<P, R>(RpcMethod<P, R> method, P parameters, FileStream file)
+        {
+            asked.Enqueue(parameters!);
+            if (refuses(parameters) is { } why) throw new RpcException(ErrorCode.Forbidden, why);
+            var result = await kernel.CallFile(method, parameters, file);
+            afterFile();
+            return result;
+        }
+
         public async Task<R> Call<P, R>(RpcMethod<P, R> method, P parameters, TimeSpan? timeout = null, CancellationToken cancel = default)
         {
             asked.Enqueue(parameters is null or Empty ? method.Name : parameters);

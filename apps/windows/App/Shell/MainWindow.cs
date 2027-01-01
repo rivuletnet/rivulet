@@ -471,9 +471,9 @@ public sealed partial class MainWindow : Window
             Pass(holding, () => Go(page, target, other));
             return;
         }
-        string? endpoint = Pages.EndpointType(page) is null ? null : target as string;
+        string? endpoint = Pages.EndpointType(page) is null ? null : target is TaildropTarget files ? files.Endpoint : target as string;
         if (!Pages.Ready(page) || Pages.EndpointType(page) is not null && endpoint is null) page = PageKind.Home;
-        if (_shown is not null && _other is null && other is null && _page == page && (target is null || endpoint is not null && endpoint == _endpoint)) return;
+        if (_shown is not null && _other is null && other is null && _page == page && target is not TaildropTarget && (target is null || endpoint is not null && endpoint == _endpoint)) return;
         if (_reading) _shown?.Exit();
         if (_other is { } was)
         {
