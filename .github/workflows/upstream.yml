@@ -1,0 +1,47 @@
+name: upstream
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.toml
+            /Cargo.lock
+            /crates/**/Cargo.toml
+            /crates/protocols/tsubasa/src/crypto.rs
+            /crates/protocols/tuic/src/wire.rs
+            /crates/protocols/trusttunnel/src/lib.rs
+            /package*.json
+            /panel/package*.json
+            /panel/.nvmrc
+            /apps/android/gradle/*.toml
+            /apps/android/gradle/wrapper/*.properties
+            /apps/windows/*/*.csproj
+            /apps/windows/scripts/package.sh
+            /apps/macos/scripts/build-dmg.sh
+            /scripts/wintun.ps1
+            /specs/*.md
+            /tools/licenses/android.lock
+            /tools/conformance/naive-upstream.json
+            /tools/conformance/scripts/
+            /tools/conformance/src/fetch.rs
+            /tools/ruler/src/fetch.rs
+            /tools/ruler/src/tsubasa.rs
+      - name: Test parsers offline
+        run: python3 -B tools/conformance/scripts/test_upstream.py
+      - name: Compare release metadata and query advisories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/conformance/scripts/upstream.py >> "$GITHUB_STEP_SUMMARY"
