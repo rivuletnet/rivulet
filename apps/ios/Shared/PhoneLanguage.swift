@@ -12,6 +12,13 @@ enum PhoneLanguage: String, CaseIterable {
 
     static let current = preference.resolved(Locale.preferredLanguages)
 
+    /// The shared Apple package reads the process defaults on first use. Register only
+    /// this language for this launch. The App Group remains the sole persistent store.
+    static func prepareProcess() -> String {
+        UserDefaults.standard.register(defaults: [key: preference.rawValue])
+        return current.rawValue
+    }
+
     func resolved(_ languages: [String]) -> Self {
         guard self == .system else { return self }
         for language in languages {

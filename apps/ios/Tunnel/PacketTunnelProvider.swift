@@ -1,5 +1,6 @@
 import Foundation
 @preconcurrency import NetworkExtension
+import RivuletControlBase
 import os
 
 /// The network extension: runs the kernel library (crates/embed) on the configuration in
@@ -17,6 +18,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let reader = DispatchQueue(label: "dev.rivulet.reader")
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
+        TextTable.language = PhoneLanguage.prepareProcess()
         let attempt = Startup()
         startup.withLock { $0 = attempt }
         try? FileManager.default.removeItem(at: SharedPaths.lastError)

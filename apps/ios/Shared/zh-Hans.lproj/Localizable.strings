@@ -164,7 +164,7 @@
 "Exits" = "出口";
 "Expires %@" = "%@ 到期";
 "Failed to send: %@" = "发送失败：%@";
-"Files › On My iPhone › Rivulet" = "文件 › 我的 iPhone › Rivulet";
+"Files › On My %@ › Rivulet" = "文件 › 我的 %@ › Rivulet";
 "Filter nodes" = "筛选节点";
 "Filter nodes, " = "筛选节点，";
 "Filter or look up a domain or IP" = "筛选或查询域名、IP";

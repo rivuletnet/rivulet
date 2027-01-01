@@ -157,7 +157,7 @@
 "Exits" = "Exits";
 "Expires %@" = "Expires %@";
 "Failed to send: %@" = "Failed to send: %@";
-"Files › On My iPhone › Rivulet" = "Files › On My iPhone › Rivulet";
+"Files › On My %@ › Rivulet" = "Files › On My %@ › Rivulet";
 "Filter nodes" = "Filter nodes";
 "Filter nodes, " = "Filter nodes, ";
 "Filter or look up a domain or IP" = "Filter or look up a domain or IP";

@@ -260,11 +260,9 @@ targets:
     platform: iOS
     sources:
       - UITests
-      # Tested here directly: what the VPN's configuration becomes for each choice.
-      - Shared/ApplePush.swift
-      - Shared/PhoneLanguage.swift
-      - Shared/SharedDefaults.swift
-      - Shared/SharedPaths.swift
+      # Test the VPN configuration and the localized resources directly.
+      - path: Shared
+        excludes: [DeviceName.swift, PhysicalInterfaces.swift, VPNFailure.swift, VPNSwitch.swift]
     dependencies:
       - target: RivuletApp
     settings:

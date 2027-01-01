@@ -158,7 +158,7 @@
 "Exits" = "Выходы";
 "Expires %@" = "Истекает %@";
 "Failed to send: %@" = "Не удалось отправить: %@";
-"Files › On My iPhone › Rivulet" = "Файлы › На iPhone › Rivulet";
+"Files › On My %@ › Rivulet" = "Файлы › На %@ › Rivulet";
 "Filter nodes" = "Фильтр узлов";
 "Filter nodes, " = "Фильтр узлов, ";
 "Filter or look up a domain or IP" = "Фильтр или поиск по домену, IP";

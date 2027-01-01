@@ -385,7 +385,7 @@ struct EndpointFormPage: View {
                 EndpointFields(editor: editor) {
                     if EndpointKind.receivesFiles(editor.draft.type), !editor.isNew {
                         Section(phoneText("Received files")) {
-                            LabeledContent(phoneText("Saved to"), value: phoneText("Files › On My iPhone › Rivulet"))
+                            LabeledContent(phoneText("Saved to"), value: phoneText("Files › On My \(UIDevice.current.model) › Rivulet"))
                             Button(phoneText("Show in Files")) { openURL(SettingsView.filesURL()) }
                         }
                     }

@@ -6,8 +6,14 @@ import SwiftUI
 @main
 struct RivuletApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        // The model and the views cache some of the generated phrases.
+        TextTable.language = PhoneLanguage.prepareProcess()
+        _model = State(initialValue: AppModel())
+    }
 
     var body: some Scene {
         WindowGroup {
