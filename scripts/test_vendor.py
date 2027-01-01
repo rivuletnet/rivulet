@@ -1,5 +1,6 @@
 """Exercise the vendor CLI offline, using tiny disposable crates and real git apply."""
 
+from contextlib import redirect_stdout
 import hashlib
 import io
 import os
@@ -9,6 +10,9 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import vendor
 
 
 class Vendor(unittest.TestCase):
@@ -58,6 +62,36 @@ class Vendor(unittest.TestCase):
         self.invoke("1.2.3", digest, status=0)
         self.assertEqual((self.tree / "max-data").read_text(), "after\n")
         self.assertIn(digest, (self.tree / "README.md").read_text())
+
+    def test_check_detects_local_changes_without_replacing_them(self):
+        digest = self.archive()
+
+        def run(*args):
+            template = io.StringIO("# quinn-proto\n@version@ @checksum@\n")
+            with patch("sys.stdin", template):
+                vendor.main("quinn-proto", args)
+
+        output = io.StringIO()
+        with patch.object(vendor, "ROOT", self.tree.parent), \
+                patch.dict(vendor.PINS, {"quinn-proto": ("1.2.3", digest)}), \
+                patch.dict(os.environ, CARGO_HOME=str(self.root)), redirect_stdout(output):
+            run("1.2.3", digest)
+            (self.tree / "target").mkdir()
+            (self.tree / "target/build-output").touch()
+            run("--check")
+            (self.tree / "bbr").chmod(0o755)
+            (self.tree / "max-data").write_text("local change")
+            (self.tree / "datagram-pacing").unlink()
+            (self.tree / "extra").touch()
+            with self.assertRaisesRegex(SystemExit, "Rebuild differs"):
+                run("--check")
+        report = output.getvalue()
+        self.assertIn("Content or executable bit differs: bbr", report)
+        self.assertIn("Content or executable bit differs: max-data", report)
+        self.assertIn("Missing: datagram-pacing", report)
+        self.assertIn("Unexpected: extra", report)
+        self.assertEqual((self.tree / "max-data").read_text(), "local change")
+        self.assertFalse((self.tree / "datagram-pacing").exists())
 
     def test_review_does_not_skip_or_install(self):
         self.files.update({"datagram-pacing": "after\n", "bbr": "changed\n"})

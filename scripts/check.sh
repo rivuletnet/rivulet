@@ -81,6 +81,9 @@ if [[ $mode != --root ]]; then
     if [[ $os == *_NT-* ]]; then python=python; fi
     if command -v "$python" >/dev/null && "$python" -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
         "$python" tools/licenses/generate.py
+        if [[ $os == Linux ]]; then
+            "$python" -B scripts/test_vendor.py
+        fi
     elif [[ ${GITHUB_ACTIONS:-} == true ]]; then
         echo "License inventory requires Python 3.9+" >&2
         exit 1
