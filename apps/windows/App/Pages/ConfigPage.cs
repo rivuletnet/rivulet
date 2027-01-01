@@ -511,7 +511,7 @@ public sealed partial class ConfigOverview : UserControl
 
     private TextBlock Aging(Func<string> say)
     {
-        var line = Build.Text(say(), 12, Theme.Caption);
+        var line = Build.Wrapping(say(), 12, Theme.Caption);
         _ages.Add(() => line.Text = say());
         return line;
     }

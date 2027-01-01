@@ -167,7 +167,7 @@ public static class Elevated
         var there = folder.GetAccessControl();
         if (folder.LinkTarget is not null || !Trusted(there.GetOwner(typeof(SecurityIdentifier))) || !there.AreAccessRulesProtected
             || there.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().Any(r => r.AccessControlType == AccessControlType.Allow && !Trusted(r.IdentityReference)))
-            throw new UnauthorizedAccessException(L.F("OtherUsersCanModifyDeleteItBefore", Folder));
+            throw new UnauthorizedAccessException(L.F("UnsafeInstallationFile", Folder));
     }
 }
 

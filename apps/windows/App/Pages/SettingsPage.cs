@@ -48,7 +48,7 @@ public sealed partial class SettingsPage : Page
             mine.Language = code;
             mine.Save();
             restart.Visibility = Visibility.Visible;
-            AutomationProperties.SetHelpText(language, restart.Text);
+            language.HelpText = restart.Text;
         };
         var look = new Choice<Preferences.Looks>(L.Get("Appearance"), [(Preferences.Looks.System, L.Get("SystemDefault")), (Preferences.Looks.Light, L.Get("Light")), (Preferences.Looks.Dark, L.Get("Dark"))], mine.Look);
         look.Picked += v =>
@@ -75,7 +75,7 @@ public sealed partial class SettingsPage : Page
         strength.Picked += v => Wash(mine.Wash with { Strength = v });
         var strong = Line(L.Get("Intensity"), strength);
         strong.Height = 62;
-        _left.Children.Add(Card(Line(L.Get("Language"), language), restart, Line(L.Get("Appearance"), look), Line(L.Get("Gradient"), colors), strong, Line(L.Get("OpenAtSignIn"), _startup), Line(L.Get("KeepInTrayWhenClosed"), tray)));
+        _left.Children.Add(Card(Build.Column(0, Line(L.Get("Language"), language), restart), Line(L.Get("Appearance"), look), Line(L.Get("Gradient"), colors), strong, Line(L.Get("OpenAtSignIn"), _startup), Line(L.Get("KeepInTrayWhenClosed"), tray)));
 
         var copied = Build.IconButton(Symbol.Copy, L.Get("CopyVersionInfo"), null, 14, 30);
         copied.Click += (_, _) =>
@@ -419,7 +419,7 @@ public sealed partial class SettingsPage : Page
         if (!EditorDialog.CanOpen(this)) return;
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = L.Get("UninstallTheSystemService"), Content = L.Get("ConnectionsWillCloseYourConfigurationWillBe"), PrimaryButtonText = L.Get("Uninstall"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = L.Get("UninstallTheSystemService"), Content = L.Get("UninstallKeepsConfiguration"), PrimaryButtonText = L.Get("Uninstall"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await App.Service.Uninstall();
     }
@@ -528,7 +528,7 @@ public sealed partial class AccountsDialog : ContentDialog
     {
         string name = _name.Text;
         string? wrong = !_add ? null : KernelProgram.Path is null ? L.Get("CoreNotFoundCannotHashThePassword")
-            : name.Length > 0 && !DeviceShape.ValidUser(name) ? L.Get("UseLatinLettersDigitsOr") : Accounts.Any(a => a.Name == name) ? L.Get("UsernameAlreadyTaken") : null;
+            : name.Length > 0 && !DeviceShape.ValidUser(name) ? L.Get("AllowedNameCharacters") : Accounts.Any(a => a.Name == name) ? L.Get("UsernameAlreadyTaken") : null;
         IsPrimaryButtonEnabled = !_busy && (!_add || wrong is null && name.Length > 0 && _password.Password.Length > 0);
         _problem.Text = _error ?? wrong ?? "";
         _problem.Visibility = _problem.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

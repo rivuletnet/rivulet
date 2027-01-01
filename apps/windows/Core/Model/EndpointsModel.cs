@@ -430,7 +430,7 @@ public sealed class EndpointEditor
         }
         catch (Exception e) when (e is RpcException or JsonException or IOException)
         {
-            Error = (written ? L.Get("EndpointSavedButLocalSettingsWereNot") : "") + ReasonText.Of(e);
+            Error = (written ? L.Get("EndpointLocalSaveFailed") : "") + ReasonText.Of(e);
             return false;
         }
         finally

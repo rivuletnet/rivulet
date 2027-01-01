@@ -160,7 +160,7 @@ public sealed partial class RulesModel(KernelStore store)
         _findings = null;
     }
 
-    internal static RuleTrouble Finding(RuleFinding f) => f.Level == FindingLevel.Hint ? new(L.Get("AppliesOnlyToConnectionsMadeByIP"), false)
+    internal static RuleTrouble Finding(RuleFinding f) => f.Level == FindingLevel.Hint ? new(L.Get("AppliesToIpConnections"), false)
         : new(f.ShadowedBy is { } by ? L.F("ShadowedByRule", by + 1, (f.ShadowedByName is { } name ? L.F("QuotedName", name) : "")) : L.Get("WillNeverMatch"), true);
 
     private void Rebuild()

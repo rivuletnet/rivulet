@@ -5,7 +5,6 @@
   <data name="AboutTheCommandLine" xml:space="preserve"><value>命令行的说明</value></data>
   <data name="Absent" xml:space="preserve"><value>没有</value></data>
   <data name="Accept" xml:space="preserve"><value>接收</value></data>
-  <data name="AcceptOnlyIfTheNumbersMatchOn" xml:space="preserve"><value>和对方屏幕上的数字一样再接收</value></data>
   <data name="Account" xml:space="preserve"><value>账号</value></data>
   <data name="Accounts" xml:space="preserve"><value>账户</value></data>
   <data name="ActionFailure" xml:space="preserve"><value>{0}失败：{1}</value></data>
@@ -37,7 +36,7 @@
   <data name="Address" xml:space="preserve"><value>地址</value></data>
   <data name="AddressChangedFor" xml:space="preserve"><value>{0} 的地址变了</value></data>
   <data name="AddressContainsASpaceOrLineBreak" xml:space="preserve"><value>地址里有空格或换行</value></data>
-  <data name="AddressMustNotIncludeAUsernameOr" xml:space="preserve"><value>地址里不能带用户名和密码</value></data>
+  <data name="AddressContainsCredentials" xml:space="preserve"><value>地址里不能带用户名和密码</value></data>
   <data name="AddressMustStartWithHttpsOrHttp" xml:space="preserve"><value>开头要是 https:// 或 http://</value></data>
   <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>没有得到管理员许可</value></data>
   <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>管理员任务没有启动</value></data>
@@ -56,6 +55,7 @@
   <data name="AllPrefix" xml:space="preserve"><value>全部，</value></data>
   <data name="Allowed" xml:space="preserve"><value>系统已允许</value></data>
   <data name="AllowedIPs" xml:space="preserve"><value>允许的地址</value></data>
+  <data name="AllowedNameCharacters" xml:space="preserve"><value>1–64 位英文字母、数字或 . _ - @</value></data>
   <data name="AlreadyExists" xml:space="preserve"><value>已经有「{0}」</value></data>
   <data name="AlreadyExpired" xml:space="preserve"><value>已经到期</value></data>
   <data name="AlreadyInstalledAt" xml:space="preserve"><value>已有 {0}</value></data>
@@ -76,10 +76,9 @@
   <data name="Appearance" xml:space="preserve"><value>外观</value></data>
   <data name="ApplicationProtocol" xml:space="preserve"><value>应用协议</value></data>
   <data name="Applied" xml:space="preserve"><value>已应用</value></data>
-  <data name="AppliesOnlyToConnectionsMadeByIP" xml:space="preserve"><value>只对直接用 IP 访问的连接有效</value></data>
+  <data name="AppliesToIpConnections" xml:space="preserve"><value>只对直接用 IP 访问的连接有效</value></data>
   <data name="ApplyFile" xml:space="preserve"><value>应用文件</value></data>
   <data name="AppsUsingTheNetworkAtTheTime" xml:space="preserve"><value>当时在用网的应用</value></data>
-  <data name="AskTheRecipientToOpenConfigurationSelect" xml:space="preserve"><value>让对方在「配置」里点「+」，打开「导入」</value></data>
   <data name="AssessmentEndedForAnUnknownReason" xml:space="preserve"><value>判断结束，原因未知</value></data>
   <data name="AuthenticatedUser" xml:space="preserve"><value>认证用户</value></data>
   <data name="Automatic" xml:space="preserve"><value>自动</value></data>
@@ -116,13 +115,8 @@
   <data name="CannotParseResponseTo" xml:space="preserve"><value>{0} 的返回无法解析：{1}</value></data>
   <data name="CannotReachTheCore" xml:space="preserve"><value>连不上内核</value></data>
   <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>无法连接本机的 Rivulet 内核</value></data>
-  <data name="CannotReadCertificateForHTTPPortKeeping" xml:space="preserve"><value>HTTP 端口 {0} 的证书读不了，沿用当前证书</value></data>
   <data name="CannotReadContents" xml:space="preserve"><value>读不出内容：{0}</value></data>
   <data name="CannotReadIgnored" xml:space="preserve"><value>{0} {1} 读不了，已忽略</value></data>
-  <data name="CannotReadTheFileChooseAUTF" xml:space="preserve"><value>文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。</value></data>
-  <data name="CannotReadTheSavedSelectionUsingThe" xml:space="preserve"><value>保存的配置选择读不了，改用默认配置</value></data>
-  <data name="CannotReloadTheLocalFileKeepingThe" xml:space="preserve"><value>本地文件没能重新读取，沿用上一版</value></data>
-  <data name="CannotRestoreThePreviousVersionRunThe" xml:space="preserve"><value>无法恢复原版本，请重新运行安装程序</value></data>
   <data name="CannotSendUDPDroppingPacketsTo" xml:space="preserve"><value>UDP 发不出去，丢弃发往 {0} 的数据包</value></data>
   <data name="CannotStartTheControlInterfaceHTTPListener" xml:space="preserve"><value>控制接口的 HTTP 端口没能启动</value></data>
   <data name="CannotUndoAfterAConfigurationUpdate" xml:space="preserve"><value>配置刚更新过，不能撤销</value></data>
@@ -206,6 +200,7 @@
   <data name="ConfigurationSwitchedReopenBeforeEditing" xml:space="preserve"><value>配置已经切换，重新打开再改</value></data>
   <data name="ConfigurationWasJustUpdated" xml:space="preserve"><value>配置刚更新过</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>删除「{0}」？</value></data>
+  <data name="ConfirmMatchingNumbers" xml:space="preserve"><value>和对方屏幕上的数字一样再接收</value></data>
   <data name="Connect" xml:space="preserve"><value>连接</value></data>
   <data name="ConnectToNetwork" xml:space="preserve"><value>连上网络</value></data>
   <data name="ConnectToTheNetwork" xml:space="preserve"><value>连接网络</value></data>
@@ -226,7 +221,6 @@
   <data name="ConnectionsByGroup" xml:space="preserve"><value>分组连接</value></data>
   <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>近 15 分钟已结束连接</value></data>
   <data name="ConnectionsThatMatchNoneOfTheRules" xml:space="preserve"><value>上面的规则都没命中的连接</value></data>
-  <data name="ConnectionsWillCloseYourConfigurationWillBe" xml:space="preserve"><value>连接会断开，配置会留下。</value></data>
   <data name="ConsecutiveFailures" xml:space="preserve"><value>连续失败</value></data>
   <data name="ContentToImport" xml:space="preserve"><value>要导入的内容</value></data>
   <data name="Contents" xml:space="preserve"><value>内容</value></data>
@@ -269,13 +263,9 @@
   <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>{0}{1}没有打开，仍可重试。</value></data>
   <data name="CouldNotHashThePassword" xml:space="preserve"><value>生成密码哈希失败</value></data>
   <data name="CouldNotLoad" xml:space="preserve"><value>读取失败</value></data>
-  <data name="CouldNotNotifyThePreviousProcessOf" xml:space="preserve"><value>没能通知旧进程接手完成</value></data>
   <data name="CouldNotRead" xml:space="preserve"><value>无法读取</value></data>
   <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>无法读取 Windows 通知设置</value></data>
-  <data name="CouldNotRemoveExpiredTemporaryChangesWill" xml:space="preserve"><value>到期的临时修改没能移除，稍后重试</value></data>
-  <data name="CouldNotRerouteNoUsableDomainOr" xml:space="preserve"><value>临时修改失败：没有可用的域名或地址</value></data>
   <data name="CouldNotRestore" xml:space="preserve"><value>没能恢复{0}</value></data>
-  <data name="CouldNotRevertSystemChangesFromThe" xml:space="preserve"><value>上次遗留的系统改动没能撤销</value></data>
   <data name="CouldNotSave" xml:space="preserve"><value>没能保存</value></data>
   <data name="CouldNotSet" xml:space="preserve"><value>没能设置{0}</value></data>
   <data name="CouldNotSetARouteBypassing" xml:space="preserve"><value>没能设置绕开 {0} 的路由</value></data>
@@ -351,6 +341,7 @@
   <data name="Discard" xml:space="preserve"><value>放弃</value></data>
   <data name="DiscardChanges" xml:space="preserve"><value>放弃更改</value></data>
   <data name="DiscardUnsavedChanges" xml:space="preserve"><value>放弃未保存的更改？</value></data>
+  <data name="DiscardedLocalSettings" xml:space="preserve"><value>本机设置和 {0} 不同，没有保留</value></data>
   <data name="Disconnect" xml:space="preserve"><value>断开</value></data>
   <data name="DisconnectAction" xml:space="preserve"><value>断开连接</value></data>
   <data name="DisconnectConnectionFew" xml:space="preserve"><value>断开 {0} 个连接</value></data>
@@ -407,9 +398,9 @@
   <data name="EndpointChangedReopenBeforeEditing" xml:space="preserve"><value>端点刚被改过，重新打开再改</value></data>
   <data name="EndpointFew" xml:space="preserve"><value> {0} 个网络端点</value></data>
   <data name="EndpointIsProvidedByASubscription" xml:space="preserve"><value>端点由订阅提供</value></data>
+  <data name="EndpointLocalSaveFailed" xml:space="preserve"><value>端点已保存，本机设置没有：</value></data>
   <data name="EndpointOne" xml:space="preserve"><value> {0} 个网络端点</value></data>
   <data name="EndpointOther" xml:space="preserve"><value> {0} 个网络端点</value></data>
-  <data name="EndpointSavedButLocalSettingsWereNot" xml:space="preserve"><value>端点已保存，本机设置没有：</value></data>
   <data name="EndpointSettings" xml:space="preserve"><value>端点设置</value></data>
   <data name="EnterAnAddress" xml:space="preserve"><value>还没填地址</value></data>
   <data name="EnterManually" xml:space="preserve"><value>填写…</value></data>
@@ -434,6 +425,7 @@
   <data name="ExitNode" xml:space="preserve"><value>出口节点</value></data>
   <data name="ExitNodeInUse" xml:space="preserve"><value>出口节点，正在用</value></data>
   <data name="Expand" xml:space="preserve"><value>展开</value></data>
+  <data name="ExpiredChangesRemovalFailed" xml:space="preserve"><value>到期的临时修改没能移除，稍后重试</value></data>
   <data name="ExpiredOverlays" xml:space="preserve"><value>{0}到期</value></data>
   <data name="Expires" xml:space="preserve"><value>到期</value></data>
   <data name="ExpiresOn" xml:space="preserve"><value>{0} 到期</value></data>
@@ -441,8 +433,6 @@
   <data name="FailedRetryingVia" xml:space="preserve"><value>{0} 失败，{1}再试一次</value></data>
   <data name="FailedToResolveDuringRouting" xml:space="preserve"><value>分流时解析 {0} 失败</value></data>
   <data name="FailedToStart" xml:space="preserve"><value>没有启动</value></data>
-  <data name="FailedToStartTryAgainIfIt" xml:space="preserve"><value>没有启动，请重试。多次失败时请重新安装。</value></data>
-  <data name="FailedToStopTryAgainIfIt" xml:space="preserve"><value>没有停下，请重试。多次失败时请重启电脑。</value></data>
   <data name="FailureRate" xml:space="preserve"><value>失败率</value></data>
   <data name="FailuresOutOf" xml:space="preserve"><value>{0} / {1} 条失败</value></data>
   <data name="Fallback" xml:space="preserve"><value>备用</value></data>
@@ -487,10 +477,11 @@
   <data name="GroupWithTheSameName" xml:space="preserve"><value>同名分组</value></data>
   <data name="Groups" xml:space="preserve"><value>分组</value></data>
   <data name="HTTPPortIsPubliclyAccessibleWithoutTLS" xml:space="preserve"><value>HTTP 端口 {0} 对外开放，没有 TLS</value></data>
-  <data name="HandedOverToTheNewProcessIgnoring" xml:space="preserve"><value>已交接给新进程，忽略重新读取</value></data>
   <data name="HandoverCompleteAcceptingConnections" xml:space="preserve"><value>接手完成，开始接受连接</value></data>
   <data name="HandoverCompleteAllConnectionsClosed" xml:space="preserve"><value>交接完成，连接都已结束</value></data>
+  <data name="HandoverNotificationFailed" xml:space="preserve"><value>没能通知旧进程接手完成</value></data>
   <data name="HandoverTimedOut" xml:space="preserve"><value>交接等待超时</value></data>
+  <data name="HandshakeTime" xml:space="preserve"><value>{0}握手</value></data>
   <data name="Hide" xml:space="preserve"><value>遮住</value></data>
   <data name="History" xml:space="preserve"><value>历史</value></data>
   <data name="HitCount" xml:space="preserve"><value>命中 {0}</value></data>
@@ -505,6 +496,7 @@
   <data name="IdenticalContents" xml:space="preserve"><value>内容相同</value></data>
   <data name="IdenticalToCurrentContents" xml:space="preserve"><value>和现在的内容相同</value></data>
   <data name="Idle" xml:space="preserve"><value>空闲</value></data>
+  <data name="IgnoreReloadAfterHandover" xml:space="preserve"><value>已交接给新进程，忽略重新读取</value></data>
   <data name="IgnoredNoResolve" xml:space="preserve"><value>忽略 no-resolve</value></data>
   <data name="IgnoredPrefix" xml:space="preserve"><value>没有导入 </value></data>
   <data name="ImpactedSites" xml:space="preserve"><value>影响的网站</value></data>
@@ -525,6 +517,7 @@
   <data name="IncludeMatchingNamesOnly" xml:space="preserve"><value>只取名字匹配的</value></data>
   <data name="Including" xml:space="preserve"><value>其中 </value></data>
   <data name="IncompleteContentAskTheSenderToResend" xml:space="preserve"><value>内容不完整，请对方重发</value></data>
+  <data name="IncompleteTransfer" xml:space="preserve"><value>没收完，请对方再发一次</value></data>
   <data name="IncorrectPassphrase" xml:space="preserve"><value>口令不对</value></data>
   <data name="Info" xml:space="preserve"><value>信息</value></data>
   <data name="InheritedInboundIsNoLongerConfigured" xml:space="preserve"><value>交接来的 {0} 入站 {1} 已不在配置里</value></data>
@@ -534,7 +527,7 @@
   <data name="Install" xml:space="preserve"><value>安装…</value></data>
   <data name="InstallAndStart" xml:space="preserve"><value>安装并启动…</value></data>
   <data name="InstallAndStartAction" xml:space="preserve"><value>安装并启动</value></data>
-  <data name="InstallationFailedTryAgainIfItKeeps" xml:space="preserve"><value>没有装好，请重试。多次失败时请重新下载安装包。</value></data>
+  <data name="InstallationFailedRecovery" xml:space="preserve"><value>没有装好，请重试。多次失败时请重新下载安装包。</value></data>
   <data name="Installed" xml:space="preserve"><value>已安装</value></data>
   <data name="InstallerVerificationFailed" xml:space="preserve"><value>安装包校验失败</value></data>
   <data name="Installing" xml:space="preserve"><value>正在安装</value></data>
@@ -542,6 +535,7 @@
   <data name="InvalidAddress" xml:space="preserve"><value>地址写得不对</value></data>
   <data name="InvalidCacheDownloadingAFreshCopy" xml:space="preserve"><value>缓存不能用，重新完整下载</value></data>
   <data name="InvalidConfiguration" xml:space="preserve"><value>配置有错</value></data>
+  <data name="InvalidImportFile" xml:space="preserve"><value>文件无法读取。请选用不超过 32 MiB 的 UTF-8 文本。</value></data>
   <data name="InvalidJSON" xml:space="preserve"><value>不是 JSON</value></data>
   <data name="InvalidNameRegex" xml:space="preserve"><value>名字的正则不对</value></data>
   <data name="InvalidPort" xml:space="preserve"><value>端口不对</value></data>
@@ -557,9 +551,10 @@
   <data name="KeepEditing" xml:space="preserve"><value>继续编辑</value></data>
   <data name="KeepExistingConnections" xml:space="preserve"><value>保留已有连接</value></data>
   <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>关闭窗口后留在通知区域</value></data>
+  <data name="KeepPreviousCertificate" xml:space="preserve"><value>HTTP 端口 {0} 的证书读不了，沿用当前证书</value></data>
   <data name="Keepalive" xml:space="preserve"><value>保活</value></data>
   <data name="KeepingThePreviousConfiguration" xml:space="preserve"><value>，沿用原配置</value></data>
-  <data name="KeptTheServiceSLocalSettingsAnd" xml:space="preserve"><value>沿用服务的本机设置，配置 {0} 里的没有保留</value></data>
+  <data name="KeptServiceSettings" xml:space="preserve"><value>沿用服务的本机设置，配置 {0} 里的没有保留</value></data>
   <data name="KeyExpires" xml:space="preserve"><value>密钥到期</value></data>
   <data name="Language" xml:space="preserve"><value>语言</value></data>
   <data name="Last" xml:space="preserve"><value>最后</value></data>
@@ -589,10 +584,9 @@
   <data name="LocalNetworkDetails" xml:space="preserve"><value>本机网络详情</value></data>
   <data name="LocalProxy" xml:space="preserve"><value>本机代理</value></data>
   <data name="LocalPublicKey" xml:space="preserve"><value>本机公钥</value></data>
+  <data name="LocalReloadFailed" xml:space="preserve"><value>本地文件没能重新读取，沿用上一版</value></data>
   <data name="LocalSettings" xml:space="preserve"><value>本机设置</value></data>
   <data name="LocalSettingsChanged" xml:space="preserve"><value>本机设置变了</value></data>
-  <data name="LocalSettingsDifferFromAndWereNot" xml:space="preserve"><value>本机设置和 {0} 不同，没有保留</value></data>
-  <data name="LocalUserDoesNotExistAndCannot" xml:space="preserve"><value>本机用户 {0} 不存在，不能用控制接口</value></data>
   <data name="LogLevelChangedFromTo" xml:space="preserve"><value>日志级别从{0}换成{1}</value></data>
   <data name="Logs" xml:space="preserve"><value>日志</value></data>
   <data name="LostConnectionToCore" xml:space="preserve"><value>与内核的连接断开了</value></data>
@@ -622,6 +616,7 @@
   <data name="Missing" xml:space="preserve"><value>缺</value></data>
   <data name="MissingDomainAfterHttps" xml:space="preserve"><value>https:// 后面缺域名</value></data>
   <data name="MissingHttpsOrHttpPrefix" xml:space="preserve"><value>缺开头的 https:// 或 http://</value></data>
+  <data name="MissingNetworkMonitorInbound" xml:space="preserve"><value>没有 {0} 入站时察觉不到网络变化</value></data>
   <data name="MissingValue" xml:space="preserve"><value>没有填{0}</value></data>
   <data name="Mixed" xml:space="preserve"><value>混合</value></data>
   <data name="Mode" xml:space="preserve"><value>模式</value></data>
@@ -648,10 +643,10 @@
   <data name="NavigateInLogOrder" xml:space="preserve"><value>按日志顺序定位</value></data>
   <data name="Nearby" xml:space="preserve"><value>附近</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>附近的人可以分享给这台设备</value></data>
+  <data name="NearbyImportHint" xml:space="preserve"><value>让对方在「配置」里点「+」，打开「导入」</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>要先解析域名</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>不满足：</value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>网络与地址</value></data>
-  <data name="NetworkChangesCannotBeDetectedWithoutA" xml:space="preserve"><value>没有 {0} 入站时察觉不到网络变化</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>网络端点</value></data>
   <data name="NetworkName" xml:space="preserve"><value>网络名称</value></data>
   <data name="NetworkType" xml:space="preserve"><value>网络类型</value></data>
@@ -664,7 +659,6 @@
   <data name="NewExecutable" xml:space="preserve"><value>新程序</value></data>
   <data name="NewOrImport" xml:space="preserve"><value>新建或导入</value></data>
   <data name="NewProcessStarted" xml:space="preserve"><value>新进程已启动</value></data>
-  <data name="NewVersionFailedToStartPreviousVersion" xml:space="preserve"><value>新版本无法启动，已恢复原版本</value></data>
   <data name="Next" xml:space="preserve"><value>下一个</value></data>
   <data name="NextCheck" xml:space="preserve"><value>下次检查</value></data>
   <data name="No" xml:space="preserve"><value>否</value></data>
@@ -698,6 +692,7 @@
   <data name="NoPeers" xml:space="preserve"><value>没有对端</value></data>
   <data name="NoPositionForItInTheConfiguration" xml:space="preserve"><value>配置文件里没有它的位置</value></data>
   <data name="NoRecords" xml:space="preserve"><value>没有记录</value></data>
+  <data name="NoRerouteTarget" xml:space="preserve"><value>临时修改失败：没有可用的域名或地址</value></data>
   <data name="NoResponseAfterAttemptFew" xml:space="preserve"><value>{0} 次均无响应</value></data>
   <data name="NoResponseAfterAttemptOne" xml:space="preserve"><value>{0} 次均无响应</value></data>
   <data name="NoResponseAfterAttemptOther" xml:space="preserve"><value>{0} 次均无响应</value></data>
@@ -769,7 +764,6 @@
   <data name="Other" xml:space="preserve"><value>其他</value></data>
   <data name="OtherColor" xml:space="preserve"><value>其他颜色</value></data>
   <data name="OtherSettings" xml:space="preserve"><value>其他设置</value></data>
-  <data name="OtherUsersCanModifyDeleteItBefore" xml:space="preserve"><value>{0} 别的用户也能改，删掉它再安装</value></data>
   <data name="Others" xml:space="preserve"><value>其余 {0} 个</value></data>
   <data name="Outbound" xml:space="preserve"><value>出口</value></data>
   <data name="OutboundList" xml:space="preserve"><value>各出口</value></data>
@@ -795,6 +789,7 @@
   <data name="PeerSummary" xml:space="preserve"><value>{0}，{1}，{2} {3}</value></data>
   <data name="PermissionUnknown" xml:space="preserve"><value>无法获取权限状态</value></data>
   <data name="Permissions" xml:space="preserve"><value>权限</value></data>
+  <data name="PfMayPersistUntilRestart" xml:space="preserve"><value>pf 的启用引用可能留到重启</value></data>
   <data name="Port" xml:space="preserve"><value>端口</value></data>
   <data name="PortMapping" xml:space="preserve"><value>端口映射</value></data>
   <data name="PortNumber" xml:space="preserve"><value>端口 {0}</value></data>
@@ -812,7 +807,6 @@
   <data name="PriorShortSleeps" xml:space="preserve"><value>此前短睡</value></data>
   <data name="PrivateAddress" xml:space="preserve"><value>私有地址</value></data>
   <data name="PrivateSourceAddress" xml:space="preserve"><value>来源是私有地址</value></data>
-  <data name="Probe" xml:space="preserve"><value>探测</value></data>
   <data name="ProbeAgain" xml:space="preserve"><value>重新探测</value></data>
   <data name="ProbeFailed" xml:space="preserve"><value>探测失败 · </value></data>
   <data name="ProbePath" xml:space="preserve"><value>探测路径</value></data>
@@ -849,7 +843,7 @@
   <data name="RegenerateKey" xml:space="preserve"><value>换新密钥</value></data>
   <data name="Regex" xml:space="preserve"><value>正则</value></data>
   <data name="Reinstall" xml:space="preserve"><value>重新安装</value></data>
-  <data name="RejectedTunnelAddressReturnedByTheCurrent" xml:space="preserve"><value>当前网络 DNS 答了隧道地址 {0}，已拒绝</value></data>
+  <data name="RejectedTunnelAddress" xml:space="preserve"><value>当前网络 DNS 答了隧道地址 {0}，已拒绝</value></data>
   <data name="Relay" xml:space="preserve"><value>中继</value></data>
   <data name="RelayPrefix" xml:space="preserve"><value>中继 </value></data>
   <data name="ReloadConfigurationFile" xml:space="preserve"><value>重新读取配置文件</value></data>
@@ -882,10 +876,12 @@
   <data name="ResolveDomainFirst" xml:space="preserve"><value>先解析域名</value></data>
   <data name="Restart" xml:space="preserve"><value>退出并重新打开 Rivulet 后生效</value></data>
   <data name="Restore" xml:space="preserve"><value>回退</value></data>
+  <data name="RestoreAfterStartFailure" xml:space="preserve"><value>新版本无法启动，已恢复原版本</value></data>
   <data name="RestoreContentsFrom" xml:space="preserve"><value>回到 {0} 的内容</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>回退失败</value></data>
   <data name="RestoreFrom" xml:space="preserve"><value>回到 {0} 的「{1}」</value></data>
   <data name="RestoreNamed" xml:space="preserve"><value>恢复 {0}</value></data>
+  <data name="RestoreVersionFailed" xml:space="preserve"><value>无法恢复原版本，请重新运行安装程序</value></data>
   <data name="Restored" xml:space="preserve"><value>已还原</value></data>
   <data name="RestoredEarlierVersion" xml:space="preserve"><value>回到以前的版本</value></data>
   <data name="Result" xml:space="preserve"><value>结果</value></data>
@@ -896,7 +892,8 @@
   <data name="Retrying" xml:space="preserve"><value>{0}，{1}重试</value></data>
   <data name="ReusedSessions" xml:space="preserve"><value>复用会话</value></data>
   <data name="Revert" xml:space="preserve"><value>改回</value></data>
-  <data name="RevertedSystemChangesLeftByThePrevious" xml:space="preserve"><value>已撤销上次遗留的系统改动</value></data>
+  <data name="RevertPreviousRunFailed" xml:space="preserve"><value>上次遗留的系统改动没能撤销</value></data>
+  <data name="RevertedPreviousRun" xml:space="preserve"><value>已撤销上次遗留的系统改动</value></data>
   <data name="RivuletBlue" xml:space="preserve"><value>Rivulet 蓝</value></data>
   <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet 已断开</value></data>
   <data name="RivuletStarted" xml:space="preserve"><value>Rivulet {0} 启动</value></data>
@@ -907,7 +904,7 @@
   <data name="RouteTo" xml:space="preserve"><value>走向</value></data>
   <data name="RoutesMissing" xml:space="preserve"><value>路由缺失</value></data>
   <data name="RoutesUnchangedForAllConnections" xml:space="preserve"><value>{0} 条连接的走向都不变</value></data>
-  <data name="RoutesWillChangeForOfConnections" xml:space="preserve"><value>{0} 条连接中，{1} 条走向会改变</value></data>
+  <data name="RoutesWithChanges" xml:space="preserve"><value>{0} 条连接中，{1} 条走向会改变</value></data>
   <data name="RoutingModeLabel" xml:space="preserve"><value>路由模式，</value></data>
   <data name="RoutingRulesChanged" xml:space="preserve"><value>路由规则变了</value></data>
   <data name="RoutingSettingsChanged" xml:space="preserve"><value>路由设置变了</value></data>
@@ -921,7 +918,6 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} 个规则集</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} 个规则集</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>更新规则集失败</value></data>
-  <data name="RuleSetUpdateFailedUsingTheCached" xml:space="preserve"><value>规则集更新失败，正在使用缓存</value></data>
   <data name="Rules" xml:space="preserve"><value>规则</value></data>
   <data name="Running" xml:space="preserve"><value>正在运行</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>运行的不是文件里的版本</value></data>
@@ -974,7 +970,6 @@
   <data name="Showing" xml:space="preserve"><value>显示中</value></data>
   <data name="Sidebar" xml:space="preserve"><value>侧栏</value></data>
   <data name="SignInFailed" xml:space="preserve"><value>登录失败</value></data>
-  <data name="SignInToTailscaleAgainOnThis" xml:space="preserve"><value>此设备需要重新登录 Tailscale</value></data>
   <data name="SignalReceived" xml:space="preserve"><value>收到信号</value></data>
   <data name="SiteIcon" xml:space="preserve"><value>网站图标</value></data>
   <data name="SitesContacted" xml:space="preserve"><value>连了哪些网站</value></data>
@@ -1001,6 +996,7 @@
   <data name="SourcePort" xml:space="preserve"><value>来源端口</value></data>
   <data name="SourcePortRange" xml:space="preserve"><value>来源端口范围</value></data>
   <data name="Start" xml:space="preserve"><value>启动</value></data>
+  <data name="StartFailedRecovery" xml:space="preserve"><value>没有启动，请重试。多次失败时请重新安装。</value></data>
   <data name="StartService" xml:space="preserve"><value>启动服务</value></data>
   <data name="StartServiceDialog" xml:space="preserve"><value>启动服务…</value></data>
   <data name="StartTime" xml:space="preserve"><value>开始</value></data>
@@ -1012,6 +1008,7 @@
   <data name="StatusPrefix" xml:space="preserve"><value>状态，</value></data>
   <data name="StillInUseBy" xml:space="preserve"><value>还在用它：</value></data>
   <data name="Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="StopFailedRecovery" xml:space="preserve"><value>没有停下，请重试。多次失败时请重启电脑。</value></data>
   <data name="StopFollowing" xml:space="preserve"><value>停止跟随</value></data>
   <data name="StopFollowingAndKeep" xml:space="preserve"><value>停止跟随，留下「{0}」？</value></data>
   <data name="StopFollowingDialog" xml:space="preserve"><value>停止跟随…</value></data>
@@ -1053,6 +1050,7 @@
   <data name="TUNIsOff" xml:space="preserve"><value>TUN 未开</value></data>
   <data name="TUNStillActive" xml:space="preserve"><value>TUN 未撤下</value></data>
   <data name="Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="TailscaleSignInAgain" xml:space="preserve"><value>此设备需要重新登录 Tailscale</value></data>
   <data name="Teal" xml:space="preserve"><value>青</value></data>
   <data name="TemporarilyChanged" xml:space="preserve"><value>临时改了</value></data>
   <data name="TemporarilyRemove" xml:space="preserve"><value>临时去掉 </value></data>
@@ -1074,7 +1072,6 @@
   <data name="TestsAndDiagnostics" xml:space="preserve"><value>测速和诊断</value></data>
   <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>应用清单未启用通知</value></data>
   <data name="TheControlPipeBelongsToAnotherUser" xml:space="preserve"><value>控制管道属于别的用户</value></data>
-  <data name="ThePfEnableReferenceMayPersistUntil" xml:space="preserve"><value>pf 的启用引用可能留到重启</value></data>
   <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>服务没有回应，仍可重试。</value></data>
   <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>服务在运行，但没有响应。请重启电脑，仍不行时重新安装。</value></data>
   <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>书房的电脑正在查看这台设备</value></data>
@@ -1114,7 +1111,6 @@
   <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>近 15 分钟流量占比</value></data>
   <data name="TrafficSummary" xml:space="preserve"><value>{0}，{1} {2}，{3} {4}</value></data>
   <data name="TrafficToday" xml:space="preserve"><value>今日流量</value></data>
-  <data name="TransferIncompleteAskTheSenderToTry" xml:space="preserve"><value>没收完，请对方再发一次</value></data>
   <data name="TwelveHours" xml:space="preserve"><value>12 小时</value></data>
   <data name="Type" xml:space="preserve"><value>类型</value></data>
   <data name="Typical" xml:space="preserve"><value>平时</value></data>
@@ -1134,10 +1130,12 @@
   <data name="UndoReroute" xml:space="preserve"><value>撤销改走</value></data>
   <data name="UndoThisTemporaryRule" xml:space="preserve"><value>撤销这条临时规则</value></data>
   <data name="Uninstall" xml:space="preserve"><value>卸载</value></data>
-  <data name="UninstallIncompleteTryAgainIfItKeeps" xml:space="preserve"><value>没有卸载干净，请重试。多次失败时请重启电脑。</value></data>
+  <data name="UninstallFailedRecovery" xml:space="preserve"><value>没有卸载干净，请重试。多次失败时请重启电脑。</value></data>
+  <data name="UninstallKeepsConfiguration" xml:space="preserve"><value>连接会断开，配置会留下。</value></data>
   <data name="UninstallService" xml:space="preserve"><value>卸载服务…</value></data>
   <data name="UninstallTheSystemService" xml:space="preserve"><value>卸载系统服务？</value></data>
   <data name="Uninstalling" xml:space="preserve"><value>正在卸载</value></data>
+  <data name="UnknownControlUser" xml:space="preserve"><value>本机用户 {0} 不存在，不能用控制接口</value></data>
   <data name="UnknownNetwork" xml:space="preserve"><value>未知网络</value></data>
   <data name="UnknownPath" xml:space="preserve"><value>路径未知</value></data>
   <data name="UnknownProcess" xml:space="preserve"><value>未知进程</value></data>
@@ -1148,6 +1146,8 @@
   <data name="UnreachableSites" xml:space="preserve"><value>打不开的网站</value></data>
   <data name="UnreadableContents" xml:space="preserve"><value>读不出内容</value></data>
   <data name="UnreadableIgnored" xml:space="preserve"><value>读不了，已忽略</value></data>
+  <data name="UnreadableSelection" xml:space="preserve"><value>保存的配置选择读不了，改用默认配置</value></data>
+  <data name="UnsafeInstallationFile" xml:space="preserve"><value>{0} 别的用户也能改，删掉它再安装</value></data>
   <data name="UnsavedChanges" xml:space="preserve"><value>有未保存的更改</value></data>
   <data name="Unsupported" xml:space="preserve"><value>系统不支持</value></data>
   <data name="Update" xml:space="preserve"><value>更新…</value></data>
@@ -1174,12 +1174,12 @@
   <data name="UseAsExitNode" xml:space="preserve"><value>设为出口节点</value></data>
   <data name="UseCurrentWiFi" xml:space="preserve"><value>用当前 Wi-Fi</value></data>
   <data name="UseFor" xml:space="preserve"><value>用于「{0}」</value></data>
-  <data name="UseLatinLettersDigitsOr" xml:space="preserve"><value>1–64 位英文字母、数字或 . _ - @</value></data>
   <data name="UseSample" xml:space="preserve"><value>使用示例</value></data>
   <data name="UseThisConfiguration" xml:space="preserve"><value>使用这份配置</value></data>
   <data name="UsedByATemporaryChange" xml:space="preserve"><value>有临时修改用到它</value></data>
   <data name="Username" xml:space="preserve"><value>用户名</value></data>
   <data name="UsernameAlreadyTaken" xml:space="preserve"><value>用户名已存在</value></data>
+  <data name="UsingCachedRuleSet" xml:space="preserve"><value>规则集更新失败，正在使用缓存</value></data>
   <data name="Value" xml:space="preserve"><value>值</value></data>
   <data name="ValueTotal" xml:space="preserve"><value>{0} 等 {1} 个</value></data>
   <data name="VersionHistory" xml:space="preserve"><value>版本记录</value></data>

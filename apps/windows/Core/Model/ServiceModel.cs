@@ -101,10 +101,10 @@ public sealed class ServiceModel
     /// <summary>What the last thing asked for failed with; null when it did not.</summary>
     public ServiceTrouble? Failed => Error is not { } why ? null : new(_last switch
     {
-        ServiceVerb.Install => L.Get("InstallationFailedTryAgainIfItKeeps"),
-        ServiceVerb.Start => L.Get("FailedToStartTryAgainIfIt"),
-        ServiceVerb.Stop => L.Get("FailedToStopTryAgainIfIt"),
-        _ => L.Get("UninstallIncompleteTryAgainIfItKeeps"),
+        ServiceVerb.Install => L.Get("InstallationFailedRecovery"),
+        ServiceVerb.Start => L.Get("StartFailedRecovery"),
+        ServiceVerb.Stop => L.Get("StopFailedRecovery"),
+        _ => L.Get("UninstallFailedRecovery"),
     }, why);
     /// <summary>Windows says the service runs, and its kernel does not answer; null while it does.</summary>
     public ServiceTrouble? Silent => Phase == ServicePhase.Running && _store.Status is ConnectionStatus.Retrying { Reason: var why }

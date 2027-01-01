@@ -5,7 +5,6 @@
   <data name="AboutTheCommandLine" xml:space="preserve"><value>About the command line</value></data>
   <data name="Absent" xml:space="preserve"><value>None</value></data>
   <data name="Accept" xml:space="preserve"><value>Accept</value></data>
-  <data name="AcceptOnlyIfTheNumbersMatchOn" xml:space="preserve"><value>Accept only if the numbers match on both screens</value></data>
   <data name="Account" xml:space="preserve"><value>Account</value></data>
   <data name="Accounts" xml:space="preserve"><value>Accounts</value></data>
   <data name="ActionFailure" xml:space="preserve"><value>{0} failed: {1}</value></data>
@@ -37,7 +36,7 @@
   <data name="Address" xml:space="preserve"><value>Address</value></data>
   <data name="AddressChangedFor" xml:space="preserve"><value>Address changed for {0}</value></data>
   <data name="AddressContainsASpaceOrLineBreak" xml:space="preserve"><value>Address contains a space or line break</value></data>
-  <data name="AddressMustNotIncludeAUsernameOr" xml:space="preserve"><value>Address must not include a username or password</value></data>
+  <data name="AddressContainsCredentials" xml:space="preserve"><value>Address must not include a username or password</value></data>
   <data name="AddressMustStartWithHttpsOrHttp" xml:space="preserve"><value>Address must start with https:// or http://</value></data>
   <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>Administrator approval was not granted</value></data>
   <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>Administrator task did not start</value></data>
@@ -56,6 +55,7 @@
   <data name="AllPrefix" xml:space="preserve"><value>All, </value></data>
   <data name="Allowed" xml:space="preserve"><value>Allowed</value></data>
   <data name="AllowedIPs" xml:space="preserve"><value>Allowed IPs</value></data>
+  <data name="AllowedNameCharacters" xml:space="preserve"><value>Use 1–64 Latin letters, digits or . _ - @</value></data>
   <data name="AlreadyExists" xml:space="preserve"><value>“{0}” already exists</value></data>
   <data name="AlreadyExpired" xml:space="preserve"><value>Already expired</value></data>
   <data name="AlreadyInstalledAt" xml:space="preserve"><value>Already installed at {0}</value></data>
@@ -76,10 +76,9 @@
   <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="ApplicationProtocol" xml:space="preserve"><value>Application protocol</value></data>
   <data name="Applied" xml:space="preserve"><value>Applied</value></data>
-  <data name="AppliesOnlyToConnectionsMadeByIP" xml:space="preserve"><value>Applies only to connections made by IP address</value></data>
+  <data name="AppliesToIpConnections" xml:space="preserve"><value>Applies only to connections made by IP address</value></data>
   <data name="ApplyFile" xml:space="preserve"><value>Apply file</value></data>
   <data name="AppsUsingTheNetworkAtTheTime" xml:space="preserve"><value>Apps using the network at the time</value></data>
-  <data name="AskTheRecipientToOpenConfigurationSelect" xml:space="preserve"><value>Ask the recipient to open Configuration, select + and choose Import.</value></data>
   <data name="AssessmentEndedForAnUnknownReason" xml:space="preserve"><value>Assessment ended for an unknown reason</value></data>
   <data name="AuthenticatedUser" xml:space="preserve"><value>Authenticated user</value></data>
   <data name="Automatic" xml:space="preserve"><value>Automatic</value></data>
@@ -116,13 +115,8 @@
   <data name="CannotParseResponseTo" xml:space="preserve"><value>Cannot parse response to {0}: {1}</value></data>
   <data name="CannotReachTheCore" xml:space="preserve"><value>Cannot reach the core</value></data>
   <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>Cannot reach the local Rivulet core</value></data>
-  <data name="CannotReadCertificateForHTTPPortKeeping" xml:space="preserve"><value>Cannot read certificate for HTTP port {0}. Keeping the current certificate.</value></data>
   <data name="CannotReadContents" xml:space="preserve"><value>Cannot read contents: {0}</value></data>
   <data name="CannotReadIgnored" xml:space="preserve"><value>Cannot read {0} {1}, ignored</value></data>
-  <data name="CannotReadTheFileChooseAUTF" xml:space="preserve"><value>Cannot read the file. Choose a UTF-8 text file up to 32 MiB.</value></data>
-  <data name="CannotReadTheSavedSelectionUsingThe" xml:space="preserve"><value>Cannot read the saved selection. Using the default configuration.</value></data>
-  <data name="CannotReloadTheLocalFileKeepingThe" xml:space="preserve"><value>Cannot reload the local file. Keeping the previous version.</value></data>
-  <data name="CannotRestoreThePreviousVersionRunThe" xml:space="preserve"><value>Cannot restore the previous version. Run the installer again.</value></data>
   <data name="CannotSendUDPDroppingPacketsTo" xml:space="preserve"><value>Cannot send UDP. Dropping packets to {0}.</value></data>
   <data name="CannotStartTheControlInterfaceHTTPListener" xml:space="preserve"><value>Cannot start the control interface HTTP listener</value></data>
   <data name="CannotUndoAfterAConfigurationUpdate" xml:space="preserve"><value>Cannot undo after a configuration update</value></data>
@@ -206,6 +200,7 @@
   <data name="ConfigurationSwitchedReopenBeforeEditing" xml:space="preserve"><value>Configuration switched. Reopen before editing.</value></data>
   <data name="ConfigurationWasJustUpdated" xml:space="preserve"><value>Configuration was just updated</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Delete “{0}”?</value></data>
+  <data name="ConfirmMatchingNumbers" xml:space="preserve"><value>Accept only if the numbers match on both screens</value></data>
   <data name="Connect" xml:space="preserve"><value>Connect</value></data>
   <data name="ConnectToNetwork" xml:space="preserve"><value>Connect to network</value></data>
   <data name="ConnectToTheNetwork" xml:space="preserve"><value>Connect to the network</value></data>
@@ -226,7 +221,6 @@
   <data name="ConnectionsByGroup" xml:space="preserve"><value>Connections by group</value></data>
   <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>Connections closed in the last 15 minutes</value></data>
   <data name="ConnectionsThatMatchNoneOfTheRules" xml:space="preserve"><value>Connections that match none of the rules above</value></data>
-  <data name="ConnectionsWillCloseYourConfigurationWillBe" xml:space="preserve"><value>Connections will close. Your configuration will be kept.</value></data>
   <data name="ConsecutiveFailures" xml:space="preserve"><value>Consecutive failures</value></data>
   <data name="ContentToImport" xml:space="preserve"><value>Content to import</value></data>
   <data name="Contents" xml:space="preserve"><value>Contents</value></data>
@@ -269,13 +263,9 @@
   <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>Could not enable {0}{1}. Try again.</value></data>
   <data name="CouldNotHashThePassword" xml:space="preserve"><value>Could not hash the password</value></data>
   <data name="CouldNotLoad" xml:space="preserve"><value>Could not load</value></data>
-  <data name="CouldNotNotifyThePreviousProcessOf" xml:space="preserve"><value>Could not notify the previous process of completed handover</value></data>
   <data name="CouldNotRead" xml:space="preserve"><value>Could not read</value></data>
   <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>Could not read Windows notification settings</value></data>
-  <data name="CouldNotRemoveExpiredTemporaryChangesWill" xml:space="preserve"><value>Could not remove expired temporary changes. Will retry later.</value></data>
-  <data name="CouldNotRerouteNoUsableDomainOr" xml:space="preserve"><value>Could not reroute: no usable domain or address</value></data>
   <data name="CouldNotRestore" xml:space="preserve"><value>Could not restore {0}</value></data>
-  <data name="CouldNotRevertSystemChangesFromThe" xml:space="preserve"><value>Could not revert system changes from the previous run</value></data>
   <data name="CouldNotSave" xml:space="preserve"><value>Could not save</value></data>
   <data name="CouldNotSet" xml:space="preserve"><value>Could not set {0}</value></data>
   <data name="CouldNotSetARouteBypassing" xml:space="preserve"><value>Could not set a route bypassing {0}</value></data>
@@ -351,6 +341,7 @@
   <data name="Discard" xml:space="preserve"><value>Discard</value></data>
   <data name="DiscardChanges" xml:space="preserve"><value>Discard changes</value></data>
   <data name="DiscardUnsavedChanges" xml:space="preserve"><value>Discard unsaved changes?</value></data>
+  <data name="DiscardedLocalSettings" xml:space="preserve"><value>Local settings differ from {0} and were not kept</value></data>
   <data name="Disconnect" xml:space="preserve"><value>Disconnect</value></data>
   <data name="DisconnectAction" xml:space="preserve"><value>Disconnect</value></data>
   <data name="DisconnectConnectionFew" xml:space="preserve"><value>Disconnect {0} connections</value></data>
@@ -407,9 +398,9 @@
   <data name="EndpointChangedReopenBeforeEditing" xml:space="preserve"><value>Endpoint changed. Reopen before editing.</value></data>
   <data name="EndpointFew" xml:space="preserve"><value> {0} endpoints</value></data>
   <data name="EndpointIsProvidedByASubscription" xml:space="preserve"><value>Endpoint is provided by a subscription</value></data>
+  <data name="EndpointLocalSaveFailed" xml:space="preserve"><value>Endpoint saved, but local settings were not: </value></data>
   <data name="EndpointOne" xml:space="preserve"><value> {0} endpoint</value></data>
   <data name="EndpointOther" xml:space="preserve"><value> {0} endpoints</value></data>
-  <data name="EndpointSavedButLocalSettingsWereNot" xml:space="preserve"><value>Endpoint saved, but local settings were not: </value></data>
   <data name="EndpointSettings" xml:space="preserve"><value>Endpoint settings</value></data>
   <data name="EnterAnAddress" xml:space="preserve"><value>Enter an address</value></data>
   <data name="EnterManually" xml:space="preserve"><value>Enter manually…</value></data>
@@ -434,6 +425,7 @@
   <data name="ExitNode" xml:space="preserve"><value>Exit node</value></data>
   <data name="ExitNodeInUse" xml:space="preserve"><value>Exit node in use</value></data>
   <data name="Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="ExpiredChangesRemovalFailed" xml:space="preserve"><value>Could not remove expired temporary changes. Will retry later.</value></data>
   <data name="ExpiredOverlays" xml:space="preserve"><value>Expired: {0}</value></data>
   <data name="Expires" xml:space="preserve"><value>Expires</value></data>
   <data name="ExpiresOn" xml:space="preserve"><value>Expires on {0}</value></data>
@@ -441,8 +433,6 @@
   <data name="FailedRetryingVia" xml:space="preserve"><value>{0} failed. Retrying via {1}.</value></data>
   <data name="FailedToResolveDuringRouting" xml:space="preserve"><value>Failed to resolve {0} during routing</value></data>
   <data name="FailedToStart" xml:space="preserve"><value>Failed to start</value></data>
-  <data name="FailedToStartTryAgainIfIt" xml:space="preserve"><value>Failed to start. Try again. If it keeps failing, reinstall Rivulet.</value></data>
-  <data name="FailedToStopTryAgainIfIt" xml:space="preserve"><value>Failed to stop. Try again. If it keeps failing, restart your PC.</value></data>
   <data name="FailureRate" xml:space="preserve"><value>Failure rate</value></data>
   <data name="FailuresOutOf" xml:space="preserve"><value>{0} / {1} failed</value></data>
   <data name="Fallback" xml:space="preserve"><value>Fallback</value></data>
@@ -487,10 +477,11 @@
   <data name="GroupWithTheSameName" xml:space="preserve"><value>Group with the same name</value></data>
   <data name="Groups" xml:space="preserve"><value>Groups</value></data>
   <data name="HTTPPortIsPubliclyAccessibleWithoutTLS" xml:space="preserve"><value>HTTP port {0} is publicly accessible without TLS</value></data>
-  <data name="HandedOverToTheNewProcessIgnoring" xml:space="preserve"><value>Handed over to the new process. Ignoring reload.</value></data>
   <data name="HandoverCompleteAcceptingConnections" xml:space="preserve"><value>Handover complete. Accepting connections.</value></data>
   <data name="HandoverCompleteAllConnectionsClosed" xml:space="preserve"><value>Handover complete. All connections closed.</value></data>
+  <data name="HandoverNotificationFailed" xml:space="preserve"><value>Could not notify the previous process of completed handover</value></data>
   <data name="HandoverTimedOut" xml:space="preserve"><value>Handover timed out</value></data>
+  <data name="HandshakeTime" xml:space="preserve"><value>Handshake {0}</value></data>
   <data name="Hide" xml:space="preserve"><value>Hide</value></data>
   <data name="History" xml:space="preserve"><value>History</value></data>
   <data name="HitCount" xml:space="preserve"><value>Matches: {0}</value></data>
@@ -505,6 +496,7 @@
   <data name="IdenticalContents" xml:space="preserve"><value>Identical contents</value></data>
   <data name="IdenticalToCurrentContents" xml:space="preserve"><value>Identical to current contents</value></data>
   <data name="Idle" xml:space="preserve"><value>Idle</value></data>
+  <data name="IgnoreReloadAfterHandover" xml:space="preserve"><value>Handed over to the new process. Ignoring reload.</value></data>
   <data name="IgnoredNoResolve" xml:space="preserve"><value>Ignored no-resolve</value></data>
   <data name="IgnoredPrefix" xml:space="preserve"><value>Not imported: </value></data>
   <data name="ImpactedSites" xml:space="preserve"><value>Affected sites</value></data>
@@ -525,6 +517,7 @@
   <data name="IncludeMatchingNamesOnly" xml:space="preserve"><value>Include matching names only</value></data>
   <data name="Including" xml:space="preserve"><value>Including </value></data>
   <data name="IncompleteContentAskTheSenderToResend" xml:space="preserve"><value>Incomplete content. Ask the sender to resend.</value></data>
+  <data name="IncompleteTransfer" xml:space="preserve"><value>Transfer incomplete. Ask the sender to try again.</value></data>
   <data name="IncorrectPassphrase" xml:space="preserve"><value>Incorrect passphrase</value></data>
   <data name="Info" xml:space="preserve"><value>Info</value></data>
   <data name="InheritedInboundIsNoLongerConfigured" xml:space="preserve"><value>Inherited {0} inbound {1} is no longer configured</value></data>
@@ -534,7 +527,7 @@
   <data name="Install" xml:space="preserve"><value>Install…</value></data>
   <data name="InstallAndStart" xml:space="preserve"><value>Install and start…</value></data>
   <data name="InstallAndStartAction" xml:space="preserve"><value>Install and start</value></data>
-  <data name="InstallationFailedTryAgainIfItKeeps" xml:space="preserve"><value>Installation failed. Try again. If it keeps failing, download the installer again.</value></data>
+  <data name="InstallationFailedRecovery" xml:space="preserve"><value>Installation failed. Try again. If it keeps failing, download the installer again.</value></data>
   <data name="Installed" xml:space="preserve"><value>Installed</value></data>
   <data name="InstallerVerificationFailed" xml:space="preserve"><value>Installer verification failed</value></data>
   <data name="Installing" xml:space="preserve"><value>Installing</value></data>
@@ -542,6 +535,7 @@
   <data name="InvalidAddress" xml:space="preserve"><value>Invalid address</value></data>
   <data name="InvalidCacheDownloadingAFreshCopy" xml:space="preserve"><value>Invalid cache. Downloading a fresh copy.</value></data>
   <data name="InvalidConfiguration" xml:space="preserve"><value>Invalid configuration</value></data>
+  <data name="InvalidImportFile" xml:space="preserve"><value>Cannot read the file. Choose a UTF-8 text file up to 32 MiB.</value></data>
   <data name="InvalidJSON" xml:space="preserve"><value>Invalid JSON</value></data>
   <data name="InvalidNameRegex" xml:space="preserve"><value>Invalid name regex</value></data>
   <data name="InvalidPort" xml:space="preserve"><value>Invalid port</value></data>
@@ -557,9 +551,10 @@
   <data name="KeepEditing" xml:space="preserve"><value>Keep editing</value></data>
   <data name="KeepExistingConnections" xml:space="preserve"><value>Keep existing connections</value></data>
   <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>Keep in tray when closed</value></data>
+  <data name="KeepPreviousCertificate" xml:space="preserve"><value>Cannot read certificate for HTTP port {0}. Keeping the current certificate.</value></data>
   <data name="Keepalive" xml:space="preserve"><value>Keepalive</value></data>
   <data name="KeepingThePreviousConfiguration" xml:space="preserve"><value>, keeping the previous configuration</value></data>
-  <data name="KeptTheServiceSLocalSettingsAnd" xml:space="preserve"><value>Kept the service’s local settings and discarded those in {0}</value></data>
+  <data name="KeptServiceSettings" xml:space="preserve"><value>Kept the service’s local settings and discarded those in {0}</value></data>
   <data name="KeyExpires" xml:space="preserve"><value>Key expires</value></data>
   <data name="Language" xml:space="preserve"><value>Language</value></data>
   <data name="Last" xml:space="preserve"><value>Last</value></data>
@@ -589,10 +584,9 @@
   <data name="LocalNetworkDetails" xml:space="preserve"><value>Local network details</value></data>
   <data name="LocalProxy" xml:space="preserve"><value>Local proxy</value></data>
   <data name="LocalPublicKey" xml:space="preserve"><value>Local public key</value></data>
+  <data name="LocalReloadFailed" xml:space="preserve"><value>Cannot reload the local file. Keeping the previous version.</value></data>
   <data name="LocalSettings" xml:space="preserve"><value>Local settings</value></data>
   <data name="LocalSettingsChanged" xml:space="preserve"><value>Local settings changed</value></data>
-  <data name="LocalSettingsDifferFromAndWereNot" xml:space="preserve"><value>Local settings differ from {0} and were not kept</value></data>
-  <data name="LocalUserDoesNotExistAndCannot" xml:space="preserve"><value>Local user {0} does not exist and cannot use the control interface</value></data>
   <data name="LogLevelChangedFromTo" xml:space="preserve"><value>Log level changed from {0} to {1}</value></data>
   <data name="Logs" xml:space="preserve"><value>Logs</value></data>
   <data name="LostConnectionToCore" xml:space="preserve"><value>Lost connection to core</value></data>
@@ -622,6 +616,7 @@
   <data name="Missing" xml:space="preserve"><value>Missing: </value></data>
   <data name="MissingDomainAfterHttps" xml:space="preserve"><value>Missing domain after https://</value></data>
   <data name="MissingHttpsOrHttpPrefix" xml:space="preserve"><value>Missing https:// or http:// prefix</value></data>
+  <data name="MissingNetworkMonitorInbound" xml:space="preserve"><value>Network changes cannot be detected without a {0} inbound</value></data>
   <data name="MissingValue" xml:space="preserve"><value>Missing value: {0}</value></data>
   <data name="Mixed" xml:space="preserve"><value>Mixed</value></data>
   <data name="Mode" xml:space="preserve"><value>Mode</value></data>
@@ -648,10 +643,10 @@
   <data name="NavigateInLogOrder" xml:space="preserve"><value>Navigate in log order</value></data>
   <data name="Nearby" xml:space="preserve"><value>Nearby</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>Nearby devices can share with this device</value></data>
+  <data name="NearbyImportHint" xml:space="preserve"><value>Ask the recipient to open Configuration, select + and choose Import.</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>Resolve domain first</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>Not: </value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>Network and addresses</value></data>
-  <data name="NetworkChangesCannotBeDetectedWithoutA" xml:space="preserve"><value>Network changes cannot be detected without a {0} inbound</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>Network endpoints</value></data>
   <data name="NetworkName" xml:space="preserve"><value>Network name</value></data>
   <data name="NetworkType" xml:space="preserve"><value>Network type</value></data>
@@ -664,7 +659,6 @@
   <data name="NewExecutable" xml:space="preserve"><value>New executable</value></data>
   <data name="NewOrImport" xml:space="preserve"><value>New or import</value></data>
   <data name="NewProcessStarted" xml:space="preserve"><value>New process started</value></data>
-  <data name="NewVersionFailedToStartPreviousVersion" xml:space="preserve"><value>New version failed to start. Previous version restored.</value></data>
   <data name="Next" xml:space="preserve"><value>Next</value></data>
   <data name="NextCheck" xml:space="preserve"><value>Next check</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
@@ -698,6 +692,7 @@
   <data name="NoPeers" xml:space="preserve"><value>No peers</value></data>
   <data name="NoPositionForItInTheConfiguration" xml:space="preserve"><value>No position for it in the configuration file</value></data>
   <data name="NoRecords" xml:space="preserve"><value>No records</value></data>
+  <data name="NoRerouteTarget" xml:space="preserve"><value>Could not reroute: no usable domain or address</value></data>
   <data name="NoResponseAfterAttemptFew" xml:space="preserve"><value>No response after {0} attempts</value></data>
   <data name="NoResponseAfterAttemptOne" xml:space="preserve"><value>No response after {0} attempt</value></data>
   <data name="NoResponseAfterAttemptOther" xml:space="preserve"><value>No response after {0} attempts</value></data>
@@ -769,7 +764,6 @@
   <data name="Other" xml:space="preserve"><value>Other</value></data>
   <data name="OtherColor" xml:space="preserve"><value>Other color</value></data>
   <data name="OtherSettings" xml:space="preserve"><value>Other settings</value></data>
-  <data name="OtherUsersCanModifyDeleteItBefore" xml:space="preserve"><value>Other users can modify {0}. Delete it before installing.</value></data>
   <data name="Others" xml:space="preserve"><value>Others: {0}</value></data>
   <data name="Outbound" xml:space="preserve"><value>Outbound</value></data>
   <data name="OutboundList" xml:space="preserve"><value>By outbound</value></data>
@@ -795,6 +789,7 @@
   <data name="PeerSummary" xml:space="preserve"><value>{0}, {1}, {2} {3}</value></data>
   <data name="PermissionUnknown" xml:space="preserve"><value>Permission unknown</value></data>
   <data name="Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="PfMayPersistUntilRestart" xml:space="preserve"><value>The pf enable reference may persist until restart</value></data>
   <data name="Port" xml:space="preserve"><value>Port</value></data>
   <data name="PortMapping" xml:space="preserve"><value>Port mapping</value></data>
   <data name="PortNumber" xml:space="preserve"><value>Port {0}</value></data>
@@ -812,7 +807,6 @@
   <data name="PriorShortSleeps" xml:space="preserve"><value>Prior short sleeps</value></data>
   <data name="PrivateAddress" xml:space="preserve"><value>Private address</value></data>
   <data name="PrivateSourceAddress" xml:space="preserve"><value>Private source address</value></data>
-  <data name="Probe" xml:space="preserve"><value>Probe</value></data>
   <data name="ProbeAgain" xml:space="preserve"><value>Probe again</value></data>
   <data name="ProbeFailed" xml:space="preserve"><value>Probe failed · </value></data>
   <data name="ProbePath" xml:space="preserve"><value>Probe path</value></data>
@@ -849,7 +843,7 @@
   <data name="RegenerateKey" xml:space="preserve"><value>Regenerate key</value></data>
   <data name="Regex" xml:space="preserve"><value>Regex</value></data>
   <data name="Reinstall" xml:space="preserve"><value>Reinstall</value></data>
-  <data name="RejectedTunnelAddressReturnedByTheCurrent" xml:space="preserve"><value>Rejected tunnel address {0} returned by the current network’s DNS</value></data>
+  <data name="RejectedTunnelAddress" xml:space="preserve"><value>Rejected tunnel address {0} returned by the current network’s DNS</value></data>
   <data name="Relay" xml:space="preserve"><value>Relay</value></data>
   <data name="RelayPrefix" xml:space="preserve"><value>Relay </value></data>
   <data name="ReloadConfigurationFile" xml:space="preserve"><value>Reload configuration file</value></data>
@@ -882,10 +876,12 @@
   <data name="ResolveDomainFirst" xml:space="preserve"><value>Resolve domain first</value></data>
   <data name="Restart" xml:space="preserve"><value>Quit and reopen Rivulet to apply.</value></data>
   <data name="Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="RestoreAfterStartFailure" xml:space="preserve"><value>New version failed to start. Previous version restored.</value></data>
   <data name="RestoreContentsFrom" xml:space="preserve"><value>Restore contents from {0}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>Restore failed</value></data>
   <data name="RestoreFrom" xml:space="preserve"><value>Restore “{1}” from {0}</value></data>
   <data name="RestoreNamed" xml:space="preserve"><value>Restore {0}</value></data>
+  <data name="RestoreVersionFailed" xml:space="preserve"><value>Cannot restore the previous version. Run the installer again.</value></data>
   <data name="Restored" xml:space="preserve"><value>Restored</value></data>
   <data name="RestoredEarlierVersion" xml:space="preserve"><value>Restored earlier version</value></data>
   <data name="Result" xml:space="preserve"><value>Result</value></data>
@@ -896,7 +892,8 @@
   <data name="Retrying" xml:space="preserve"><value>{0}, retrying {1}</value></data>
   <data name="ReusedSessions" xml:space="preserve"><value>Reused sessions</value></data>
   <data name="Revert" xml:space="preserve"><value>Revert</value></data>
-  <data name="RevertedSystemChangesLeftByThePrevious" xml:space="preserve"><value>Reverted system changes left by the previous run</value></data>
+  <data name="RevertPreviousRunFailed" xml:space="preserve"><value>Could not revert system changes from the previous run</value></data>
+  <data name="RevertedPreviousRun" xml:space="preserve"><value>Reverted system changes left by the previous run</value></data>
   <data name="RivuletBlue" xml:space="preserve"><value>Rivulet blue</value></data>
   <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet disconnected</value></data>
   <data name="RivuletStarted" xml:space="preserve"><value>Rivulet {0} started</value></data>
@@ -907,7 +904,7 @@
   <data name="RouteTo" xml:space="preserve"><value>Route to</value></data>
   <data name="RoutesMissing" xml:space="preserve"><value>Routes missing</value></data>
   <data name="RoutesUnchangedForAllConnections" xml:space="preserve"><value>Routes unchanged for all connections ({0})</value></data>
-  <data name="RoutesWillChangeForOfConnections" xml:space="preserve"><value>Routes will change for {1} of {0} connections</value></data>
+  <data name="RoutesWithChanges" xml:space="preserve"><value>Connections with route changes: {1} of {0}</value></data>
   <data name="RoutingModeLabel" xml:space="preserve"><value>Routing mode, </value></data>
   <data name="RoutingRulesChanged" xml:space="preserve"><value>Routing rules changed</value></data>
   <data name="RoutingSettingsChanged" xml:space="preserve"><value>Routing settings changed</value></data>
@@ -921,7 +918,6 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} rule set</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} rule sets</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>Rule set update failed</value></data>
-  <data name="RuleSetUpdateFailedUsingTheCached" xml:space="preserve"><value>Rule set update failed. Using the cached copy.</value></data>
   <data name="Rules" xml:space="preserve"><value>Rules</value></data>
   <data name="Running" xml:space="preserve"><value>Running</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>Running version differs from the file</value></data>
@@ -974,7 +970,6 @@
   <data name="Showing" xml:space="preserve"><value>Showing</value></data>
   <data name="Sidebar" xml:space="preserve"><value>Sidebar</value></data>
   <data name="SignInFailed" xml:space="preserve"><value>Sign-in failed</value></data>
-  <data name="SignInToTailscaleAgainOnThis" xml:space="preserve"><value>Sign in to Tailscale again on this device</value></data>
   <data name="SignalReceived" xml:space="preserve"><value>Signal received</value></data>
   <data name="SiteIcon" xml:space="preserve"><value>Site icon</value></data>
   <data name="SitesContacted" xml:space="preserve"><value>Sites contacted</value></data>
@@ -1001,6 +996,7 @@
   <data name="SourcePort" xml:space="preserve"><value>Source port</value></data>
   <data name="SourcePortRange" xml:space="preserve"><value>Source port range</value></data>
   <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="StartFailedRecovery" xml:space="preserve"><value>Failed to start. Try again. If it keeps failing, reinstall Rivulet.</value></data>
   <data name="StartService" xml:space="preserve"><value>Start service</value></data>
   <data name="StartServiceDialog" xml:space="preserve"><value>Start service…</value></data>
   <data name="StartTime" xml:space="preserve"><value>Start</value></data>
@@ -1012,6 +1008,7 @@
   <data name="StatusPrefix" xml:space="preserve"><value>Status, </value></data>
   <data name="StillInUseBy" xml:space="preserve"><value>Still in use by: </value></data>
   <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="StopFailedRecovery" xml:space="preserve"><value>Failed to stop. Try again. If it keeps failing, restart your PC.</value></data>
   <data name="StopFollowing" xml:space="preserve"><value>Stop following</value></data>
   <data name="StopFollowingAndKeep" xml:space="preserve"><value>Stop following and keep “{0}”?</value></data>
   <data name="StopFollowingDialog" xml:space="preserve"><value>Stop following…</value></data>
@@ -1053,6 +1050,7 @@
   <data name="TUNIsOff" xml:space="preserve"><value>TUN is off</value></data>
   <data name="TUNStillActive" xml:space="preserve"><value>TUN still active</value></data>
   <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="TailscaleSignInAgain" xml:space="preserve"><value>Sign in to Tailscale again on this device</value></data>
   <data name="Teal" xml:space="preserve"><value>Teal</value></data>
   <data name="TemporarilyChanged" xml:space="preserve"><value>temporarily changed</value></data>
   <data name="TemporarilyRemove" xml:space="preserve"><value>Temporarily remove </value></data>
@@ -1074,7 +1072,6 @@
   <data name="TestsAndDiagnostics" xml:space="preserve"><value>Tests and diagnostics</value></data>
   <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>The app manifest does not enable notifications</value></data>
   <data name="TheControlPipeBelongsToAnotherUser" xml:space="preserve"><value>The control pipe belongs to another user</value></data>
-  <data name="ThePfEnableReferenceMayPersistUntil" xml:space="preserve"><value>The pf enable reference may persist until restart</value></data>
   <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>The service did not respond. Try again.</value></data>
   <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>The service is running but not responding. Restart your PC. If that fails, reinstall Rivulet.</value></data>
   <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>The study PC is viewing this device</value></data>
@@ -1114,7 +1111,6 @@
   <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>Traffic share in the last 15 minutes</value></data>
   <data name="TrafficSummary" xml:space="preserve"><value>{0}, {1} {2}, {3} {4}</value></data>
   <data name="TrafficToday" xml:space="preserve"><value>Traffic today</value></data>
-  <data name="TransferIncompleteAskTheSenderToTry" xml:space="preserve"><value>Transfer incomplete. Ask the sender to try again.</value></data>
   <data name="TwelveHours" xml:space="preserve"><value>12 hours</value></data>
   <data name="Type" xml:space="preserve"><value>Type</value></data>
   <data name="Typical" xml:space="preserve"><value>Typical</value></data>
@@ -1134,10 +1130,12 @@
   <data name="UndoReroute" xml:space="preserve"><value>Undo reroute</value></data>
   <data name="UndoThisTemporaryRule" xml:space="preserve"><value>Undo this temporary rule</value></data>
   <data name="Uninstall" xml:space="preserve"><value>Uninstall</value></data>
-  <data name="UninstallIncompleteTryAgainIfItKeeps" xml:space="preserve"><value>Uninstall incomplete. Try again. If it keeps failing, restart your PC.</value></data>
+  <data name="UninstallFailedRecovery" xml:space="preserve"><value>Uninstall incomplete. Try again. If it keeps failing, restart your PC.</value></data>
+  <data name="UninstallKeepsConfiguration" xml:space="preserve"><value>Connections will close. Your configuration will be kept.</value></data>
   <data name="UninstallService" xml:space="preserve"><value>Uninstall service…</value></data>
   <data name="UninstallTheSystemService" xml:space="preserve"><value>Uninstall the system service?</value></data>
   <data name="Uninstalling" xml:space="preserve"><value>Uninstalling</value></data>
+  <data name="UnknownControlUser" xml:space="preserve"><value>Local user {0} does not exist and cannot use the control interface</value></data>
   <data name="UnknownNetwork" xml:space="preserve"><value>Unknown network</value></data>
   <data name="UnknownPath" xml:space="preserve"><value>Unknown path</value></data>
   <data name="UnknownProcess" xml:space="preserve"><value>Unknown process</value></data>
@@ -1148,6 +1146,8 @@
   <data name="UnreachableSites" xml:space="preserve"><value>Unreachable sites</value></data>
   <data name="UnreadableContents" xml:space="preserve"><value>Cannot read contents</value></data>
   <data name="UnreadableIgnored" xml:space="preserve"><value>Unreadable, ignored</value></data>
+  <data name="UnreadableSelection" xml:space="preserve"><value>Cannot read the saved selection. Using the default configuration.</value></data>
+  <data name="UnsafeInstallationFile" xml:space="preserve"><value>Other users can modify {0}. Delete it before installing.</value></data>
   <data name="UnsavedChanges" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="Unsupported" xml:space="preserve"><value>Unsupported</value></data>
   <data name="Update" xml:space="preserve"><value>Update…</value></data>
@@ -1174,12 +1174,12 @@
   <data name="UseAsExitNode" xml:space="preserve"><value>Use as exit node</value></data>
   <data name="UseCurrentWiFi" xml:space="preserve"><value>Use current Wi-Fi</value></data>
   <data name="UseFor" xml:space="preserve"><value>Use for “{0}”</value></data>
-  <data name="UseLatinLettersDigitsOr" xml:space="preserve"><value>Use 1–64 Latin letters, digits or . _ - @</value></data>
   <data name="UseSample" xml:space="preserve"><value>Use sample</value></data>
   <data name="UseThisConfiguration" xml:space="preserve"><value>Use this configuration</value></data>
   <data name="UsedByATemporaryChange" xml:space="preserve"><value>Used by a temporary change</value></data>
   <data name="Username" xml:space="preserve"><value>Username</value></data>
   <data name="UsernameAlreadyTaken" xml:space="preserve"><value>Username already taken</value></data>
+  <data name="UsingCachedRuleSet" xml:space="preserve"><value>Rule set update failed. Using the cached copy.</value></data>
   <data name="Value" xml:space="preserve"><value>Value</value></data>
   <data name="ValueTotal" xml:space="preserve"><value>{0} (total: {1})</value></data>
   <data name="VersionHistory" xml:space="preserve"><value>Version history</value></data>

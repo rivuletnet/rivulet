@@ -276,7 +276,7 @@ public sealed record WireGuardView
         public string Title => Endpoint ?? WireGuardKey.Short(PublicKey);
         public string Address => Endpoint ?? L.Get("WaitingForPeer");
         /// <summary>`38 秒前握手`; null before the first.</summary>
-        public string? Handshake(ulong now) => Live?.LastHandshakeMs is { } at ? Format.Ago(at, now) + Words.Word("probe_stage.handshake") : null;
+        public string? Handshake(ulong now) => Live?.LastHandshakeMs is { } at ? L.F("HandshakeTime", Format.Ago(at, now)) : null;
     }
 
     private static readonly string[] Required = ["private_key", "address"];

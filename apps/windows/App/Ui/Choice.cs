@@ -42,5 +42,6 @@ public sealed partial class Choice<T> : Grid where T : notnull
         }
     }
 
+    public string HelpText { set => AutomationProperties.SetHelpText(_box, value); }
     public bool IsEnabled { set => _box.IsEnabled = value; }
 }

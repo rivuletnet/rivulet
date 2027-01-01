@@ -15,7 +15,7 @@ namespace Rivulet.App;
 /// <summary>First use: the steps on the window's material, the one being done on a page's ground beside them.</summary>
 public sealed partial class GuideView : Grid
 {
-    private const double Side = 220, Bar = 48;
+    private const double Bar = 48;
 
     private readonly AppContext _app;
     private readonly FirstRun _first;
@@ -39,7 +39,7 @@ public sealed partial class GuideView : Grid
     public GuideView(AppContext app)
     {
         (_app, _first, _store) = (app, app.First, app.Store);
-        ColumnDefinitions.Add(new() { Width = new(Side) });
+        ColumnDefinitions.Add(new() { Width = new(L.Language == "ru" ? 264 : 220) });
         ColumnDefinitions.Add(new());
         var wash = new Wash { Choice = app.Preferences.Wash, Reach = WashReach.Near };
         app.Life.Hears(() => { wash.Choice = app.Preferences.Wash; }, on => app.Preferences.Washed += on, on => app.Preferences.Washed -= on);
@@ -99,7 +99,7 @@ public sealed partial class GuideView : Grid
         string? error = _first.Error, why = _first.Why;
         // What the kernel refused with is its own words, for whoever asks.
         if (error is null && _first is { Step: FirstStep.Use, Busy: false, Confirmed: false } && (_store.ActionError ?? _store.CaptureLook?.Reason) is { } refused)
-            (error, why) = (_first.Ways == (false, false) ? L.Get("TrafficCaptureIsStillOnTryAgain") : L.F("CouldNotEnableTryAgain", CaptureLook.Label(_first.Ways.SystemProxy, _first.Ways.Tun), (_first.Ways.Tun ? " " : "")), refused);
+            (error, why) = (_first.Ways == (false, false) ? L.Get("TrafficCaptureIsStillOnTryAgain") : L.F("CouldNotEnableTryAgain", CaptureLook.Label(_first.Ways.SystemProxy, _first.Ways.Tun), (_first.Ways.Tun && L.Language == "zh" ? " " : "")), refused);
         _error.Message = error is null ? "" : _open && why is not null ? $"{error}\n{why}" : error;
         _error.ActionButton = why is not null && !_open ? _why : null;
         _error.IsOpen = error is not null;

@@ -55,6 +55,22 @@ public class LanguageTests
     }
 
     [Fact]
+    public void OnlyExactSchemaCaptionsAreTranslated()
+    {
+        CultureInfo.CurrentUICulture = L.Culture("en");
+        using var schema = JsonDocument.Parse("""
+            {"properties":{"名字":{"title":"名字","description":"名字!","enum":["名字","other"]}}}
+            """);
+        var field = Assert.Single(Catalog.Empty.Fields(schema.RootElement));
+        Assert.Equal("名字", field.Name);
+        Assert.Equal("Name", field.Title);
+        Assert.Equal("名字!", field.Description);
+        var first = Catalog.Empty.Input(field).Choices[0];
+        Assert.Equal("名字", first.Title);
+        Assert.Equal("名字", first.Value.GetString());
+    }
+
+    [Fact]
     public void RussianQuantitiesAndDates()
     {
         CultureInfo.CurrentUICulture = L.Culture("ru");

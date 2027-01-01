@@ -83,7 +83,7 @@ public sealed class FirstFailure(FirstTrouble what, string? why = null, string? 
     public string Words => What switch
     {
         FirstTrouble.Program => L.Get("SomeRivuletFilesAreMissingReinstallRivulet"),
-        FirstTrouble.File => L.Get("CannotReadTheFileChooseAUTF"),
+        FirstTrouble.File => L.Get("InvalidImportFile"),
         _ => string.IsNullOrEmpty(said) ? ReasonText.Phrase("import.invalid_content", null)! : said,
     };
 }

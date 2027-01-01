@@ -42,7 +42,7 @@ public sealed class Rerouting(KernelStore store)
         var seen = await store.Try(Methods.InsightSite, new InsightSiteQuery { Site = site });
         if (Rule(site, [site, .. seen?.Domains ?? [], .. hosts], outbound) is not { } rule)
         {
-            store.SetError(L.Get("CouldNotRerouteNoUsableDomainOr"));
+            store.SetError(L.Get("NoRerouteTarget"));
             return null;
         }
         var before = Standing(site)?.Overlay;

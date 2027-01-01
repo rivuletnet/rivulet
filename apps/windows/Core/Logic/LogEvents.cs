@@ -389,17 +389,17 @@ public static class LogWords
         LogEvent Say(string what, params (string, string?)[] facts) => Problem(LogKind.Config, "config_problem", what, facts);
         return p switch
         {
-            ConfigProblem.FilesNotReloaded x => Say(L.Get("CannotReloadTheLocalFileKeepingThe"), (L.Get("Error"), x.Error)),
-            ConfigProblem.ExpiryFailed x => Say(L.Get("CouldNotRemoveExpiredTemporaryChangesWill"), (L.Get("Error"), x.Error)),
+            ConfigProblem.FilesNotReloaded x => Say(L.Get("LocalReloadFailed"), (L.Get("Error"), x.Error)),
+            ConfigProblem.ExpiryFailed x => Say(L.Get("ExpiredChangesRemovalFailed"), (L.Get("Error"), x.Error)),
             ConfigProblem.ProfileFallback x => Say(x.Cause switch
             {
                 ProfileFallbackCause.InvalidName => L.Get("InvalidSavedConfigurationNameUsingTheDefault"),
                 ProfileFallbackCause.Missing => L.F("ConfigurationNoLongerExistsUsingTheDefault", (x.Profile is { } gone ? $" {gone} " : "")),
-                _ => L.Get("CannotReadTheSavedSelectionUsingThe"),
+                _ => L.Get("UnreadableSelection"),
             }, (L.Get("Error"), x.Error), (L.Get("DeleteFailed"), x.RemoveError)),
             ConfigProblem.ConversionSkipped x => Say(L.F("ConfigurationIsNotValidJSONCSkippingConversion", x.Profile)),
-            ConfigProblem.DeviceDiffers x => Say(Words.Whose(L.F("NamedConfiguration", x.Profile), L.F("LocalSettingsDifferFromAndWereNot", x.Selected))),
-            ConfigProblem.ServiceDeviceKept x => Say(L.F("KeptTheServiceSLocalSettingsAnd", x.Profile)),
+            ConfigProblem.DeviceDiffers x => Say(Words.Whose(L.F("NamedConfiguration", x.Profile), L.F("DiscardedLocalSettings", x.Selected))),
+            ConfigProblem.ServiceDeviceKept x => Say(L.F("KeptServiceSettings", x.Profile)),
             _ => Say(Case(p)),
         };
     }
@@ -432,7 +432,7 @@ public static class LogWords
             RoutingProblem.UdpUnsupported x => Say(LogKind.Node, [Out(x.Outbound), new(L.F("DoesNotSupportUDPDroppingPacketsTo", x.Destination))]),
             RoutingProblem.UdpFailed x => Say(LogKind.Node, [new(L.F("CannotSendUDPDroppingPacketsTo", x.Destination))], (L.Get("Reason"), Failure(x.Category))),
             RoutingProblem.DirectRetry x => Say(LogKind.System, [new(L.F("FailedRetryingVia", x.Request, Words.Direct))], (L.Get("Reason"), ReasonText.Phrase(x.Cause, null) ?? x.Cause)),
-            RoutingProblem.DnsSelfAnswer x => Say(LogKind.Dns, [new(L.F("RejectedTunnelAddressReturnedByTheCurrent", x.Address))]),
+            RoutingProblem.DnsSelfAnswer x => Say(LogKind.Dns, [new(L.F("RejectedTunnelAddress", x.Address))]),
             _ => Say(LogKind.System, [new(Case(p))]),
         };
     }
@@ -442,9 +442,9 @@ public static class LogWords
         LogEvent Say(string what, params (string, string?)[] facts) => Problem(LogKind.System, "system_problem", what, facts);
         return p switch
         {
-            SystemProblem.LeftoverReverted x => Say(L.Get("RevertedSystemChangesLeftByThePrevious"), (L.Get("Changes"), x.Change)),
-            SystemProblem.LeftoverFailed x => Say(L.Get("CouldNotRevertSystemChangesFromThe"), (L.Get("Changes"), x.Change), (L.Get("Error"), x.Error)),
-            SystemProblem.PfReferenceKept => Say(L.Get("ThePfEnableReferenceMayPersistUntil")),
+            SystemProblem.LeftoverReverted x => Say(L.Get("RevertedPreviousRun"), (L.Get("Changes"), x.Change)),
+            SystemProblem.LeftoverFailed x => Say(L.Get("RevertPreviousRunFailed"), (L.Get("Changes"), x.Change), (L.Get("Error"), x.Error)),
+            SystemProblem.PfReferenceKept => Say(L.Get("PfMayPersistUntilRestart")),
             SystemProblem.SystemProxyFailed x => Say(L.F("CouldNotSet", Words.SystemProxy), (L.Get("Error"), x.Error)),
             SystemProblem.SystemProxyRestoreFailed x => Say(L.F("CouldNotRestore", Words.SystemProxy), (L.Get("Error"), x.Error)),
             SystemProblem.BypassRoutesFailed x => Say(L.F("CouldNotSetARouteBypassing", Words.Tun), (L.Get("Error"), x.Error)),
@@ -462,8 +462,8 @@ public static class LogWords
         return p switch
         {
             ControlProblem.HttpFailed x => Say(x.Kept ? L.Get("CannotChangeTheControlInterfaceHTTPPort") : L.Get("CannotStartTheControlInterfaceHTTPListener"), (L.Get("Error"), x.Error)),
-            ControlProblem.UnixUserUnknown x => Say(L.F("LocalUserDoesNotExistAndCannot", x.User), (L.Get("Error"), x.Error)),
-            ControlProblem.CertificateKept x => Say(L.F("CannotReadCertificateForHTTPPortKeeping", x.Listen), (L.Get("Error"), x.Error)),
+            ControlProblem.UnixUserUnknown x => Say(L.F("UnknownControlUser", x.User), (L.Get("Error"), x.Error)),
+            ControlProblem.CertificateKept x => Say(L.F("KeepPreviousCertificate", x.Listen), (L.Get("Error"), x.Error)),
             ControlProblem.Plaintext x => Say(L.F("HTTPPortIsPubliclyAccessibleWithoutTLS", x.Listen)),
             _ => Say(Case(p)),
         };
@@ -507,7 +507,7 @@ public static class LogWords
             }) + L.F("ClosingRemainingConnections", x.Open)),
             Lifecycle.TookOver => System(L.Get("HandoverCompleteAcceptingConnections")),
             Lifecycle.HandedOver => System(L.Get("HandoverCompleteAllConnectionsClosed")),
-            Lifecycle.ReloadIgnored => System(L.Get("HandedOverToTheNewProcessIgnoring")),
+            Lifecycle.ReloadIgnored => System(L.Get("IgnoreReloadAfterHandover")),
             Lifecycle.Reloading x => Config(L.Get("ReloadingConfiguration"), (L.Get("ConfigurationFile"), x.Config)),
             Lifecycle.Reloaded => Config(L.Get("ReloadingConfiguration")),
             Lifecycle.ReloadFailed x => Config(L.Get("ConfigurationReloadFailed") + x.Cause switch { ReloadFailure.Read => Words.Reason("resource.read"), ReloadFailure.Invalid => L.Get("InvalidConfiguration"), _ => L.Get("CouldNotApply") }
@@ -519,9 +519,9 @@ public static class LogWords
             Lifecycle.ControlStopped x => System(x.Error is null ? L.Get("ControlInterfaceStopped") : L.Get("ControlInterfaceErrorStopping"), (L.Get("Error"), x.Error)),
             Lifecycle.LogLevelChanged x => System(L.F("LogLevelChangedFromTo", LogLines.Label(x.From), LogLines.Label(x.To))),
             Lifecycle.NoSleepNotification x => System(L.Get("SleepNotificationsUnavailableUsingClockInstead"), (L.Get("Reason"), x.Reason)),
-            Lifecycle.NetworkWatchLimited x => System(L.F("NetworkChangesCannotBeDetectedWithoutA", Words.Tun), (L.Get("Reason"), x.Error)),
+            Lifecycle.NetworkWatchLimited x => System(L.F("MissingNetworkMonitorInbound", Words.Tun), (L.Get("Reason"), x.Error)),
             Lifecycle.HandoverTunMissing x => System(L.F("InheritedInboundIsNoLongerConfigured", Words.Tun, x.Inbound)),
-            Lifecycle.HandoverUnconfirmed x => System(L.Get("CouldNotNotifyThePreviousProcessOf"), (L.Get("Error"), x.Error)),
+            Lifecycle.HandoverUnconfirmed x => System(L.Get("HandoverNotificationFailed"), (L.Get("Error"), x.Error)),
             Lifecycle.UpgradeResumed => System(L.Get("UpgradeIncompleteCurrentProcessStillRunning")),
             Lifecycle.UpdateRestarting x => System(L.Get("NewCoreCannotTakeOverInPlace"), (L.Get("Reason"), x.Error)),
             _ => System(Case(step)),

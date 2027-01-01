@@ -39,7 +39,7 @@ if [[ -d "$panel/.notices" ]]; then cp "$panel/.notices/"* "$app/licenses/"; fi
 cp "$root/LICENSE" "$app/LICENSE.txt"
 # The documentation `rivulet --help` points at.
 cp -R "$root/docs" "$app/docs"
-for part in RivuletApp.exe RivuletApp.pri App.xbf Colors.gen.xbf rivulet.exe wintun.dll wintun-license.txt; do
+for part in RivuletApp.exe RivuletApp.pri App.xbf Colors.gen.xbf zh/Rivulet.Core.resources.dll ru/Rivulet.Core.resources.dll rivulet.exe wintun.dll wintun-license.txt; do
     [ -f "$app/$part" ] || { echo "missing from the package: $part" >&2; exit 1; }
 done
 # Visual Studio's runtime is on the computers of developers, this one too, and not on everyone's.

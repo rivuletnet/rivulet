@@ -5,7 +5,6 @@
   <data name="AboutTheCommandLine" xml:space="preserve"><value>О командной строке</value></data>
   <data name="Absent" xml:space="preserve"><value>Нет</value></data>
   <data name="Accept" xml:space="preserve"><value>Принять</value></data>
-  <data name="AcceptOnlyIfTheNumbersMatchOn" xml:space="preserve"><value>Принимайте, только если числа на обоих экранах совпадают</value></data>
   <data name="Account" xml:space="preserve"><value>Учётная запись</value></data>
   <data name="Accounts" xml:space="preserve"><value>Учётные записи</value></data>
   <data name="ActionFailure" xml:space="preserve"><value>Ошибка ({0}): {1}</value></data>
@@ -37,7 +36,7 @@
   <data name="Address" xml:space="preserve"><value>Адрес</value></data>
   <data name="AddressChangedFor" xml:space="preserve"><value>Изменился адрес адаптера {0}</value></data>
   <data name="AddressContainsASpaceOrLineBreak" xml:space="preserve"><value>В адресе есть пробел или перенос строки</value></data>
-  <data name="AddressMustNotIncludeAUsernameOr" xml:space="preserve"><value>Адрес не должен содержать имя пользователя или пароль</value></data>
+  <data name="AddressContainsCredentials" xml:space="preserve"><value>Адрес не должен содержать имя пользователя или пароль</value></data>
   <data name="AddressMustStartWithHttpsOrHttp" xml:space="preserve"><value>Адрес должен начинаться с https:// или http://</value></data>
   <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>Нет разрешения администратора</value></data>
   <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>Задача администратора не запустилась</value></data>
@@ -56,6 +55,7 @@
   <data name="AllPrefix" xml:space="preserve"><value>Все, </value></data>
   <data name="Allowed" xml:space="preserve"><value>Разрешены</value></data>
   <data name="AllowedIPs" xml:space="preserve"><value>Разрешённые адреса</value></data>
+  <data name="AllowedNameCharacters" xml:space="preserve"><value>От 1 до 64 символов — латинские буквы, цифры или . _ - @</value></data>
   <data name="AlreadyExists" xml:space="preserve"><value>«{0}» уже существует</value></data>
   <data name="AlreadyExpired" xml:space="preserve"><value>Срок истёк</value></data>
   <data name="AlreadyInstalledAt" xml:space="preserve"><value>Уже установлено в {0}</value></data>
@@ -76,10 +76,9 @@
   <data name="Appearance" xml:space="preserve"><value>Оформление</value></data>
   <data name="ApplicationProtocol" xml:space="preserve"><value>Протокол приложения</value></data>
   <data name="Applied" xml:space="preserve"><value>Применено</value></data>
-  <data name="AppliesOnlyToConnectionsMadeByIP" xml:space="preserve"><value>Действует только при обращении по IP</value></data>
+  <data name="AppliesToIpConnections" xml:space="preserve"><value>Действует только при обращении по IP</value></data>
   <data name="ApplyFile" xml:space="preserve"><value>Применить файл</value></data>
   <data name="AppsUsingTheNetworkAtTheTime" xml:space="preserve"><value>Приложения в сети в тот момент</value></data>
-  <data name="AskTheRecipientToOpenConfigurationSelect" xml:space="preserve"><value>Попросите получателя нажать «+» в разделе «Конфигурация» и выбрать «Импорт».</value></data>
   <data name="AssessmentEndedForAnUnknownReason" xml:space="preserve"><value>Анализ завершён по неизвестной причине</value></data>
   <data name="AuthenticatedUser" xml:space="preserve"><value>Пользователь</value></data>
   <data name="Automatic" xml:space="preserve"><value>Авто</value></data>
@@ -116,13 +115,8 @@
   <data name="CannotParseResponseTo" xml:space="preserve"><value>Не удалось разобрать ответ на {0}: {1}</value></data>
   <data name="CannotReachTheCore" xml:space="preserve"><value>Нет связи с ядром</value></data>
   <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>Не удалось подключиться к локальному ядру Rivulet</value></data>
-  <data name="CannotReadCertificateForHTTPPortKeeping" xml:space="preserve"><value>Не удалось прочитать сертификат порта HTTP {0}. Сохранён текущий сертификат.</value></data>
   <data name="CannotReadContents" xml:space="preserve"><value>Не удалось прочитать содержимое: {0}</value></data>
   <data name="CannotReadIgnored" xml:space="preserve"><value>Не удалось прочитать {0} {1}, пропущено</value></data>
-  <data name="CannotReadTheFileChooseAUTF" xml:space="preserve"><value>Не удалось прочитать файл. Выберите текст в UTF-8 размером до 32 МиБ.</value></data>
-  <data name="CannotReadTheSavedSelectionUsingThe" xml:space="preserve"><value>Не удалось прочитать сохранённый выбор. Выбрана стандартная конфигурация.</value></data>
-  <data name="CannotReloadTheLocalFileKeepingThe" xml:space="preserve"><value>Не удалось перечитать локальный файл. Используется прежняя версия.</value></data>
-  <data name="CannotRestoreThePreviousVersionRunThe" xml:space="preserve"><value>Не удалось вернуть прошлую версию. Запустите установщик снова.</value></data>
   <data name="CannotSendUDPDroppingPacketsTo" xml:space="preserve"><value>Не удалось отправить UDP. Пакеты к {0} отброшены.</value></data>
   <data name="CannotStartTheControlInterfaceHTTPListener" xml:space="preserve"><value>Не удалось открыть порт HTTP управления</value></data>
   <data name="CannotUndoAfterAConfigurationUpdate" xml:space="preserve"><value>После обновления конфигурации отмена невозможна</value></data>
@@ -206,6 +200,7 @@
   <data name="ConfigurationSwitchedReopenBeforeEditing" xml:space="preserve"><value>Конфигурация сменилась. Откройте заново для изменения.</value></data>
   <data name="ConfigurationWasJustUpdated" xml:space="preserve"><value>Конфигурация только что обновлена</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Удалить «{0}»?</value></data>
+  <data name="ConfirmMatchingNumbers" xml:space="preserve"><value>Принимайте, только если числа на обоих экранах совпадают</value></data>
   <data name="Connect" xml:space="preserve"><value>Подключиться</value></data>
   <data name="ConnectToNetwork" xml:space="preserve"><value>Подключиться к сети</value></data>
   <data name="ConnectToTheNetwork" xml:space="preserve"><value>Подключение к сети</value></data>
@@ -226,7 +221,6 @@
   <data name="ConnectionsByGroup" xml:space="preserve"><value>Подключения по группам</value></data>
   <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>Завершённые подключения за 15 минут</value></data>
   <data name="ConnectionsThatMatchNoneOfTheRules" xml:space="preserve"><value>Подключения, не попавшие под правила выше</value></data>
-  <data name="ConnectionsWillCloseYourConfigurationWillBe" xml:space="preserve"><value>Подключения закроются. Конфигурация сохранится.</value></data>
   <data name="ConsecutiveFailures" xml:space="preserve"><value>Ошибки подряд</value></data>
   <data name="ContentToImport" xml:space="preserve"><value>Данные для импорта</value></data>
   <data name="Contents" xml:space="preserve"><value>Содержимое</value></data>
@@ -269,13 +263,9 @@
   <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>Не удалось включить {0}{1}. Повторите попытку.</value></data>
   <data name="CouldNotHashThePassword" xml:space="preserve"><value>Не удалось вычислить хеш пароля</value></data>
   <data name="CouldNotLoad" xml:space="preserve"><value>Ошибка чтения</value></data>
-  <data name="CouldNotNotifyThePreviousProcessOf" xml:space="preserve"><value>Не удалось уведомить прежний процесс о передаче управления</value></data>
   <data name="CouldNotRead" xml:space="preserve"><value>Ошибка чтения</value></data>
   <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>Не удалось прочитать настройки уведомлений Windows</value></data>
-  <data name="CouldNotRemoveExpiredTemporaryChangesWill" xml:space="preserve"><value>Не удалось удалить просроченные изменения. Попытка повторится позже.</value></data>
-  <data name="CouldNotRerouteNoUsableDomainOr" xml:space="preserve"><value>Не удалось сменить маршрут. Нет подходящего домена или адреса</value></data>
   <data name="CouldNotRestore" xml:space="preserve"><value>Не удалось восстановить: {0}</value></data>
-  <data name="CouldNotRevertSystemChangesFromThe" xml:space="preserve"><value>Не удалось отменить системные изменения прошлого запуска</value></data>
   <data name="CouldNotSave" xml:space="preserve"><value>Не удалось сохранить</value></data>
   <data name="CouldNotSet" xml:space="preserve"><value>Не удалось настроить: {0}</value></data>
   <data name="CouldNotSetARouteBypassing" xml:space="preserve"><value>Не удалось настроить маршрут в обход {0}</value></data>
@@ -351,6 +341,7 @@
   <data name="Discard" xml:space="preserve"><value>Сбросить</value></data>
   <data name="DiscardChanges" xml:space="preserve"><value>Отменить изменения</value></data>
   <data name="DiscardUnsavedChanges" xml:space="preserve"><value>Отменить несохранённые изменения?</value></data>
+  <data name="DiscardedLocalSettings" xml:space="preserve"><value>Локальные настройки отличаются от {0} и не сохранены</value></data>
   <data name="Disconnect" xml:space="preserve"><value>Отключить</value></data>
   <data name="DisconnectAction" xml:space="preserve"><value>Отключить связь</value></data>
   <data name="DisconnectConnectionFew" xml:space="preserve"><value>Отключить: {0} подключения</value></data>
@@ -407,9 +398,9 @@
   <data name="EndpointChangedReopenBeforeEditing" xml:space="preserve"><value>Конечная точка изменена. Откройте заново для правки.</value></data>
   <data name="EndpointFew" xml:space="preserve"><value> {0} конечные точки</value></data>
   <data name="EndpointIsProvidedByASubscription" xml:space="preserve"><value>Конечная точка получена по подписке</value></data>
+  <data name="EndpointLocalSaveFailed" xml:space="preserve"><value>Конечная точка сохранена, но локальные настройки не сохранены: </value></data>
   <data name="EndpointOne" xml:space="preserve"><value> {0} конечную точку</value></data>
   <data name="EndpointOther" xml:space="preserve"><value> {0} конечных точек</value></data>
-  <data name="EndpointSavedButLocalSettingsWereNot" xml:space="preserve"><value>Конечная точка сохранена, но локальные настройки не сохранены: </value></data>
   <data name="EndpointSettings" xml:space="preserve"><value>Параметры конечной точки</value></data>
   <data name="EnterAnAddress" xml:space="preserve"><value>Введите адрес</value></data>
   <data name="EnterManually" xml:space="preserve"><value>Ввести вручную…</value></data>
@@ -434,6 +425,7 @@
   <data name="ExitNode" xml:space="preserve"><value>Выходной узел</value></data>
   <data name="ExitNodeInUse" xml:space="preserve"><value>Текущий выходной узел</value></data>
   <data name="Expand" xml:space="preserve"><value>Развернуть</value></data>
+  <data name="ExpiredChangesRemovalFailed" xml:space="preserve"><value>Не удалось удалить просроченные изменения. Попытка повторится позже.</value></data>
   <data name="ExpiredOverlays" xml:space="preserve"><value>Срок истёк: {0}</value></data>
   <data name="Expires" xml:space="preserve"><value>Истекает</value></data>
   <data name="ExpiresOn" xml:space="preserve"><value>Срок до {0}</value></data>
@@ -441,8 +433,6 @@
   <data name="FailedRetryingVia" xml:space="preserve"><value>Сбой запроса {0}. Повторная попытка — {1}.</value></data>
   <data name="FailedToResolveDuringRouting" xml:space="preserve"><value>Не удалось разрешить {0} при маршрутизации</value></data>
   <data name="FailedToStart" xml:space="preserve"><value>Не удалось запустить</value></data>
-  <data name="FailedToStartTryAgainIfIt" xml:space="preserve"><value>Сбой запуска. Повторите попытку. Если ошибка повторится, переустановите Rivulet.</value></data>
-  <data name="FailedToStopTryAgainIfIt" xml:space="preserve"><value>Сбой остановки. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
   <data name="FailureRate" xml:space="preserve"><value>Доля ошибок</value></data>
   <data name="FailuresOutOf" xml:space="preserve"><value>Ошибки: {0} из {1}</value></data>
   <data name="Fallback" xml:space="preserve"><value>Резерв</value></data>
@@ -487,10 +477,11 @@
   <data name="GroupWithTheSameName" xml:space="preserve"><value>Одноимённая группа</value></data>
   <data name="Groups" xml:space="preserve"><value>Группы</value></data>
   <data name="HTTPPortIsPubliclyAccessibleWithoutTLS" xml:space="preserve"><value>Порт HTTP {0} доступен извне без TLS</value></data>
-  <data name="HandedOverToTheNewProcessIgnoring" xml:space="preserve"><value>Управление передано новому процессу. Перечитывание пропущено.</value></data>
   <data name="HandoverCompleteAcceptingConnections" xml:space="preserve"><value>Управление получено. Приём подключений начат.</value></data>
   <data name="HandoverCompleteAllConnectionsClosed" xml:space="preserve"><value>Управление передано. Все подключения закрыты.</value></data>
+  <data name="HandoverNotificationFailed" xml:space="preserve"><value>Не удалось уведомить прежний процесс о передаче управления</value></data>
   <data name="HandoverTimedOut" xml:space="preserve"><value>Истекло время передачи управления</value></data>
+  <data name="HandshakeTime" xml:space="preserve"><value>Рукопожатие {0}</value></data>
   <data name="Hide" xml:space="preserve"><value>Скрыть</value></data>
   <data name="History" xml:space="preserve"><value>История</value></data>
   <data name="HitCount" xml:space="preserve"><value>Совпадения: {0}</value></data>
@@ -505,6 +496,7 @@
   <data name="IdenticalContents" xml:space="preserve"><value>Содержимое совпадает</value></data>
   <data name="IdenticalToCurrentContents" xml:space="preserve"><value>Совпадает с текущим содержимым</value></data>
   <data name="Idle" xml:space="preserve"><value>Простой</value></data>
+  <data name="IgnoreReloadAfterHandover" xml:space="preserve"><value>Управление передано новому процессу. Перечитывание пропущено.</value></data>
   <data name="IgnoredNoResolve" xml:space="preserve"><value>Пропущено no-resolve</value></data>
   <data name="IgnoredPrefix" xml:space="preserve"><value>Не импортировано: </value></data>
   <data name="ImpactedSites" xml:space="preserve"><value>Затронутые сайты</value></data>
@@ -525,6 +517,7 @@
   <data name="IncludeMatchingNamesOnly" xml:space="preserve"><value>Только совпадающие имена</value></data>
   <data name="Including" xml:space="preserve"><value>В том числе </value></data>
   <data name="IncompleteContentAskTheSenderToResend" xml:space="preserve"><value>Данные неполные. Попросите отправить ещё раз.</value></data>
+  <data name="IncompleteTransfer" xml:space="preserve"><value>Передача не завершена. Попросите отправителя повторить попытку.</value></data>
   <data name="IncorrectPassphrase" xml:space="preserve"><value>Неверная кодовая фраза</value></data>
   <data name="Info" xml:space="preserve"><value>Сведения</value></data>
   <data name="InheritedInboundIsNoLongerConfigured" xml:space="preserve"><value>Унаследованный вход {0} {1} удалён из конфигурации</value></data>
@@ -534,7 +527,7 @@
   <data name="Install" xml:space="preserve"><value>Установить…</value></data>
   <data name="InstallAndStart" xml:space="preserve"><value>Установить и запустить…</value></data>
   <data name="InstallAndStartAction" xml:space="preserve"><value>Установить и запустить</value></data>
-  <data name="InstallationFailedTryAgainIfItKeeps" xml:space="preserve"><value>Сбой установки. Повторите попытку. Если ошибка повторится, скачайте установщик заново.</value></data>
+  <data name="InstallationFailedRecovery" xml:space="preserve"><value>Сбой установки. Повторите попытку. Если ошибка повторится, скачайте установщик заново.</value></data>
   <data name="Installed" xml:space="preserve"><value>Установлена</value></data>
   <data name="InstallerVerificationFailed" xml:space="preserve"><value>Ошибка проверки установщика</value></data>
   <data name="Installing" xml:space="preserve"><value>Установка</value></data>
@@ -542,6 +535,7 @@
   <data name="InvalidAddress" xml:space="preserve"><value>Неверный адрес</value></data>
   <data name="InvalidCacheDownloadingAFreshCopy" xml:space="preserve"><value>Кеш непригоден. Повторная загрузка целиком.</value></data>
   <data name="InvalidConfiguration" xml:space="preserve"><value>Ошибка в конфигурации</value></data>
+  <data name="InvalidImportFile" xml:space="preserve"><value>Не удалось прочитать файл. Выберите текст в UTF-8 размером до 32 МиБ.</value></data>
   <data name="InvalidJSON" xml:space="preserve"><value>Неверный JSON</value></data>
   <data name="InvalidNameRegex" xml:space="preserve"><value>Неверное регулярное выражение имени</value></data>
   <data name="InvalidPort" xml:space="preserve"><value>Неверный порт</value></data>
@@ -557,9 +551,10 @@
   <data name="KeepEditing" xml:space="preserve"><value>Продолжить правку</value></data>
   <data name="KeepExistingConnections" xml:space="preserve"><value>Сохранить подключения</value></data>
   <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>При закрытии сворачивать в трей</value></data>
+  <data name="KeepPreviousCertificate" xml:space="preserve"><value>Не удалось прочитать сертификат порта HTTP {0}. Сохранён текущий сертификат.</value></data>
   <data name="Keepalive" xml:space="preserve"><value>Поддержание связи</value></data>
   <data name="KeepingThePreviousConfiguration" xml:space="preserve"><value>, сохранена прежняя конфигурация</value></data>
-  <data name="KeptTheServiceSLocalSettingsAnd" xml:space="preserve"><value>Сохранены локальные настройки службы, настройки из {0} отброшены</value></data>
+  <data name="KeptServiceSettings" xml:space="preserve"><value>Сохранены локальные настройки службы, настройки из {0} отброшены</value></data>
   <data name="KeyExpires" xml:space="preserve"><value>Срок ключа</value></data>
   <data name="Language" xml:space="preserve"><value>Язык</value></data>
   <data name="Last" xml:space="preserve"><value>В конце</value></data>
@@ -589,10 +584,9 @@
   <data name="LocalNetworkDetails" xml:space="preserve"><value>Сведения о сети</value></data>
   <data name="LocalProxy" xml:space="preserve"><value>Локальный прокси</value></data>
   <data name="LocalPublicKey" xml:space="preserve"><value>Открытый ключ устройства</value></data>
+  <data name="LocalReloadFailed" xml:space="preserve"><value>Не удалось перечитать локальный файл. Используется прежняя версия.</value></data>
   <data name="LocalSettings" xml:space="preserve"><value>Локальные настройки</value></data>
   <data name="LocalSettingsChanged" xml:space="preserve"><value>Локальные настройки изменены</value></data>
-  <data name="LocalSettingsDifferFromAndWereNot" xml:space="preserve"><value>Локальные настройки отличаются от {0} и не сохранены</value></data>
-  <data name="LocalUserDoesNotExistAndCannot" xml:space="preserve"><value>Локальный пользователь {0} не существует и не может управлять ядром</value></data>
   <data name="LogLevelChangedFromTo" xml:space="preserve"><value>Уровень журнала изменён с {0} на {1}</value></data>
   <data name="Logs" xml:space="preserve"><value>Журнал</value></data>
   <data name="LostConnectionToCore" xml:space="preserve"><value>Потеряна связь с ядром</value></data>
@@ -622,6 +616,7 @@
   <data name="Missing" xml:space="preserve"><value>Нет: </value></data>
   <data name="MissingDomainAfterHttps" xml:space="preserve"><value>Нет домена после https://</value></data>
   <data name="MissingHttpsOrHttpPrefix" xml:space="preserve"><value>В начале нужен https:// или http://</value></data>
+  <data name="MissingNetworkMonitorInbound" xml:space="preserve"><value>Без входа {0} нельзя обнаружить изменения сети</value></data>
   <data name="MissingValue" xml:space="preserve"><value>Нет значения: {0}</value></data>
   <data name="Mixed" xml:space="preserve"><value>Смешанный</value></data>
   <data name="Mode" xml:space="preserve"><value>Режим</value></data>
@@ -648,10 +643,10 @@
   <data name="NavigateInLogOrder" xml:space="preserve"><value>Перейти по порядку записей</value></data>
   <data name="Nearby" xml:space="preserve"><value>Рядом</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>Устройства рядом могут отправлять данные на это устройство</value></data>
+  <data name="NearbyImportHint" xml:space="preserve"><value>Попросите получателя нажать «+» в разделе «Конфигурация» и выбрать «Импорт».</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>Сначала разрешите домен</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>Не выполняется: </value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>Сеть и адреса</value></data>
-  <data name="NetworkChangesCannotBeDetectedWithoutA" xml:space="preserve"><value>Без входа {0} нельзя обнаружить изменения сети</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>Сетевые узлы</value></data>
   <data name="NetworkName" xml:space="preserve"><value>Имя сети</value></data>
   <data name="NetworkType" xml:space="preserve"><value>Тип сети</value></data>
@@ -664,7 +659,6 @@
   <data name="NewExecutable" xml:space="preserve"><value>Новая программа</value></data>
   <data name="NewOrImport" xml:space="preserve"><value>Создать или импортировать</value></data>
   <data name="NewProcessStarted" xml:space="preserve"><value>Новый процесс запущен</value></data>
-  <data name="NewVersionFailedToStartPreviousVersion" xml:space="preserve"><value>Новая версия не запустилась. Восстановлена прежняя.</value></data>
   <data name="Next" xml:space="preserve"><value>Далее</value></data>
   <data name="NextCheck" xml:space="preserve"><value>Следующая проверка</value></data>
   <data name="No" xml:space="preserve"><value>Нет</value></data>
@@ -698,6 +692,7 @@
   <data name="NoPeers" xml:space="preserve"><value>Нет пиров</value></data>
   <data name="NoPositionForItInTheConfiguration" xml:space="preserve"><value>В файле конфигурации нет подходящей позиции</value></data>
   <data name="NoRecords" xml:space="preserve"><value>Нет записей</value></data>
+  <data name="NoRerouteTarget" xml:space="preserve"><value>Не удалось сменить маршрут. Нет подходящего домена или адреса</value></data>
   <data name="NoResponseAfterAttemptFew" xml:space="preserve"><value>Нет ответа после {0} попыток</value></data>
   <data name="NoResponseAfterAttemptOne" xml:space="preserve"><value>Нет ответа после {0} попытки</value></data>
   <data name="NoResponseAfterAttemptOther" xml:space="preserve"><value>Нет ответа после {0} попыток</value></data>
@@ -769,7 +764,6 @@
   <data name="Other" xml:space="preserve"><value>Другое</value></data>
   <data name="OtherColor" xml:space="preserve"><value>Другой цвет</value></data>
   <data name="OtherSettings" xml:space="preserve"><value>Другие настройки</value></data>
-  <data name="OtherUsersCanModifyDeleteItBefore" xml:space="preserve"><value>Другие пользователи могут менять {0}. Удалите этот объект перед установкой.</value></data>
   <data name="Others" xml:space="preserve"><value>Остальные: {0}</value></data>
   <data name="Outbound" xml:space="preserve"><value>Выход</value></data>
   <data name="OutboundList" xml:space="preserve"><value>По выходам</value></data>
@@ -795,6 +789,7 @@
   <data name="PeerSummary" xml:space="preserve"><value>{0}, {1}, {2} {3}</value></data>
   <data name="PermissionUnknown" xml:space="preserve"><value>Доступ неизвестен</value></data>
   <data name="Permissions" xml:space="preserve"><value>Права доступа</value></data>
+  <data name="PfMayPersistUntilRestart" xml:space="preserve"><value>Ссылка на включение pf может сохраниться до перезагрузки</value></data>
   <data name="Port" xml:space="preserve"><value>Порт</value></data>
   <data name="PortMapping" xml:space="preserve"><value>Проброс портов</value></data>
   <data name="PortNumber" xml:space="preserve"><value>Порт {0}</value></data>
@@ -812,7 +807,6 @@
   <data name="PriorShortSleeps" xml:space="preserve"><value>Короткие периоды сна</value></data>
   <data name="PrivateAddress" xml:space="preserve"><value>Частный адрес</value></data>
   <data name="PrivateSourceAddress" xml:space="preserve"><value>Частный адрес источника</value></data>
-  <data name="Probe" xml:space="preserve"><value>Проверить</value></data>
   <data name="ProbeAgain" xml:space="preserve"><value>Повторить проверку</value></data>
   <data name="ProbeFailed" xml:space="preserve"><value>Проверка не удалась · </value></data>
   <data name="ProbePath" xml:space="preserve"><value>Проверить путь</value></data>
@@ -849,7 +843,7 @@
   <data name="RegenerateKey" xml:space="preserve"><value>Сменить ключ</value></data>
   <data name="Regex" xml:space="preserve"><value>Регулярное выражение</value></data>
   <data name="Reinstall" xml:space="preserve"><value>Переустановить</value></data>
-  <data name="RejectedTunnelAddressReturnedByTheCurrent" xml:space="preserve"><value>Отклонён адрес туннеля {0} из ответа DNS текущей сети</value></data>
+  <data name="RejectedTunnelAddress" xml:space="preserve"><value>Отклонён адрес туннеля {0} из ответа DNS текущей сети</value></data>
   <data name="Relay" xml:space="preserve"><value>Ретранслятор</value></data>
   <data name="RelayPrefix" xml:space="preserve"><value>Через </value></data>
   <data name="ReloadConfigurationFile" xml:space="preserve"><value>Перечитать файл конфигурации</value></data>
@@ -882,10 +876,12 @@
   <data name="ResolveDomainFirst" xml:space="preserve"><value>Сначала разрешить домен</value></data>
   <data name="Restart" xml:space="preserve"><value>Изменение вступит в силу после перезапуска Rivulet.</value></data>
   <data name="Restore" xml:space="preserve"><value>Восстановить</value></data>
+  <data name="RestoreAfterStartFailure" xml:space="preserve"><value>Новая версия не запустилась. Восстановлена прежняя.</value></data>
   <data name="RestoreContentsFrom" xml:space="preserve"><value>Восстановить содержимое от {0}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>Не удалось восстановить</value></data>
   <data name="RestoreFrom" xml:space="preserve"><value>Восстановить «{1}» от {0}</value></data>
   <data name="RestoreNamed" xml:space="preserve"><value>Вернуть {0}</value></data>
+  <data name="RestoreVersionFailed" xml:space="preserve"><value>Не удалось вернуть прошлую версию. Запустите установщик снова.</value></data>
   <data name="Restored" xml:space="preserve"><value>Восстановлено</value></data>
   <data name="RestoredEarlierVersion" xml:space="preserve"><value>Восстановлена ранняя версия</value></data>
   <data name="Result" xml:space="preserve"><value>Результат</value></data>
@@ -896,7 +892,8 @@
   <data name="Retrying" xml:space="preserve"><value>{0}, повтор {1}</value></data>
   <data name="ReusedSessions" xml:space="preserve"><value>Повторные сеансы</value></data>
   <data name="Revert" xml:space="preserve"><value>Вернуть</value></data>
-  <data name="RevertedSystemChangesLeftByThePrevious" xml:space="preserve"><value>Отменены системные изменения прошлого запуска</value></data>
+  <data name="RevertPreviousRunFailed" xml:space="preserve"><value>Не удалось отменить системные изменения прошлого запуска</value></data>
+  <data name="RevertedPreviousRun" xml:space="preserve"><value>Отменены системные изменения прошлого запуска</value></data>
   <data name="RivuletBlue" xml:space="preserve"><value>Синий Rivulet</value></data>
   <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet отключён</value></data>
   <data name="RivuletStarted" xml:space="preserve"><value>Запущен Rivulet {0}</value></data>
@@ -907,7 +904,7 @@
   <data name="RouteTo" xml:space="preserve"><value>Маршрут</value></data>
   <data name="RoutesMissing" xml:space="preserve"><value>Нет маршрутов</value></data>
   <data name="RoutesUnchangedForAllConnections" xml:space="preserve"><value>Маршруты всех подключений без изменений ({0})</value></data>
-  <data name="RoutesWillChangeForOfConnections" xml:space="preserve"><value>Маршрут изменится для {1} из {0} подключений</value></data>
+  <data name="RoutesWithChanges" xml:space="preserve"><value>Подключения со сменой маршрута: {1} из {0}</value></data>
   <data name="RoutingModeLabel" xml:space="preserve"><value>Режим маршрутизации, </value></data>
   <data name="RoutingRulesChanged" xml:space="preserve"><value>Правила маршрутизации изменены</value></data>
   <data name="RoutingSettingsChanged" xml:space="preserve"><value>Параметры маршрутизации изменены</value></data>
@@ -921,7 +918,6 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} набор правил</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} наборов правил</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>Не удалось обновить набор правил</value></data>
-  <data name="RuleSetUpdateFailedUsingTheCached" xml:space="preserve"><value>Не удалось обновить набор правил. Используется кеш.</value></data>
   <data name="Rules" xml:space="preserve"><value>Правила</value></data>
   <data name="Running" xml:space="preserve"><value>Работает</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>Используемая версия отличается от файла</value></data>
@@ -974,7 +970,6 @@
   <data name="Showing" xml:space="preserve"><value>Открыто</value></data>
   <data name="Sidebar" xml:space="preserve"><value>Боковая панель</value></data>
   <data name="SignInFailed" xml:space="preserve"><value>Ошибка входа</value></data>
-  <data name="SignInToTailscaleAgainOnThis" xml:space="preserve"><value>Снова войдите в Tailscale на этом устройстве</value></data>
   <data name="SignalReceived" xml:space="preserve"><value>Получен сигнал</value></data>
   <data name="SiteIcon" xml:space="preserve"><value>Значок сайта</value></data>
   <data name="SitesContacted" xml:space="preserve"><value>Посещённые сайты</value></data>
@@ -1001,6 +996,7 @@
   <data name="SourcePort" xml:space="preserve"><value>Порт источника</value></data>
   <data name="SourcePortRange" xml:space="preserve"><value>Диапазон портов источника</value></data>
   <data name="Start" xml:space="preserve"><value>Запустить</value></data>
+  <data name="StartFailedRecovery" xml:space="preserve"><value>Сбой запуска. Повторите попытку. Если ошибка повторится, переустановите Rivulet.</value></data>
   <data name="StartService" xml:space="preserve"><value>Запустить службу</value></data>
   <data name="StartServiceDialog" xml:space="preserve"><value>Запустить службу…</value></data>
   <data name="StartTime" xml:space="preserve"><value>Начало</value></data>
@@ -1012,6 +1008,7 @@
   <data name="StatusPrefix" xml:space="preserve"><value>Состояние, </value></data>
   <data name="StillInUseBy" xml:space="preserve"><value>Ещё используется: </value></data>
   <data name="Stop" xml:space="preserve"><value>Остановить</value></data>
+  <data name="StopFailedRecovery" xml:space="preserve"><value>Сбой остановки. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
   <data name="StopFollowing" xml:space="preserve"><value>Отписаться</value></data>
   <data name="StopFollowingAndKeep" xml:space="preserve"><value>Отписаться и оставить «{0}»?</value></data>
   <data name="StopFollowingDialog" xml:space="preserve"><value>Отписаться…</value></data>
@@ -1053,6 +1050,7 @@
   <data name="TUNIsOff" xml:space="preserve"><value>TUN выключен</value></data>
   <data name="TUNStillActive" xml:space="preserve"><value>TUN ещё активен</value></data>
   <data name="Tags" xml:space="preserve"><value>Метки</value></data>
+  <data name="TailscaleSignInAgain" xml:space="preserve"><value>Снова войдите в Tailscale на этом устройстве</value></data>
   <data name="Teal" xml:space="preserve"><value>Бирюзовый</value></data>
   <data name="TemporarilyChanged" xml:space="preserve"><value>временно изменил</value></data>
   <data name="TemporarilyRemove" xml:space="preserve"><value>Временно убрать </value></data>
@@ -1074,7 +1072,6 @@
   <data name="TestsAndDiagnostics" xml:space="preserve"><value>Проверки и диагностика</value></data>
   <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>Уведомления отключены в манифесте приложения</value></data>
   <data name="TheControlPipeBelongsToAnotherUser" xml:space="preserve"><value>Канал управления принадлежит другому пользователю</value></data>
-  <data name="ThePfEnableReferenceMayPersistUntil" xml:space="preserve"><value>Ссылка на включение pf может сохраниться до перезагрузки</value></data>
   <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>Служба не ответила. Повторите попытку.</value></data>
   <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>Служба запущена, но не отвечает. Перезагрузите компьютер. Если это не поможет, переустановите Rivulet.</value></data>
   <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>Компьютер в кабинете просматривает это устройство</value></data>
@@ -1114,7 +1111,6 @@
   <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>Доля трафика за 15 минут</value></data>
   <data name="TrafficSummary" xml:space="preserve"><value>{0}, {1} {2}, {3} {4}</value></data>
   <data name="TrafficToday" xml:space="preserve"><value>Трафик за сегодня</value></data>
-  <data name="TransferIncompleteAskTheSenderToTry" xml:space="preserve"><value>Передача не завершена. Попросите отправителя повторить попытку.</value></data>
   <data name="TwelveHours" xml:space="preserve"><value>12 часов</value></data>
   <data name="Type" xml:space="preserve"><value>Тип</value></data>
   <data name="Typical" xml:space="preserve"><value>Обычно</value></data>
@@ -1134,10 +1130,12 @@
   <data name="UndoReroute" xml:space="preserve"><value>Вернуть маршрут</value></data>
   <data name="UndoThisTemporaryRule" xml:space="preserve"><value>Отменить временное правило</value></data>
   <data name="Uninstall" xml:space="preserve"><value>Удалить</value></data>
-  <data name="UninstallIncompleteTryAgainIfItKeeps" xml:space="preserve"><value>Удаление не завершено. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
+  <data name="UninstallFailedRecovery" xml:space="preserve"><value>Удаление не завершено. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
+  <data name="UninstallKeepsConfiguration" xml:space="preserve"><value>Подключения закроются. Конфигурация сохранится.</value></data>
   <data name="UninstallService" xml:space="preserve"><value>Удалить службу…</value></data>
   <data name="UninstallTheSystemService" xml:space="preserve"><value>Удалить системную службу?</value></data>
   <data name="Uninstalling" xml:space="preserve"><value>Удаление</value></data>
+  <data name="UnknownControlUser" xml:space="preserve"><value>Локальный пользователь {0} не существует и не может управлять ядром</value></data>
   <data name="UnknownNetwork" xml:space="preserve"><value>Неизвестная сеть</value></data>
   <data name="UnknownPath" xml:space="preserve"><value>Путь неизвестен</value></data>
   <data name="UnknownProcess" xml:space="preserve"><value>Неизвестный процесс</value></data>
@@ -1148,6 +1146,8 @@
   <data name="UnreachableSites" xml:space="preserve"><value>Недоступные сайты</value></data>
   <data name="UnreadableContents" xml:space="preserve"><value>Не удалось прочитать содержимое</value></data>
   <data name="UnreadableIgnored" xml:space="preserve"><value>Не удалось прочитать, пропущено</value></data>
+  <data name="UnreadableSelection" xml:space="preserve"><value>Не удалось прочитать сохранённый выбор. Выбрана стандартная конфигурация.</value></data>
+  <data name="UnsafeInstallationFile" xml:space="preserve"><value>Другие пользователи могут менять {0}. Удалите этот объект перед установкой.</value></data>
   <data name="UnsavedChanges" xml:space="preserve"><value>Есть несохранённые изменения</value></data>
   <data name="Unsupported" xml:space="preserve"><value>Недоступны</value></data>
   <data name="Update" xml:space="preserve"><value>Обновить…</value></data>
@@ -1174,12 +1174,12 @@
   <data name="UseAsExitNode" xml:space="preserve"><value>Использовать для выхода</value></data>
   <data name="UseCurrentWiFi" xml:space="preserve"><value>Текущая сеть Wi-Fi</value></data>
   <data name="UseFor" xml:space="preserve"><value>Для «{0}»</value></data>
-  <data name="UseLatinLettersDigitsOr" xml:space="preserve"><value>От 1 до 64 символов — латинские буквы, цифры или . _ - @</value></data>
   <data name="UseSample" xml:space="preserve"><value>Взять пример</value></data>
   <data name="UseThisConfiguration" xml:space="preserve"><value>Применить конфигурацию</value></data>
   <data name="UsedByATemporaryChange" xml:space="preserve"><value>Используется временным изменением</value></data>
   <data name="Username" xml:space="preserve"><value>Имя пользователя</value></data>
   <data name="UsernameAlreadyTaken" xml:space="preserve"><value>Имя пользователя уже занято</value></data>
+  <data name="UsingCachedRuleSet" xml:space="preserve"><value>Не удалось обновить набор правил. Используется кеш.</value></data>
   <data name="Value" xml:space="preserve"><value>Значение</value></data>
   <data name="ValueTotal" xml:space="preserve"><value>{0} (всего: {1})</value></data>
   <data name="VersionHistory" xml:space="preserve"><value>История версий</value></data>

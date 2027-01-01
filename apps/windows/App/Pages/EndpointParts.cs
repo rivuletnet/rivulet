@@ -56,6 +56,7 @@ public sealed partial class PeerList<T> : Grid where T : class
     private readonly Button _menu;
     private readonly TextBlock _menuLabel = Build.Text("", 12.5);
     private readonly SearchBox _search;
+    private readonly double _searchWidth;
     private readonly Rows<T> _rows;
     private readonly Func<T, string> _key;
     private readonly IReadOnlyList<PeerScope> _scopes;
@@ -114,7 +115,8 @@ public sealed partial class PeerList<T> : Grid where T : class
         _menu.HorizontalAlignment = HorizontalAlignment.Left;
         _menu.Margin = new(0);
         _menu.Click += (_, _) => Choices().ShowAt(_menu);
-        _search = new(L.F("SearchItems", kind), 170);
+        _search = new(L.F("SearchItems", kind), L.Language == "ru" ? 196 : 170);
+        _searchWidth = _search.Width;
         _search.Changed += _ => Changed?.Invoke();
         var tools = Build.Row(2, _search);
         if (filter is not null) tools.Children.Add(filter);
@@ -212,10 +214,10 @@ public sealed partial class PeerList<T> : Grid where T : class
         ColumnSpacing = inspecting ? 12 : 0;
         _panel.Visibility = inspecting ? Visibility.Visible : Visibility.Collapsed;
         double room = width - side - (inspecting ? 12 : 0);
-        bool narrow = room < _scopes.Count * 66 + 250;
+        bool narrow = room < _scopes.Count * (L.Language == "ru" ? 98 : 66) + 80 + _searchWidth;
         _tabs.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         _menu.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
-        _search.Width = room < 360 ? 118 : 170;
+        _search.Width = room < 360 ? 118 : _searchWidth;
         if (_room.Width == room) return;
         _room.Width = room;
         _rows.Refresh();

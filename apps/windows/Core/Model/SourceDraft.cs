@@ -298,7 +298,7 @@ public sealed partial class RuleSetDraft
     public string? Problem => this["name"].Length == 0 ? L.Get("NameIsMissing")
         : Original is null && ComponentChange.Find(_store.Summary.Config, "rule_sets", this["name"]) is not null ? L.F("AlreadyExists", this["name"])
         : NeedsBehavior && this["behavior"].Length == 0 ? L.Get("SelectAnEntryType")
-        : IsRemote ? WebAddress.Problem(this["url"]) ?? (UserInfo.IsMatch(WebAddress.Complete(this["url"])!) ? L.Get("AddressMustNotIncludeAUsernameOr") : null) : this["path"].Length == 0 ? L.Get("NoFile") : null;
+        : IsRemote ? WebAddress.Problem(this["url"]) ?? (UserInfo.IsMatch(WebAddress.Complete(this["url"])!) ? L.Get("AddressContainsCredentials") : null) : this["path"].Length == 0 ? L.Get("NoFile") : null;
 
     public Edit? Edit
     {

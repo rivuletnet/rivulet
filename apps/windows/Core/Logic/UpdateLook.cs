@@ -80,8 +80,8 @@ public static class UpdateReason
     public static string Of(string? why)
     {
         bool Says(params string[] parts) => why is not null && parts.Any(p => why.Contains(p, StringComparison.OrdinalIgnoreCase));
-        if (Says("rollback failed")) return L.Get("CannotRestoreThePreviousVersionRunThe");
-        if (Says(Restored)) return Says("did not become ready") ? L.Get("NewVersionFailedToStartPreviousVersion") : L.Get("PreviousVersionRestored");
+        if (Says("rollback failed")) return L.Get("RestoreVersionFailed");
+        if (Says(Restored)) return Says("did not become ready") ? L.Get("RestoreAfterStartFailure") : L.Get("PreviousVersionRestored");
         if (Says("not enough space", "not enough disk space")) return L.Get("NotEnoughDiskSpace");
         if (Says("Setup failed")) return L.Get("SetupDidNotFinish");
         if (Says("mismatch", "unexpected installed kernel version", "not private", "invalid update file", "unsafe installer", "changed")) return L.Get("InstallerVerificationFailed");

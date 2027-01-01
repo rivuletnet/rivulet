@@ -236,7 +236,7 @@ public static class RouteText
 {
     private static string Outcome(KernelStore store, RouteOutcome o) => o.Reject is { } reject ? reject == RejectMethod.Drop ? L.Get("Drop") : Words.Blocked : o.Outbound is { } to ? store.Summary.Label(to) : o.Unresolved == true ? L.Get("NeedsResolution") : "—";
 
-    public static string Count(RoutePreview p) => p.Flows == 0 ? L.Get("NoConnectionsToCompare") : p.Changed.Count == 0 ? L.F("RoutesUnchangedForAllConnections", Format.Count(p.Flows)) : L.F("RoutesWillChangeForOfConnections", Format.Count(p.Flows), Format.Count((ulong)p.Changed.Count));
+    public static string Count(RoutePreview p) => p.Flows == 0 ? L.Get("NoConnectionsToCompare") : p.Changed.Count == 0 ? L.F("RoutesUnchangedForAllConnections", Format.Count(p.Flows)) : L.F("RoutesWithChanges", Format.Count(p.Flows), Format.Count((ulong)p.Changed.Count));
 
     /// <summary>`www.example.com`, `代理 → 直连`, the ones that come up most first.</summary>
     public static IReadOnlyList<(string What, string Change, int Times)> Changes(KernelStore store, RoutePreview p) =>

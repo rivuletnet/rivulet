@@ -43,7 +43,7 @@ public sealed class NearbyModel
     /// <summary>What to say where a configuration is added: that somebody can give one, or what is in the way of it.</summary>
     public string? Note => Lost ? Again : Trouble == NearbyTrouble.Denied && _showing ? NoNetwork : _showing && Trouble is null && Receives ? L.Get("NearbyDevicesCanShareWithThisDevice") : null;
 
-    private static readonly string Again = L.Get("TransferIncompleteAskTheSenderToTry");
+    private static readonly string Again = L.Get("IncompleteTransfer");
     internal static readonly string NoNetwork = L.Get("CannotAccessTheLocalNetwork");
 
     /// <summary>The user is where a configuration is added, sees it, and what comes could be kept.</summary>

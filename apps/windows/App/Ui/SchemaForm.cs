@@ -26,10 +26,16 @@ public sealed partial class SchemaForm : StackPanel
 
     public void Row(string label, FrameworkElement control, string? about = null)
     {
-        var name = Build.Text(label, 13);
-        if (about is { Length: > 0 }) ToolTipService.SetToolTip(name, new ToolTip { Content = Build.Wrapping(about.Replace("`", ""), 12), MaxWidth = 360 });
+        var name = Build.Wrapping(label, 13);
         // The field itself, not what it is laid out with.
-        AutomationProperties.SetName(control is Panel { Children: [TextBox or PasswordBox, ..] } together ? together.Children[0] : control, label);
+        var field = control is Panel { Children: [TextBox or PasswordBox, ..] } together ? together.Children[0] : control;
+        AutomationProperties.SetName(field, label);
+        if (about is { Length: > 0 })
+        {
+            string description = about.Replace("`", "");
+            ToolTipService.SetToolTip(name, new ToolTip { Content = Build.Wrapping(description, 12), MaxWidth = 360 });
+            AutomationProperties.SetHelpText(field, description);
+        }
         control.VerticalAlignment = VerticalAlignment.Center;
         Children.Add(Build.Columns(FormattableString.Invariant($"{_labels},*"), 14, name, control));
     }

@@ -21,7 +21,7 @@ public sealed partial class ShareDialog : ContentDialog
     private readonly Grid _none;
     private readonly TextBlock _trouble = Build.Wrapping("", 13, Theme.Danger), _problem = Build.Wrapping("", 12.5, Theme.Danger);
     private readonly TextBlock _passphrase = Build.Text("", 16);
-    private readonly StackPanel _apart;
+    private readonly Grid _apart;
     private readonly Button _send = new() { Content = L.Get("Send"), MinWidth = 88 }, _copy = new() { Content = L.Get("Copy"), MinWidth = 88 }, _save = new() { Content = L.Get("SaveToFile") };
 
     private ShareDialog(ShareModel model)
@@ -30,14 +30,14 @@ public sealed partial class ShareDialog : ContentDialog
         Title = model.Title;
         CloseButtonText = L.Get("Done");
         _passphrase.FontFamily = Code;
-        _none = Build.Columns("*,auto", 12, Build.Text(L.Get("AskTheRecipientToOpenConfigurationSelect"), 13, Theme.Caption), new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 });
-        _none.Height = NearbyRow.Tall;
+        _none = Build.Columns("*,auto", 12, Build.Wrapping(L.Get("NearbyImportHint"), 13, Theme.Caption), new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 });
+        _none.MinHeight = NearbyRow.Tall;
         _none.Padding = new(14, 0, 14, 0);
         _trouble.Margin = new(14, 14, 14, 14);
         _none.VerticalAlignment = VerticalAlignment.Top;
         // Room for two from the start: a dialog that grows moves its rows from under the pointer.
         var near = Build.Card(new ScrollViewer { Content = new Grid { Children = { _list, _none, _trouble } }, MinHeight = NearbyRow.Tall * 2, MaxHeight = NearbyRow.Tall * 4 }, "Tile");
-        _apart = Build.Row(14, Build.Copyable(_passphrase), Build.Text(L.Get("ShareThePassphraseSeparately"), 12.5, Theme.Caption));
+        _apart = Build.Columns("auto,*", 14, Build.Copyable(_passphrase), Build.Wrapping(L.Get("ShareThePassphraseSeparately"), 12.5, Theme.Caption));
         _apart.Margin = new(4, 0, 0, 0);
         _send.Click += (_, _) => Try(() =>
         {
@@ -56,7 +56,7 @@ public sealed partial class ShareDialog : ContentDialog
         Content = new Grid
         {
             Width = 400,
-            Children = { Build.Column(20, Build.Column(8, Heading(L.Get("Nearby")), near), Build.Column(10, Heading(L.Get("SendToAnotherApp")), _apart, Build.Row(8, _send, _copy, _save), _problem)) },
+            Children = { Build.Column(20, Build.Column(8, Heading(L.Get("Nearby")), near), Build.Column(10, Heading(L.Get("SendToAnotherApp")), _apart, new Wrap { Children = { _send, _copy, _save } }, _problem)) },
         };
         _model.Changed += Update;
         Opened += async (_, _) => await _model.Open();
@@ -218,7 +218,7 @@ public sealed class OfferLayer
     {
         var digits = Build.Text(offer.Digits, 32, null, Build.Semibold).Align(HorizontalAlignment.Center);
         (digits.FontFamily, digits.CharacterSpacing) = (ShareDialog.Code, 120);
-        var same = Build.Wrapping(L.Get("AcceptOnlyIfTheNumbersMatchOn"), 13, Theme.T2);
+        var same = Build.Wrapping(L.Get("ConfirmMatchingNumbers"), 13, Theme.T2);
         same.HorizontalAlignment = HorizontalAlignment.Center;
         var dialog = _dialog = new ContentDialog
         {
