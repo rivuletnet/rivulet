@@ -56,11 +56,11 @@ Hot reload leaves listeners with unchanged addresses and ports running. Changing
 
 Required, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Listener name used by rules to identify incoming connections.
 
 ### `type`
 
-Required, `socks`, `http`, `mixed`, `dns`.
+Required. Allowed values are `socks`, `http`, `mixed`, or `dns`.
 
 ### `listen`
 

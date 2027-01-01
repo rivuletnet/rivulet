@@ -20,13 +20,13 @@ Pre-shared key. v6 requires at least 12 bytes. Keys longer than 193 bytes cause 
 
 ### `version`
 
-Required, `6`, `5`, `4`.
+Required. Allowed values are `6`, `5`, or `4`.
 
 Protocol version. Must match the server. `4` and `5` behave identically.
 
 ### `mode`
 
-Optional, `default`, `unshaped`, `unsafe-raw`. Default is `default`.
+Optional. Allowed values are `default`, `unshaped`, or `unsafe-raw`. Default is `default`.
 
 Mode for v6 only. Must match the server. `default` shapes traffic, `unshaped` disables shaping, and `unsafe-raw` disables encryption for debugging only.
 

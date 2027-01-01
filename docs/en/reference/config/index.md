@@ -78,7 +78,7 @@ For LAN and Tailscale, only [rules explicitly covering the destination](rules/in
 
 ## Check and apply
 
-Edit directly in Configuration in the app. Rivulet validates the file before saving. The following commands are also available.
+Open Configuration in the app to edit the file. Rivulet validates the file before saving. The following commands are also available.
 
 | Command | Effect |
 | --- | --- |

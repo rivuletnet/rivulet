@@ -69,7 +69,7 @@ Rivulet does not use a system WireGuard interface. Nondefault sing-box `system`,
 
 Required, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Endpoint name used by routing rules, groups, and device settings.
 
 ### `peers`
 
@@ -109,7 +109,7 @@ Peer UDP port. Set together with `address`.
 
 #### `peers[].reserved`
 
-Optional, array of integers or string.
+Optional, an array of integers or a string.
 
 Three reserved bytes in the message header for Cloudflare WARP. Supply three integers from 0 to 255 or their base64 encoding.
 

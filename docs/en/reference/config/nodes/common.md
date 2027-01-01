@@ -65,7 +65,7 @@ Rivulet verifies the server certificate by default. For a self-signed certificat
 
 ### `tls.certificate`
 
-Optional, string or an array of the same type.
+Optional, string or array of strings.
 
 Additional trusted CA certificate in PEM format, as one string or an array of lines. Use for self-signed certificates or a private CA.
 

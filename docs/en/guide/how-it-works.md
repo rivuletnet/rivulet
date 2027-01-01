@@ -55,7 +55,7 @@ Usually you can leave DNS alone without duplicating routing rules. See [DNS](../
 
 A device can store several configurations and use one at a time. Switching preserves device settings. Changes take effect immediately and retain history. See [Making and undoing changes](changes.md).
 
-## Sections
+## Components
 
 - The **kernel** performs all the steps above. On computers it can run as a system service and continue after the app closes. See [Running and updating](running.md).
 - The **app** displays status and edits settings. Forwarding happens in the kernel.

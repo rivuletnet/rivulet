@@ -28,7 +28,7 @@ With `ws` or packetized `xhttp` uploads, the entire connection closes when one s
 
 ### `type`
 
-Required, `ws`, `httpupgrade`, `xhttp`, `grpc`, `http`.
+Required. Allowed values are `ws`, `httpupgrade`, `xhttp`, `grpc`, or `http`.
 
 ### `early_data_header_name`
 
@@ -68,7 +68,7 @@ Include `Sec-WebSocket-Key` and `Sec-WebSocket-Version` in the request. Xray acc
 
 ### `mode`
 
-Optional, `auto`, `stream-one`, `stream-up`, `packet-up`. Default is `auto`. Applies only to `xhttp`.
+Optional. Allowed values are `auto`, `stream-one`, `stream-up`, or `packet-up`. Default is `auto`. Applies only to `xhttp`.
 
 Transfer mode. Choose automatically, use one bidirectional stream, separate upload and download, or upload in packets.
 
@@ -168,7 +168,7 @@ Add random padding at the start of a session. Must match the server.
 
 ### `protocol`
 
-Optional, `h2mux`, `smux`, `yamux`. Default is `h2mux`.
+Optional. Allowed values are `h2mux`, `smux`, or `yamux`. Default is `h2mux`.
 
 Multiplexing protocol. Must match the server.
 
@@ -194,7 +194,7 @@ Whether to enable this feature.
 
 ### `version`
 
-Optional, `2`, `1`. Default is `2`.
+Optional. Allowed values are `2` or `1`. Default is `2`.
 
 Protocol version.
 

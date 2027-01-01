@@ -49,9 +49,9 @@ Adds forward error correction frames for IP packets. Rivulet sends more frames a
 
 ### `look`
 
-Optional, `quic`, `tls`.
+Optional. Allowed values are `quic` or `tls`.
 
-The handshake to mimic. Omit to disable. Use `quic` only with UDP and `tls` only with simulated TCP. Either requires `pq`, disables the option to use `obfs`, and requires `paths` to be 1.
+Handshake style to mimic. Omit to disable. Use `quic` only with UDP and `tls` only with simulated TCP. Both require `pq` enabled, `obfs` disabled, and `paths` set to 1.
 
 ### `obfs`
 
@@ -85,7 +85,7 @@ A single DNS name for the handshake. Valid only with `look`. Defaults to `www.ex
 
 ### `streams`
 
-Optional, `true`, `false`.
+Optional. Allowed values are `true` or `false`.
 
 If omitted, TCP uses reliable streams when available and IP packets otherwise. Set `true` to require stream support or `false` to force IP packets. UDP always uses IP packets.
 
@@ -103,7 +103,7 @@ See [Common parameters](common.md) for `name` and `server`. This protocol does n
 
 ### `transport`
 
-Optional, `udp`, `faketcp`. Default is `udp`.
+Optional. Allowed values are `udp` or `faketcp`. Default is `udp`.
 
 How to connect to the server or entry relay. `faketcp` requires `look: tls`.
 

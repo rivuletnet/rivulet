@@ -10,7 +10,7 @@ Three common causes are a blocking rule, a node that cannot reach the site, or f
 rivulet diagnose example.org
 ```
 
-In Insights › Connections, search for the domain, select the site, and run a test. If no connections appear, test the search domain directly. Edit the rule if it blocks the site. Switch nodes if the node can't reach it. If other sites on that node fail too, the node is usually responsible. See [When a site won't load](connections.md#when-a-site-wont-load) for the full procedure.
+In Insights › Connections, search for the domain, select the site, and run a test. If no connections appear, test the search domain directly. Edit the rule if it blocks the site. Switch nodes if the node can't reach it. If other sites on that node fail too, the node is usually responsible. See [When a site won't load](connections.md#when-a-site-won-t-load) for the full procedure.
 
 ### Should I enable the system proxy or TUN?
 

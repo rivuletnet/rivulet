@@ -185,7 +185,7 @@ Rule name shown in diagnostics and statistics. Names must be unique to edit rule
 
 ### `action`
 
-Optional, `route`, `reject`. Default is `route`.
+Optional. Allowed values are `route` or `reject`. Default is `route`.
 
 Action on match. `route` sends the connection to `to` and `reject` blocks it.
 
@@ -197,7 +197,7 @@ Destination required when `action` is `route`. Accepts a node, group, endpoint, 
 
 ### `method`
 
-Optional, `default`, `drop`. Default is `default`.
+Optional. Allowed values are `default` or `drop`. Default is `default`.
 
 Rejection method for `reject` only. `default` returns an immediate error and `drop` sends no response.
 

@@ -94,7 +94,7 @@ Remove duplicates, keeping the first occurrence.
 
 ### `sort`
 
-Choose one, `name`, `original`.
+Choose one. Allowed values are `name` or `original`.
 
 Sort order. `name` uses the current display name and `original` uses subscription order.
 
@@ -110,11 +110,11 @@ Sort order. `name` uses the current display name and `original` uses subscriptio
 
 Required, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Subscription name used in group membership lists and on the command line.
 
 ### `type`
 
-Required, `local`, `remote`.
+Required. Allowed values are `local` or `remote`.
 
 ### `path`
 

@@ -38,13 +38,13 @@ Multiplex TCP and UDP. Requires a sing-box server. See [Multiplexing](transport.
 
 ### `packet_encoding`
 
-Optional, an empty string, `xudp`. Default is an empty string.
+Optional. Allowed values are an empty string or `xudp`. Default is an empty string.
 
 UDP encoding. `xudp` supports multiple destinations. An empty string limits each session to one destination.
 
 ### `security`
 
-Optional, `auto`, `aes-128-gcm`, `chacha20-poly1305`, `none`, `zero`. Default is `auto`.
+Optional. Allowed values are `auto`, `aes-128-gcm`, `chacha20-poly1305`, `none`, or `zero`. Default is `auto`.
 
 Data cipher. `none` and `zero` disable encryption. Use them only over TLS.
 
@@ -62,7 +62,7 @@ See [Common parameters](common.md) for `name`, `server`, `detour`, `tls.server_n
 
 ## Encryption
 
-`auto` selects `aes-128-gcm`. The built-in encryption becomes less secure after transferring large amounts of data over one connection, so also enable TLS. Recent Xray versions reject `none` and `zero`.
+Setting `security` to `auto` selects `aes-128-gcm`. The built-in encryption becomes less secure after transferring large amounts of data over one connection, so also enable TLS. Recent Xray versions reject `none` and `zero`.
 
 ## Limitations
 

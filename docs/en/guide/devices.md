@@ -71,7 +71,7 @@ rivulet --device Phone flows closed --since 10m
 rivulet --device Phone insight problems
 ```
 
-The device being viewed shows that it's being viewed, identifies the peer, and lets you revoke access immediately.
+The device shows who is viewing it and lets you revoke access immediately.
 
 A phone's VPN must be running for inspection. Sleep, stopping the VPN, and network changes interrupt the connection. It reconnects automatically when available. Latency tests and diagnostics generate peer traffic, so they cannot run remotely.
 

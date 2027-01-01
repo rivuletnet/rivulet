@@ -34,7 +34,7 @@ VLESS Encryption client parameters supplied by the server. `none` disables encry
 
 ### `flow`
 
-Optional, an empty string, `xtls-rprx-vision`, `xtls-rprx-vision-udp443`. Default is an empty string.
+Optional. Allowed values are an empty string, `xtls-rprx-vision`, or `xtls-rprx-vision-udp443`. Default is an empty string.
 
 Flow control mode. Vision requires TLS 1.3 or REALITY, disallows `transport` and `multiplex`, and requires `packet_encoding` to be `xudp`.
 
@@ -46,7 +46,7 @@ Multiplex TCP and UDP. Requires a sing-box server. See [Multiplexing](transport.
 
 ### `packet_encoding`
 
-Optional, `xudp`, an empty string. Default is `xudp`.
+Optional. Allowed values are `xudp` or an empty string. Default is `xudp`.
 
 UDP encoding. `xudp` supports multiple destinations. An empty string limits each session to one destination. Ignored with `multiplex` enabled.
 

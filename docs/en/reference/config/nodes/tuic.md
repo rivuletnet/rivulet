@@ -32,7 +32,7 @@ User UUID.
 
 ### `congestion_control`
 
-Optional, `cubic`, `new_reno`, `bbr`. Default is `cubic`.
+Optional. Allowed values are `cubic`, `new_reno`, or `bbr`. Default is `cubic`.
 
 QUIC congestion control algorithm.
 
@@ -44,7 +44,7 @@ Interval between heartbeats.
 
 ### `udp_relay_mode`
 
-Optional, `native`, `quic`. Default is `native`.
+Optional. Allowed values are `native` or `quic`. Default is `native`.
 
 UDP delivery mode. `native` uses QUIC datagrams without retransmission. `quic` delivers each datagram reliably at higher cost.
 

@@ -95,11 +95,11 @@ Name referenced by `rule_set`.
 
 ### `type`
 
-Optional, `local`, `remote`. Default is `local`.
+Optional. Allowed values are `local` or `remote`. Default is `local`.
 
 ### `format`
 
-Required, `source`, `binary`, `json`, `srs`, `mihomo-yaml`, `mihomo-text`, `mihomo-mrs`, `surge-domain`.
+Required. Allowed values are `source`, `binary`, `json`, `srs`, `mihomo-yaml`, `mihomo-text`, `mihomo-mrs`, or `surge-domain`.
 
 File format. Must match the file. `source` means sing-box JSON source (versions 1–5), `binary` means sing-box `.srs`. `json` and `srs` are their older spellings. `mihomo-yaml`, `mihomo-text`, and `mihomo-mrs` denote mihomo sets. `surge-domain` denotes a Surge domain list.
 
@@ -111,7 +111,7 @@ File path. Relative paths start at the configuration directory.
 
 ### `behavior`
 
-Conditionally required, `domain`, `ipcidr`, `classical`.
+Conditionally required. Allowed values are `domain`, `ipcidr`, or `classical`.
 
 Content type for mihomo sets. Required for `mihomo-yaml` and `mihomo-text`. Optional for `mihomo-mrs`, where it must match the file and cannot be `classical`. Invalid for other formats.
 

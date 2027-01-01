@@ -32,7 +32,7 @@ Request hostname. Defaults to the TLS server name or node address.
 
 ### `http_version`
 
-Conditionally required, `h2`, `h3`. Default is `h3`.
+Conditionally required. Allowed values are `h2` or `h3`. Default is `h3`.
 
 HTTP version. Use `h2` for HTTP/2 or `h3` for HTTP/3. HTTP/3 does not support `detour`.
 

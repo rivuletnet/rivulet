@@ -14,7 +14,7 @@ Shadowsocks is an encrypted TCP and UDP proxy protocol that uses a pre-shared ke
 
 ### `method`
 
-Required, `2022-blake3-aes-128-gcm`, `2022-blake3-aes-256-gcm`, `2022-blake3-chacha20-poly1305`, `aes-128-gcm`, `aes-256-gcm`, `chacha20-ietf-poly1305`.
+Required. Allowed values are `2022-blake3-aes-128-gcm`, `2022-blake3-aes-256-gcm`, `2022-blake3-chacha20-poly1305`, `aes-128-gcm`, `aes-256-gcm`, or `chacha20-ietf-poly1305`.
 
 Cipher. Legacy stream ciphers are unsupported.
 
@@ -32,7 +32,7 @@ Multiplex TCP and UDP on a sing-box server. Incompatible with `udp_over_tcp`. Se
 
 ### `plugin`
 
-Optional, `obfs-local`, `simple-obfs`, `v2ray-plugin`.
+Optional. Allowed values are `obfs-local`, `simple-obfs`, or `v2ray-plugin`.
 
 Built-in plugin. `obfs-local` and `simple-obfs` are equivalent. `v2ray-plugin` supports only WebSocket mode.
 

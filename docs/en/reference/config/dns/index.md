@@ -109,7 +109,7 @@ DNS servers.
 
 ### `strategy`
 
-Optional, `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, `ipv6_only`. Default is `prefer_ipv4`.
+Optional. Allowed values are `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, or `ipv6_only`. Default is `prefer_ipv4`.
 
 Address family selection for all connections.
 

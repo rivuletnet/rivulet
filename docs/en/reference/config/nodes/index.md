@@ -53,7 +53,7 @@ Name, address, previous hop, and TLS use [common parameters](common.md). VLESS, 
 
 ## Connection options
 
-Beyond addresses and credentials, node parameters determine how to reach a server. These options are all optional. Except for the previous hop and trusted certificates, each requires corresponding server settings.
+Beyond addresses and credentials, node parameters determine how to reach a server. You can omit all of these settings. Except for the previous hop and trusted certificates, each requires corresponding server settings.
 
 | Goal | Setting | Protocols |
 | --- | --- | --- |

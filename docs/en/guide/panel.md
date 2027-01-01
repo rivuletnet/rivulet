@@ -2,7 +2,7 @@
 
 The kernel serves a browser-based panel with features similar to the app. Use it for headless servers or on devices without Rivulet installed. The panel is off by default and requires sign-in when enabled.
 
-## What agents can do
+## What the panel can do
 
 The panel includes Overview, Node, Rules, Configuration, Insights, Logs, Tailscale, and Device Settings. Depending on your access level, you can inspect status and connections, switch nodes, test latency, edit configurations and rules, apply temporary changes, and restore earlier revisions.
 

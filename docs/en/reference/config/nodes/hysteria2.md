@@ -20,7 +20,7 @@ Password. For userpass authentication, enter `username:password`.
 
 ### `congestion`
 
-Optional, `bbr`, `reno`. Default is `bbr`.
+Optional. Allowed values are `bbr` or `reno`. Default is `bbr`.
 
 Upload congestion control algorithm. With `up_mbps` set, this applies only if the server requests automatic rate control.
 

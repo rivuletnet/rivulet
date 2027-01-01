@@ -14,7 +14,7 @@ Naive makes traffic resemble HTTPS requests from Chrome and defaults to HTTP/2. 
 
 ### `http_version`
 
-Optional, `h2`, `h3`. Default is `h2`.
+Optional. Allowed values are `h2` or `h3`. Default is `h2`.
 
 HTTP version. Use `h2` for HTTP/2 or `h3` for HTTP/3. HTTP/3 does not support `detour`.
 

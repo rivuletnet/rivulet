@@ -32,11 +32,11 @@ Routing rules select the outbound route by default. With `detour` set, the speci
 
 Required, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Server name used by DNS rules, server groups, and other DNS settings.
 
 ### `type`
 
-Required, `udp`, `tcp`, `dot`, `doh`.
+Required. Allowed values are `udp`, `tcp`, `dot`, or `doh`.
 
 ### `server`
 
@@ -46,7 +46,7 @@ Server IP address or hostname. By default, the current network resolves hostname
 
 ### `bootstrap`
 
-Optional, string or an array of the same type.
+Optional, string or array of strings.
 
 IP addresses for the server name or another resolver to look it up. Invalid if `server` is an IP address or `detour` is set.
 
@@ -231,7 +231,7 @@ Any condition in this set can match.
 
 ### `ip_cidr`
 
-String or an array of the same type.
+String or array of strings.
 
 Address falls within this range.
 
@@ -249,7 +249,7 @@ Match when the nested condition fails.
 
 ### `rule_set`
 
-String or an array of the same type.
+String or array of strings.
 
 Rule set name. Only IP entries apply.
 

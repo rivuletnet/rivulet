@@ -114,7 +114,7 @@ Changes to `state_directory`, `control_url`, `hostname`, `ephemeral`, trusted ce
 
 Required, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Endpoint name used by routing rules, groups, device settings, and the command line.
 
 ### `accept_routes`
 
@@ -154,7 +154,7 @@ Additional trusted CA certificate for self-hosted control servers and DERP relay
 
 #### `tls.certificate`
 
-Optional, string or an array of the same type.
+Optional, string or array of strings.
 
 Additional trusted CA certificate in PEM format, as one string or an array of lines. Use for self-signed certificates or a private CA.
 

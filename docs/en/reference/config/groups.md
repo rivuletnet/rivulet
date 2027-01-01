@@ -49,7 +49,7 @@ On first use, the group selects `default` or the first member if omitted. Later 
 
 If the selected member disappears, a manual group uses the explicit `default`, even if it's Direct. Otherwise it takes the first member that won't connect directly. If there is none, it rejects the connection. When the original member returns, the group restores that selection unless you chose another member in the meantime.
 
-Switch in Node in the app or run `rivulet groups select GROUP MEMBER`.
+Open Node in the app to switch members, or run `rivulet groups select GROUP MEMBER`.
 
 ## Automatic selection
 
@@ -85,7 +85,7 @@ Group name used by rules, the final route, other groups, and the CLI.
 
 ### `type`
 
-Optional, `selector`, `urltest`, `fallback`. Default is `selector`.
+Optional. Allowed values are `selector`, `urltest`, or `fallback`. Default is `selector`.
 
 ### `members`
 
@@ -113,7 +113,7 @@ Include only nodes whose original names match this regular expression.
 
 #### `members[].sort`
 
-Optional, `original`, `name`. Default is `original`.
+Optional. Allowed values are `original` or `name`. Default is `original`.
 
 Sort order for these nodes.
 

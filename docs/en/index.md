@@ -33,7 +33,7 @@ Choose how to capture traffic during setup. Use TUN for all apps or the system p
 
 ## Check the connection
 
-Open a website in your browser. When traffic appears on the home screen, Rivulet is handling your connections. If the site won't load, follow the [troubleshooting steps in Connections](guide/connections.md#when-a-site-wont-load).
+Open a website in your browser. When traffic appears on the home screen, Rivulet is handling your connections. If the site won't load, follow the [troubleshooting steps in Connections](guide/connections.md#when-a-site-won-t-load).
 
 You're ready for everyday use. To customize your setup, start with these topics in order.
 

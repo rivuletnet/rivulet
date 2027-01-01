@@ -1,6 +1,6 @@
 # Command-line reference
 
-`rivulet run` starts the kernel. Most other commands inspect or control a running kernel. The CLI, including help and output, is in English. This page lists all commands and explains behavior and limits beyond `--help`. Follow the links to feature guides for background and usage. Run `rivulet <command> --help` for options. For scripts and clients, see [Control interface](control.md).
+`rivulet run` starts the kernel. Most other commands inspect or control a running kernel. CLI help and output are in English. This page lists all commands and explains behavior and limits beyond `--help`. Follow the links to feature guides for background and usage. Run `rivulet <command> --help` for options. For scripts and clients, see [Control interface](control.md).
 
 By default, the system service requires privileges for both queries and changes. Prefix `rivulet` with `sudo` on Linux and macOS, or use an administrator terminal on Windows. Administrators can grant specific users full control through `control.unix_users` in [Device settings](device.md#control-interface).
 

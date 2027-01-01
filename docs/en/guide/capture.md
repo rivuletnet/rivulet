@@ -90,7 +90,7 @@ Forwarding depends on the protocol and the destination selected by rules.
 
 - Most proxy nodes cannot forward ping. To check whether a proxied site works, use [`rivulet diagnose`](connections.md#make-a-test-connection).
 - Other IP protocols match no `network` condition. Use `ip_protocol`.
-- When several apps use the same other IP protocol with one host, replies may reach the wrong app. For example, two GRE tunnels to one host cannot run together.
+- For other IP protocols, replies may reach the wrong app if multiple apps use the same protocol with one host. For example, two GRE tunnels to one host cannot run together.
 - Rejected UDP, ping, and other protocol traffic is logged only once per 60 seconds. Configuration changes, node switches, or network changes trigger reevaluation.
 
 ### Strict routing

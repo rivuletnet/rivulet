@@ -38,13 +38,13 @@ DNS rules add two conditions.
 
 ### `query_type`
 
-String, integer,  or an array of these values.
+String, integer, or an array of these values.
 
 Record type by name or number, such as `A`, `AAAA`, or `HTTPS`.
 
 ### `origin`
 
-`hijack`, `route`, `outbound`,  or an array of these values.
+`hijack`, `route`, `outbound`, or an array of these values.
 
 Query origin. `hijack` indicates app queries, `route` indicates resolution for routing, and `outbound` indicates resolution to reach a node or direct destination.
 
@@ -102,7 +102,7 @@ Rule name shown in diagnostics and statistics. Names must be unique to edit rule
 
 ### `action`
 
-Optional, `route`, `reject`. Default is `route`.
+Optional. Allowed values are `route` or `reject`. Default is `route`.
 
 Action on match. `route` sends the query to `server` and `reject` blocks it.
 
@@ -114,7 +114,7 @@ Name of the DNS server to answer the query. Required when `action` is `route`.
 
 ### `method`
 
-Optional, `refused`, `drop`. Default is `refused`.
+Optional. Allowed values are `refused` or `drop`. Default is `refused`.
 
 Rejection method for `reject` only. `refused` returns REFUSED and `drop` sends no answer.
 

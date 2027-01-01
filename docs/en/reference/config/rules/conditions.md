@@ -16,31 +16,31 @@ Match the destination name without resolving it. Matching ignores case. These ar
 
 ### `domain`
 
-String or an array of the same type.
+String or array of strings.
 
 Exact domain match.
 
 ### `domain_suffix`
 
-String or an array of the same type.
+String or array of strings.
 
 This domain and all its subdomains. `example.com` matches itself and `a.example.com` but excludes `badexample.com`. A leading dot, as in `.example.com`, makes no difference.
 
 ### `domain_keyword`
 
-String or an array of the same type.
+String or array of strings.
 
 The domain contains this text.
 
 ### `domain_wildcard`
 
-String or an array of the same type.
+String or array of strings.
 
 The domain matches this wildcard pattern. `*` matches any number of characters including dots. `?` matches one character.
 
 ### `domain_regex`
 
-String or an array of the same type.
+String or array of strings.
 
 The domain matches this regular expression. Use syntax supported by both Go and Rust.
 
@@ -69,7 +69,7 @@ Match the destination address. A domain destination remains unresolved by defaul
 
 ### `ip_cidr`
 
-String or an array of the same type.
+String or array of strings.
 
 Destination IP belongs to this range or matches a single IP. For domains the result depends on the rule's `resolve` setting.
 
@@ -93,19 +93,19 @@ Private ranges are `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and `fc00::/
 
 ### `network`
 
-`tcp`, `udp`, `icmp`,  or an array of these values.
+`tcp`, `udp`, `icmp`, or an array of these values.
 
 Transport protocol.
 
 ### `port`
 
-Integer or an array of the same type.
+Integer or array of integers.
 
 Destination port.
 
 ### `port_range`
 
-String or an array of the same type.
+String or array of strings.
 
 Inclusive destination port range in `"start:end"` form. Either end may be omitted, as in `":1024"` or `"8000:"`.
 
@@ -117,7 +117,7 @@ Application protocol detected from the first data sent.
 
 ### `ip_protocol`
 
-String, integer,  or an array of these values.
+String, integer, or an array of these values.
 
 IP protocol by name or number, such as `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `esp`, or `sctp`. IPv6 ping uses `icmpv6`.
 
@@ -210,13 +210,13 @@ Match the network the device is on, independently of the `network` transport con
 
 ### `network_type`
 
-`wifi`, `wired`, `cellular`, `other`,  or an array of these values.
+`wifi`, `wired`, `cellular`, `other`, or an array of these values.
 
 Current network type. Wi-Fi, wired, cellular, or other.
 
 ### `wifi_ssid`
 
-String or an array of the same type.
+String or array of strings.
 
 Exact, case-sensitive name of the current Wi-Fi network.
 
@@ -224,7 +224,7 @@ Exact, case-sensitive name of the current Wi-Fi network.
 
 Reading Wi-Fi names requires location permission on macOS and Android. Linux and iOS need no such permission. The Windows app displays the Wi-Fi name, but the kernel cannot route by it. `network_type` needs no location permission.
 
-On wired or cellular networks, `wifi_ssid` fails and its negation matches. When the name is unreadable or the current network is unknown, both fail.
+On wired or cellular networks, `wifi_ssid` fails and its negation with `not` matches. When the name is unreadable or the current network is unknown, both fail.
 
 ## Source
 
@@ -234,19 +234,19 @@ Match where a connection came from, typically when serving a LAN proxy or forwar
 
 ### `inbound`
 
-String or an array of the same type.
+String or array of strings.
 
 Name of the incoming listener or endpoint.
 
 ### `auth_user`
 
-String or an array of the same type.
+String or array of strings.
 
 Username the client used to authenticate with the listener.
 
 ### `source_ip_cidr`
 
-String or an array of the same type.
+String or array of strings.
 
 Source IP belongs to this range.
 
@@ -258,13 +258,13 @@ Whether the source address is private.
 
 ### `source_port`
 
-Integer or an array of the same type.
+Integer or array of integers.
 
 Source port.
 
 ### `source_port_range`
 
-String or an array of the same type.
+String or array of strings.
 
 Source port range in the same format as `port_range`.
 
@@ -288,13 +288,13 @@ Local apps use the virtual interface or loopback address as the source. `auth_us
 
 ### `rule_set`
 
-String or an array of the same type.
+String or array of strings.
 
 Rule set name. Matches if the set matches.
 
 ### `preferred_by`
 
-String or an array of the same type.
+String or array of strings.
 
 Endpoint name. Matches destinations in its scope. Tailscale covers peer addresses and MagicDNS names, plus accepted subnets.
 
@@ -312,7 +312,7 @@ For LAN and Tailscale, only blocking rules (`"action": "reject"` including `drop
 
 ### `mode`
 
-String or an array of the same type.
+String or array of strings.
 
 Current mode. Defaults to `rule`. Change with `rivulet mode <mode>`.
 

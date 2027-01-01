@@ -143,7 +143,7 @@ Interface MTU. iOS automatically lowers values above its system limit.
 
 Optional, string.
 
-Name used by rules, `detour`, groups, and the command line to refer to this node.
+Listener name used by routing rules to identify traffic entering through TUN.
 
 ### `tun.route_address`
 
@@ -314,7 +314,7 @@ Accounts for the web panel and remote control.
 
 #### `accounts[].level`
 
-Required, `read_only`, `test_traffic`, `modify_state`, `destructive`.
+Required. Allowed values are `read_only`, `test_traffic`, `modify_state`, or `destructive`.
 
 Allowed operations. Each level includes the preceding one. `read_only` permits viewing, `test_traffic` adds latency tests and diagnostics, `modify_state` adds node selection and configuration changes, and `destructive` adds disconnecting connections.
 
