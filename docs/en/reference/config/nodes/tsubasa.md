@@ -1,6 +1,6 @@
 # Tsubasa
 
-Tsubasa connects over UDP by default. Rivulet implements [protocol v2](https://github.com/AFK-in-RL/tsubasa/blob/v314.03/PROTOCOL.md), introduced in `tsubasa-tun` build 310, with IPv4 and dual-stack tunnels. By default, if the server enables `-streams`, it opens each TCP connection on your behalf. Otherwise the tunnel carries TCP as IP packets.
+Tsubasa connects over UDP by default. Rivulet implements [protocol v2](https://github.com/AFK-in-RL/tsubasa/blob/v314.72/PROTOCOL.md), introduced in `tsubasa-tun` build 310, with IPv4 and dual-stack tunnels. By default, if the server enables `-streams`, it opens each TCP connection on your behalf. Otherwise the tunnel carries TCP as IP packets.
 
 If you have a [`tsubasa://` link](#share-links), [import it](../../../guide/import.md) and add the node to an existing group. To send only certain sites through Tsubasa, set that node as their destination in [Rules](../rules/index.md) and leave the remaining rules in place. Open a site and check [Connections](../../../guide/connections.md) to see which rule matched and which node handled it.
 
@@ -119,7 +119,7 @@ With `look` enabled, Rivulet uses only a modern browser-style handshake. If the 
 
 IP packets inside the tunnel are limited to 1,380 bytes. With UDP as the outer transport on Linux and Android, Rivulet reads the system path MTU at connection time and disables outer IP fragmentation. If the MTU is unavailable, it assumes a maximum outer IP packet size of 1,280 bytes. All paths use the smallest limit among them.
 
-Rivulet adjusts subsequent IP fragments, recovery frames, and new reliable stream data to the server's advertised size limit and ranges to avoid, padding before encryption as needed. Retransmissions preserve the segmentation of numbered stream data. Rivulet does not actively probe for large packets silently dropped along the path, so it may miss the largest usable size on such links.
+Rivulet adjusts subsequent IP fragments, recovery frames, and new reliable stream data to the server's advertised size limit and ranges to avoid, padding before encryption as needed. Retransmissions preserve the segmentation of numbered stream data. When both ends use short headers, Rivulet reports repeated drops of packets of a particular size and sends probes at the server’s request. Measurements start over when the network or local port changes.
 
 ## Reliable streams for TCP
 
@@ -144,7 +144,9 @@ This example requires reliable streams on the server (for example, `tsubasa-tun 
 ]
 ```
 
-Reliable streams use the long format with independent ordering and receive windows per stream. They support half-closes, retransmission, and receiver-side error correction. `fec` controls recovery for IP packets. Streams use their own acknowledgments and recovery. The short format, UDP within streams, and resuming across sleep are currently disabled.
+Rivulet uses short headers when both ends support them and keeps the long format with older servers. Each stream has its own ordering and receive window. Streams support half-closes, retransmission, and receiver-side error correction. `fec` controls recovery for IP packets. Streams use their own acknowledgments and recovery. Acknowledgments can carry compact path reports when both ends support them. UDP still travels as IP packets.
+
+With a direct UDP connection to the server, Rivulet checks whether the original session is still available after sleep or a network outage. If the server confirms it, streams resume where they left off. Rivulet waits up to 24 hours if both ends negotiated extended retention, or up to two minutes otherwise. If the server closed the session or the timeout expires, existing connections end. This does not apply to relays, the QUIC handshake disguise or simulated TCP.
 
 To diagnose stalls, temporarily start the client with `RIVULET_TSUBASA_DIAG=1 rivulet run`. On standard error, `TSUBASA_UPLOAD` reports cumulative time blocked by the send window, acknowledgments, and retransmissions per tunnel. `TSUBASA_RX` breaks down received volume and time spent on recovery by interval. Remove the variable after testing because diagnostics affect performance.
 
@@ -187,6 +189,8 @@ If the server has both IPv4 and IPv6 addresses, or other hosts forward UDP to it
 All entry points must reach the same server. Add separate nodes for independent servers.
 
 Rivulet tries the primary entry point first, starting another attempt every 250 ms. The first handshake to finish establishes the session. Other paths join after server confirmation. Paths with lower latency and less loss carry more traffic. If a path fails, the others keep carrying traffic until it recovers.
+
+On plain UDP, if downloads slow down and packet loss rises on all active paths for a sustained period, Rivulet tries a new local port on one path at a time. It switches only after a valid response and returns to the previous port if throughput does not improve. The session and server address stay the same.
 
 ## Multiple devices
 
