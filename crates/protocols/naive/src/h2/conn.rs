@@ -922,16 +922,21 @@ impl Shared {
     // Returns credit to the connection first, then the stream
     // (`SpdySession::IncreaseRecvWindowSize`, `SpdyStream::IncreaseRecvWindowSize`).
     fn consume(&self, st: &mut State, id: Option<u32>, n: i64) {
-        if n <= 0 {
+        // A final DATA frame can exhaust the connection after another
+        // stream made a small read. No further consume call is guaranteed.
+        let exhausted = st.conn_peer_avail == 0;
+        if n == 0 && !(exhausted && st.conn_unacked > 0) {
             return;
         }
         let now = Instant::now();
         st.conn_unacked += n;
-        if self.windows.update_due(
-            self.windows.conn,
-            st.conn_unacked,
-            now - st.conn_last_update,
-        ) {
+        if exhausted
+            || self.windows.update_due(
+                self.windows.conn,
+                st.conn_unacked,
+                now - st.conn_last_update,
+            )
+        {
             st.conn_last_update = now;
             let mut wire = Vec::with_capacity(13);
             frame::push(
@@ -944,6 +949,9 @@ impl Shared {
             st.conn_peer_avail += st.conn_unacked;
             st.conn_unacked = 0;
             self.push_control(st, &wire);
+        }
+        if n == 0 {
+            return;
         }
         let Some(id) = id else { return };
         let Some(s) = st.streams.get_mut(&id) else {
@@ -1790,6 +1798,29 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn a_busy_stream_can_reuse_the_last_frame_beside_stalled_readers() {
+        for read_first in [false, true] {
+            let shared = receiving(3, Windows::COMPACT);
+            data(&shared, 5, 42);
+            if read_first {
+                read_data(&shared, 5, 42);
+            }
+            // Two stalled readers occupy everything but one frame.
+            for i in 0..255 {
+                data(&shared, if i < 128 { 1 } else { 3 }, 0);
+            }
+            if !read_first {
+                read_data(&shared, 5, 42);
+            }
+            for _ in 0..3 {
+                assert_eq!(shared.lock().conn_peer_avail, frame::MAX_FRAME as i64);
+                data(&shared, 5, 42);
+                read_data(&shared, 5, 42);
+            }
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn compact_slow_readers_only_return_consumed_credit() {
         let shared = receiving(2, Windows::COMPACT);
         for byte in 0..128 {
@@ -1807,7 +1838,8 @@ mod tests {
             read_data(&shared, 1, byte);
         }
         let st = shared.lock();
-        assert_eq!(st.conn_peer_avail, 512 << 10);
+        assert_eq!(st.conn_peer_avail, frame::MAX_FRAME as i64);
+        assert_eq!(st.conn_peer_avail + st.conn_unacked, 512 << 10);
         assert_eq!(st.streams[&1].peer_avail, 512 << 10);
         assert_eq!(st.streams[&3].peer_avail, 0);
         assert_eq!(st.control.len(), 3);
