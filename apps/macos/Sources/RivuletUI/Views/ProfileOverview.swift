@@ -224,9 +224,9 @@ extension ProfileDifference.Section {
         case .nodes: L("节点列表标题")
         case .groups: L("组列表")
         case .rules: TextTable.text(.word, "mode.rule")
-        case .ruleSets: TextTable.text(.objectKind, "rule_set")
+        case .ruleSets: L("规则集列表")
         case .subscriptions: L("节点来源")
-        case .endpoints: TextTable.text(.objectKind, "endpoint")
+        case .endpoints: L("端点列表")
         case .dns: "DNS"
         case .final: L("默认去向")
         case .managed: L("订阅地址")

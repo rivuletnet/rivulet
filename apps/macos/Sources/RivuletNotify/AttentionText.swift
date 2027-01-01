@@ -78,10 +78,10 @@ public enum NotificationTopic: String, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .nodes: L("节点和组")
-        case .network: TextTable.text(.objectKind, "network")
+        case .network: L("网络标题")
         case .capture: L("接管")
-        case .subscriptions: TextTable.text(.objectKind, "subscription")
-        case .ruleSets: TextTable.text(.objectKind, "rule_set")
+        case .subscriptions: L("订阅列表")
+        case .ruleSets: L("规则集列表")
         case .tailscale: "Tailscale"
         case .tellsWhy: TextTable.text(.level, "tells_why")
         case .devices: L("有设备在查看")

@@ -11,7 +11,7 @@ public final class RulesModel {
         public var label: String {
             switch self {
             case .rules: TextTable.text(.word, "mode.rule")
-            case .ruleSets: TextTable.text(.objectKind, "rule_set")
+            case .ruleSets: L("规则集列表")
             }
         }
     }

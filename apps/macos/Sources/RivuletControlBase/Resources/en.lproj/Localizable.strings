@@ -1527,6 +1527,7 @@
 "端口不符" = "Port mismatch";
 "端口映射" = "Port mapping";
 "端口范围" = "Port range";
+"端点列表" = "Endpoints";
 "端点已写入，本机设置未保存。" = "Endpoint saved. Local settings were not saved.";
 "端点已变更，或有临时修改。请核对当前配置。" = "Endpoint changed or temporary changes exist. Check the current configuration.";
 "端点已变更，请重新打开设置。" = "Endpoint changed. Reopen settings.";
@@ -1633,6 +1634,7 @@
 "网络协议" = "Network protocol";
 "网络变化" = "Network change";
 "网络是 %@" = "Network: %@";
+"网络标题" = "Network";
 "网络端点" = "Endpoints";
 "网络类型" = "Network type";
 "网速" = "Speed";
@@ -1691,6 +1693,7 @@
 "规则详情" = "Rule details";
 "规则集 %@ 更新失败：%@" = "Rule set %@ update failed: %@";
 "规则集 %@ 的" = "rule set %@ ";
+"规则集列表" = "Rule sets";
 "规则集已变更或有临时修改，请先核对配置。" = "Rule set changed or temporary changes exist. Check the configuration.";
 "规则集更新失败，正在使用缓存" = "Rule set update failed. Using the cached copy.";
 "规则集目录变了" = "Rule set directory changed";
@@ -1705,6 +1708,7 @@
 "警告" = "Warning";
 "订阅 %@ 跳过 %@ 个节点 · %@" = "Subscription %@ skipped nodes: %@ · %@";
 "订阅 · " = "Subscription · ";
+"订阅列表" = "Subscriptions";
 "订阅地址" = "subscription URL";
 "订阅地址、节点链接或配置文本" = "Subscription URL, node link or configuration text";
 "订阅地址变了" = "Subscription URL changed";
