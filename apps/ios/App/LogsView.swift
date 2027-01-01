@@ -20,7 +20,7 @@ struct LogsView: View {
                 LateProgress().frame(maxWidth: .infinity, maxHeight: .infinity).workspacePage(.toolbar)
             }
         }
-        .navigationTitle("日志")
+        .navigationTitle(phoneText("Logs"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -74,12 +74,12 @@ private struct LogsList: View {
                 if let line = lines.first(where: { $0.entries.contains { $0.seq == sequence } }) { locate(line.id) }
                 else { selected = nil }
             }
-            .pageSearch($model.search, prompt: app.offline ? "搜索上次运行的日志" : "搜索日志", pushed: true, when: model.contextSequence == nil)
+            .pageSearch($model.search, prompt: app.offline ? phoneText("Search previous session logs") : phoneText("Search logs"), pushed: true, when: model.contextSequence == nil)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Picker("显示", selection: $model.raw) {
-                        Text("事件").tag(false)
-                        Text("原文").tag(true)
+                    Picker(phoneText("View"), selection: $model.raw) {
+                        Text(phoneText("Events")).tag(false)
+                        Text(phoneText("Raw")).tag(true)
                     }
                     .pickerStyle(.segmented).fixedSize()
                 }
@@ -87,16 +87,16 @@ private struct LogsList: View {
                     ToolbarItem(placement: .topBarTrailing) { LogFilterMenu(model: model) }
                 } else {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("返回筛选", systemImage: "arrow.uturn.backward") { model.returnToFilter() }
+                        Button(phoneText("Back to filters"), systemImage: "arrow.uturn.backward") { model.returnToFilter() }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("更多", systemImage: "ellipsis") {
-                        Button(model.paused ? "继续" : "暂停", systemImage: model.paused ? "play" : "pause") {
+                    Menu(phoneText("More"), systemImage: "ellipsis") {
+                        Button(model.paused ? phoneText("Resume") : phoneText("Pause"), systemImage: model.paused ? "play" : "pause") {
                             if model.paused { latest() } else { model.pause() }
                         }
                         .disabled(!model.paused && model.displayed.isEmpty)
-                        Button("拷贝这些日志", systemImage: "doc.on.doc") { copy([RivuletKit.LogLine.rawText(matching.map(\.0))]) }
+                        Button(phoneText("Copy these logs"), systemImage: "doc.on.doc") { copy([RivuletKit.LogLine.rawText(matching.map(\.0))]) }
                     }
                 }
             }
@@ -172,12 +172,12 @@ private struct LogsList: View {
         if app.offline, model.displayed.isEmpty {
             OfflineNote(app: app, page: .logs)
         } else if model.search.isEmpty && !model.filtered {
-            ContentUnavailableView("没有日志", object: .log)
+            ContentUnavailableView(phoneText("No logs"), object: .log)
         } else {
             ContentUnavailableView {
-                Label("没有匹配的日志", systemImage: "magnifyingglass")
+                Label(phoneText("No matching logs"), systemImage: "magnifyingglass")
             } actions: {
-                Button("清除筛选") { model.clearFilter() }
+                Button(phoneText("Clear filters")) { model.clearFilter() }
             }
         }
     }
@@ -186,10 +186,10 @@ private struct LogsList: View {
         Button(action: latest) {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down")
-                Text("最新")
+                Text(phoneText("Latest"))
                 if model.arrivals > 0 {
                     Text(model.arrivals >= 1000 ? "999+" : "+\(model.arrivals)").monospacedDigit()
-                        .accessibilityLabel("新增日志 \(model.arrivals) 条")
+                        .accessibilityLabel(phoneText("\(model.arrivals) new log entries"))
                 }
             }
             .font(.subheadline.weight(.medium))
@@ -206,7 +206,7 @@ private struct LogsList: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 if model.hasEarlier {
-                    Button(model.loadingEarlier ? "读取中…" : "更早的日志") {
+                    Button(model.loadingEarlier ? phoneText("Loading…") : phoneText("Earlier entries")) {
                         model.pause()
                         model.loadEarlier()
                     }
@@ -364,13 +364,13 @@ private struct LogLineSheet: View {
             .toolbar {
                 if let context {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("上下文") {
+                        Button(phoneText("Context")) {
                             dismiss()
                             context()
                         }
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(phoneText("Done")) { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])

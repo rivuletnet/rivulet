@@ -17,15 +17,15 @@ struct FollowSection: View {
         let f = status
         let now = Date()
         Section {
-            LabeledContent("来源") {
+            LabeledContent(phoneText("Source")) {
                 Text(DeviceLinks.source(f.source, as: f.name)).lineLimit(1).truncationMode(.middle)
             }
             if let v = f.version {
                 let ms = v.modifiedAtMs ?? v.receivedAtMs
-                LabeledContent("更新于", value: "\(ConclusionWords.clock(ms)) · \(Format.ago(ms, now: now))")
+                LabeledContent(phoneText("Updated"), value: "\(ConclusionWords.clock(ms)) · \(Format.ago(ms, now: now))")
             }
-            if let c = f.checkedAtMs { LabeledContent("检查于", value: Format.ago(c, now: now)) }
-            if f.state == .current { LabeledContent("状态", value: TextTable.text(.word, "follow_state.current")) }
+            if let c = f.checkedAtMs { LabeledContent(phoneText("Checked"), value: Format.ago(c, now: now)) }
+            if f.state == .current { LabeledContent(phoneText("Status"), value: TextTable.text(.word, "follow_state.current")) }
             if let problem = DeviceLinks.problem(f) {
                 HStack(spacing: 8) {
                     if f.state == .waiting { ProgressView().controlSize(.small) }
@@ -38,7 +38,7 @@ struct FollowSection: View {
                 .foregroundStyle(DeviceLinks.quiet(f.state) || f.state == .waiting ? Theme.t2 : Theme.reject)
             }
             if let left = f.leftOut, !left.isEmpty {
-                Text("没生效 \(left.count) 项").foregroundStyle(Theme.temporary)
+                Text(phoneText("Not applied: \(left.count)")).foregroundStyle(Theme.temporary)
                 ForEach(left, id: \.self) { l in
                     Button { open(l) } label: {
                         HStack(spacing: 8) {
@@ -58,16 +58,16 @@ struct FollowSection: View {
             }
             if !offline {
                 HStack {
-                    Button("检查") { store.updateFollow() }
+                    Button(phoneText("Check")) { store.updateFollow() }
                     if store.followBusy { ProgressView().controlSize(.small) }
                     Spacer()
-                    Button("停止跟随…", action: stop)
+                    Button(phoneText("Stop following…"), action: stop)
                 }
                 .buttonStyle(.borderless).disabled(store.followBusy)
             }
             if let error = store.followError { ProblemLine(error) }
         } header: {
-            Label("跟随", object: .followedConfig)
+            Label(phoneText("Following"), object: .followedConfig)
         }
     }
 }

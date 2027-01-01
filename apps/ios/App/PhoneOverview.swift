@@ -309,7 +309,7 @@ private struct TotalLine: View {
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + " " + value + (details.first.map { "，" + $0 } ?? ""))
+        .accessibilityLabel(title + " " + value + (details.first.map { PhoneLanguage.listSeparator + $0 } ?? ""))
     }
 }
 

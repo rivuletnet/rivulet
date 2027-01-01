@@ -45,7 +45,7 @@ struct DiscoveriesPage: View {
         .sheet(isPresented: $reporting) {
             NavigationStack {
                 StatisticsReport(store: window.store).workspacePage()
-                    .navigationTitle("诊断报告").navigationBarTitleDisplayMode(.inline).toolbar { SheetDone() }
+                    .navigationTitle(phoneText("Diagnostic report")).navigationBarTitleDisplayMode(.inline).toolbar { SheetDone() }
             }
         }
     }
@@ -54,12 +54,12 @@ struct DiscoveriesPage: View {
         let store = window.store
         let current = store.info?.network?.id
         let others = store.networks.keys.filter { $0 != current }.sorted { (store.networkName($0) ?? $0) < (store.networkName($1) ?? $1) }
-        return Menu("显示", systemImage: "ellipsis") {
+        return Menu(phoneText("View"), systemImage: "ellipsis") {
             Picker(TextTable.text(.objectKind, "network"), systemImage: "wifi", selection: Bindable(report).network) {
-                Text("全部网络").tag(String?.none)
+                Text(phoneText("All networks")).tag(String?.none)
                 ForEach([current].compactMap { $0 } + others, id: \.self) { id in Text(store.networkName(id) ?? id).tag(String?.some(id)) }
             }.pickerStyle(.inline)
-            Button("诊断报告", systemImage: "doc.text.magnifyingglass") { reporting = true }
+            Button(phoneText("Diagnostic report"), systemImage: "doc.text.magnifyingglass") { reporting = true }
         }
     }
 }
@@ -113,10 +113,10 @@ private struct DayHeader: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.onAccent)
                 .glassEffect(.regular.tint(Theme.accent).interactive(), in: Capsule())
-                .accessibilityLabel("取消选中 " + Self.time(bar)).accessibilityIdentifier("chosen-bar")
+                .accessibilityLabel(phoneText("Deselect ") + Self.time(bar)).accessibilityIdentifier("chosen-bar")
                 .transition(.inTurn)
             } else {
-                WorkspaceSegments(title: "时段", options: DiscoveryReport.Span.allCases,
+                WorkspaceSegments(title: phoneText("Time range"), options: DiscoveryReport.Span.allCases,
                                   selection: Binding(get: { report.span }, set: { report.choose($0) })) { span, active in
                     Text(span.title).font(.system(size: 14, weight: active ? .semibold : .medium)).padding(.horizontal, 10).frame(minHeight: 30)
                 }.sensoryFeedback(.selection, trigger: report.span).transition(.inTurn)
@@ -127,7 +127,13 @@ private struct DayHeader: View {
     /// `21:00–21:30`, with its day when that is not today's: `昨天`, `20日`.
     static func time(_ bar: InsightBar) -> String {
         let start = Date(timeIntervalSince1970: Double(bar.startMs) / 1000), calendar = Calendar.current
-        let day = calendar.isDateInToday(start) ? "" : calendar.isDateInYesterday(start) ? "昨天 " : "\(calendar.component(.day, from: start))日 "
+        let day: String
+        if calendar.isDateInToday(start) { day = "" }
+        else if calendar.isDateInYesterday(start) { day = phoneText("Yesterday") + " " }
+        else {
+            let style: Date.FormatStyle = PhoneLanguage.current == .zh ? .dateTime.day() : .dateTime.month(.abbreviated).day()
+            day = start.formatted(style.locale(PhoneLanguage.locale)) + " "
+        }
         return day + TimelineRows.clock(bar.startMs, seconds: false) + "–" + TimelineRows.clock(bar.startMs + bar.durationMs, seconds: false)
     }
 }
@@ -170,11 +176,11 @@ private struct BarParts: View {
         let ways = bar.outbounds ?? [], problems = report.problems(during: bar)
         VStack(alignment: .leading, spacing: 0) {
             if !problems.isEmpty {
-                PartTitle("问题").padding(.top, 14)
+                PartTitle(phoneText("Issues")).padding(.top, 14)
                 ForEach(problems, id: \.id) { ProblemRow(window: window, problem: $0, dated: true, last: $0.id == problems.last?.id) }
             }
-            PartTitle("出口").padding(.top, 14)
-            if ways.isEmpty { Text("没有流量").font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
+            PartTitle(phoneText("Exits")).padding(.top, 14)
+            if ways.isEmpty { Text(phoneText("No traffic")).font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
             ForEach(ways, id: \.outbound) { way in
                 let name = window.store.outboundName(way.outbound)
                 Button { window.choose([LinkPoint(.exit(way.outbound), name)]) } label: {
@@ -204,16 +210,16 @@ private struct DayParts: View {
         let listed = report.listed
         VStack(alignment: .leading, spacing: 0) {
             if report.loaded {
-                PartTitle("问题", more: listed.count > Self.problems ? "全部 \(listed.count)" : nil) { window.trail.append(.problems) }.padding(.top, 14)
-                if listed.isEmpty { Text("没有问题").font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
+                PartTitle(phoneText("Issues"), more: listed.count > Self.problems ? phoneText("All (\(listed.count))") : nil) { window.trail.append(.problems) }.padding(.top, 14)
+                if listed.isEmpty { Text(phoneText("No issues")).font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
                 let shown = listed.prefix(Self.problems)
                 ForEach(shown, id: \.id) { ProblemRow(window: window, problem: $0, dated: true, last: $0.id == shown.last?.id) }
             }
             ZStack(alignment: .topLeading) {
                 if report.overview != nil {
                     VStack(alignment: .leading, spacing: 0) {
-                        if report.namesApps { movers(.source, "流量最多的应用") }
-                        movers(.site, "流量最多的网站")
+                        if report.namesApps { movers(.source, phoneText("Top apps by traffic")) }
+                        movers(.site, phoneText("Top sites by traffic"))
                     }.id(DayPlot.Look(report, picked: false)).transition(.inTurn)
                 }
             }
@@ -222,8 +228,8 @@ private struct DayParts: View {
 
     @ViewBuilder private func movers(_ axis: LinkKey.Axis, _ title: String) -> some View {
         let rows = report.movers(axis, appName: window.appName)
-        PartTitle(title, more: rows.count > Self.movers ? "全部" : nil) { window.trail.append(.movers(axis)) }.padding(.top, 20)
-        if rows.isEmpty { Text("没有记录").font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
+        PartTitle(title, more: rows.count > Self.movers ? phoneText("All") : nil) { window.trail.append(.movers(axis)) }.padding(.top, 20)
+        if rows.isEmpty { Text(phoneText("No data")).font(.subheadline).foregroundStyle(Theme.t3).frame(minHeight: 44) }
         let shown = rows.prefix(Self.movers), most = max(1, rows.first?.total ?? 1)
         ForEach(shown) { MoverRow(window: window, item: $0, most: most, last: $0.id == shown.last?.id) }
     }
@@ -315,11 +321,11 @@ struct ProblemsPage: View {
             }.padding(.horizontal, 20).padding(.bottom, 28).frame(maxWidth: 820).frame(maxWidth: .infinity)
         }
         .overlay {
-            if !report.loaded { LateProgress() } else if problems.isEmpty { Text(query.isEmpty ? "没有问题" : "没有匹配的问题").font(.subheadline).foregroundStyle(Theme.t3) }
+            if !report.loaded { LateProgress() } else if problems.isEmpty { Text(query.isEmpty ? phoneText("No issues") : phoneText("No matching issues")).font(.subheadline).foregroundStyle(Theme.t3) }
         }
         .workspacePage()
-        .navigationTitle("问题").navigationBarTitleDisplayMode(.inline)
-        .pageSearch(Bindable(report).search, prompt: "搜索问题", pushed: true)
+        .navigationTitle(phoneText("Issues")).navigationBarTitleDisplayMode(.inline)
+        .pageSearch(Bindable(report).search, prompt: phoneText("Search issues"), pushed: true)
         .onDisappear { report.search = "" }
     }
 }
@@ -339,12 +345,12 @@ struct MoversPage: View {
             }.padding(.horizontal, 20).padding(.bottom, 28).frame(maxWidth: 820).frame(maxWidth: .infinity)
         }
         .overlay {
-            if report.overview == nil { LateProgress() } else if rows.isEmpty { Text(report.search.isEmpty ? "没有记录" : "没有匹配的结果").font(.subheadline).foregroundStyle(Theme.t3) }
+            if report.overview == nil { LateProgress() } else if rows.isEmpty { Text(report.search.isEmpty ? phoneText("No data") : phoneText("No matching results")).font(.subheadline).foregroundStyle(Theme.t3) }
         }
         .workspacePage()
-        .navigationTitle(axis == .source ? "流量最多的应用" : "流量最多的网站").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(axis == .source ? phoneText("Top apps by traffic") : phoneText("Top sites by traffic")).navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle(report.span.title)
-        .pageSearch(Bindable(report).search, prompt: axis == .source ? "搜索应用" : "搜索网站", pushed: true)
+        .pageSearch(Bindable(report).search, prompt: axis == .source ? phoneText("Search apps") : phoneText("Search sites"), pushed: true)
         .onDisappear { report.search = "" }
     }
 }

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>%lld active issues</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld активная проблема</string>
+            <key>few</key>
+            <string>%lld активные проблемы</string>
+            <key>many</key>
+            <string>%lld активных проблем</string>
+            <key>other</key>
+            <string>%lld активных проблем</string>
+        </dict>
+    </dict>
+    <key>%lld devices</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld устройство</string>
+            <key>few</key>
+            <string>%lld устройства</string>
+            <key>many</key>
+            <string>%lld устройств</string>
+            <key>other</key>
+            <string>%lld устройств</string>
+        </dict>
+    </dict>
+    <key>%lld peers</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld пир</string>
+            <key>few</key>
+            <string>%lld пира</string>
+            <key>many</key>
+            <string>%lld пиров</string>
+            <key>other</key>
+            <string>%lld пиров</string>
+        </dict>
+    </dict>
+    <key>%lld references</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld ссылка</string>
+            <key>few</key>
+            <string>%lld ссылки</string>
+            <key>many</key>
+            <string>%lld ссылок</string>
+            <key>other</key>
+            <string>%lld ссылок</string>
+        </dict>
+    </dict>
+    <key>%lld new log entries</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld новая запись</string>
+            <key>few</key>
+            <string>%lld новые записи</string>
+            <key>many</key>
+            <string>%lld новых записей</string>
+            <key>other</key>
+            <string>%lld новых записей</string>
+        </dict>
+    </dict>
+    <key>%lld connections</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>one</key>
+            <string>%lld подключение</string>
+            <key>few</key>
+            <string>%lld подключения</string>
+            <key>many</key>
+            <string>%lld подключений</string>
+            <key>other</key>
+            <string>%lld подключений</string>
+        </dict>
+    </dict>
+</dict>
+</plist>

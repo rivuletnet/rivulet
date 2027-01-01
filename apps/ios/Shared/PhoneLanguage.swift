@@ -36,6 +36,7 @@ enum PhoneLanguage: String, CaseIterable {
     }
 
     private static let localization = current == .zh ? "zh-Hans" : current.rawValue
+    static let listSeparator = current == .zh ? "、" : ", "
     static let locale = Locale(identifier: localization)
     static let bundle = Bundle.main.url(forResource: localization, withExtension: "lproj").flatMap(Bundle.init(url:)) ?? .main
 }

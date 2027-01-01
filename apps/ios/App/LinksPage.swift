@@ -30,7 +30,7 @@ struct LinksPage: View {
             .workspacePage()
             .navigationTitle(InsightMode.links.title).navigationBarTitleDisplayMode(.inline)
             .navigationSubtitle(state.evidenceTitle ?? "")
-            .searchable(text: $state.search, prompt: "搜索连接")
+            .searchable(text: $state.search, prompt: phoneText("Search connections"))
             .searchToolbarBehavior(.minimize)
             .autocorrectionDisabled().textInputAutocapitalization(.never)
             .toolbar {
@@ -43,13 +43,13 @@ struct LinksPage: View {
     }
 
     private var options: some View {
-        Menu("显示", systemImage: "ellipsis") {
-            Picker("排序", systemImage: "arrow.up.arrow.down", selection: $state.sort) {
+        Menu(phoneText("View"), systemImage: "ellipsis") {
+            Picker(phoneText("Sort"), systemImage: "arrow.up.arrow.down", selection: $state.sort) {
                 ForEach(LinkInvestigation.Order.allCases, id: \.self) { Text($0.label).tag($0) }
             }.pickerStyle(.menu)
             LinkCoverage(window: window, state: state, model: board.model)
             Section {
-                Button(state.paused == nil ? "暂停刷新" : "回到实时", systemImage: state.paused == nil ? "pause" : "play") {
+                Button(state.paused == nil ? phoneText("Pause updates") : phoneText("Back to live"), systemImage: state.paused == nil ? "pause" : "play") {
                     state.paused = state.paused == nil ? board.listing.frame : nil
                 }
             }
@@ -64,16 +64,16 @@ private struct LinkCoverage: View {
     let model: FlowGroupsModel
 
     static func network(_ store: KernelStore) -> String {
-        store.info?.network.map { store.networkName($0.id) ?? NetworkNames.label($0) } ?? "当前网络"
+        store.info?.network.map { store.networkName($0.id) ?? NetworkNames.label($0) } ?? phoneText("Current network")
     }
 
     var body: some View {
         Picker(TextTable.text(.objectKind, "network"), systemImage: "wifi", selection: Bindable(model).scope) {
             Text(Self.network(window.store)).tag(FlowGroupsModel.Scope.current)
-            Text("全部网络").tag(FlowGroupsModel.Scope.all)
+            Text(phoneText("All networks")).tag(FlowGroupsModel.Scope.all)
         }.pickerStyle(.menu).disabled(state.paused != nil)
-        Picker("时段", systemImage: "clock", selection: Binding(get: { state.period }, set: { state.resetTime($0) })) {
-            ForEach(LinkInvestigation.Period.allCases, id: \.self) { Text("近 \($0.rawValue / 60) 分钟").tag($0) }
+        Picker(phoneText("Time range"), systemImage: "clock", selection: Binding(get: { state.period }, set: { state.resetTime($0) })) {
+            ForEach(LinkInvestigation.Period.allCases, id: \.self) { Text(phoneText("Last \($0.rawValue / 60) min")).tag($0) }
         }.pickerStyle(.menu).disabled(state.paused != nil)
     }
 }
@@ -98,7 +98,7 @@ private struct LinkControls: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Picker("状态", selection: Binding(get: { state.status }, set: { state.selectStatus($0) })) {
+            Picker(phoneText("Status"), selection: Binding(get: { state.status }, set: { state.selectStatus($0) })) {
                 ForEach(InsightConnections.Show.allCases, id: \.self) { Text($0.title + (board.loaded ? " \(board.totals[$0] ?? 0)" : "")).tag($0) }
             }.pickerStyle(.segmented).labelsHidden()
             HStack(spacing: 10) {
@@ -135,7 +135,7 @@ private struct LinkControls: View {
             if let point {
                 Button { state.clear(axis.axis) } label: {
                     Image(systemName: "xmark").font(.caption.weight(.semibold)).padding(.horizontal, 9).frame(minHeight: 34).contentShape(Rectangle())
-                }.accessibilityLabel("移除 " + point.title).transition(.inTurn)
+                }.accessibilityLabel(phoneText("Remove ") + point.title).transition(.inTurn)
             }
         }
         .buttonStyle(.plain).font(.subheadline.weight(.medium)).lineLimit(1)
@@ -147,7 +147,7 @@ private struct LinkControls: View {
         if let paused = state.paused {
             Button { state.paused = nil } label: {
                 Label(TimelineRows.clock(paused.end, seconds: true), systemImage: "pause.fill").frame(minHeight: 34).contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(Theme.accentText).font(.footnote.monospacedDigit()).fixedSize().accessibilityHint("回到实时")
+            }.buttonStyle(.plain).foregroundStyle(Theme.accentText).font(.footnote.monospacedDigit()).fixedSize().accessibilityHint(phoneText("Back to live"))
         } else if board.loaded {
             VStack(alignment: .trailing, spacing: 1) {
                 RateText(up: false, rate: board.moving.down)
@@ -382,8 +382,8 @@ private struct LinkRows: View {
     /// What the list covers, where it ends.
     private func end(_ listing: LinkListing) -> some View {
         VStack(spacing: 4) {
-            Text((board.model.network == nil ? "全部网络" : LinkCoverage.network(window.store)) + " · 近 \(state.period.rawValue / 60) 分钟")
-            if board.incomplete { Text(board.model.flows.unavailable ?? "未载入 \(board.model.flows.omitted) 条").foregroundStyle(Theme.reject) }
+            Text((board.model.network == nil ? phoneText("All networks") : LinkCoverage.network(window.store)) + phoneText(" · Last \(state.period.rawValue / 60) min"))
+            if board.incomplete { Text(board.model.flows.unavailable ?? phoneText("Not loaded: \(board.model.flows.omitted)")).foregroundStyle(Theme.reject) }
         }
         .font(.footnote.monospacedDigit()).foregroundStyle(Theme.t3).frame(maxWidth: .infinity).padding(.vertical, 22)
         .opacity(state.evidenceTitle == nil ? 1 : 0)
@@ -396,11 +396,11 @@ private struct LinkRows: View {
                 LateProgress()
             } else {
                 VStack(spacing: 14) {
-                    Text(flows.unavailable ?? (listing.restricted ? "没有匹配的连接" : "这段时间没有连接"))
+                    Text(flows.unavailable ?? (listing.restricted ? phoneText("No matching connections") : phoneText("No connections in this period")))
                         .foregroundStyle(flows.unavailable == nil ? Theme.t3 : Theme.reject)
-                    if let host = LinkInvestigation.host(in: state.search) { Button("测一下 " + host) { window.examine(host) } }
-                    if listing.elsewhere > 0 { Button("全部网络有 \(listing.elsewhere) 条") { board.model.scope = .all } }
-                    if listing.restricted { Button("清除筛选") { state.follow([]) } }
+                    if let host = LinkInvestigation.host(in: state.search) { Button(phoneText("Test ") + host) { window.examine(host) } }
+                    if listing.elsewhere > 0 { Button(phoneText("All networks (\(listing.elsewhere))")) { board.model.scope = .all } }
+                    if listing.restricted { Button(phoneText("Clear filters")) { state.follow([]) } }
                 }
             }
         }.font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 56)
@@ -427,7 +427,7 @@ private struct LinkRow: View, Equatable {
                         Text(trace.host.title).font(.body).foregroundStyle(Theme.t1).nameLines(typeSize)
                         HStack(spacing: 6) {
                             Circle().fill(tint).frame(width: 7, height: 7)
-                                .accessibilityLabel(trace.status == .all ? "已结束" : trace.status.title)
+                                .accessibilityLabel(trace.status == .all ? phoneText("Ended") : trace.status.title)
                             Text(words(row)).nameLines(typeSize)
                         }.font(.footnote.monospacedDigit()).foregroundStyle(Theme.t3)
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -468,7 +468,7 @@ private struct LinkRow: View, Equatable {
     @ViewBuilder private func figure(_ row: FlowRow, alignment: HorizontalAlignment) -> some View {
         switch trace.status {
         case _ where row.fellBack: Text(row.fallback).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t3)
-        case .rejected: Text("已拦截").font(.subheadline).foregroundStyle(Theme.reject)
+        case .rejected: Text(phoneText("Blocked")).font(.subheadline).foregroundStyle(Theme.reject)
         case .failed: Text(FlowFacts.failureWords(row, direct: trace.direct) + (row.count > 1 ? " \(row.times)" : "")).font(.subheadline.monospacedDigit()).foregroundStyle(trace.trouble == nil ? Theme.t2 : Theme.danger)
         case _ where order == .bytes:
             Text(Format.bytes(Double(row.downloaded &+ row.uploaded))).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t2)
@@ -515,7 +515,7 @@ private struct SubjectChooser: View {
             List {
                 let watches = window.links.watches
                 if !watches.isEmpty, query.isEmpty {
-                    Section("固定") {
+                    Section(phoneText("Pinned")) {
                         ForEach(watches) { watch in
                             row(watch.title, watch.points.count == 1 ? watch.points[0] : nil, count: board.counts[watch.id] ?? 0,
                                 on: Set(watch.id) == Set(state.current.id)) { state.follow(watch.points) }
@@ -524,7 +524,7 @@ private struct SubjectChooser: View {
                 }
                 Section {
                     if query.isEmpty {
-                        row("全部", nil, count: board.loaded ? all.reduce(0) { $0 + $1.count } : nil, on: !state.filters.contains { $0.id.axis == axis.axis }) { state.clear(axis.axis) }
+                        row(phoneText("All"), nil, count: board.loaded ? all.reduce(0) { $0 + $1.count } : nil, on: !state.filters.contains { $0.id.axis == axis.axis }) { state.clear(axis.axis) }
                     }
                     ForEach(rows) { group in
                         let on = state.filters.contains { $0.id == group.id }
@@ -536,7 +536,7 @@ private struct SubjectChooser: View {
             .listStyle(.plain)
             .overlay { if rows.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: query) } }
             .navigationTitle(axis.title).navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索" + axis.title)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: phoneText("Search: ") + axis.title)
             .autocorrectionDisabled().textInputAutocapitalization(.never)
             .toolbar { SheetDone() }
         }
@@ -579,19 +579,19 @@ struct LinkActions: View {
 
     var body: some View {
         let row = trace.row
-        Menu("只看相关连接", systemImage: "line.3.horizontal.decrease") {
+        Menu(phoneText("Show related connections only"), systemImage: "line.3.horizontal.decrease") {
             ForEach(Array(trace.path.dropFirst().enumerated()), id: \.offset) { _, point in
                 Button { window.narrow(state, to: point) } label: { Label(menu: point.title, LinkIdentity.glyph(point)) }
             }
         }
         if let target = row.targetAddress {
-            Button("拷贝目标", systemImage: "doc.on.doc") { copy([target]) }
+            Button(phoneText("Copy destination"), systemImage: "doc.on.doc") { copy([target]) }
             if row.kind != .rejected && !model.flows.store.followed {
-                Button("更改走向…", systemImage: "arrow.triangle.branch") { model.flows.beginReroute(row) }
+                Button(phoneText("Change route…"), systemImage: "arrow.triangle.branch") { model.flows.beginReroute(row) }
             }
         }
         if state.paused == nil && row.kind == .active {
-            Button("关闭连接", systemImage: "xmark.circle", role: .destructive) { model.flows.close([row]) }
+            Button(phoneText("Close connection"), systemImage: "xmark.circle", role: .destructive) { model.flows.close([row]) }
         }
     }
 }

@@ -82,6 +82,20 @@ struct ImportSource: View {
     private static func readsAtOnce(_ text: String) -> Bool { ImportModel.address(text) != nil || ShareSealed.isIn(text) }
 }
 
+/// The system paste button can be in a different language from the scanner button.
+struct InputActions<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12, content: content).fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 12, content: content)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Theme.accent)
+    }
+}
+
 /// The address of a subscription wherever one is asked for: in plain sight, typed, pasted or
 /// scanned. What comes whole goes to `found`.
 struct AddressInput: View {
@@ -93,13 +107,9 @@ struct AddressInput: View {
     @State private var scanning = false
     @State private var refused = false
     @State private var cameraFailed = false
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     static let sample = "https://sub.example.com/clash"
 
     var body: some View {
-        let buttons = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         if scanning {
             CodeScanner(sample: Screenshot.camera == "url" ? Self.sample : SampleKernel.pairingCode, found: scanned) {
                 scanning = false
@@ -116,7 +126,7 @@ struct AddressInput: View {
                 .frame(minHeight: 32)
                 .accessibilityIdentifier(id)
         }
-        buttons {
+        InputActions {
             // The system's: reading the pasteboard any other way asks each time.
             PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
                 guard let provider = providers.first else { return }
@@ -136,8 +146,6 @@ struct AddressInput: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Theme.accent)
         .listRowSeparator(.hidden, edges: .top)
         if refused { ProblemLine(text: phoneText("Camera access denied"), settings: .app) }
         if cameraFailed { ProblemLine(text: phoneText("Can’t open the camera")) }

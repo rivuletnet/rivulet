@@ -81,7 +81,7 @@ struct PairView: View {
                     .focused($typing).privacySensitive()
                     .accessibilityIdentifier("pair-code")
             }
-            HStack(spacing: 12) {
+            InputActions {
                 // The system's: reading the pasteboard any other way asks each time.
                 PasteButton(payloadType: String.self) { texts in
                     guard let text = texts.first else { return }
@@ -104,9 +104,7 @@ struct PairView: View {
                     }
                     .disabled(model.busy).accessibilityElement(children: .combine)
                 }
-                Spacer(minLength: 0)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Theme.accent)
         } header: {
             Text(phoneText("Pairing code"))
         } footer: {

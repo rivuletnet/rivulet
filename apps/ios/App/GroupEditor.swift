@@ -41,34 +41,34 @@ struct GroupEditor: View {
         let references = initial.references(in: model.effective)
         List {
             Section {
-                LabeledContent("名字") {
-                    TextField("名字", text: $draft.name, prompt: Text("组名"))
+                LabeledContent(phoneText("Name")) {
+                    TextField(phoneText("Name"), text: $draft.name, prompt: Text(phoneText("Group name")))
                         .multilineTextAlignment(.trailing).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
-                Picker("策略", selection: $draft.kind) {
+                Picker(phoneText("Strategy"), selection: $draft.kind) {
                     ForEach(GroupKind.knownCases, id: \.self) { Text($0.strategyName).tag($0) }
                     if case .unknown = draft.kind { Text(draft.kind.strategyName).tag(draft.kind) }
                 }
-                Picker("切换时的已有连接", selection: $draft.policy) {
-                    Text(draft.manual ? "默认 · 断开" : "默认 · 保留").tag("")
-                    Text("断开").tag("disconnect")
-                    Text("保留").tag("preserve")
-                    Text("自然结束").tag("drain")
+                Picker(phoneText("Existing connections on switch"), selection: $draft.policy) {
+                    Text(draft.manual ? phoneText("Default · Disconnect") : phoneText("Default · Keep")).tag("")
+                    Text(phoneText("Disconnect")).tag("disconnect")
+                    Text(phoneText("Keep")).tag("preserve")
+                    Text(phoneText("Let finish")).tag("drain")
                 }
                 if !draft.manual {
-                    figure("探测间隔") { TextField("探测间隔", text: $draft.interval) }
+                    figure(phoneText("Probe interval")) { TextField(phoneText("Probe interval"), text: $draft.interval) }
                     if draft.kind == .urltest {
-                        figure("切换阈值（ms）") {
-                            TextField("切换阈值", value: $draft.tolerance, format: .number).keyboardType(.numberPad)
+                        figure(phoneText("Switch threshold (ms)")) {
+                            TextField(phoneText("Switch threshold"), value: $draft.tolerance, format: .number).keyboardType(.numberPad)
                         }
                     }
-                    figure("闲置后暂停探测") { TextField("闲置后暂停探测", text: $draft.idle) }
+                    figure(phoneText("Pause probes after inactivity")) { TextField(phoneText("Pause probes after inactivity"), text: $draft.idle) }
                 }
                 if !references.isEmpty {
                     DisclosureGroup {
                         ForEach(references, id: \.self) { Text($0).foregroundStyle(Theme.t2) }
                     } label: {
-                        LabeledContent(draft.renamed ? "同步更新引用" : "引用", value: "\(references.count) 处")
+                        LabeledContent(draft.renamed ? phoneText("Update references too") : phoneText("References"), value: phoneText("\(references.count) references"))
                     }
                 }
             }
@@ -89,21 +89,21 @@ struct GroupEditor: View {
                         }
                     }
                 }
-                Button("添加成员", systemImage: "plus.circle.fill") {
+                Button(phoneText("Add member"), systemImage: "plus.circle.fill") {
                     library = LibraryFilter()
                     choosing = true
                 }
                 .foregroundStyle(Theme.accentText)
             } header: {
                 HStack {
-                    Text("成员 \(draft.rows.count)")
+                    Text(phoneText("Members (\(draft.rows.count))"))
                     Spacer()
-                    if draft.manual && !draft.members.isEmpty { Text("默认").padding(.trailing, 44) }
+                    if draft.manual && !draft.members.isEmpty { Text(phoneText("Default")).padding(.trailing, 44) }
                 }
             }
             .listRowBackground(WorkspaceRow())
             if let tag = initial.original {
-                Section { Button("删除组…", role: .destructive) { delete(tag) } }
+                Section { Button(phoneText("Delete group…"), role: .destructive) { delete(tag) } }
                     .listRowBackground(WorkspaceRow())
             }
         }
@@ -112,7 +112,7 @@ struct GroupEditor: View {
         .scrollContentBackground(.hidden)
         .disabled(busy)
         .safeAreaInset(edge: .bottom, spacing: 0) { status }
-        .navigationTitle(initial.original == nil ? "新建组" : "编辑组")
+        .navigationTitle(initial.original == nil ? phoneText("New group") : phoneText("Edit group"))
         .navigationBarBackButtonHidden(changed)
         .toolbar {
             if changed {
@@ -121,7 +121,7 @@ struct GroupEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     let writable = model.fromFile && initial.original.map(model.inFile) ?? true
-                    EditorSave(title: "保存", writable: writable, temporary: model.store.runs, enabled: !busy && problem == nil, busy: busy) { mode, duration in
+                    EditorSave(title: phoneText("Save"), writable: writable, temporary: model.store.runs, enabled: !busy && problem == nil, busy: busy) { mode, duration in
                         if let duration { model.editing?.duration = duration }
                         save(mode)
                     }
@@ -135,8 +135,8 @@ struct GroupEditor: View {
             if let source = draft.sources.first(where: { $0.id == filtering }) {
                 NavigationStack {
                     List { SourceFilters(model: model, draft: $draft, source: source) }
-                        .navigationTitle("筛选节点").navigationBarTitleDisplayMode(.inline)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { filtering = nil } } }
+                        .navigationTitle(phoneText("Filter nodes")).navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(phoneText("Done")) { filtering = nil } } }
                 }
                 .presentationDetents([.medium, .large])
             }
@@ -176,7 +176,7 @@ struct GroupEditor: View {
                     .foregroundStyle(source.include.isEmpty && source.exclude.isEmpty ? Color.secondary.opacity(0.7) : Theme.accentText)
                     .frame(width: 34, height: 34).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel("筛选节点，" + source.name)
+            .buttonStyle(.plain).accessibilityLabel(phoneText("Filter nodes, ") + source.name)
         }
     }
 
@@ -188,10 +188,10 @@ struct GroupEditor: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(name).truncationMode(.middle)
-                    if current { Text("在用").font(.caption).foregroundStyle(Theme.accentText).fixedSize() }
+                    if current { Text(phoneText("Active")).font(.caption).foregroundStyle(Theme.accentText).fixedSize() }
                 }
                 HStack(spacing: 8) {
-                    Text(store.summary.subscriptions.contains(tag) ? "订阅组" : NodePresentation.subtitle(tag, in: store))
+                    Text(store.summary.subscriptions.contains(tag) ? phoneText("Subscription group") : NodePresentation.subtitle(tag, in: store))
                         .font(.footnote).foregroundStyle(Theme.t3).truncationMode(.middle)
                     if store.runs, store.role(tag) != .block { NodeLatency(result: store.latency(tag)).fixedSize() }
                 }
@@ -205,7 +205,7 @@ struct GroupEditor: View {
                         .foregroundStyle(chosen ? Color.accentColor : Color.secondary.opacity(0.46))
                         .frame(width: 34, height: 34).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel("设为默认成员，" + name)
+                .buttonStyle(.plain).accessibilityLabel(phoneText("Set as default member, ") + name)
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
@@ -218,7 +218,7 @@ struct GroupEditor: View {
             ErrorLine(text: error).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
         } else if changed, let flows = model.plan?.affectedFlows, flows > 0 {
-            Text("影响 \(flows) 条连接").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t2)
+            Text(phoneText("Connections affected: \(flows)")).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.t2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
         }
@@ -267,7 +267,7 @@ private struct MemberLibrary: View {
             .listStyle(.plain)
             .overlay {
                 if shown.isEmpty {
-                    Text(filter.query.isEmpty ? "没有可用成员" : "没有匹配的成员").foregroundStyle(.secondary)
+                    Text(filter.query.isEmpty ? phoneText("No available members") : phoneText("No matching members")).foregroundStyle(.secondary)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -276,18 +276,18 @@ private struct MemberLibrary: View {
                         .padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
                 }
             }
-            .pageSearch($filter.query, prompt: "搜索名称或协议", pushed: true)
-            .navigationTitle("成员库").navigationBarTitleDisplayMode(.inline)
+            .pageSearch($filter.query, prompt: phoneText("Search by name or protocol"), pushed: true)
+            .navigationTitle(phoneText("Member library")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Picker("来源", selection: $filter.scope) {
-                            Text("全部来源").tag(LibraryFilter.Scope?.none)
+                        Picker(phoneText("Source"), selection: $filter.scope) {
+                            Text(phoneText("All sources")).tag(LibraryFilter.Scope?.none)
                             ForEach(index.sections) { Text($0.id.title + "  \($0.entries.count)").tag(Optional($0.id)) }
                         }
-                    } label: { MenuWords(text: filter.scope?.title ?? "全部来源") }
+                    } label: { MenuWords(text: filter.scope?.title ?? phoneText("All sources")) }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(phoneText("Done")) { dismiss() } }
             }
         }
         .onChange(of: filter) { issue = nil }
@@ -327,7 +327,7 @@ private struct MemberLibrary: View {
                 Text("\(count)/\(group.entries.count)").monospacedDigit().foregroundStyle(Theme.t3)
                 Spacer(minLength: 0)
                 if group.entries.count > 1 {
-                    Button(all ? "取消全选" : filter.query.isEmpty ? "全选" : "全选匹配") {
+                    Button(all ? phoneText("Deselect all") : filter.query.isEmpty ? phoneText("Select all") : phoneText("Select all matches")) {
                         choose(group.entries.map(\.name), in: group.id, selected: !all)
                     }
                     .foregroundStyle(Theme.accentText)

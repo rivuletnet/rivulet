@@ -102,7 +102,7 @@ enum ConfigFile {
                                              supportsQuery: true, hasPhysicalPath: !PhysicalInterfaces.upInterfaces().isEmpty)
             let warning = notice.map { n in
                 let reason = ReasonText.text(.dnsSystemResolverUnavailable, ["cause": .string(n.cause)], message: n.code)
-                return "\(reason) [\(n.code)] · \(n.facts.joined(separator: "、"))"
+                return "\(reason) [\(n.code)] · \(n.facts.joined(separator: PhoneLanguage.listSeparator))"
             }
             return .ok(vpn: vpn, dns: warning)
         } catch {
