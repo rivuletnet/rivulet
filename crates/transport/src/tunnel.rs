@@ -120,13 +120,15 @@ impl Connector {
                 .clone()
                 .ok_or("HTTP/3 needs direct UDP sockets")?;
             let config = tls.quic_config(ctx.base_dir.as_deref())?;
-            let mut transport = quic::TransportConfig::default();
+            let mut transport = if ip && !ctx.compact {
+                // CONNECT-IP sends packets as datagrams.
+                quic::TransportConfig::default()
+            } else {
+                quic::stream_transport(ctx.compact)
+            };
             transport.max_concurrent_bidi_streams(0u32.into());
             if ctx.compact {
-                transport
-                    .stream_receive_window((2u32 << 20).into())
-                    .receive_window((4u32 << 20).into())
-                    .send_window(2 << 20);
+                transport.send_window(2 << 20);
             }
             if ip {
                 // Leave room for a minimum-size IPv6 packet and both

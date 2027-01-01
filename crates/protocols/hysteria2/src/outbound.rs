@@ -24,7 +24,7 @@ use rivulet_transport::{
         PEER_LIMIT, PoolOptions, Session, SessionConnector, SessionPool, SessionState, Strategy,
         UdpAddressing,
     },
-    quic::{Client, Connection, Peer, TransportConfig, race_addresses},
+    quic::{Client, Connection, Peer, race_addresses, stream_transport},
     settings::tls::valid_pem,
 };
 use std::{
@@ -113,6 +113,7 @@ impl OutboundFactory for Hysteria2Factory {
             upload: settings.upload,
             download: settings.download,
             congestion: settings.congestion,
+            compact: ctx.compact,
             buffers: ctx.pool,
         };
         let sessions = SessionPool::new(
@@ -202,6 +203,7 @@ struct Connector {
     upload: Option<u64>,
     download: u64,
     congestion: Congestion,
+    compact: bool,
     buffers: BufPool,
 }
 
@@ -209,7 +211,7 @@ impl Connector {
     async fn connect_at(&self, ip: IpAddr) -> Result<Authenticated, FlowError> {
         let index = crypto::random_u64() as usize % self.ports.len();
         let address = SocketAddr::new(ip, self.ports[index]);
-        let mut transport = TransportConfig::default();
+        let mut transport = stream_transport(self.compact);
         transport.smooth_datagrams(true);
         // Keep a quiet tunnel warm between requests. The pool still retires
         // unused sessions independently of transport traffic.
