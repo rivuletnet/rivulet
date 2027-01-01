@@ -2,16 +2,22 @@
 
 来源是 crates.io 的 [quinn-proto 0.11.19](https://crates.io/crates/quinn-proto/0.11.19)，发布归档 SHA-256 为 `0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe`。保留上游的 [MIT](LICENSE-MIT) 和 [Apache-2.0](LICENSE-APACHE) 双许可证。
 
-[帧级发送节奏补丁](datagram-pacing.patch) 在 Quinn 组包时调节每批 DATAGRAM 的帧数和批次间隔，减少官方 Hysteria2 服务端 128 帧接收队列的溢出。补丁默认关闭，Hysteria2 客户端启用。STREAM 和 ACK 可在数据报等待时发送。
+## 逐项复核
 
-[BBR 补丁](bbr.patch) 让 Quinn 的 BBR 按它算出的速率发送。带宽按往返时间内的送达速率估计，取代相邻两次确认之间的瞬时值；发送节奏听控制器的速率；起步窗口为 32 个包。上游的写法会高估带宽，把限速链路的队列填满并大量丢包。
+按下列顺序应用补丁。审阅源码后，用 `cargo test --locked --manifest-path third_party/quinn-proto/Cargo.toml --lib` 加上各项的测试过滤词复核，省略过滤词可跑完整库测试。
 
-[连接流控补丁](max-data.patch) 在对端用完已通告的连接额度时，立即用 MAX_DATA 归还已读但尚未通告的额度，避免慢读流卡住其他流。还有额度时，仍按接收窗口的八分之一批量更新。
+1. [帧级发送节奏](datagram-pacing.patch) 默认关闭，Hysteria2 客户端启用。检查每批 DATAGRAM 的帧数和间隔能否减少官方服务端 128 帧接收队列的溢出，以及等待期间 STREAM 和 ACK 能否发送。过滤词为 `pacing_tests`。
+2. [BBR](bbr.patch) 按往返时间内的送达速率估算带宽，按控制器速率发送，起步窗口为 32 个包。检查恒定带宽和速率变化时的吞吐和排队。过滤词为 `congestion::bbr::test`。
+3. [连接流控](max-data.patch) 在对端用完已通告的连接额度时，立即用 MAX_DATA 归还已读但尚未通告的额度。过滤词为 `max_data_`。在干净的同版上游源码中，可先仅应用补丁的 `src/tests/mod.rs` 部分，再加入 `src/connection/streams/state.rs` 部分，两次运行 `cargo test --locked --lib max_data_`。检查小额读取发生在额度耗尽前、后两种顺序，且有余额时仍按窗口的八分之一批量更新。
 
-在仓库根目录运行以下命令可重建当前源码树：
+## 重建与升级
+
+在仓库根目录运行 `scripts/vendor-quinn-proto.sh --check`，按脚本固定的版本和摘要重建，逐文件核对内容和可执行位，忽略本目录下的 `target/` 构建产物。用 `scripts/vendor-quinn-proto.sh --probe <版本> <SHA-256>` 试验从 crates.io 索引核对过的候选版本。两者只在临时目录重建，优先读 Cargo 缓存，缺失时下载归档，不执行包内代码。
+
+正向应用成功只说明补丁能套用。若仅反向检查通过，可能已有对应改动，需对照上游提交和测试确认。冲突时按报错文件和行号复核。失败的步骤会跳过，后续结果仅供定位，修正后须从头重跑。确认行为前保留补丁。
+
+以下命令会替换本目录。升级时显式传入新版号和摘要，同步更新 `scripts/vendor.py` 中的固定值、工作区依赖和 Cargo.lock，再运行 `--check` 和库测试。用 `rivulet-conformance hysteria2` 验证互通，并用尺子复核小包和大块吞吐。
 
 ```sh
 scripts/vendor-quinn-proto.sh 0.11.19 0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe
 ```
-
-升级时，从 crates.io 索引核对新版本的归档摘要，向同一脚本传入新版号和摘要。补丁上下文变化时，先对新版上游源码调整补丁，再运行脚本。同步更新工作区依赖和 Cargo.lock，运行 `cargo test --locked --manifest-path third_party/quinn-proto/Cargo.toml --lib` 及 Hysteria2 互通测试，并用尺子复核小包和大块吞吐。
