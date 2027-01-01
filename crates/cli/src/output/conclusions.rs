@@ -156,7 +156,8 @@ pub(crate) fn object_name(object: &ConclusionObject, names: &Names) -> Option<St
         _ => object.name.clone(),
     };
     let kind = text::get(text::OBJECT_KIND, object.kind.name()).unwrap_or(object.kind.name());
-    Some(format!("{kind} {name}"))
+    // The shared labels can be capitalized for the UI. Here they follow "on".
+    Some(format!("{} {name}", kind.to_ascii_lowercase()))
 }
 
 /// The phrase of `family` a `text` of the kernel names
@@ -455,6 +456,13 @@ mod tests {
             headline(&conclusion(serde_json::json!({})), &names),
             "IPv6 unreachable on network Home"
         );
+        for kind in ["node", "group"] {
+            let item = conclusion(serde_json::json!({"object": {"kind": kind, "name": "Tokyo"}}));
+            assert_eq!(
+                headline(&item, &names),
+                format!("IPv6 unreachable on {kind} Tokyo")
+            );
+        }
         let slow = conclusion(serde_json::json!({
             "kind": "local_network_slow", "text": "conclusion.local_network_slow",
             "level": "tells_why",
