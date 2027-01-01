@@ -130,9 +130,12 @@ impl Connector {
             if ctx.compact {
                 transport.send_window(2 << 20);
             } else if !ip {
-                // Bound aggregate bursts when several HTTP/3 streams
-                // receive at once, while allowing one full stream window.
-                transport.receive_window((8u32 << 20).into());
+                // Leave room for four full stream windows. With larger
+                // grants the peer can spend the connection credit on a
+                // subset of the active downloads and starve the rest.
+                transport
+                    .stream_receive_window((2u32 << 20).into())
+                    .receive_window((8u32 << 20).into());
             }
             if ip {
                 // Leave room for a minimum-size IPv6 packet and both
