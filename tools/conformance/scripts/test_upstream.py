@@ -38,20 +38,37 @@ class Inventory(unittest.TestCase):
         self.assertEqual({c.scope for c in daily}, {up.TLS, up.PROTOCOL})
         self.assertTrue({"quinn-proto", "boring-sys", "AFK-in-RL/tsubasa"} <= {c.name for c in daily})
 
-    def test_shared_tsubasa_pin_and_separate_wire_version(self):
+    def test_tsubasa_benchmark_is_independent_of_server_review_and_wire_version(self):
         original = up.read
 
         def read(path):
             if path == "tools/ruler/src/tsubasa.rs":
-                return original(path).replace(up.constant(original(path), "VERSION"), "123.04")
+                return original(path).replace(up.constant(original(path), "VERSION"), "999.04")
             return original(path)
 
-        with patch.object(up, "read", read):
+        with patch.object(up, "read", read), patch.object(up, "YAMABIKO_REVIEWED", "v123.05"):
             checks = {c.name: c for c in up.protocols()}
+        self.assertEqual(checks["AFK-in-RL/tsubasa"].pin, "v" + up.tsubasa_verified())
+        self.assertEqual(checks["AFK-in-RL/yamabiko"].pin, "v123.05")
         for repo in ("AFK-in-RL/tsubasa", "AFK-in-RL/yamabiko"):
-            self.assertEqual(checks[repo].pin, "v123.04")
+            self.assertIn("v999.04", checks[repo].note)
+            self.assertEqual(checks[repo].url, f"{up.GITHUB}{repo}/releases/latest")
         self.assertEqual(checks["Tsubasa · 协议版本"].parse("# The tsubasa wire protocol, version 3"), "3")
         self.assertEqual(checks["TUIC · 协议版本"].parse("## Version\n\n`0x0a`"), "10")
+
+    def test_verified_server_reads_only_complete_pinned_rows_in_numeric_order(self):
+        digest = "a" * 64
+        first = f'("314.100", "{digest}", "{digest}"),'
+        last = first.replace("314.100", "314.99")
+        matrix = f"let releases = [(VERSION, SERVER_AMD64, SERVER_ARM64), {first} {last}];"
+        with patch.object(up, "read", return_value=matrix + '\nlet candidate = "315.00";'):
+            self.assertEqual(up.tsubasa_verified(), "314.100")
+        for source in ("", matrix + "\n" + matrix, matrix.replace(first + " " + last, ""),
+                       matrix.replace(first, "unknown(),"), matrix.replace("314.100", "314.100-rc"),
+                       matrix.replace(digest, "short", 1), matrix.replace("SERVER_ARM64", "OTHER")):
+            with self.subTest(source=source), patch.object(up, "read", return_value=source):
+                with self.assertRaises(ValueError):
+                    up.tsubasa_verified()
 
     def test_latest_stable_excludes_yanked_and_preview(self):
         data = "\n".join(json.dumps({"vers": v, "yanked": y}) for v, y in [
@@ -62,6 +79,33 @@ class Inventory(unittest.TestCase):
 
 
 class Report(unittest.TestCase):
+    def test_tsubasa_daily_compares_verified_and_reviewed_releases_only(self):
+        checks = [c for c in up.inventory(critical_only=True)[0] if c.name.startswith("AFK-in-RL/")]
+        current = {c.url: json.dumps({"tag_name": c.pin}) for c in checks}
+        benchmark = up.constant(up.read("tools/ruler/src/tsubasa.rs"), "VERSION")
+        with patch.object(up, "fetch", side_effect=current.__getitem__), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(up.report(checks, {}), 0)
+        text = output.getvalue()
+        self.assertIn("重大差异 0", text)
+        self.assertIn("一致 2", text)
+        self.assertIn("服务端已验证互通", text)
+        self.assertIn("客户端仅审阅", text)
+        self.assertIn(f"性能基准固定在 `v{benchmark}`", text)
+        for check in checks:
+            for release, result in [
+                ({"tag_name": "v999.99"}, "重大差异"),
+                ({"tag_name": "v999.99", "draft": True}, "检查失败"),
+                ({"tag_name": "v999.99", "prerelease": True}, "检查失败"),
+                ({"tag_name": "v999.99-rc"}, "检查失败"),
+                ({}, "检查失败"),
+            ]:
+                with self.subTest(repo=check.name, release=release), \
+                        patch.object(up, "fetch", return_value=json.dumps(release)):
+                    status, _, value = up.compare((check.url, [check]))[0]
+                    self.assertEqual(status, result)
+                    if result == "重大差异":
+                        self.assertEqual(value, "v999.99")
+
     def test_rejects_short_or_partial_index_even_at_a_record_boundary(self):
         record = b'{"vers": "2.10.12", "yanked": false}\n'
         check = up.Check(up.BUILD, "demo", "2.10.12", up.crate_url("demo"),

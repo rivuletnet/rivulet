@@ -24,6 +24,7 @@ BUILD = "构建依赖"
 TEST = "仅测试工具"
 TLS = "构建依赖 · QUIC/TLS"
 LIMIT = 12 * 1024 * 1024
+YAMABIKO_REVIEWED = "v314.72"
 
 
 def read(path):
@@ -88,6 +89,7 @@ class Check:
     pin: str
     url: str
     parse: Callable[[str], str | Releases]
+    note: str = ""
 
     def link(self):
         if self.url.startswith(GITHUB):
@@ -142,6 +144,37 @@ def snell_pins(source):
     return versions
 
 
+def tsubasa_verified() -> str:
+    """Highest explicit server release in the pinned interoperability matrix."""
+    source = read("tools/ruler/src/tsubasa/interop.rs")
+    matrices = re.findall(r"^[ \t]*let releases = \[([^\]]*)\];", source, re.MULTILINE)
+    if len(matrices) != 1:
+        raise ValueError("expected one Tsubasa releases matrix")
+    # The shared benchmark fixture is also exercised, but changing it alone
+    # must not advance the verified release. Reject any unparsed entries.
+    entries = match(r"\A\s*\(VERSION,\s*SERVER_AMD64,\s*SERVER_ARM64\),\s*([\s\S]*)", matrices[0])
+    release = re.compile(r'\(\s*"([0-9]+\.[0-9]+)",\s*"[a-f0-9]{64}",\s*"[a-f0-9]{64}",?\s*\),\s*')
+    versions = []
+    while entries:
+        row = release.match(entries)
+        if not row:
+            raise ValueError("unexpected Tsubasa release entry")
+        versions.append(row[1])
+        entries = entries[row.end():]
+    if not versions:
+        raise ValueError("missing verified Tsubasa releases")
+    return max(versions, key=version_key)
+
+
+def tsubasa_latest(data):
+    release = json.loads(data)
+    tag = release["tag_name"]
+    if (release.get("draft", False) is not False or release.get("prerelease", False) is not False
+            or not re.fullmatch(r"v[0-9]+\.[0-9]+", tag)):
+        raise ValueError("expected a stable Tsubasa or Yamabiko release")
+    return tag
+
+
 def protocols():
     fixtures = read("tools/conformance/src/fetch.rs")
     ruler = read("tools/ruler/src/fetch.rs")
@@ -187,8 +220,13 @@ def protocols():
         yield Check(PROTOCOL, f"Tailscale {channel}", constant(fixtures, key, "tailscale"),
                     f"https://pkgs.tailscale.com/{channel}/?mode=json",
                     lambda data: json.loads(data)["TarballsVersion"])
-    for repo in ("AFK-in-RL/tsubasa", "AFK-in-RL/yamabiko"):
-        yield github(PROTOCOL, repo, "v" + constant(tsubasa, "VERSION"))
+    benchmark = constant(tsubasa, "VERSION")
+    for repo, pin, basis in [
+        ("AFK-in-RL/tsubasa", "v" + tsubasa_verified(), "服务端已验证互通"),
+        ("AFK-in-RL/yamabiko", YAMABIKO_REVIEWED, "客户端仅审阅发布信息"),
+    ]:
+        yield Check(PROTOCOL, repo, pin, f"{GITHUB}{repo}/releases/latest", tsubasa_latest,
+                    f"{basis}，性能基准固定在 `v{benchmark}`")
     tag = match(r"releases/download/(meow-[^/]+)/", tsubasa)
     yield github(TEST, "Edward-lyz/meow-rs", tag.replace("{MEOW}", constant(tsubasa, "MEOW")))
     commit = match(r"^COMMIT=([a-f0-9]{40})$", read("tools/conformance/scripts/build-obfs-server.sh"))
@@ -453,11 +491,12 @@ def report(checks, packages):
         print("|用途|来源|本地|上游或错误|\n|---|---|---|---|")
         for result, check, value in rows:
             if result == status:
-                print(f"|{check.scope}|[{check.name}]({check.link()})|`{check.pin}`|`{value}`|")
+                note = f" · {check.note}" if check.note else ""
+                print(f"|{check.scope}|[{check.name}]({check.link()}){note}|`{check.pin}`|`{value}`|")
     print("\n## 跳过\n")
     print("- 一般传递依赖仅查询公告。Apple 无外部 Swift 包锁文件，Windows 仅查询直接引用。")
     print("- 公告查询限上述包生态，不包含系统库、工具链和协议测试二进制。WireGuard 无独立版本锁定。")
-    print("- 未下载或运行协议二进制，未验证互通、补丁适用性或安全公告的实际影响。")
+    print("- 本次检查未下载或运行协议二进制，未验证互通、补丁适用性或安全公告的实际影响。")
     return int(bool(failed))
 
 
