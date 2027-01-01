@@ -18,6 +18,7 @@ use tokio::{
 };
 mod entry;
 mod feedback;
+mod rotation;
 mod wire;
 use feedback::Feedback;
 use wire::{Caps, Datagram, Path, Relay, Wire, handshake, receive};
@@ -250,6 +251,7 @@ struct Peer {
     session: Session,
     paths: Vec<Path>,
     feedback: Feedback,
+    rotation: rotation::Rotation,
     frames: Frames,
     control: Control,
 }
@@ -294,6 +296,11 @@ impl Peer {
         Self {
             session,
             feedback: Feedback::new(paths.len()),
+            rotation: rotation::Rotation::new(if matches!(paths[0].wire, Wire::Datagram(_)) {
+                paths.len()
+            } else {
+                0
+            }),
             paths,
             carry,
             obfs,
@@ -333,6 +340,9 @@ impl Peer {
                 .map_err(|_| io::ErrorKind::BrokenPipe)?;
         } else if let Err(error) = self.paths[index].wire.send(&bytes).await {
             if self.paths.len() == 1 {
+                if self.restore().await {
+                    return Ok(());
+                }
                 return Err(error);
             }
             self.paths[index].fail();
@@ -355,7 +365,13 @@ impl Peer {
         Ok(())
     }
 
-    async fn input(&mut self, link: &mut Link, index: usize, data: &[u8]) -> io::Result<()> {
+    async fn input(
+        &mut self,
+        link: &mut Link,
+        index: usize,
+        data: &[u8],
+        candidate: Option<Wire>,
+    ) -> io::Result<()> {
         let Ok((path, number, mut plain)) = self.session.open(data) else {
             return Ok(());
         };
@@ -375,6 +391,10 @@ impl Peer {
         else {
             return Ok(());
         };
+        if let Some(wire) = candidate {
+            self.promote(index, wire).await;
+        }
+        self.rotation.record(index, number, body, now);
         for report in &self.control.reports {
             if report.path < self.paths.len()
                 && (report.short || report.counter >> 63 == self.session.capabilities() & PQ)
@@ -433,6 +453,17 @@ impl Peer {
         Ok(())
     }
 
+    async fn receipt(&mut self, link: &mut Link, index: usize) -> io::Result<()> {
+        let ack = link.streams.as_mut().and_then(|s| s.take_report());
+        if let Some(reply) = self
+            .control
+            .stream_receipt(&mut self.paths[index].stats, ack)
+        {
+            self.write(index, &reply).await?;
+        }
+        Ok(())
+    }
+
     async fn transfer(
         &mut self,
         link: &mut Link,
@@ -452,12 +483,13 @@ impl Peer {
         let tcp = matches!(self.paths[0].wire, Wire::Tcp(_));
         let mut check = None;
         let mut probe = None;
+        let mut candidate: Option<rotation::Probe> = None;
         const FEEDBACK: Duration = Duration::from_secs(2);
         loop {
             if link.egress.generation() != generation {
                 return Err(io::ErrorKind::NetworkUnreachable.into());
             }
-            if !self.paths.iter().any(Path::live) {
+            if !self.paths.iter().any(Path::live) && !self.restore().await {
                 return Err(io::ErrorKind::TimedOut.into());
             }
             // Carry the packet that woke us across an interface change, even when
@@ -476,7 +508,12 @@ impl Peer {
                             };
                             packets.push(self.seal(0, &frame)?);
                         }
-                        self.paths[0].wire.send_burst(&packets).await?;
+                        // A failed burst can have sent a prefix. Never replay it.
+                        if let Err(e) = self.paths[0].wire.send_burst(&packets).await
+                            && !self.restore().await
+                        {
+                            return Err(e);
+                        }
                     }
                     (Payload::Stream(frame), _) => self.send(vec![frame]).await?,
                     (Payload::Packet(ip), _) => {
@@ -503,7 +540,8 @@ impl Peer {
             let deadline = keep
                 .min(check.unwrap_or(keep))
                 .min(self.control.next.unwrap_or(keep))
-                .min(flush.unwrap_or(keep));
+                .min(flush.unwrap_or(keep))
+                .min(self.rotation.next.unwrap_or(keep));
             tokio::select! {
                 _ = time::sleep_until(deadline) => {
                     let now = Instant::now();
@@ -519,6 +557,9 @@ impl Peer {
                             self.write(0,&[0x43]).await?;
                             check=Some(now+FEEDBACK);
                         }else{check=None;}
+                    }
+                    if candidate.is_none() && self.rotation.next.is_some_and(|t| now >= t) {
+                        candidate = self.rotate(link, now).await;
                     }
                     if flush.is_some_and(|t| now >= t) {
                         let frames = self.frames.flush();
@@ -542,14 +583,21 @@ impl Peer {
                         keep = now + KEEP;
                     }
                 }
+                read = async { candidate.as_mut().unwrap().read().await }, if candidate.is_some() => {
+                    self.probed(link, candidate.take().unwrap(), read).await?;
+                }
                 packet = link.next() => {
                     let Some(packet) = packet else { return Ok(()) };
                     *first = Some(packet);
                 }
                 read = receive(&mut self.paths, start, &mut buf) => {
-                    let (index, n) = read?;
+                    let (index, n) = match read {
+                        Ok(packet) => packet,
+                        Err(_) if self.restore().await => continue,
+                        Err(e) => return Err(e),
+                    };
                     start = (index + 1) % self.paths.len();
-                    self.input(link, index, &buf[..n]).await?;
+                    self.input(link, index, &buf[..n], None).await?;
                     // Only drain datagrams already queued on this path. Never
                     // wait for another packet or starve timers and other paths.
                     if link.streams.is_some() {
@@ -561,15 +609,13 @@ impl Peer {
                                     self.paths[index].fail();
                                     break;
                                 }
+                                Err(_) if self.restore().await => break,
                                 Err(e) => return Err(e),
                             };
-                            self.input(link, index, &buf[..len]).await?;
+                            self.input(link, index, &buf[..len], None).await?;
                         }
                     }
-                    let ack = link.streams.as_mut().and_then(|s| s.take_report());
-                    if let Some(reply) = self.control.stream_receipt(&mut self.paths[index].stats, ack) {
-                        self.write(index, &reply).await?;
-                    }
+                    self.receipt(link, index).await?;
                 }
             }
         }

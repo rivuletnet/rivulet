@@ -6,8 +6,8 @@ use std::{any::Any, future::poll_fn, task::Poll};
 use tokio::{io::ReadBuf, net::UdpSocket};
 
 pub(super) struct Datagram {
-    socket: UdpSocket,
-    payload: u16,
+    pub(super) socket: UdpSocket,
+    pub(super) payload: u16,
     _guard: Option<Box<dyn Any + Send + Sync>>,
     _observer: Option<PeerObservation>,
 }
@@ -130,7 +130,7 @@ impl Wire {
         }
     }
 
-    async fn recv(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+    pub(super) async fn recv(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let packet = match self {
             Self::Datagram(path) => return path.socket.recv(buf).await,
             Self::Look(path, look) => loop {

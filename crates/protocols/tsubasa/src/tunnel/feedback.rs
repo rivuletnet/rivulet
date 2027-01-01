@@ -8,6 +8,7 @@ const FRESH: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 struct Estimate {
+    first: u64,
     last: Option<(u64, u64, Instant)>,
     base: Option<(u64, u64)>,
     loss: Option<u16>,
@@ -26,7 +27,7 @@ impl Estimate {
         else {
             return false;
         };
-        if number >= sent || received == 0 || received > number + 1 {
+        if number < self.first || number >= sent || received == 0 || received > number + 1 {
             return false;
         }
         if let Some((n, count, time)) = self.last {
@@ -87,6 +88,15 @@ impl Feedback {
             })
             .collect();
         Self { paths }
+    }
+
+    pub(super) fn replaced(&mut self, index: usize, first: u64) {
+        let path = &mut self.paths[index];
+        *path = Estimate {
+            first,
+            times: std::mem::take(&mut path.times),
+            ..Estimate::default()
+        };
     }
 
     pub(super) fn sent(&mut self, path: usize, number: u64, expects_report: bool) {
@@ -218,6 +228,30 @@ mod tests {
         assert_eq!(f.paths[1].loss, Some(125));
         assert_eq!(f.paths[1].rtt_ms, None);
         assert_eq!(f.paths[0].last, None);
+
+        f.replaced(1, wrap + 80);
+        assert!(!f.observe(short(79, 63), wrap + 81, 1, now));
+        assert!(f.paths[1].last.is_none());
+        f.observe(short(80, 64), wrap + 81, 1, now);
+        assert_eq!(f.paths[1].last, Some((wrap + 80, wrap + 64, now)));
+    }
+
+    #[test]
+    fn replacing_a_socket_forgets_only_its_estimate_and_ignores_late_reports() {
+        let mut f = Feedback::new(2);
+        let now = Instant::now();
+        for i in 0..2 {
+            f.observe(report(i, 0, 1), 1, i, now);
+            assert!(f.observe(report(i, 128, 65), 129, i, now));
+        }
+        f.replaced(1, 200);
+        f.observe(report(1, 199, 80), 201, 1, now);
+        assert!(f.paths[1].last.is_none());
+        assert_eq!(f.paths[1].loss, None);
+        assert_eq!(f.paths[0].loss, Some(500));
+        f.observe(report(1, 200, 81), 201, 0, now);
+        assert!(f.observe(report(1, 328, 209), 329, 0, now));
+        assert_eq!(f.paths[1].loss, Some(0));
     }
 
     #[test]
