@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,10 +92,10 @@ internal fun LinkPage(ways: InsightWays, state: LinkInvestigation, nav: NavHostC
     var sheet: LinkSheet? by remember { mutableStateOf(null) }
     val narrow = { point: LinkPoint -> state.follow(point, shown); back.go() }
     SubScaffold(InsightMode.Links.title, nav, actions = {
-        MoreMenu("连接操作") { close ->
+        MoreMenu(tr(S.connection_actions)) { close ->
             LinkActions(ways, state, shown, narrow, close)
-            MenuItem("核对规则", Icons.Outlined.FactCheck) { close(); sheet = LinkSheet.Rule }
-            MenuItem("完整记录", Icons.Outlined.Info) { close(); sheet = LinkSheet.Record }
+            MenuItem(tr(S.check_rules), Icons.Outlined.FactCheck) { close(); sheet = LinkSheet.Rule }
+            MenuItem(tr(S.full_record), Icons.Outlined.Info) { close(); sheet = LinkSheet.Record }
         }
     }) { padding ->
         val facts = remember(opened, other, naming) { LinkFacts(opened.copy(naming = naming), other, model.store::networkName) }
@@ -102,11 +104,11 @@ internal fun LinkPage(ways: InsightWays, state: LinkInvestigation, nav: NavHostC
             item(key = "compare") {
                 Row(Modifier.inset().padding(top = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (other != null) {
-                        Text("对照 #${opened.row.id}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.tabular, color = Data.colors.t2)
-                        TextButton(onClick = { state.other = null }) { Text("结束对照") }
+                        Text(tr(S.compare_with, opened.row.id), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.tabular, color = Data.colors.t2)
+                        TextButton(onClick = { state.other = null }) { Text(tr(S.end_comparison)) }
                     } else {
                         val reply = remember(opened.id, flows.rows, state.paused) { LinkInvestigation.comparable(opened.row, state.paused?.rows ?: flows.rows) }
-                        if (reply != null) QuietButton(onClick = { state.other = LinkTrace(reply, naming) }) { Text("对照同目标") }
+                        if (reply != null) QuietButton(onClick = { state.other = LinkTrace(reply, naming) }) { Text(tr(S.compare_same_destination)) }
                     }
                 }
             }
@@ -138,9 +140,9 @@ private fun Head(trace: LinkTrace) {
             if (trace.status == Show.Active) Box(Modifier.size(7.dp).background(colors.ok, CircleShape))
             val (words, ink) = when (trace.status) {
                 Show.Failed -> FlowFacts.failureWords(row, trace.direct) to if (trace.trouble == null) colors.t2 else colors.danger
-                Show.Rejected -> "已拦截" to colors.reject
+                Show.Rejected -> tr(S.blocked) to colors.reject
                 Show.Active -> row.result to colors.t2
-                Show.All -> (row.ending ?: "已结束") to colors.t3
+                Show.All -> (row.ending ?: tr(S.ended)) to colors.t3
             }
             androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(words, style = style, color = ink)
@@ -232,9 +234,9 @@ private fun ValueCell(ways: InsightWays, value: LinkFacts.Value?, address: Boole
                 }
                 val context = LocalContext.current
                 Menu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuItem("只看相关连接", Icons.Outlined.FilterList) { menu = false; narrow(point) }
+                    MenuItem(tr(S.related_connections_only), Icons.Outlined.FilterList) { menu = false; narrow(point) }
                     PinItem(ways.insight, point) { menu = false }
-                    MenuItem("拷贝名称", Icons.Outlined.ContentCopy) { menu = false; copy(context, "名称", point.title) }
+                    MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { menu = false; copy(context, tr(S.name_417), point.title) }
                 }
             }
         }
@@ -267,10 +269,10 @@ private fun RuleCheck(ways: InsightWays, trace: LinkTrace, dismiss: () -> Unit) 
     Sheet(dismiss, color = colors.card) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = PageInset).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val body = MaterialTheme.typography.bodyMedium
-            Text("当时命中", style = MaterialTheme.typography.labelLarge, color = colors.t3)
+            Text(tr(S.rule_matched_then), style = MaterialTheme.typography.labelLarge, color = colors.t3)
             Text(trace.rule.title + " → " + trace.exit.title, style = MaterialTheme.typography.bodyLarge, color = colors.t1)
             Hairline(Modifier.padding(vertical = 6.dp))
-            Text("当前配置试算 · " + trace.host.title, style = MaterialTheme.typography.labelLarge, color = colors.t3)
+            Text(tr(S.current_configuration_preview) + trace.host.title, style = MaterialTheme.typography.labelLarge, color = colors.t3)
             val now = answer ?: return@Column CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             now.onFailure { Text(KernelStore.message(it), style = body, color = colors.danger) }
             now.onSuccess { e ->

@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConnectionPolicy
 import dev.rivulet.control.LatencyResult
 import dev.rivulet.control.PlanTarget
@@ -28,11 +30,11 @@ object JsonText {
         is JsonNull -> "—"
         is JsonPrimitive -> when {
             e.isString -> e.content
-            e.content == "true" -> "是"
-            e.content == "false" -> "否"
+            e.content == "true" -> tr(S.yes)
+            e.content == "false" -> tr(S.no)
             else -> e.double?.let { if (it == Math.rint(it)) it.toLong().toString() else it.toString() } ?: e.content
         }
-        is JsonArray -> if (e.isEmpty()) "无" else e.joinToString("、", transform = ::text)
+        is JsonArray -> if (e.isEmpty()) tr(S.none_464) else e.joinToString("、", transform = ::text)
         is JsonObject -> canonical(e)
     }
 
@@ -201,7 +203,7 @@ fun Catalog.newComponent(spec: Catalog.TypeSpec, name: String): Map<String, Json
 
 /** How long a temporary change lasts; one that is to stay goes into the file. */
 enum class Duration(private val localized: () -> String, val ms: Long) {
-    HalfHour({ "30 分钟" }, 1_800_000), Hour({ "1 小时" }, 3_600_000), Day({ "1 天" }, 86_400_000);
+    HalfHour({ "30 分钟" }, 1_800_000), Hour({ tr(S.hour) }, 3_600_000), Day({ tr(S.day) }, 86_400_000);
 
     val label: String get() = localized()
 }
@@ -358,8 +360,8 @@ class ComponentRemoval(name: String, private val section: String, config: JsonEl
                 val spec = catalog.spec(c["type"].string.orEmpty()) ?: continue
                 for (f in spec.primary + spec.more) if (f.reference) add(c, f.name, f.title)
             }
-            for (section in listOf("subscriptions", "rule_sets")) config[section].array?.forEach { add(it, "download_detour", "下载出口") }
-            config["dns"]["servers"].array?.forEach { add(it, "detour", "出口") }
+            for (section in listOf("subscriptions", "rule_sets")) config[section].array?.forEach { add(it, "download_detour", tr(S.download_via)) }
+            config["dns"]["servers"].array?.forEach { add(it, "detour", tr(S.outbound)) }
         }
     }
 }

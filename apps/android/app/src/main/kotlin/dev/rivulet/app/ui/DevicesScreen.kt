@@ -80,7 +80,7 @@ fun DevicesScreen(model: LinkModel, app: RivuletApplication, contentPadding: Pad
                 if (devices.isNotEmpty()) FormDivider(58.dp)
                 FormRow(onClick = { app.openPairing(follow = false) }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, tint = Data.colors.accentText, modifier = Modifier.size(22.dp))
-                    Text("配对…", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText, modifier = Modifier.padding(start = 8.dp))
+                    Text(tr(S.pair), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
@@ -116,29 +116,29 @@ fun DeviceScreen(model: LinkModel, app: RivuletApplication, id: String, nav: Nav
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val d = last
-    SubScaffold(d?.name ?: "设备", nav, wash = Wash.Page) { padding ->
+    SubScaffold(d?.name ?: tr(S.device), nav, wash = Wash.Page) { padding ->
         if (d == null) return@SubScaffold
         val now = System.currentTimeMillis()
         LazyColumn(contentPadding = formPadding(padding)) {
             item(key = "device") {
                 FormSection {
-                    FormValueRow("名字", d.name, onClick = { renaming = true })
+                    FormValueRow(tr(S.name), d.name, onClick = { renaming = true })
                     val problem = Links.problem(d)
                     // What left by itself says when it did.
                     if (problem == null || d.state == LinkState.Lost) {
                         FormDivider()
-                        FormValueRow("状态", ReasonText.join(Links.line(d, now, model.viewing(d.id)), Links.letsLook(d)))
+                        FormValueRow(tr(S.status), ReasonText.join(Links.line(d, now, model.viewing(d.id)), Links.letsLook(d)))
                     }
                     problem?.let { p ->
                         FormDivider()
                         FormRow {
                             ProblemLine(p.text, next = p.next) {
-                                if (d.state == LinkState.Removed) TextButton(onClick = { app.openPairing(follow = false) }) { Text("重新配对") }
+                                if (d.state == LinkState.Removed) TextButton(onClick = { app.openPairing(follow = false) }) { Text(tr(S.pair_again)) }
                             }
                         }
                     }
                     FormDivider()
-                    FormValueRow("配对于", Format.date(d.pairedAtMs))
+                    FormValueRow(tr(S.paired), Format.date(d.pairedAtMs))
                 }
             }
             if (d.state != LinkState.Removed) {
@@ -150,12 +150,12 @@ fun DeviceScreen(model: LinkModel, app: RivuletApplication, id: String, nav: Nav
                 item(key = "profiles") { ProfilesSection(model, app, d) { open(ProfileRoute(it)) } }
             }
             formGap("gap-remove")
-            item(key = "remove") { FormSection { DestructiveRow("移除设备…") { removing = true } } }
+            item(key = "remove") { FormSection { DestructiveRow(tr(S.remove_device)) { removing = true } } }
         }
     }
     if (renaming && d != null) RenameDevice(d.name, { renaming = false }) { renaming = false; model.rename(d.id, it) }
     if (removing && d != null) {
-        Confirm(TextTable.fill(TextTable.message.getValue("link_remove"), mapOf("device" to d.name)), "移除", danger = true, onDismiss = { removing = false }) { removing = false; model.remove(d.id) {} }
+        Confirm(TextTable.fill(TextTable.message.getValue("link_remove"), mapOf("device" to d.name)), tr(S.remove), danger = true, onDismiss = { removing = false }) { removing = false; model.remove(d.id) {} }
     }
 }
 
@@ -170,7 +170,7 @@ private fun AccessSection(model: LinkModel, d: LinkedDevice, now: Long) {
         }
         if (on) {
             FormDivider()
-            FormValueRow("最近查看", d.access?.viewedAtMs?.let { Format.ago(it, now) } ?: "—")
+            FormValueRow(tr(S.last_viewed), d.access?.viewedAtMs?.let { Format.ago(it, now) } ?: "—")
         }
     }
 }
@@ -192,9 +192,9 @@ private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: Linked
             FormRow(onClick = { open(p.local) }) {
                 Column(Modifier.weight(1f)) {
                     Text(p.remote, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    if (p.local != p.remote) Caption("本机 · ${p.local}")
+                    if (p.local != p.remote) Caption(tr(S.this_device, p.local))
                 }
-                Text("已跟随", style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
+                Text(tr(S.following_277), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
                 Chevron()
             }
             FormDivider()
@@ -206,12 +206,12 @@ private fun ProfilesSection(model: LinkModel, app: RivuletApplication, d: Linked
                     FormDivider()
                 }
                 FormRow(onClick = { asked++ }) {
-                    Text(if (followed.isEmpty()) "跟随配置…" else "查看其他配置…", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
+                    Text(if (followed.isEmpty()) tr(S.follow_configuration) else tr(S.view_other_configurations), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
                 }
             }
             list != null -> {
                 val others = list.filterNot { p -> followed.any { it.remote == p.name } }
-                if (others.isEmpty()) FormRow { Text(if (followed.isEmpty()) "没有配置" else "没有其他配置", color = Data.colors.t3) }
+                if (others.isEmpty()) FormRow { Text(if (followed.isEmpty()) tr(S.no_configuration) else tr(S.no_other_configurations), color = Data.colors.t3) }
                 others.forEachIndexed { i, p ->
                     if (i > 0) FormDivider()
                     LinkProfileRow(p, busy = model.busy, fetching = model.busy && following == p.name) {
@@ -231,9 +231,9 @@ private fun RenameDevice(old: String, dismiss: () -> Unit, rename: (String) -> U
     var name by remember { mutableStateOf(old) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("给「$old」改名") },
-        text = { Field(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("名字") }) },
-        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { rename(name) }) { Text("好") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
+        title = { Text(tr(S.rename_260, old)) },
+        text = { Field(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(tr(S.name)) }) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { rename(name) }) { Text(tr(S.ok)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr(S.cancel)) } },
     )
 }

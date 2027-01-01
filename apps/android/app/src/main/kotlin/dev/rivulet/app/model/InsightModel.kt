@@ -199,7 +199,7 @@ class InsightModel(
     }
 
     fun facts(answer: SubjectReport.Answer?, live: SubjectLive): List<SubjectFact> {
-        val now = SubjectFact("现在", SubjectFact.Value.Moved(live.down, live.up, perSecond = true))
+        val now = SubjectFact(tr(S.now), SubjectFact.Value.Moved(live.down, live.up, perSecond = true))
         fun day(down: Long, up: Long) = SubjectFact("24 小时", SubjectFact.Value.Moved(down, up, perSecond = false))
         val blocked = if (live.blocked == 0) null else SubjectFact("DNS 拦截", SubjectFact.Value.Text("${live.blocked} 个域名"))
         return when (answer) {
@@ -210,7 +210,7 @@ class InsightModel(
                 // be from before the site was sent another way.
                 val exit = answer.detail.usage.outbound ?: live.latest?.outbound
                 listOfNotNull(
-                    exit?.let { SubjectFact("出口", SubjectFact.Value.Text(Labels.outbound(it))) },
+                    exit?.let { SubjectFact(tr(S.outbound), SubjectFact.Value.Text(Labels.outbound(it))) },
                     live.latest?.takeIf { it.outbound == exit }?.let { SubjectFact(Phrase.rule, SubjectFact.Value.Text(flows.ruleTitle(it))) },
                     blocked,
                     day(answer.detail.usage.downloadedBytes, answer.detail.usage.uploadedBytes),
@@ -221,8 +221,8 @@ class InsightModel(
                 // What got through before it failed says nothing of now.
                 val time = use.time.nowMs.takeUnless { discovery.trouble(use.outbound)?.kind == InsightProblemKind.Failing }
                 listOfNotNull(
-                    SubjectFact("延迟", SubjectFact.Value.Latency(time, use.time.usualMs)),
-                    SubjectFact("没连上", SubjectFact.Value.Text(if (live.troubled.isEmpty()) "无" else "${live.troubled.size} 个域名")),
+                    SubjectFact(tr(S.latency), SubjectFact.Value.Latency(time, use.time.usualMs)),
+                    SubjectFact("没连上", SubjectFact.Value.Text(if (live.troubled.isEmpty()) tr(S.none_464) else "${live.troubled.size} 个域名")),
                     use.udp?.let { SubjectFact("UDP", SubjectFact.Value.Text(if (it) "可用" else "不可用")) }, day(use.downloadedBytes, use.uploadedBytes),
                 )
             }

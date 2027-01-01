@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.RuleSetStatus
 import dev.rivulet.control.RuleSetType
 import dev.rivulet.control.string
@@ -64,7 +66,7 @@ data class RuleSetDraft(
             "binary" to "sing-box · SRS", "source" to "sing-box · JSON", "mihomo-yaml" to "Mihomo · YAML", "mihomo-text" to "Mihomo · Text",
             "mihomo-mrs" to "Mihomo · MRS", "surge-domain" to "Surge · 域名列表",
         )
-        val behaviors = listOf("domain" to "域名", "ipcidr" to "IP 网段", "classical" to "混合")
+        val behaviors = listOf("domain" to tr(S.domain), "ipcidr" to "IP 网段", "classical" to "混合")
 
         fun of(entry: JsonElement): RuleSetDraft {
             val o = (entry as? JsonObject).orEmpty()

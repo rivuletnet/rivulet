@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -1299,7 +1301,7 @@ class KernelStore private constructor(
             try {
                 managed = call(Methods.managedUpdate, ProfileQuery(), 60_000)
             } catch (e: Exception) {
-                actionError = "更新失败：${message(e)}"
+                actionError = tr(S.update_failed_683, message(e))
                 managedUnasked = true
                 loadManaged()
             }

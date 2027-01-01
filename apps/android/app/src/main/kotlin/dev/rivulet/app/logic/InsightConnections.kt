@@ -14,7 +14,7 @@ import dev.rivulet.control.TextTable
 object InsightConnections {
     /** Which connections count: the toolbar's 全部、活动、失败、拦截. */
     enum class Show(private val localized: () -> String) {
-        All({ tr(S.all) }), Active({ "活动" }), Failed({ "失败" }), Rejected({ tr(S.block) });
+        All({ tr(S.all) }), Active({ tr(S.active_879) }), Failed({ tr(S.failed) }), Rejected({ tr(S.block) });
 
         val title: String get() = localized()
     }
@@ -23,7 +23,7 @@ object InsightConnections {
      * address, what the kernel itself was doing. */
     fun name(o: FlowOrigin, appName: (String) -> String? = { null }): String = when (o.kind) {
         FlowOriginKind.App -> appName(o.key) ?: o.name ?: o.key
-        FlowOriginKind.System -> if (o.key == "unknown") "未知进程" else o.key
+        FlowOriginKind.System -> if (o.key == "unknown") tr(S.unknown_process) else o.key
         FlowOriginKind.Device -> o.key
         FlowOriginKind.Local -> Phrase.kind("device")
         FlowOriginKind.Rivulet -> "Rivulet · " + purpose(o.key)
@@ -32,13 +32,13 @@ object InsightConnections {
 
     /** What the kernel's own connections were for (`origin.key` of `rivulet`). */
     fun purpose(key: String): String = when (key) {
-        "endpoints" -> "网络端点"
-        "icons" -> "网站图标"
+        "endpoints" -> tr(S.network_endpoint)
+        "icons" -> tr(S.site_icon)
         "subscriptions" -> Phrase.kind("subscription")
         "rule_sets" -> Phrase.kind("rule_set")
-        "diagnostics" -> "测速和诊断"
+        "diagnostics" -> tr(S.latency_tests_and_diagnostics)
         "dns" -> "DNS"
-        "nodes" -> "节点连接"
+        "nodes" -> tr(S.node_connection)
         "other" -> tr(S.other)
         else -> key
     }
@@ -65,6 +65,6 @@ object InsightConnections {
     /** The way out a row names: the node, 直连, the endpoint; 拦截 for a refused one. */
     fun exit(r: FlowRow, role: Catalog.Role?): String = when {
         r.kind == FlowRow.Kind.Rejected && !(r.fellBack && r.outbound.isNotEmpty()) || role == Catalog.Role.Block -> tr(S.block)
-        else -> Labels.outbound(r.outbound).ifEmpty { "未路由" }
+        else -> Labels.outbound(r.outbound).ifEmpty { tr(S.unrouted) }
     }
 }

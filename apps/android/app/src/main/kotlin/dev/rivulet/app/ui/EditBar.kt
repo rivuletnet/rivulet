@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,7 +65,7 @@ internal class EditActions(
     val shows: Boolean,
     val ready: Boolean,
     val save: () -> Unit,
-    val title: String = "保存",
+    val title: String = tr(S.save),
     val discard: (() -> Unit)? = null,
     /** Whether the page is still there after [discard], as it was. */
     val stays: Boolean = true,
@@ -80,7 +82,7 @@ internal class EditActions(
 }
 
 /** On the button when a change can only be for a while. */
-internal val HOUR = "临时 ${Duration.Hour.label}"
+internal val HOUR get() = tr(S.temporary, Duration.Hour.label)
 
 /** How long the bar takes to come up or go. */
 internal const val BAR_MS = 220
@@ -136,7 +138,7 @@ internal fun EditBar(now: EditActions, wash: Wash = Wash.Page, over: @Composable
             }
             Crossfade(back[0], animationSpec = tween(160), label = "restored") { asItWas ->
                 if (asItWas) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Text("已还原", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, color = colors.t3)
+                    Text(tr(S.restored), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, color = colors.t3)
                 } else Buttons(it, enabled = now.shows && !now.busy) { if (it.stays) given = true }
             }
         }
@@ -148,7 +150,7 @@ private fun Buttons(a: EditActions, enabled: Boolean, gaveUp: () -> Unit) {
     val colors = Data.colors
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val size = Modifier.heightIn(min = 48.dp)
-        a.discard?.let { discard -> CapsuleButton({ discard(); gaveUp() }, size, enabled = enabled, dimmed = a.busy) { Text("不保存", maxLines = 1) } }
+        a.discard?.let { discard -> CapsuleButton({ discard(); gaveUp() }, size, enabled = enabled, dimmed = a.busy) { Text(tr(S.don_t_save), maxLines = 1) } }
         Spacer(Modifier.weight(1f))
         if (a.apply != null || a.always != null) {
             var open by remember { mutableStateOf(false) }
@@ -157,9 +159,9 @@ private fun Buttons(a: EditActions, enabled: Boolean, gaveUp: () -> Unit) {
                     Modifier.alpha(if (a.ready && !a.busy) 1f else 0.5f).clip(CircleShape).background(colors.control)
                         .clickable(enabled && a.ready, role = Role.Button) { open = true }.size(48.dp),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.Schedule, contentDescription = "有效期", Modifier.size(22.dp), tint = colors.t1) }
+                ) { Icon(Icons.Outlined.Schedule, contentDescription = tr(S.duration), Modifier.size(22.dp), tint = colors.t1) }
                 Menu(expanded = open, onDismissRequest = { open = false }) {
-                    a.apply?.let { apply -> Duration.entries.forEach { d -> MenuItem("临时应用 ${d.label}") { open = false; apply(d) } } }
+                    a.apply?.let { apply -> Duration.entries.forEach { d -> MenuItem(tr(S.apply_for, d.label)) { open = false; apply(d) } } }
                     a.always?.let { always -> MenuItem(Phrase.message("reroute_always")) { open = false; always() } }
                 }
             }
@@ -167,7 +169,7 @@ private fun Buttons(a: EditActions, enabled: Boolean, gaveUp: () -> Unit) {
         val keyboard = LocalSoftwareKeyboardController.current
         CapsuleButton(
             // Whatever is told then stands where the keyboard was.
-            { keyboard?.hide(); a.save() }, size.semantics { if (a.busy) stateDescription = "正在处理" }, prominent = true, enabled = enabled && a.ready, dimmed = !a.ready && !a.busy,
+            { keyboard?.hide(); a.save() }, size.semantics { if (a.busy) stateDescription = tr(S.working) }, prominent = true, enabled = enabled && a.ready, dimmed = !a.ready && !a.busy,
         ) {
             if (a.busy) CircularProgressIndicator(Modifier.size(18.dp), color = colors.onAccent, strokeWidth = 2.dp)
             Text(a.title, maxLines = 1)

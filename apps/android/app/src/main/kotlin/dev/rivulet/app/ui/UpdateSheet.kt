@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,20 +78,20 @@ internal fun UpdateSheet(updates: UpdateModel, install: () -> Unit) {
                 remember(release.summary) { UpdateNotes.of(release.summary) }.forEachIndexed { i, line -> Note(line, first = i == 0) }
             }
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val failed = updates.error?.let { "更新失败：$it" } ?: look?.text?.takeIf { look is UpdateLook.Incomplete }
+                val failed = updates.error?.let { tr(S.update_failed_683, it) } ?: look?.text?.takeIf { look is UpdateLook.Incomplete }
                 failed?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = colors.reject) }
                 val wide = Modifier.fillMaxWidth()
                 when (look) {
                     is UpdateLook.Downloading -> {
                         Text(look.text.orEmpty(), style = MaterialTheme.typography.bodyMedium.tabular, color = colors.t2)
                         LinearProgressIndicator({ look.percent / 100f }, wide.clearAndSetSemantics {}.padding(bottom = 6.dp), color = colors.accent, trackColor = colors.control, drawStopIndicator = {})
-                        QuietButton(updates.store::cancelUpdate, wide.heightIn(min = 52.dp)) { Text("取消", style = MaterialTheme.typography.titleMedium) }
+                        QuietButton(updates.store::cancelUpdate, wide.heightIn(min = 52.dp)) { Text(tr(S.cancel), style = MaterialTheme.typography.titleMedium) }
                     }
                     is UpdateLook.Incomplete -> PrimaryButton(Phrase.button("retry_managed"), wide, onClick = updates.store::fetchUpdate)
                     is UpdateLook.Found -> PrimaryButton("${Phrase.message("update.download")} ${Format.bytes(release.size)}", wide, onClick = updates.store::fetchUpdate)
-                    else -> PrimaryButton(if (updates.error == null) "更新" else Phrase.button("retry_managed"), wide, busy = updates.busy, enabled = look is UpdateLook.Ready, onClick = install)
+                    else -> PrimaryButton(if (updates.error == null) tr(S.update) else Phrase.button("retry_managed"), wide, busy = updates.busy, enabled = look is UpdateLook.Ready, onClick = install)
                 }
-                TextButton(onClick = { scope.launch { state.hide() }.invokeOnCompletion { updates.close() } }, wide.heightIn(min = 48.dp), enabled = !updates.busy) { Text("以后") }
+                TextButton(onClick = { scope.launch { state.hide() }.invokeOnCompletion { updates.close() } }, wide.heightIn(min = 48.dp), enabled = !updates.busy) { Text(tr(S.later_729)) }
             }
         }
     }
@@ -141,11 +143,11 @@ internal fun VersionRow(update: UpdateLook, updates: UpdateModel) {
             QuietButton(act, Modifier.heightIn(min = BarControl), contentPadding = PaddingValues(horizontal = 16.dp)) { say(words) }
         }
         when (update) {
-            is UpdateLook.Ready -> CapsuleButton(updates::show, prominent = true) { say("更新…") }
+            is UpdateLook.Ready -> CapsuleButton(updates::show, prominent = true) { say(tr(S.update_more)) }
             is UpdateLook.Found, is UpdateLook.Incomplete -> quiet(store::fetchUpdate, Phrase.message("update.download"))
-            is UpdateLook.Downloading -> quiet(store::cancelUpdate, "取消")
+            is UpdateLook.Downloading -> quiet(store::cancelUpdate, tr(S.cancel))
             UpdateLook.Checking -> CircularProgressIndicator(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).size(20.dp), color = colors.t3, strokeWidth = 2.dp)
-            UpdateLook.Unknown, UpdateLook.Current, UpdateLook.Unchecked -> quiet(store::checkUpdate, "检查更新")
+            UpdateLook.Unknown, UpdateLook.Current, UpdateLook.Unchecked -> quiet(store::checkUpdate, tr(S.check_for_updates))
         }
     }
 }

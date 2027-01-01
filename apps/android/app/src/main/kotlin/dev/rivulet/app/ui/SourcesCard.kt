@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,7 +89,7 @@ internal fun SourcesCard(store: KernelStore, sources: List<String>, open: (NodeT
             val updating = name in store.sourceUpdating
             val address = RuleSetText.blamesAddress(s?.code) && store.editable(name)
             SourceLine(
-                name, first = i == 0, known = s != null, read = s?.currentMs?.let { "${Format.ago(it, now)}更新" }, info = s?.userinfo, now = now,
+                name, first = i == 0, known = s != null, read = s?.currentMs?.let { tr(S.updated_682, Format.ago(it, now)) }, info = s?.userinfo, now = now,
                 note = s?.cachedDownload(now),
                 failure = s?.takeIf { it.failed && !updating }?.let { RuleSetText.briefly(it.failure) },
                 correct = if (address) ({ open(NodeTarget.Source(name, SourcesModel.Tab.Settings)) }) else null,
@@ -105,9 +107,9 @@ internal fun ManagedCard(store: KernelStore, m: ManagedStatus) {
     FormSection {
         SourceLine(
             ConfigText.provider(m), first = true, known = true, info = m.userinfo, now = now,
-            read = if (m.pending != null && m.failure == null) Phrase.reason("managed.pending") else m.currentMs?.let { "${Format.ago(it, now)}更新" },
+            read = if (m.pending != null && m.failure == null) Phrase.reason("managed.pending") else m.currentMs?.let { tr(S.updated_682, Format.ago(it, now)) },
             failure = m.failure?.takeIf { !store.managedBusy && cached == null }?.let { RuleSetText.briefly(it.failure) },
-            note = listOfNotNull(cached, ConfigText.skipped(m).takeIf { it > 0 }?.let { "跳过 $it 项" }).joinToString(" · ").ifEmpty { null },
+            note = listOfNotNull(cached, ConfigText.skipped(m).takeIf { it > 0 }?.let { tr(S.skipped, it) }).joinToString(" · ").ifEmpty { null },
         ) { UpdateButton(store.managedBusy, failed = m.failure != null || store.managedUnasked, update = store::updateManaged) }
     }
 }
@@ -133,7 +135,7 @@ private fun SourceLine(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.t1)
-                    val said = listOfNotNull(left?.let { "剩余 ${it.first}" }, ends?.first).joinToString(" · ")
+                    val said = listOfNotNull(left?.let { tr(S.left, it.first) }, ends?.first).joinToString(" · ")
                     val facts = buildAnnotatedString {
                         append(Format.keepParts(said.ifEmpty { read ?: if (known) "" else " " }))
                         if (ends != null && ends.second) addStyle(SpanStyle(color = colors.reject), length - Format.keepParts(ends.first).length, length)
@@ -148,7 +150,7 @@ private fun SourceLine(
                 var last by remember { mutableStateOf(failure) }
                 if (failure != null) last = failure
                 AnimatedVisibility(failure != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    Failure("更新失败：$last", correct)
+                    Failure(tr(S.update_failed_683, last), correct)
                 }
             }
             if (note != null) Text(note, Modifier.padding(top = 8.dp), style = small, color = colors.t3)
@@ -167,7 +169,7 @@ private fun Failure(text: String, correct: (() -> Unit)?) {
             Box(Modifier.height(line), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Warning, contentDescription = null, tint = colors.reject, modifier = Modifier.size(16.dp)) }
             Text(Format.keepParts(text), style = style, color = colors.t2)
         }
-        if (correct != null) Text("修改网址…", Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = correct), style = style, color = colors.accentText)
+        if (correct != null) Text(tr(S.change_url), Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = correct), style = style, color = colors.accentText)
     }
 }
 
@@ -214,7 +216,7 @@ internal fun UpdateButton(updating: Boolean, failed: Boolean, update: () -> Unit
 }
 
 private enum class Update(private val localized: () -> String) {
-    Ready({ "更新" }), Busy({ "正在更新" }), Done({ "已更新" });
+    Ready({ tr(S.update) }), Busy({ tr(S.updating) }), Done({ tr(S.updated_685) });
 
     val title: String get() = localized()
 }

@@ -151,18 +151,18 @@ class ProblemWords(
             fun add(label: String, value: String?, bad: Boolean = false) {
                 if (!value.isNullOrEmpty()) add(Fact(label, value, bad))
             }
-            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), "${o.failed} / ${o.flows} 条失败", bad = o.failed * 2 > o.flows)
+            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), tr(S.failed_548, o.failed, o.flows), bad = o.failed * 2 > o.flows)
             problem.switch?.let { change ->
                 add("原来", Labels.outbound(change.from))
                 add("换到", Labels.outbound(change.to))
-                add("原因", change.reason?.let { TextTable.reason[it] })
-                change.failures?.takeIf { it > 0 }?.let { add("连续失败", "$it 次") }
+                add(tr(S.reason), change.reason?.let { TextTable.reason[it] })
+                change.failures?.takeIf { it > 0 }?.let { add("连续失败", tr(S.quantity_448, it)) }
             }
             if (!measured && problem.`object`.kind != ConclusionObjectKind.Network) problem.networkId?.let { add(Phrase.kind("network"), network(it)) }
             problem.networkChangedMs?.let { add("连上网络", time(it)) }
-            if (!measured && problem.sitesAffected > 0) add("影响的网站", "${problem.sitesAffected} 个")
+            if (!measured && problem.sitesAffected > 0) add("影响的网站", tr(S.quantity, problem.sitesAffected))
             add(TextTable.level.getValue("handled"), problem.action?.let { TextTable.action[it.raw] })
-            if (!measured && !problem.running) add("结束", end)
+            if (!measured && !problem.running) add(tr(S.end), end)
             add("同一个原因", also.joinToString("、"))
         }
 
@@ -212,9 +212,9 @@ class ProblemWords(
             val day = date(ms)
             val today = date(now)
             return when (day) {
-                today -> "今天"
+                today -> tr(S.today)
                 today.minusDays(1) -> "昨天"
-                else -> "${day.monthValue}月${day.dayOfMonth}日"
+                else -> tr(S.quantity_753, day.monthValue, day.dayOfMonth)
             }
         }
     }
@@ -227,7 +227,7 @@ data class ProblemDay(val title: String, val problems: List<InsightProblem>, val
         fun group(problems: List<InsightProblem>, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<ProblemDay> {
             val (noted, felt) = problems.partition { it.tone == ProblemTone.Note }
             val (running, over) = felt.partition { it.running }
-            return listOfNotNull(running.takeIf { it.isNotEmpty() }?.let { ProblemDay("现在", it) }) +
+            return listOfNotNull(running.takeIf { it.isNotEmpty() }?.let { ProblemDay(tr(S.now), it) }) +
                 over.sortedByDescending { it.startedMs }.groupBy { ProblemWords.day(it.startedMs, now, zone) }.map { (day, list) -> ProblemDay(day, list) } +
                 listOfNotNull(noted.takeIf { it.isNotEmpty() }?.let { ProblemDay(TextTable.level.getValue("handled"), it, dated = true) })
         }

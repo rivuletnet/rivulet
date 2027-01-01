@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -160,7 +162,7 @@ class PairModel(private val calls: LinkCalls, private val scope: CoroutineScope,
     /** The camera did not open, or another app took it. */
     fun cameraFailed() {
         scanning = false
-        problem = Links.Problem("相机打不开")
+        problem = Links.Problem(tr(S.can_t_open_camera))
     }
 
     /** A code the camera read; anything but a pairing code is said and the camera goes on. */
@@ -283,7 +285,7 @@ class LinkModel(val calls: LinkCalls, private val scope: CoroutineScope) {
                     calls.call(if (asked == true) Methods.linkAllow else Methods.linkDisallow, LinkTarget(id))
                 }
             } catch (e: Exception) {
-                store.actionError = "${if (asked == true) "打开" else "关闭"}失败：${Links.problem(e).whole}"
+                store.actionError = "${if (asked == true) "打开" else tr(S.close)}失败：${Links.problem(e).whole}"
             }
             load()
             switched = switched - id

@@ -48,9 +48,9 @@ object PeerText {
     fun reachText(r: Reach, nowMs: Long): String = when (r) {
         Reach.Direct -> Phrase.direct
         is Reach.Relay -> r.name?.let { "中继 · $it" } ?: "中继"
-        Reach.Idle -> "在线"
-        is Reach.Offline -> r.lastSeenMs?.let { "离线 · ${Format.ago(it, nowMs)}" } ?: "离线"
-        Reach.Unknown -> "状态未知"
+        Reach.Idle -> tr(S.online)
+        is Reach.Offline -> r.lastSeenMs?.let { "离线 · ${Format.ago(it, nowMs)}" } ?: tr(S.offline)
+        Reach.Unknown -> tr(S.unknown_status)
     }
 
     /** The system's usual name: `macOS`, `iOS`, `Linux`. */
@@ -70,7 +70,7 @@ object PeerText {
 
     /** An offline device's right side: `3 小时前在线`, or `离线`. */
     fun lastOnline(p: TailscalePeer, nowMs: Long): String {
-        val seen = p.lastSeenMs ?: return "离线"
+        val seen = p.lastSeenMs ?: return tr(S.offline)
         val ago = Format.ago(seen, nowMs)
         return if (ago == tr(S.just_now)) "刚刚在线" else "${ago}在线"
     }
@@ -104,7 +104,7 @@ object PeerText {
     fun pathLabel(p: TailscalePeer): String = when (p.path) {
         TailscalePath.Direct -> Phrase.direct
         TailscalePath.Relay -> (p.relayName ?: p.relay)?.let { "中继 · $it" } ?: "中继"
-        else -> "空闲"
+        else -> tr(S.idle)
     }
 
     /** The round trip to a peer as `tailscale.status` last reported it, in the shape the latency
@@ -242,5 +242,5 @@ data class TailscaleFilter(val online: Boolean = false, val exit: Boolean = fals
 
     /** What is on, for the menu's label; null when nothing is. */
     val summary: String?
-        get() = listOfNotNull("在线".takeIf { online }, "出口节点".takeIf { exit }, "收文件".takeIf { files }).joinToString(" · ").ifEmpty { null }
+        get() = listOfNotNull(tr(S.online).takeIf { online }, tr(S.exit_node).takeIf { exit }, "收文件".takeIf { files }).joinToString(" · ").ifEmpty { null }
 }

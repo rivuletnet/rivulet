@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -166,7 +168,7 @@ fun LatencyLabel(r: LatencyResult?, testing: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         if (testing) {
             CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp)
-            Text("测量中", style = MaterialTheme.typography.bodySmall.tabular, color = Data.colors.t3)
+            Text(tr(S.measuring), style = MaterialTheme.typography.bodySmall.tabular, color = Data.colors.t3)
         } else {
             Box(Modifier.size(7.dp).clip(CircleShape).background(toneColor(LatencyTone.of(r))))
             Text(LatencyText.short(r), style = MaterialTheme.typography.bodySmall.tabular, color = if (r == null) Data.colors.t4 else Data.colors.t2, maxLines = 1)

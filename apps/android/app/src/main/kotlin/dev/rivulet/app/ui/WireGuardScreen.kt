@@ -71,7 +71,7 @@ fun WireGuardScreen(model: EndpointModel, name: String, contentPadding: PaddingV
         if (wg.peers.isEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text("还没有对端", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(S.no_peers_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -104,7 +104,7 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (wg.missing.isNotEmpty()) {
                             val fields = model.store.catalog.deviceEndpointFields()
-                            Caption("缺 " + wg.missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
+                            Caption(tr(S.missing) + wg.missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
                         QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
@@ -112,14 +112,14 @@ private fun WireGuardCard(model: EndpointModel, wg: WireGuardView, settings: () 
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     wg.addresses.firstOrNull()?.let { CopyText(it) }
-                    Caption((wg.boundPort ?: wg.listenPort)?.let { "端口 $it" } ?: "端口 自动")
-                    Caption("在线 ${wg.onlinePeers ?: "—"} · 共 ${wg.peers.size} 个对端")
+                    Caption((wg.boundPort ?: wg.listenPort)?.let { tr(S.port_733, it) } ?: tr(S.automatic_port))
+                    Caption(tr(S.online_total_peers, wg.onlinePeers ?: "—", wg.peers.size))
                 }
                 if (wg.uploaded != null || wg.downloaded != null) {
                     Caption(
                         listOfNotNull(
                             "↓ ${Format.bytes(wg.downloaded ?: 0)}", "↑ ${Format.bytes(wg.uploaded ?: 0)}",
-                            wg.activeFlows?.takeIf { it > 0 }?.let { "$it 条连接" },
+                            wg.activeFlows?.takeIf { it > 0 }?.let { tr(S.connections_736, it) },
                         ).joinToString("  "),
                     )
                 }
@@ -141,7 +141,7 @@ private fun WireGuardPeerLine(p: WireGuardView.Peer, now: Long, onClick: () -> U
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(WireGuardKey.short(p.publicKey), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            Caption(listOfNotNull(p.endpoint ?: "等对端连过来", p.allowedIps.joinToString(", ").ifEmpty { null }).joinToString(" · "))
+            Caption(listOfNotNull(p.endpoint ?: tr(S.waiting_for_peer), p.allowedIps.joinToString(", ").ifEmpty { null }).joinToString(" · "))
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -167,7 +167,7 @@ fun WireGuardPeerScreen(model: EndpointModel, endpoint: String, key: String, nav
     SubScaffold(WireGuardKey.short(key), nav, wash = Wash.Page) { padding ->
         if (p == null) {
             if (model.store.waits) return@SubScaffold Loading(true, padding)
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text("不在配置里了", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text(tr(S.no_longer_configured), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             return@SubScaffold
         }
         val now = System.currentTimeMillis()
@@ -176,32 +176,32 @@ fun WireGuardPeerScreen(model: EndpointModel, endpoint: String, key: String, nav
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Block("对端") {
-                    Row { Key("公钥"); CopyText(p.publicKey) }
-                    p.endpoint?.let { Row { Key("对端地址"); CopyText(it) } } ?: Fact("对端地址", "等对端连过来", KEY_WIDTH)
-                    Fact("预共享密钥", if (p.hasPreSharedKey) "有" else "无", KEY_WIDTH)
-                    Fact("保活", p.keepalive?.let { "每 $it 秒" } ?: "不发", KEY_WIDTH)
-                    p.reserved?.let { Fact("保留字节", JsonText.text(it), KEY_WIDTH) }
+                Block(tr(S.peer_326)) {
+                    Row { Key(tr(S.public_key)); CopyText(p.publicKey) }
+                    p.endpoint?.let { Row { Key(tr(S.peer_address)); CopyText(it) } } ?: Fact(tr(S.peer_address), tr(S.waiting_for_peer), KEY_WIDTH)
+                    Fact(tr(S.pre_shared_key), if (p.hasPreSharedKey) tr(S.present) else tr(S.none_464), KEY_WIDTH)
+                    Fact(tr(S.keepalive), p.keepalive?.let { tr(S.every_s, it) } ?: tr(S.don_t_send), KEY_WIDTH)
+                    p.reserved?.let { Fact(tr(S.reserved_bytes), JsonText.text(it), KEY_WIDTH) }
                 }
             }
             item {
-                Block("允许的地址") {
+                Block(tr(S.allowed_addresses)) {
                     p.allowedIps.forEach { Text(it, style = MaterialTheme.typography.bodyMedium.tabular) }
                 }
             }
             item {
-                Block("状态") {
+                Block(tr(S.status)) {
                     Row {
                         Key(tr(S.connections))
                         when (p.online) {
-                            true -> Text("在线", color = Data.colors.ok)
-                            false -> Text("离线", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            true -> Text(tr(S.online), color = Data.colors.ok)
+                            false -> Text(tr(S.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             null -> Text("—")
                         }
                     }
-                    Fact("最近握手", p.lastHandshakeMs?.let { Format.ago(it, now) } ?: "—", KEY_WIDTH)
-                    Fact("收", p.received?.let { Format.bytes(it) } ?: "—", KEY_WIDTH)
-                    Fact("发", p.sent?.let { Format.bytes(it) } ?: "—", KEY_WIDTH)
+                    Fact(tr(S.last_handshake), p.lastHandshakeMs?.let { Format.ago(it, now) } ?: "—", KEY_WIDTH)
+                    Fact(tr(S.rx), p.received?.let { Format.bytes(it) } ?: "—", KEY_WIDTH)
+                    Fact(tr(S.tx), p.sent?.let { Format.bytes(it) } ?: "—", KEY_WIDTH)
                 }
             }
         }

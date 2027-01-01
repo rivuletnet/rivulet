@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToLong
@@ -119,5 +121,5 @@ object TrafficChart {
     /** Under the chart's edges. */
     fun start(range: TrafficRange): String = if (range == TrafficRange.Day) "00:00" else "${range.label}前"
 
-    fun end(range: TrafficRange): String = if (range == TrafficRange.Day) "24:00" else "现在"
+    fun end(range: TrafficRange): String = if (range == TrafficRange.Day) "24:00" else tr(S.now)
 }

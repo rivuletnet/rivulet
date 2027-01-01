@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Phrase
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,10 +73,10 @@ fun PeerScreen(model: TailscaleModel, endpoint: String, id: String, nav: NavHost
             store.loadTailscale()
         }
     }
-    SubScaffold(peer?.let { shortTailnetName(it.name, ts?.magicDnsSuffix) } ?: "设备", nav, wash = Wash.Page) { padding ->
+    SubScaffold(peer?.let { shortTailnetName(it.name, ts?.magicDnsSuffix) } ?: tr(S.device), nav, wash = Wash.Page) { padding ->
         if (ts == null) return@SubScaffold Loading(store.status.isOpen, padding)
         if (peer == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text("不在 tailnet 里了", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text(tr(S.no_longer_in_tailnet), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             return@SubScaffold
         }
         val now = System.currentTimeMillis()
@@ -111,7 +113,7 @@ private fun Header(ts: TailscaleStatus, p: TailscalePeer) {
 
 @Composable
 private fun Addresses(p: TailscalePeer) {
-    Block("地址") {
+    Block(tr(S.address)) {
         p.addresses.forEach { a -> Row { Key(if (':' in a) "IPv6" else "IPv4"); CopyText(a) } }
         Row { Key("MagicDNS"); CopyText(p.name) }
     }
@@ -128,25 +130,25 @@ private fun Key(text: String) {
 private fun PathBlock(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePeer, now: Long) {
     val colors = Data.colors
     val online = p.online == true
-    Block("路径") {
+    Block(tr(S.path)) {
         Row {
-            Key("方式")
+            Key(tr(S.method))
             when {
-                p.online == null -> Text("状态未知", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                !online -> Text("离线", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                p.online == null -> Text(tr(S.unknown_status), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                !online -> Text(tr(S.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 p.path == TailscalePath.Direct -> Text(Phrase.direct, color = colors.ok)
-                p.path == TailscalePath.Relay -> Text("经中继${(p.relayName ?: p.relay)?.let { " $it" } ?: ""}", color = colors.temporary)
-                else -> Text("空闲", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                p.path == TailscalePath.Relay -> Text(tr(S.via_relay, (p.relayName ?: p.relay)?.let { " $it" } ?: ""), color = colors.temporary)
+                else -> Text(tr(S.idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        p.directAddress?.let { Row { Key("直连地址"); CopyText(it) } }
-        if (online) p.latencyMs?.let { Fact("延迟", latencyText(it)) }
-        p.lastHandshakeMs?.let { Fact("最近握手", Format.ago(it, now)) }
-        if (p.rxBytes != null || p.txBytes != null) Fact("收 / 发", "${Format.bytes(p.rxBytes ?: 0)} / ${Format.bytes(p.txBytes ?: 0)}")
-        p.postQuantum?.let { Fact("密钥交换", if (it) "ML-KEM-768 + X25519" else "X25519") }
+        p.directAddress?.let { Row { Key(tr(S.direct_address)); CopyText(it) } }
+        if (online) p.latencyMs?.let { Fact(tr(S.latency), latencyText(it)) }
+        p.lastHandshakeMs?.let { Fact(tr(S.last_handshake), Format.ago(it, now)) }
+        if (p.rxBytes != null || p.txBytes != null) Fact(tr(S.received_sent), "${Format.bytes(p.rxBytes ?: 0)} / ${Format.bytes(p.txBytes ?: 0)}")
+        p.postQuantum?.let { Fact(tr(S.key_exchange), if (it) "ML-KEM-768 + X25519" else "X25519") }
         val ping = model.pings[p.id]
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuietButton(onClick = { model.ping(p, ts.name) }, enabled = p.online != false && ping != PeerPing.Running) { Text("测一下") }
+            QuietButton(onClick = { model.ping(p, ts.name) }, enabled = p.online != false && ping != PeerPing.Running) { Text(tr(S.test_531)) }
             when (ping) {
                 null -> Unit
                 PeerPing.Running -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -160,13 +162,13 @@ private fun PathBlock(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePe
 /** The device itself: its system with the version, the Tailscale version, tags, subnets. */
 @Composable
 private fun DeviceBlock(p: TailscalePeer, now: Long) {
-    Block("设备") {
-        Fact("系统", PeerText.system(p))
+    Block(tr(S.device)) {
+        Fact(tr(S.system), PeerText.system(p))
         p.version?.let { Fact("Tailscale", PeerText.version(it)) }
-        if (p.tags.isNotEmpty()) Fact("标签", p.tags.joinToString("  "))
-        if (p.subnets.isNotEmpty()) Fact("子网", p.subnets.joinToString("、") + if (p.subnetsAccepted) "" else "（本机未接受）")
-        if (p.online != true) p.lastSeenMs?.let { Fact("上次在线", Format.ago(it, now)) }
-        p.keyExpiryMs?.let { Fact("密钥到期", Format.date(it)) }
+        if (p.tags.isNotEmpty()) Fact(tr(S.tags), p.tags.joinToString("  "))
+        if (p.subnets.isNotEmpty()) Fact(tr(S.subnets), p.subnets.joinToString("、") + if (p.subnetsAccepted) "" else tr(S.not_accepted_locally))
+        if (p.online != true) p.lastSeenMs?.let { Fact(tr(S.last_online), Format.ago(it, now)) }
+        p.keyExpiryMs?.let { Fact(tr(S.key_expires), Format.date(it)) }
     }
 }
 
@@ -188,13 +190,13 @@ private fun Files(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePeer, 
             }
         }
     }
-    Block("文件") {
+    Block(tr(S.files)) {
         transfer?.let { t ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ArrowUpward, contentDescription = "发出", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ArrowUpward, contentDescription = tr(S.sent), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) { TransferLine(t) }
-                if (t.state == TaildropSendState.Sending) TextButton(onClick = { taildrop.cancel(t) }) { Text("取消") }
+                if (t.state == TaildropSendState.Sending) TextButton(onClick = { taildrop.cancel(t) }) { Text(tr(S.cancel)) }
             }
             t.error?.let { Caption(it, color = Data.colors.danger, maxLines = 3) }
         }
@@ -206,32 +208,32 @@ private fun Files(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePeer, 
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.ArrowDownward, contentDescription = "收到", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ArrowDownward, contentDescription = tr(S.received), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
                 Caption("${Format.bytes(f.size)} · ${Format.ago(f.atMs, now)}")
             }
         }
-        if (p.taildropTarget == true) QuietButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("发送文件…") }
+        if (p.taildropTarget == true) QuietButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(tr(S.send_files)) }
     }
 }
 
 @Composable
 private fun ExitBlock(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePeer) {
-    Block("出口节点") {
+    Block(tr(S.exit_node)) {
         if (p.exitNodeInUse == true) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("正在用", color = Data.colors.accent)
+                Text(tr(S.currently_using), color = Data.colors.accent)
                 val restorable = ExitNodeText.restorable(ts)
                 if (restorable != null) {
-                    QuietButton(onClick = { model.setExitNode(null, ts.name) }) { Text("恢复 $restorable") }
+                    QuietButton(onClick = { model.setExitNode(null, ts.name) }) { Text(tr(S.restore, restorable)) }
                 } else {
-                    QuietButton(onClick = { model.chooseExitNode(null, ts) }) { Text("不用") }
+                    QuietButton(onClick = { model.chooseExitNode(null, ts) }) { Text(tr(S.don_t_use)) }
                 }
             }
         } else {
-            QuietButton(onClick = { model.useExitNode(p, ts) }, enabled = p.online != false) { Text("设为出口节点") }
+            QuietButton(onClick = { model.useExitNode(p, ts) }, enabled = p.online != false) { Text(tr(S.use_as_exit_node)) }
         }
     }
 }

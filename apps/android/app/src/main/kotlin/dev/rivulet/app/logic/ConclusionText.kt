@@ -110,8 +110,8 @@ object ConclusionText {
     fun duration(ms: Long): String {
         val s = ms / 1000
         return when {
-            s >= 3600 -> tr(S.h, s / 3600) + if (s % 3600 >= 60) " ${s % 3600 / 60} 分" else ""
-            s >= 60 -> "${s / 60} 分"
+            s >= 3600 -> tr(S.h, s / 3600) + if (s % 3600 >= 60) tr(S.min_751, s % 3600 / 60) else ""
+            s >= 60 -> tr(S.min_752, s / 60)
             else -> tr(S.s, s)
         }
     }
@@ -119,6 +119,6 @@ object ConclusionText {
     /** `12月14日`, in local time. */
     fun day(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val d = Instant.ofEpochMilli(ms).atZone(zone)
-        return "${d.monthValue}月${d.dayOfMonth}日"
+        return tr(S.quantity_753, d.monthValue, d.dayOfMonth)
     }
 }

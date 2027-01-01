@@ -87,10 +87,10 @@ internal fun DiscoveriesPage(ways: InsightWays, title: @Composable () -> Unit) {
     val now = rememberNow(MINUTE)
     val awake = store.status.isOpen || report.overview != null
     BarScaffold(title, actions = {
-        if (awake) MoreMenu("显示") { close ->
+        if (awake) MoreMenu(tr(S.show)) { close ->
             NetworkChoices(store, report.network) { report.show(it); close() }
             Hairline()
-            MenuItem("诊断报告", Icons.Outlined.FindInPage) { close(); ways.report() }
+            MenuItem(tr(S.diagnostic_report), Icons.Outlined.FindInPage) { close(); ways.report() }
         }
     }) { padding ->
         if (!awake) return@BarScaffold Asleep(padding)
@@ -107,7 +107,7 @@ internal fun DiscoveriesPage(ways: InsightWays, title: @Composable () -> Unit) {
 private fun NetworkChoices(store: KernelStore, selected: String?, select: (String?) -> Unit) {
     val current = store.info?.network?.id
     val others = store.networks.keys.filter { it != current }.sortedBy { store.networkName(it) ?: it }
-    MenuChoices(listOf(null) + listOfNotNull(current) + others, selected, { id -> if (id == null) "全部网络" else store.networkName(id) ?: id }, select)
+    MenuChoices(listOf(null) + listOfNotNull(current) + others, selected, { id -> if (id == null) tr(S.all_networks) else store.networkName(id) ?: id }, select)
 }
 
 /** How much moved, and over what: the whole span, or the one bar chosen, which a tap gives up. */
@@ -144,7 +144,7 @@ private fun DayHeader(report: DiscoveryReport, bar: InsightBar?, now: Long, unpi
 private fun Chosen(time: String, unpick: () -> Unit) {
     val colors = Data.colors
     Row(
-        Modifier.clip(CircleShape).background(colors.accent).clickable(onClickLabel = "取消选中", role = Role.Button, onClick = unpick).heightIn(min = 38.dp).padding(start = 13.dp, end = 10.dp),
+        Modifier.clip(CircleShape).background(colors.accent).clickable(onClickLabel = tr(S.deselect), role = Role.Button, onClick = unpick).heightIn(min = 38.dp).padding(start = 13.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(time, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold).tabular, color = colors.onAccent, maxLines = 1)
@@ -155,7 +155,7 @@ private fun Chosen(time: String, unpick: () -> Unit) {
 /** `21:00–21:30`, with its day when that is not today's: `昨天`, `20日`. */
 private fun barTime(bar: InsightBar, now: Long): String {
     val day = when (val day = ProblemWords.day(bar.startMs, now)) {
-        "今天" -> ""
+        tr(S.today) -> ""
         else -> day.substringAfter('月') + " "
     }
     return day + Format.hourMinute(bar.startMs) + "–" + Format.hourMinute(bar.startMs + bar.durationMs)
@@ -185,11 +185,11 @@ private fun LazyListScope.barParts(ways: InsightWays, report: DiscoveryReport, b
     val problems = report.problems(during = bar).filter { it.tone != ProblemTone.Note }
     val outbounds = bar.outbounds.orEmpty()
     if (problems.isNotEmpty()) {
-        item(key = "problems") { PartTitle("问题", Modifier.inset().padding(top = 14.dp)) }
+        item(key = "problems") { PartTitle(tr(S.issues), Modifier.inset().padding(top = 14.dp)) }
         problems(ways, problems, now)
     }
-    item(key = "exits") { PartTitle("出口", Modifier.inset().padding(top = 14.dp)) }
-    if (outbounds.isEmpty()) item(key = "none") { PartEmpty("没有流量") }
+    item(key = "exits") { PartTitle(tr(S.outbound), Modifier.inset().padding(top = 14.dp)) }
+    if (outbounds.isEmpty()) item(key = "none") { PartEmpty(tr(S.no_traffic)) }
     itemsIndexed(outbounds, key = { _, way -> "exit." + way.outbound }) { i, way ->
         val name = Labels.outbound(way.outbound)
         PartLine({ ways.choose(LinkPoint(LinkKey.exit(way.outbound), name)) }, last = i == outbounds.lastIndex) {
@@ -208,8 +208,8 @@ private fun LazyListScope.dayParts(ways: InsightWays, report: DiscoveryReport, n
     if (!report.ready) return
     if (report.loaded) {
         val (noted, felt) = report.listed.partition { it.tone == ProblemTone.Note }
-        item(key = "problems") { PartTitle("问题", Modifier.inset().padding(top = 14.dp), more = "全部 ${felt.size}".takeIf { felt.size > PROBLEMS }, open = ways::problems) }
-        if (felt.isEmpty()) item(key = "fine") { PartEmpty("没有问题") }
+        item(key = "problems") { PartTitle(tr(S.issues), Modifier.inset().padding(top = 14.dp), more = tr(S.all_297, felt.size).takeIf { felt.size > PROBLEMS }, open = ways::problems) }
+        if (felt.isEmpty()) item(key = "fine") { PartEmpty(tr(S.no_issues)) }
         problems(ways, felt.take(PROBLEMS), now)
         // Nothing to feel or do about: not among those that are something.
         if (noted.isNotEmpty()) item(key = "noted") {
@@ -232,11 +232,11 @@ private fun LazyListScope.movers(ways: InsightWays, report: DiscoveryReport, axi
     val rows = report.movers(axis)
     val shown = rows.take(MOVERS)
     item(key = axis.name) { PartTitle(moversTitle(axis), Modifier.inset().padding(top = 20.dp), more = tr(S.all).takeIf { rows.size > MOVERS }) { ways.movers(axis) } }
-    if (rows.isEmpty()) item(key = "no" + axis.name) { PartEmpty("没有记录") }
+    if (rows.isEmpty()) item(key = "no" + axis.name) { PartEmpty(tr(S.no_records)) }
     itemsIndexed(shown, key = { _, m -> m.key }) { i, m -> MoverRow(ways, m, rows.first().total, last = i == shown.lastIndex) }
 }
 
-private fun moversTitle(axis: LinkKey.Axis) = if (axis == LinkKey.Axis.Source) "流量最多的应用" else "流量最多的网站"
+private fun moversTitle(axis: LinkKey.Axis) = if (axis == LinkKey.Axis.Source) tr(S.top_apps_by_traffic) else tr(S.top_sites_by_traffic)
 
 private val DiscoveryReport.Mover.key: String get() = point.id.run { "$axis.$kind.$name" }
 
@@ -300,10 +300,10 @@ internal fun ProblemsPage(ways: InsightWays, nav: NavHostController) {
     Reading(model, connections = false)
     val now = rememberNow(MINUTE)
     val listed = model.discovery.listed
-    SearchPage("问题", null, "搜索问题", nav) { query ->
+    SearchPage(tr(S.issues), null, tr(S.search_issues), nav) { query ->
         if (!model.discovery.loaded) return@SearchPage
         val found = listed.filter { query.isEmpty() || model.store.words(it).title.contains(query, ignoreCase = true) }
-        if (found.isEmpty()) item(key = "none") { PartEmpty(if (query.isEmpty()) "没有问题" else "没有匹配的问题") }
+        if (found.isEmpty()) item(key = "none") { PartEmpty(if (query.isEmpty()) tr(S.no_issues) else tr(S.no_matching_issues)) }
         for (day in ProblemDay.group(found, now)) {
             item(key = day.title) {
                 Text(
@@ -322,10 +322,10 @@ internal fun MoversPage(ways: InsightWays, axis: LinkKey.Axis, nav: NavHostContr
     val report = ways.insight.discovery
     Reading(ways.insight, connections = false, all = true)
     val rows = report.movers(axis)
-    SearchPage(moversTitle(axis), report.span.title, if (axis == LinkKey.Axis.Source) "搜索应用" else "搜索网站", nav) { query ->
+    SearchPage(moversTitle(axis), report.span.title, if (axis == LinkKey.Axis.Source) tr(S.search_apps) else tr(S.search_sites), nav) { query ->
         if (!report.ready) return@SearchPage
         val found = rows.filter { query.isEmpty() || it.point.title.contains(query, ignoreCase = true) || it.point.id.name.contains(query, ignoreCase = true) }
-        if (found.isEmpty()) item(key = "none") { PartEmpty(if (query.isEmpty()) "没有记录" else "没有匹配的结果") }
+        if (found.isEmpty()) item(key = "none") { PartEmpty(if (query.isEmpty()) tr(S.no_records) else tr(S.no_results)) }
         itemsIndexed(found, key = { _, m -> m.key }) { i, m -> MoverRow(ways, m, rows.first().total, last = i == found.lastIndex) }
     }
 }

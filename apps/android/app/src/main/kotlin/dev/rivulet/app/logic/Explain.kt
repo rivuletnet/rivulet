@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Explain
 import dev.rivulet.control.array
 import dev.rivulet.control.double
@@ -69,8 +71,8 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
             if (e["event"].string == "process") {
                 val identity = e["identity"]
                 val owner = identity["package"].string ?: identity["path"].string ?: identity["name"].string
-                val reason = e["reason"].string ?: "未知原因"
-                e["elapsed_ms"].long?.let { process = "应用查询 · ${owner ?: "未识别（$reason）"} · $it 毫秒" }
+                val reason = e["reason"].string ?: tr(S.unknown_reason)
+                e["elapsed_ms"].long?.let { process = tr(S.app_lookup_ms, owner ?: tr(S.unrecognized, reason), it) }
             }
             val i = e["rule"].long?.toInt() ?: continue
             val raw = rules.getOrNull(i)
@@ -92,7 +94,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
                 }
                 "requested" -> rows += Row(
                     i, ruleName(i, null, raw), Result.Pending,
-                    if (e["need"].string == "resolve") "要解析域名才能判断，解释到这里为止" else "要识别连接里的域名才能判断",
+                    if (e["need"].string == "resolve") tr(S.a_dns_lookup_is_needed_to_continue) else tr(S.the_domain_must_be_detected_in_the),
                 )
             }
         }
@@ -102,8 +104,8 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
         val decision = trace["decision"]
         if (trace.has("decision") && !decision.has("rule") && matched == null) {
             val row = decision["inferred"].string?.let {
-                Row(null, "推导规则", Result.Matched, "使用目标的默认去向 $it")
-            } ?: Row(null, "默认", Result.Matched, "没有规则命中，走默认出口")
+                Row(null, tr(S.inferred_rule), Result.Matched, tr(S.using_the_destination_s_default_route, it))
+            } ?: Row(null, tr(S.action_default_356), Result.Matched, tr(S.no_rule_matched_using_the_default_outbound))
             rows += row
             matched = row
             usedDefault = decision["inferred"].string == null
@@ -132,8 +134,8 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
     fun nowGoes(row: FlowRow, name: (String) -> String): String? {
         if (row.kind == FlowRow.Kind.Active) return null
         return when (val v = verdict) {
-            is Verdict.Route -> if (row.kind == FlowRow.Kind.Ended && v.outbound == row.outbound) null else "现在会走 ${name(v.outbound)}"
-            is Verdict.Reject -> if (row.kind == FlowRow.Kind.Rejected) null else "现在会被拦截"
+            is Verdict.Route -> if (row.kind == FlowRow.Kind.Ended && v.outbound == row.outbound) null else tr(S.would_use_now, name(v.outbound))
+            is Verdict.Reject -> if (row.kind == FlowRow.Kind.Rejected) null else tr(S.would_be_blocked_now)
             else -> null
         }
     }
@@ -144,7 +146,7 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
         fun ruleName(index: Int, name: String?, raw: JsonElement?): String {
             if (!name.isNullOrEmpty()) return name
             raw["name"].string?.takeIf { it.isNotEmpty() }?.let { return it }
-            return "规则 ${index + 1}"
+            return tr(S.rule, index + 1)
         }
 
         private fun strings(v: JsonElement?): List<String> = when (v) {
@@ -155,62 +157,62 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
         }
 
         private fun short(list: List<String>, max: Int = 2) =
-            if (list.size <= max) list.joinToString("、") else list.take(max).joinToString("、") + " 等 ${list.size} 个"
+            if (list.size <= max) list.joinToString("、") else list.take(max).joinToString("、") + tr(S.and_others_total, list.size)
 
         /** Why a rule that matched did so, from its conditions and the destination. */
         fun matchedWhy(rule: JsonElement?, destination: String, mode: String?): String {
-            if (rule == null) return "没有规则命中，走默认出口"
+            if (rule == null) return tr(S.no_rule_matched_using_the_default_outbound)
             val (host, port) = HostPort.split(destination)
             fun suffix(s: String): Boolean {
                 val x = s.removePrefix(".")
                 return host == x || host.endsWith(".$x")
             }
-            strings(rule["domain_suffix"]).firstOrNull(::suffix)?.let { return "域名后缀 ${it.removePrefix(".")} 命中" }
-            if (host in strings(rule["domain"])) return "域名 $host 命中"
-            strings(rule["domain_keyword"]).firstOrNull { it in host }?.let { return "域名包含 $it" }
-            if (rule.has("rule_set")) return "在规则集 ${short(strings(rule["rule_set"]))} 里"
-            if (rule["ip_is_private"] == JsonPrimitive(true)) return "目标是私有地址"
-            if (rule.has("ip_cidr")) return "目标在 ${short(strings(rule["ip_cidr"]))} 里"
-            if (rule.has("mode")) return "当前模式是${Labels.mode(mode ?: strings(rule["mode"]).firstOrNull().orEmpty())}"
-            if (rule.has("network")) return "网络是 ${short(strings(rule["network"]).map { it.uppercase() })}"
-            if (rule.has("ip_protocol")) return "IP 协议是 ${short(strings(rule["ip_protocol"]).map { it.uppercase() })}"
-            if (rule.has("inbound")) return "来自入站 ${short(strings(rule["inbound"]))}"
-            if (rule.has("port") && port != null) return "端口 $port"
-            return "条件全部满足"
+            strings(rule["domain_suffix"]).firstOrNull(::suffix)?.let { return tr(S.domain_suffix_matched, it.removePrefix(".")) }
+            if (host in strings(rule["domain"])) return tr(S.domain_matched, host)
+            strings(rule["domain_keyword"]).firstOrNull { it in host }?.let { return tr(S.domain_contains, it) }
+            if (rule.has("rule_set")) return tr(S.in_rule_set, short(strings(rule["rule_set"])))
+            if (rule["ip_is_private"] == JsonPrimitive(true)) return tr(S.destination_is_a_private_address)
+            if (rule.has("ip_cidr")) return tr(S.destination_is_in, short(strings(rule["ip_cidr"])))
+            if (rule.has("mode")) return tr(S.current_mode_is, Labels.mode(mode ?: strings(rule["mode"]).firstOrNull().orEmpty()))
+            if (rule.has("network")) return tr(S.network_is, short(strings(rule["network"]).map { it.uppercase() }))
+            if (rule.has("ip_protocol")) return tr(S.ip_protocol_is, short(strings(rule["ip_protocol"]).map { it.uppercase() }))
+            if (rule.has("inbound")) return tr(S.from_inbound, short(strings(rule["inbound"])))
+            if (rule.has("port") && port != null) return tr(S.port_733, port)
+            return tr(S.all_conditions_met)
         }
 
         /** Why a rule did not match, from the failed condition the kernel reports. */
         fun missedWhy(reason: String?, rule: JsonElement?): String {
             val r = rule ?: JsonObject(emptyMap())
-            if (reason == "LAN target not specified") return "没有写明这个局域网目标"
-            if (reason == "Tailscale target not specified") return "没有写明这个 Tailscale 目标"
+            if (reason == "LAN target not specified") return tr(S.this_lan_destination_isn_t_specified)
+            if (reason == "Tailscale target not specified") return tr(S.this_tailscale_destination_isn_t_specified)
             // A condition the rule does not have itself failed inside one of its rule sets.
             val own = reason == null || r.has(reason) || reason == "resolve_disabled" || reason == "disabled"
             if (!own && r.has("rule_set") && reason !in listOf("any", "all", "not", "candidates_disagree")) {
-                return "不在规则集 ${short(strings(r["rule_set"]))} 里"
+                return tr(S.not_in_rule_set, short(strings(r["rule_set"])))
             }
             return when (reason) {
-                "mode" -> "当前模式不是${short(strings(r["mode"]).map(Labels::mode))}"
-                "network" -> "网络不是 ${short(strings(r["network"]).map { it.uppercase() })}"
-                "ip_protocol" -> "IP 协议不是 ${short(strings(r["ip_protocol"]).map { it.uppercase() })}"
-                "inbound" -> "不是从入站 ${short(strings(r["inbound"]))} 进来的"
-                "port", "port_range" -> "端口不符"
-                "source_port", "source_port_range" -> "来源端口不符"
-                "domain" -> "域名不是 ${short(strings(r["domain"]))}"
-                "domain_suffix" -> "域名后缀不是 ${short(strings(r["domain_suffix"]))}"
-                "domain_keyword" -> "域名不包含 ${short(strings(r["domain_keyword"]))}"
-                "domain_wildcard", "domain_regex" -> "域名不符合规则里的模式"
-                "rule_set" -> "不在规则集 ${short(strings(r["rule_set"]))} 里"
-                "ip_is_private" -> "目标不是私有地址"
-                "ip_cidr" -> "目标不在 ${short(strings(r["ip_cidr"]))} 里"
-                "source_ip_cidr", "source_ip_is_private" -> "来源地址不符"
-                "resolve_disabled" -> "目标是域名且规则不解析，IP 条件不成立"
-                "auth_user" -> "认证用户不符"
-                "any", "all", "not" -> "组合条件不成立"
-                "candidates_disagree" -> "同一地址对应的几个域名结论不一致"
-                "disabled" -> "已停用"
-                null -> "条件不成立"
-                else -> "条件 $reason 不成立"
+                "mode" -> tr(S.current_mode_isn_t, short(strings(r["mode"]).map(Labels::mode)))
+                "network" -> tr(S.network_isn_t, short(strings(r["network"]).map { it.uppercase() }))
+                "ip_protocol" -> tr(S.ip_protocol_isn_t, short(strings(r["ip_protocol"]).map { it.uppercase() }))
+                "inbound" -> tr(S.not_from_inbound, short(strings(r["inbound"])))
+                "port", "port_range" -> tr(S.port_mismatch)
+                "source_port", "source_port_range" -> tr(S.source_port_mismatch)
+                "domain" -> tr(S.domain_isn_t, short(strings(r["domain"])))
+                "domain_suffix" -> tr(S.domain_suffix_isn_t, short(strings(r["domain_suffix"])))
+                "domain_keyword" -> tr(S.domain_doesn_t_contain, short(strings(r["domain_keyword"])))
+                "domain_wildcard", "domain_regex" -> tr(S.domain_doesn_t_match_the_rule_pattern)
+                "rule_set" -> tr(S.not_in_rule_set, short(strings(r["rule_set"])))
+                "ip_is_private" -> tr(S.destination_isn_t_a_private_address)
+                "ip_cidr" -> tr(S.destination_isn_t_in, short(strings(r["ip_cidr"])))
+                "source_ip_cidr", "source_ip_is_private" -> tr(S.source_address_mismatch)
+                "resolve_disabled" -> tr(S.the_rule_skips_dns_for_this_domain)
+                "auth_user" -> tr(S.authenticated_user_mismatch)
+                "any", "all", "not" -> tr(S.combined_condition_failed)
+                "candidates_disagree" -> tr(S.domains_sharing_this_address_gave_different_results)
+                "disabled" -> tr(S.disabled_592)
+                null -> tr(S.condition_failed)
+                else -> tr(S.condition_failed_871, reason)
             }
         }
 
@@ -222,9 +224,9 @@ class Explanation(record: JsonElement, rules: List<JsonElement>) {
             val addrs = result["addresses"].array
             val failed = result["failed"]
             val what = when {
-                addrs != null -> "解析为 " + addrs.mapNotNull { it.string }.joinToString("、")
-                result.has("failed") -> "解析失败（${failed.string ?: failed.toString()}）"
-                else -> "解析后没有地址"
+                addrs != null -> tr(S.resolved_to) + addrs.mapNotNull { it.string }.joinToString("、")
+                result.has("failed") -> tr(S.lookup_failed_873, failed.string ?: failed.toString())
+                else -> tr(S.lookup_returned_no_addresses)
             }
             return "${r["name"].string.orEmpty()} $what${if (how.isEmpty()) "" else "（$how）"}"
         }

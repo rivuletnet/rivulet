@@ -255,7 +255,7 @@ class ImportModel(
     /** The camera did not open, or another app took it. */
     fun cameraFailed() {
         scanning = false
-        error = Problem("相机打不开")
+        error = Problem(tr(S.can_t_open_camera))
     }
 
     fun scanned(text: String) {

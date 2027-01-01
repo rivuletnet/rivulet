@@ -168,13 +168,13 @@ data class EndpointDraft(
     /** What keeps the draft from being saved, or null. */
     fun problem(taken: Set<String>, isNew: Boolean): String? {
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return "要有名字"
-        if (isNew && trimmed in taken) return "名字「$trimmed」已经有了"
+        if (trimmed.isEmpty()) return tr(S.name_required)
+        if (isNew && trimmed in taken) return tr(S.is_already_taken, trimmed)
         if (EndpointKind.hasPeers(type)) {
-            if (peers.isEmpty()) return "至少要有一个对端"
+            if (peers.isEmpty()) return tr(S.add_at_least_one_peer)
             peers.forEachIndexed { i, p ->
-                if (p.publicKey == null) return "对端 ${i + 1} 缺公钥"
-                if (p.value["allowed_ips"].array.isNullOrEmpty()) return "对端 ${i + 1} 缺允许的地址"
+                if (p.publicKey == null) return tr(S.peer_needs_a_public_key, i + 1)
+                if (p.value["allowed_ips"].array.isNullOrEmpty()) return tr(S.peer_needs_allowed_addresses, i + 1)
             }
         }
         return null
@@ -463,7 +463,7 @@ data class WireGuardView(
             state == "running" -> Phrase.word("tailscale_state.running")
             state == "stopped" -> tr(S.stopped)
             state == "draining" -> tr(S.stopping)
-            state == null -> "未启动"
+            state == null -> tr(S.not_started)
             else -> tr(S.error)
         }
 
@@ -527,13 +527,13 @@ object EndpointText {
 
     /** A row's state in a few words: `7 台在线`, `需要登录`, `1 / 2 在线`, `不生效`. */
     fun summary(e: ConfigSummary.Component, tailscale: List<TailscaleStatus>, runtime: RuntimeState?, facts: ConfigFacts?): String? {
-        if (unavailable(e.name, runtime, facts)) return "不生效"
+        if (unavailable(e.name, runtime, facts)) return tr(S.inactive)
         return when (e.type) {
             EndpointKind.TAILSCALE -> tailscale.firstOrNull { it.name == e.name }?.let { TailscaleText.summary(listOf(it)) }
             EndpointKind.WIREGUARD -> {
                 val reported = runtime?.components?.firstOrNull { it.kind == "endpoint" && it.name == e.name }
                 val peers = reported?.peers ?: return null
-                "${peers.count { it.online }} / ${peers.size} 在线"
+                tr(S.online_828, peers.count { it.online }, peers.size)
             }
             else -> null
         }

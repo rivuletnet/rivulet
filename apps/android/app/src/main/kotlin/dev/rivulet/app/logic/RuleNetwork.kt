@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.NetworkIdentity
 import dev.rivulet.control.NetworkKind
 import kotlinx.serialization.json.JsonArray
@@ -9,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 /** Rules on the network the device is on: `network_type` and `wifi_ssid`. */
 object RuleNetwork {
     /** The kinds a rule can name, in the schema's order. */
-    val kinds = listOf("wifi" to "Wi-Fi", "wired" to "有线", "cellular" to "蜂窝", "other" to "其他网络")
+    val kinds = listOf("wifi" to "Wi-Fi", "wired" to tr(S.ethernet), "cellular" to tr(S.mobile), "other" to "其他网络")
 
     fun kind(v: String) = kinds.firstOrNull { it.first == v }?.second ?: v
 

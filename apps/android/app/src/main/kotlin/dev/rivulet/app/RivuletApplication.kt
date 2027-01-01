@@ -281,6 +281,7 @@ open class RivuletApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Language.refresh(this)
+        dev.rivulet.app.logic.SchemaText.install(assets)
         tellOfChanges()
         paths = KernelPaths(this)
         paths.create()

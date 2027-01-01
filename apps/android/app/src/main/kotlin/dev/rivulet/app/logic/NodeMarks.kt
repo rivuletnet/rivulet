@@ -1,11 +1,13 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.LatencyResult
 
 /** How a list of nodes is put in order (the Apple apps' `NodeMarks`). */
 object NodeMarks {
     enum class Order(private val localized: () -> String) {
-        Config({ "原顺序" }), Latency({ "延迟" }), Name({ "名称" });
+        Config({ tr(S.original_order) }), Latency({ tr(S.latency) }), Name({ tr(S.name_417) });
 
         val label: String get() = localized()
     }

@@ -69,7 +69,7 @@
             android:name=".ShareActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:label="@string/send_to"
+            android:label="@string/share_with_rivulet"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

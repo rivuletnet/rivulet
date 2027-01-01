@@ -49,7 +49,7 @@ data class CleaningStep(
     val order: SortOrder = SortOrder.Name,
 ) {
     enum class Kind(private val localized: () -> String) {
-        Include({ "保留" }), Exclude({ "去掉" }), Rename({ "改名" }), Dedupe({ "去重" }), Sort({ "排序" });
+        Include({ "保留" }), Exclude({ tr(S.remove_475) }), Rename({ tr(S.rename_473) }), Dedupe({ "去重" }), Sort({ tr(S.sort) });
 
         val title: String get() = localized()
     }
@@ -150,7 +150,7 @@ object Cleaning {
     /** Used quota (0 to 1) and `剩余 12 GB · 到期 2026-12-31`, from the provider's quota header. */
     fun quota(u: UserInfo?): Pair<Double, String>? {
         val (left, share) = allowance(u) ?: return null
-        return 1 - share to listOfNotNull("剩余 $left", expiry(u)?.let { "到期 $it" }).joinToString(" · ")
+        return 1 - share to listOfNotNull(tr(S.left, left), expiry(u)?.let { "到期 $it" }).joinToString(" · ")
     }
 
     /** `2027-06-03 到期`, near as `4 天后到期` in the week before; that it is over after it. */
@@ -158,7 +158,7 @@ object Cleaning {
         expired(u, now)?.let { return it to true }
         val end = (u?.expire?.takeIf { it > 0 } ?: return null) * 1000
         val days = (end - now) / 86_400_000.0
-        if (days >= 7) return "${expiry(u)} 到期" to false
+        if (days >= 7) return tr(S.expires, expiry(u)) to false
         val at = if (days < 1) Format.until(end, now) else "${ceil(days).toLong()} 天后"
         return TextTable.fill(TextTable.attention.getValue("subscription_expiring"), mapOf("expire_day" to at)) to true
     }
@@ -176,7 +176,7 @@ object Cleaning {
         RuleSetType.Local -> "本地"
         RuleSetType.Remote -> "远程"
         is RuleSetType.Unknown -> t.raw
-        null -> "节点来源"
+        null -> tr(S.node_sources)
     }
 
     /** What the last update changed: `新增 3 · 去掉 1 · 改名 2`, or `没有变化`. */
@@ -332,7 +332,7 @@ object ImportPlan {
         "node" -> Phrase.kind("node")
         "group" -> tr(S.group)
         "rule" -> Phrase.rule
-        "subscription" -> "节点来源"
+        "subscription" -> tr(S.node_sources)
         "setting" -> tr(S.settings)
         "rule_set", "rule-provider" -> Phrase.kind("rule_set")
         "dns" -> "DNS"

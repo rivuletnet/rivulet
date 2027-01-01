@@ -92,7 +92,7 @@ fun LogsScreen(model: LogsModel, contentPadding: PaddingValues, openLink: (LogEv
             // Levels below what the kernel keeps would never show anything.
             val levels = LogBuffer.order.filter { LogBuffer.shown(it, model.kept) }
             Box(Modifier.horizontalScroll(rememberScrollState())) { Segments(levels, model.level, { LogBuffer.label(it) }) { model.level = it } }
-            FindField(model.search, prompt = "搜索日志") { model.search = it }
+            FindField(model.search, prompt = tr(S.search_logs)) { model.search = it }
         }
         Hairline()
         if (rows.isEmpty()) {
@@ -119,7 +119,7 @@ fun LogsScreen(model: LogsModel, contentPadding: PaddingValues, openLink: (LogEv
                 item(key = "earlier") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         TextButton(onClick = { model.follow = false; model.loadEarlier() }, enabled = !model.loadingEarlier) {
-                            if (model.loadingEarlier) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("更早的日志")
+                            if (model.loadingEarlier) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(tr(S.earlier_logs))
                         }
                     }
                 }
@@ -226,7 +226,7 @@ private fun LineSheet(line: LogLine, dismiss: () -> Unit) {
             QuietButton(onClick = { copy(context, tr(S.logs), raw) }) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("拷贝")
+                Text(tr(S.copy))
             }
         }
     }
@@ -240,7 +240,7 @@ fun LogsActions(model: LogsModel) {
     var menu by remember { mutableStateOf(false) }
     IconToggleButton(checked = model.follow, onCheckedChange = { model.follow = it }) {
         Icon(
-            Icons.Outlined.KeyboardDoubleArrowDown, contentDescription = "跟随最新",
+            Icons.Outlined.KeyboardDoubleArrowDown, contentDescription = tr(S.follow_latest),
             tint = if (model.follow) Data.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -248,7 +248,7 @@ fun LogsActions(model: LogsModel) {
         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more)) }
         Menu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("拷贝全部") },
+                text = { Text(tr(S.copy_all)) },
                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                 onClick = {
                     menu = false
@@ -257,7 +257,7 @@ fun LogsActions(model: LogsModel) {
             )
             Hairline()
             Text(
-                "内核保留", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                tr(S.retained_by_core), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             LogBuffer.order.forEach { l ->

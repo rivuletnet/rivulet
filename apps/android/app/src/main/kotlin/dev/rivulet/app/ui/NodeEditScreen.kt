@@ -61,7 +61,7 @@ fun NodeEditScreen(editor: NodeEditor, target: NodeTarget, nav: NavHostControlle
     // By what was asked for until it is read.
     val old = if (e != null) e.original != null else target is NodeTarget.Existing
     val ofGroup = if (e != null) isGroup else target is NodeTarget.NewGroup || target is NodeTarget.Existing && target.tag in model.store.summary.groups
-    val title = if (ofGroup) if (old) "编辑选择组" else "新建选择组" else if (old) "编辑节点" else "新建节点"
+    val title = if (ofGroup) if (old) tr(S.edit_selection_group) else tr(S.create_selection_group) else if (old) tr(S.edit_node) else tr(S.create_node)
     var deleting by remember { mutableStateOf(false) }
     val back = rememberBack(nav)
     val leave = discardGuard(e != null && e.changed && !model.committing, back)
@@ -72,7 +72,7 @@ fun NodeEditScreen(editor: NodeEditor, target: NodeTarget, nav: NavHostControlle
     ) { padding ->
         if (e == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                if (model.loaded) Text("配置里没有它了") else CircularProgressIndicator()
+                if (model.loaded) Text(tr(S.no_longer_in_configuration)) else CircularProgressIndicator()
             }
             return@SubScaffold
         }
@@ -91,13 +91,13 @@ private fun EditorMenu(model: NodesModel, tag: String, delete: () -> Unit) {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = tr(S.more)) }
         Menu(expanded = open, onDismissRequest = { open = false }) {
             val close = { open = false }
-            if (store.summary.roles[tag] == Catalog.Role.Node) MenuItem("以此为模板新建", Icons.Outlined.LibraryAdd) { close(); model.beginNewNodeLike(tag) }
+            if (store.summary.roles[tag] == Catalog.Role.Node) MenuItem(tr(S.use_as_template), Icons.Outlined.LibraryAdd) { close(); model.beginNewNodeLike(tag) }
             if (store.picks) store.ownGroups.filter { tag in store.members(it) && store.selected(it) != tag && store.isManual(it) }.forEach { g ->
-                MenuItem("在${g}里切换到它", Icons.Outlined.CheckCircle) { close(); store.select(g, tag) }
+                MenuItem(tr(S.switch_to_this_in, g), Icons.Outlined.CheckCircle) { close(); store.select(g, tag) }
             }
             if (store.runs && store.summary.roles[tag] != Catalog.Role.Block) MenuItem(Phrase.test, Icons.Outlined.Speed) { close(); store.test(listOf(tag)) }
-            MenuItem("拷贝名称", Icons.Outlined.ContentCopy) { close(); clipboard.setText(AnnotatedString(tag)) }
-            MenuItem("删除…", Icons.Outlined.Delete, danger = true) { close(); delete() }
+            MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { close(); clipboard.setText(AnnotatedString(tag)) }
+            MenuItem(tr(S.delete_more), Icons.Outlined.Delete, danger = true) { close(); delete() }
         }
     }
 }
@@ -117,7 +117,7 @@ private fun NodeForm(model: NodesModel, e: ComponentEditing, padding: androidx.c
             item(key = "type") {
                 Spacer(Modifier.height(36.dp))
                 FormSection {
-                    PickerRow("类型", model.catalog.label(e.type), model.nodeTypes.map { it.type to it.title }, e.type) { model.setType(it) }
+                    PickerRow(tr(S.type), model.catalog.label(e.type), model.nodeTypes.map { it.type to it.title }, e.type) { model.setType(it) }
                 }
             }
         }
@@ -133,7 +133,7 @@ private fun NodeForm(model: NodesModel, e: ComponentEditing, padding: androidx.c
                 item(key = "more") {
                     Spacer(Modifier.height(36.dp))
                     FormSection {
-                        DisclosureRow("更多设置", more) { more = !more }
+                        DisclosureRow(tr(S.more_settings), more) { more = !more }
                         if (more) {
                             spec.more.forEach { f ->
                                 FormDivider()
@@ -147,7 +147,7 @@ private fun NodeForm(model: NodesModel, e: ComponentEditing, padding: androidx.c
             if (groups.isNotEmpty()) {
                 item(key = "groups") {
                     Spacer(Modifier.height(20.dp))
-                    FormHeader("在这些组里", small = true)
+                    FormHeader(tr(S.in_these_groups), small = true)
                     FormSection {
                         Rows(groups) { g ->
                             ToggleRow(g, e.memberOf[g] == true) { v -> model.update { it.copy(memberOf = it.memberOf + (g to v)) } }
@@ -159,7 +159,7 @@ private fun NodeForm(model: NodesModel, e: ComponentEditing, padding: androidx.c
         if (e.original != null) {
             item(key = "delete") {
                 Spacer(Modifier.height(36.dp))
-                FormSection { DestructiveRow("删除这个节点…", delete) }
+                FormSection { DestructiveRow(tr(S.delete_this_node), delete) }
             }
         }
     }

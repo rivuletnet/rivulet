@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Rivulet</string>
     <string name="import_to">Import to Rivulet</string>
-    <string name="send_to">Send with Rivulet…</string>
+    <string name="share_with_rivulet">Send with Rivulet…</string>
     <string name="language">Language</string>
     <string name="follow_system">System default</string>
     <string name="manual">User guide</string>

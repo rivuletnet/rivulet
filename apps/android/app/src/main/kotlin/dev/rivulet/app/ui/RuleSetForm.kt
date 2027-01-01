@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -70,10 +72,10 @@ internal fun RuleSetForm(model: RulesModel, editor: RuleSetEditor, padding: Padd
             }
         }
         if (status != null && model.store.runs) item(key = "state") { State(model, status) }
-        if (editor.name != null && draft != null && model.writes) item(key = "delete") { FormSection { DestructiveRow("删除这个规则集…") { if (editor.ready) deleting = true } } }
+        if (editor.name != null && draft != null && model.writes) item(key = "delete") { FormSection { DestructiveRow(tr(S.delete_this_rule_set)) { if (editor.ready) deleting = true } } }
     }
     if (deleting) ChoiceSheet(
-        "从配置中删除规则集「${editor.name}」？", listOf(SheetChoice("删除", SheetChoice.Kind.Danger) { deleting = false; model.removeSet() }),
+        tr(S.delete_rule_set_from_configuration, editor.name), listOf(SheetChoice(tr(S.delete_199), SheetChoice.Kind.Danger) { deleting = false; model.removeSet() }),
     ) { deleting = false }
 }
 
@@ -90,33 +92,33 @@ private fun androidx.compose.foundation.lazy.LazyListScope.source(model: RulesMo
     fun set(next: RuleSetDraft) {
         if (read && !editor.busy) editor.draft = next
     }
-    if (editor.name == null) item(key = "name") { FormSection { Entry("名称", d.name, "必填") { set(d.copy(name = it)) } } }
+    if (editor.name == null) item(key = "name") { FormSection { Entry(tr(S.name_417), d.name, tr(S.required)) { set(d.copy(name = it)) } } }
     item(key = "source") {
         Column {
             summary?.let { FormHeader(it, small = true) }
             FormSection {
                 if (writes) {
-                    FormRow { Segments(listOf(true, false), d.remote, { if (it) "远程地址" else "本地文件" }, Modifier.fillMaxWidth()) { set(d.copy(remote = it)) } }
+                    FormRow { Segments(listOf(true, false), d.remote, { if (it) tr(S.remote_url) else tr(S.local_file) }, Modifier.fillMaxWidth()) { set(d.copy(remote = it)) } }
                     FormDivider()
                 }
                 if (d.remote) Address(d.url, writes) { set(d.copy(url = it)) } else FilePath(editor, d.path, writes)
                 FormDivider()
                 val formats = RuleSetDraft.formats.let { f -> if (f.any { it.first == d.format }) f else f + (d.format to d.format) }
-                Pick("格式", formats, d.format, writes) { set(d.copy(format = it)) }
+                Pick(tr(S.format), formats, d.format, writes) { set(d.copy(format = it)) }
                 if (d.takesBehavior) {
                     FormDivider()
-                    val kinds = listOf("" to if (!read) "" else if (d.needsBehavior) "选一个" else "自动") + RuleSetDraft.behaviors
-                    Pick("条目类型", if (kinds.any { it.first == d.behavior }) kinds else kinds + (d.behavior to d.behavior), d.behavior, writes) { set(d.copy(behavior = it)) }
+                    val kinds = listOf("" to if (!read) "" else if (d.needsBehavior) tr(S.choose_one) else tr(S.automatic)) + RuleSetDraft.behaviors
+                    Pick(tr(S.entry_type), if (kinds.any { it.first == d.behavior }) kinds else kinds + (d.behavior to d.behavior), d.behavior, writes) { set(d.copy(behavior = it)) }
                 }
             }
         }
     }
     if (d.remote) item(key = "download") {
         FormSection {
-            if (writes) Entry("更新间隔", d.interval, if (read) "1d" else "") { set(d.copy(interval = it)) } else PairRow("更新间隔") { Figure(d.interval.ifEmpty { if (read) "1d" else "" }) }
+            if (writes) Entry(tr(S.update_interval), d.interval, if (read) "1d" else "") { set(d.copy(interval = it)) } else PairRow(tr(S.update_interval)) { Figure(d.interval.ifEmpty { if (read) "1d" else "" }) }
             FormDivider()
-            val exits = listOf("" to "按规则") + (model.outbounds.filter { it != "block" } + d.detour).filter { it.isNotEmpty() }.distinct().map { it to Labels.outbound(it) }
-            Pick("下载出口", exits, d.detour, writes) { set(d.copy(detour = it)) }
+            val exits = listOf("" to tr(S.use_rules)) + (model.outbounds.filter { it != "block" } + d.detour).filter { it.isNotEmpty() }.distinct().map { it to Labels.outbound(it) }
+            Pick(tr(S.download_via), exits, d.detour, writes) { set(d.copy(detour = it)) }
         }
     }
 }
@@ -131,13 +133,13 @@ private fun Pick(label: String, options: List<Pair<String, String>>, selected: S
 private fun Address(url: String, writes: Boolean, change: (String) -> Unit) {
     var revealed by rememberSaveable { mutableStateOf(false) }
     FormRow(vertical = 4.dp) {
-        Text("地址", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+        Text(tr(S.address), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
         InlineText(
-            url, "https://", Modifier.weight(1f), secret = !revealed, label = "地址", keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
+            url, "https://", Modifier.weight(1f), secret = !revealed, label = tr(S.address), keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             onChange = { if (writes) change(it) },
         )
         IconButton(onClick = { revealed = !revealed }) {
-            Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (revealed) "隐藏地址" else "显示地址", tint = Data.colors.t3, modifier = Modifier.size(20.dp))
+            Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (revealed) tr(S.hide_address) else tr(S.show_address), tint = Data.colors.t3, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -149,13 +151,13 @@ private fun FilePath(editor: RuleSetEditor, path: String, writes: Boolean) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val file = withContext(Dispatchers.IO) { read(context, uri) }
-            if (file != null) editor.pick(file) else editor.error = "读不了这个文件"
+            if (file != null) editor.pick(file) else editor.error = tr(S.can_t_read_this_file)
         }
     }
     FormRow(vertical = 4.dp) {
-        Text("路径", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-        InlineText(path, "", Modifier.weight(1f), label = "路径", onChange = { if (writes && !editor.busy) editor.path(it) })
-        if (writes) TextButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("选择…") }
+        Text(tr(S.path), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+        InlineText(path, "", Modifier.weight(1f), label = tr(S.path), onChange = { if (writes && !editor.busy) editor.path(it) })
+        if (writes) TextButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(tr(S.choose)) }
     }
 }
 
@@ -167,13 +169,13 @@ private fun State(model: RulesModel, r: RuleSetStatus) {
     val remote = r.type == RuleSetType.Remote
     if (!failed && r.updatedAtMs == null && !remote) return
     Column {
-        FormHeader("更新", small = true)
+        FormHeader(tr(S.update), small = true)
         val rows = listOfNotNull<@Composable () -> Unit>(
             if (failed) ({ FormRow { Text(v.short, style = MaterialTheme.typography.bodyLarge, color = Data.colors.danger) } }) else null,
             cachedDownload(r.code, r.updatedAtMs, model.now)?.let { note -> { FormRow { Text(note, color = Data.colors.t3) } } }
-                ?: r.updatedAtMs?.let { at -> { PairRow("上次更新") { Figure(Format.ago(at, model.now)) } } },
-            r.nextUpdateMs?.takeIf { remote }?.let { at -> { PairRow("下次检查") { Figure(Format.until(at, model.now)) } } },
-            if (remote) ({ ActionRow("现在更新", busy = r.name in model.updating) { model.update(listOf(r.name)) } }) else null,
+                ?: r.updatedAtMs?.let { at -> { PairRow(tr(S.last_update)) { Figure(Format.ago(at, model.now)) } } },
+            r.nextUpdateMs?.takeIf { remote }?.let { at -> { PairRow(tr(S.next_check)) { Figure(Format.until(at, model.now)) } } },
+            if (remote) ({ ActionRow(tr(S.update_now), busy = r.name in model.updating) { model.update(listOf(r.name)) } }) else null,
         )
         FormSection { Rows(rows) { it() } }
     }

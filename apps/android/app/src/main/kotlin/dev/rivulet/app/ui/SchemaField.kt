@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +82,7 @@ fun SchemaField(
     catalog: Catalog, field: Catalog.Field, value: JsonElement?, referable: List<String>, placeholder: String? = null, set: (JsonElement?) -> Unit,
 ) {
     val label = field.title + if (field.required) " *" else ""
-    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { "默认 ${catalog.choiceTitle(field, it) ?: JsonText.text(it)}" }
+    val hint = placeholder ?: catalog.defaultValue(field)?.takeIf { it !is JsonObject }?.let { tr(S.action_default, catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
     when (val input = catalog.input(field)) {
         is FieldInput.Nested -> Expandable(field.title, nested = true) {
             input.fields.forEach { f ->
@@ -101,13 +103,13 @@ fun SchemaField(
             Switch(checked = on, onCheckedChange = { set(JsonPrimitive(it)) })
         }
         is FieldInput.Select -> {
-            val none = if (!field.required || value == null) hint ?: if (field.required) "选择…" else "不设置" else null
+            val none = if (!field.required || value == null) hint ?: if (field.required) tr(S.choose) else tr(S.none) else null
             val options = (if (none != null) listOf("" to none) else emptyList()) + input.choices.map { JsonText.canonical(it) to (catalog.choiceTitle(field, it) ?: JsonText.text(it)) }
             Choice(label, value?.let { catalog.choiceTitle(field, it) ?: JsonText.text(it) } ?: none ?: "", options) { key -> set(input.choices.firstOrNull { JsonText.canonical(it) == key }) }
         }
         FieldInput.Reference -> {
-            val options = listOf("" to "不经过别的出站") + referable.map { it to it }
-            Choice(label, value.string ?: "不经过别的出站", options) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
+            val options = listOf("" to tr(S.no_other_outbound)) + referable.map { it to it }
+            Choice(label, value.string ?: tr(S.no_other_outbound), options) { set(if (it.isEmpty()) null else JsonPrimitive(it)) }
         }
         FieldInput.Number -> HintedField(value?.let(JsonText::plain).orEmpty(), label, hint, KeyboardOptions(keyboardType = KeyboardType.Number)) { t ->
             val s = t.trim()
@@ -121,7 +123,7 @@ fun SchemaField(
                 visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { revealed = !revealed }) {
-                        Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (revealed) "遮住" else "显示")
+                        Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (revealed) tr(S.hide) else tr(S.show))
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -133,7 +135,7 @@ fun SchemaField(
                 val items = t.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
                 set(if (items.isEmpty()) null else JsonArray(items.map(::JsonPrimitive)))
             },
-            label = { Text(label) }, placeholder = { Text("用逗号分开") }, modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) }, placeholder = { Text(tr(S.separate_with_commas)) }, modifier = Modifier.fillMaxWidth(),
         )
         FieldInput.Numbers -> {
             var text by remember { mutableStateOf(NumberList.text(value)) }
@@ -164,7 +166,7 @@ fun SchemaField(
                     } else {
                         runCatching { RivuletJson.parseToJsonElement(t) }
                             .onSuccess { error = null; set(it) }
-                            .onFailure { error = "不是有效的 JSON" }
+                            .onFailure { error = tr(S.invalid_json) }
                     }
                 },
                 label = { Text(label) }, isError = error != null, supportingText = error?.let { { Text(it) } },

@@ -108,7 +108,7 @@ fun GroupEditor(model: NodesModel, e: ComponentEditing, padding: PaddingValues, 
             Header(model, e, delete)
             Column(if (low) Modifier.height(this@BoxWithConstraints.maxHeight) else Modifier.weight(1f)) {
                 val count = GroupRows(e.value).rows.size
-                Segments(listOf(false, true), members, { if (it) "成员 · $count" else "可选" }, Modifier.padding(horizontal = FormMargin).padding(bottom = 10.dp)) { members = it; source = null }
+                Segments(listOf(false, true), members, { if (it) tr(S.members, count) else tr(S.available) }, Modifier.padding(horizontal = FormMargin).padding(bottom = 10.dp)) { members = it; source = null }
                 val room = PaddingValues(start = FormMargin, end = FormMargin, bottom = padding.calculateBottomPadding() + 16.dp)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (members) Members(model, e, room) { source = it; search = ""; members = false } else Picker(model, e, search, source, room) { search = it }
@@ -130,11 +130,11 @@ private fun Header(model: NodesModel, e: ComponentEditing, delete: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = FormMargin, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) {
-                NameField(e.name, "新选择组", startEditing = e.original == null) { model.setField("name", JsonPrimitive(it)) }
+                NameField(e.name, tr(S.new_selection_group), startEditing = e.original == null) { model.setField("name", JsonPrimitive(it)) }
             }
             if (e.original != null) {
                 Text(
-                    "删除…", style = MaterialTheme.typography.bodyMedium, color = Data.colors.danger,
+                    tr(S.delete_more), style = MaterialTheme.typography.bodyMedium, color = Data.colors.danger,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = delete).padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
@@ -157,7 +157,7 @@ private fun CompactSetting(catalog: Catalog, field: Catalog.Field, value: JsonEl
     }
     var open by remember { mutableStateOf(false) }
     val default = catalog.defaultValue(field)
-    val none = default?.let { "默认 ${catalog.choiceTitle(field, it) ?: JsonText.text(it)}" } ?: "不设置"
+    val none = default?.let { tr(S.action_default, catalog.choiceTitle(field, it) ?: JsonText.text(it)) } ?: tr(S.none)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(field.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = Data.colors.t1)
         Box {
@@ -202,7 +202,7 @@ private fun Picker(model: NodesModel, e: ComponentEditing, search: String, from:
         try {
             model.group { it.nodes(names, source, selected, store::shortNames) }
         } catch (refused: GroupPick.Refused) {
-            issue = if (refused.sharedName) "另一个订阅有同名节点，这次选择会影响它。" else "与本组订阅筛选冲突，请先调整筛选规则。"
+            issue = if (refused.sharedName) tr(S.another_subscription_has_a_node_with_this) else tr(S.adjust_this_group_s_subscription_filter_first)
         }
     }
     val list = rememberLazyListState(if (from in sources) 1 + own.size + sources.takeWhile { it != from }.sumOf { 2 + store.nodesOf(it).size } else 0)
@@ -228,9 +228,9 @@ private fun Picker(model: NodesModel, e: ComponentEditing, search: String, from:
                 item(key = "whole:$src") {
                     CardPart(first = true, last = q.isEmpty() && nodes.isEmpty()) { FormRow(onClick = { pick(src, store.shortNames(src), taken.size < all.size) }, minHeight = 48.dp) {
                         CheckMark(if (taken.isEmpty()) ToggleableState.Off else if (taken.size == all.size) ToggleableState.On else ToggleableState.Indeterminate)
-                        Text("整个来源", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = Data.colors.t1, modifier = Modifier.weight(1f))
+                        Text(tr(S.entire_source), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = Data.colors.t1, modifier = Modifier.weight(1f))
                         Text(
-                            if (taken.isEmpty()) "${all.size} 个" else "已选 ${taken.size} / ${all.size}",
+                            if (taken.isEmpty()) tr(S.quantity, all.size) else tr(S.selected_348, taken.size, all.size),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular, color = Data.colors.t3,
                         )
                     } }
@@ -238,7 +238,7 @@ private fun Picker(model: NodesModel, e: ComponentEditing, search: String, from:
                 if (q.isNotEmpty()) {
                     item(key = "matching:$src") {
                         CardPart(first = false, last = nodes.isEmpty()) {
-                            TextButton(onClick = { model.group { it.narrow(src, q) } }, modifier = Modifier.padding(start = 8.dp)) { Text("只取名字带「$q」的", fontSize = 12.sp) }
+                            TextButton(onClick = { model.group { it.narrow(src, q) } }, modifier = Modifier.padding(start = 8.dp)) { Text(tr(S.only_names_containing, q), fontSize = 12.sp) }
                         }
                     }
                 }
@@ -312,9 +312,9 @@ private fun Members(model: NodesModel, e: ComponentEditing, room: PaddingValues,
                 CardPart(first = i == 0, last = i == rows.lastIndex, held.slot(i), held.row(i, Data.colors.card)) {
                     Pressable(
                         menu = { close ->
-                            if (manual && row is GroupRow.Member && row.name != deflt) MenuItem("设为默认") { close(); model.setField("default", JsonPrimitive(row.name)) }
-                            MenuItem("上移", enabled = i > 0) { close(); model.group { it.move(i, i - 1) } }
-                            MenuItem("下移", enabled = i < rows.size - 1) { close(); model.group { it.move(i, i + 1) } }
+                            if (manual && row is GroupRow.Member && row.name != deflt) MenuItem(tr(S.set_as_default)) { close(); model.setField("default", JsonPrimitive(row.name)) }
+                            MenuItem(tr(S.move_up), enabled = i > 0) { close(); model.group { it.move(i, i - 1) } }
+                            MenuItem(tr(S.move_down), enabled = i < rows.size - 1) { close(); model.group { it.move(i, i + 1) } }
                         },
                     ) { press ->
                         FormRow(onLongClick = press, onClick = if (row is GroupRow.Source) ({ choose(row.name) }) else press, minHeight = 52.dp, vertical = 6.dp) {
@@ -325,7 +325,7 @@ private fun Members(model: NodesModel, e: ComponentEditing, room: PaddingValues,
                                 is GroupRow.Member -> Member(store, row.name, manual && row.name == deflt)
                                 is GroupRow.Source -> Source(row, included[row.key].orEmpty().size, store.nodesOf(row.name).size) { filtering = row.key }
                             }
-                            Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = "从组里去掉") { model.group { it.remove(row) } }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = tr(S.remove_from_group)) { model.group { it.remove(row) } }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.RemoveCircle, contentDescription = null, tint = Data.colors.t3, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -333,7 +333,7 @@ private fun Members(model: NodesModel, e: ComponentEditing, room: PaddingValues,
                 }
             }
         }
-        if (rows.isEmpty()) Text("在「可选」里勾选节点", color = Data.colors.t3, modifier = Modifier.align(Alignment.Center))
+        if (rows.isEmpty()) Text(tr(S.select_nodes_under_available), color = Data.colors.t3, modifier = Modifier.align(Alignment.Center))
     }
     group.sources.firstOrNull { it.key == filtering }?.let { FilterSheet(model, it) { filtering = null } }
 }
@@ -344,11 +344,11 @@ private fun RowScope.Member(store: KernelStore, name: String, default: Boolean) 
         Text(name, style = MaterialTheme.typography.bodyMedium, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f, fill = false))
         // A source's node cannot be a member on its own; take the source.
         if (store.sourceOf(name) != null && name !in store.summary.subscriptions) {
-            Text("来源节点不能单独加，改用整个来源加筛选", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.Normal), color = Data.colors.danger, maxLines = 1)
+            Text(tr(S.add_the_entire_source_and_filter_it), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.Normal), color = Data.colors.danger, maxLines = 1)
         }
         if (default) {
             Text(
-                "默认", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Data.colors.accent,
+                tr(S.action_default_356), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Data.colors.accent,
                 modifier = Modifier.clip(CircleShape).background(Data.colors.accent.copy(alpha = 0.12f)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
@@ -369,7 +369,7 @@ private fun RowScope.Source(source: GroupRow.Source, taken: Int, count: Int, fil
     }
     Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = filter), contentAlignment = Alignment.Center) {
         Icon(
-            Icons.Outlined.FilterList, contentDescription = "筛选节点，${source.name}", modifier = Modifier.size(20.dp),
+            Icons.Outlined.FilterList, contentDescription = tr(S.filter_nodes, source.name), modifier = Modifier.size(20.dp),
             tint = if (source.include.isEmpty() && source.exclude.isEmpty()) Data.colors.t3 else Data.colors.accent,
         )
     }
@@ -393,21 +393,21 @@ private fun FilterSheet(model: NodesModel, source: GroupRow.Source, close: () ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(source.name, style = MaterialTheme.typography.titleLarge, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f))
                 Text(
-                    passing?.let { "${it.size} / ${nodes.size} 个" } ?: Phrase.reason("import.invalid_item"),
+                    passing?.let { tr(S.quantity_358, it.size, nodes.size) } ?: Phrase.reason("import.invalid_item"),
                     style = MaterialTheme.typography.bodyMedium.tabular, color = if (passing == null) Data.colors.danger else Data.colors.t3,
                 )
             }
-            Filter("只取名字匹配的", include, "比如 香港|HK") { set(it, exclude) }
-            Filter("去掉名字匹配的", exclude, "比如 过期|剩余") { set(include, it) }
+            Filter(tr(S.include_matching_names), include, tr(S.e_g_hong_kong_hk)) { set(it, exclude) }
+            Filter(tr(S.exclude_matching_names), exclude, tr(S.e_g_expired_remaining)) { set(include, it) }
             val picked = include.names.size
             val dropped = exclude.names.size
             if (picked + dropped > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        listOfNotNull(if (picked > 0) "单独勾了 $picked 个" else null, if (dropped > 0) "单独去掉 $dropped 个" else null).joinToString("，"),
+                        listOfNotNull(if (picked > 0) tr(S.selected_individually, picked) else null, if (dropped > 0) tr(S.excluded_individually, dropped) else null).joinToString("，"),
                         style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { set(NamePattern(include.custom), NamePattern(exclude.custom)) }) { Text("清掉单独的勾选") }
+                    TextButton(onClick = { set(NamePattern(include.custom), NamePattern(exclude.custom)) }) { Text(tr(S.clear_individual_selections)) }
                 }
             }
         }

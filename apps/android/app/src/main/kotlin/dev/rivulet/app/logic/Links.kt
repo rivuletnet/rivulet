@@ -116,7 +116,7 @@ object Links {
     fun source(device: String?, profile: String, name: String): String = ReasonText.join(device, profile.takeIf { it != name || device == null })
 
     /** `跟随 · 书房的 Mac`: whose it is. */
-    fun followed(device: String?): String = listOfNotNull("跟随", device).joinToString(" · ")
+    fun followed(device: String?): String = listOfNotNull(tr(S.follow), device).joinToString(" · ")
 
     /** Why something added here is not in effect. */
     fun leftOut(l: FollowLeftOut): String {

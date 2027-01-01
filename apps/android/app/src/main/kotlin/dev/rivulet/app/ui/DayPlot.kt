@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -86,7 +88,7 @@ internal fun DayPlot(store: KernelStore, report: DiscoveryReport, picked: Long?,
     val bars = report.overview?.bars.orEmpty()
     if (bars.isEmpty()) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val words = report.unavailable ?: if (report.overview != null) "没有记录" else null
+            val words = report.unavailable ?: if (report.overview != null) tr(S.no_records) else null
             if (words != null) Text(words, style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3) else CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
         }
         return
@@ -100,7 +102,7 @@ internal fun DayPlot(store: KernelStore, report: DiscoveryReport, picked: Long?,
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth.value
         val height = maxHeight.value
-        val line = remember(style, density) { with(density) { measurer.measure("流", style).size.height.toDp().value } }
+        val line = remember(style, density) { with(density) { measurer.measure(tr(S.flows), style).size.height.toDp().value } }
         val layout = remember(bars, width, height, line) { DayLayout(bars, width, height, line + 5) }
         val problems = report.listed.filter { it.tone != ProblemTone.Note }
         val marks = remember(problems, bars, report.overview) { DayMarks.marks(problems, bars, report.overview?.untilMs ?: Long.MAX_VALUE) }
@@ -115,7 +117,7 @@ internal fun DayPlot(store: KernelStore, report: DiscoveryReport, picked: Long?,
             choose(at)
         }
         Canvas(
-            Modifier.fillMaxSize().semantics { contentDescription = "流量图" }
+            Modifier.fillMaxSize().semantics { contentDescription = tr(S.traffic_chart) }
                 .pointerInput(Unit) {
                     detectTapGestures { at -> now.index(at.x.toDp().value)?.let { i -> go(listed[i].startMs.takeIf { it != chosen }) } }
                 }
@@ -176,7 +178,7 @@ internal fun DayAxis(report: DiscoveryReport, modifier: Modifier = Modifier) {
         val every = if (days) (if (wide > 760.dp) 1 else 2) else if (wide > 1100.dp) 3 else 6
         val top = 4.dp.toPx()
         val gap = 8.dp.toPx()
-        val now = measurer.measure("现在", style)
+        val now = measurer.measure(tr(S.now), style)
         drawText(now, topLeft = Offset(size.width - now.size.width, top))
         var end = -gap
         for (tick in DayTicks.ticks(from, until, days, every)) {

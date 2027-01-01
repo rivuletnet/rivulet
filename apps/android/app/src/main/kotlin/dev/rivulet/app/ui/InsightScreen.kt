@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -133,7 +135,7 @@ internal class InsightWays(
             val problem = insight.discovery.problem(id) ?: return@launch
             runCatching { insight.discovery.connections(problem) }
                 .onSuccess { state.showEvidence(insight.store.words(problem).run { title + " " + full(System.currentTimeMillis()) }, it) }
-                .onFailure { insight.store.actionError = "读取连接失败：${KernelStore.message(it)}" }
+                .onFailure { insight.store.actionError = tr(S.couldn_t_read_connections, KernelStore.message(it)) }
         }
     }
 }
@@ -179,7 +181,7 @@ internal fun NavGraphBuilder.insightPages(models: PageModels, nav: NavHostContro
         val number = e.toRoute<LinkRoute>().number
         LinkPage(rememberWays(models, nav), models.insight.list(number), nav)
     }
-    composable<ReportRoute> { SubScaffold("诊断报告", nav) { padding -> InsightReport(models.insight.store, padding) } }
+    composable<ReportRoute> { SubScaffold(tr(S.diagnostic_report), nav) { padding -> InsightReport(models.insight.store, padding) } }
 }
 
 /** The insight tab: 连接 is about who, 发现 about when. A name leads to its own page from either. */
@@ -203,7 +205,7 @@ private fun ModeSwitch(model: InsightModel) {
                 val count = if (it == InsightMode.Discoveries) model.discovery.pressing else 0
                 if (count > 0) Box(
                     Modifier.background(Data.colors.reject, CircleShape).sizeIn(minWidth = 18.dp, minHeight = 18.dp).padding(horizontal = 4.dp)
-                        .clearAndSetSemantics { contentDescription = "$count 个正在发生的问题" },
+                        .clearAndSetSemantics { contentDescription = tr(S.ongoing_issues, count) },
                     contentAlignment = Alignment.Center,
                 ) { Text("$count", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold).tabular, color = Data.colors.page, maxLines = 1) }
             },

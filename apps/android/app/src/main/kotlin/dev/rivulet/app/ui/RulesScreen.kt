@@ -175,12 +175,12 @@ fun RowScope.RulesActions(model: RulesModel, sets: Boolean, page: () -> Unit) {
     val store = model.store
     if (!store.shows || !model.loaded) return
     if (sets && store.runs && model.ruleSets.any { it.type == RuleSetType.Remote }) IconButton(onClick = { model.update(null) }, enabled = model.updating.isEmpty()) {
-        if (model.updating.isEmpty()) Icon(Icons.Outlined.Refresh, contentDescription = "全部更新")
-        else CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = "更新中…" }, strokeWidth = 2.dp)
+        if (model.updating.isEmpty()) Icon(Icons.Outlined.Refresh, contentDescription = tr(S.update_all))
+        else CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = tr(S.updating_more) }, strokeWidth = 2.dp)
     }
     // Where the file cannot have a new rule it is only for a while.
     if (model.writes || !sets && store.runs) IconButton(onClick = { if (sets) model.editSet(null) else model.add(); page() }) {
-        Icon(Icons.Rounded.Add, contentDescription = if (sets) "添加规则集" else "添加规则")
+        Icon(Icons.Rounded.Add, contentDescription = if (sets) tr(S.add_rule_set) else tr(S.add_rule))
     }
 }
 
@@ -198,7 +198,7 @@ internal fun RulesControls(model: RulesModel, sets: Boolean, show: (Boolean) -> 
             count = if (model.loaded) ({ (if (it) model.ruleSets.size else model.list.size).toLong() }) else null, select = show,
         )
     }
-    val field: @Composable (Modifier) -> Unit = { m -> FindField(model.search, m, if (model.store.runs) "筛选或查询域名、IP" else "筛选", submit = model::resolveSearch, change = model::search) }
+    val field: @Composable (Modifier) -> Unit = { m -> FindField(model.search, m, if (model.store.runs) tr(S.filter_or_look_up_a_domain_or) else tr(S.filter), submit = model::resolveSearch, change = model::search) }
     val around = Modifier.fillMaxWidth().clearOfSides().padding(horizontal = RuleMargin).padding(top = 2.dp, bottom = 8.dp)
     if (LocalDensity.current.fontScale > 1.2f) {
         Column(around, verticalArrangement = Arrangement.spacedBy(8.dp)) { segments(); field(Modifier) }
@@ -223,7 +223,7 @@ private const val FINAL = "final"
 private fun Nothing(title: String, clear: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = Data.colors.t2)
-        TextButton(onClick = clear) { Text("清除筛选") }
+        TextButton(onClick = clear) { Text(tr(S.clear_filters)) }
     }
 }
 
@@ -259,7 +259,7 @@ private fun RuleList(model: RulesModel, list: LazyListState, padding: PaddingVal
             contentPadding = PaddingValues(start = RuleMargin, end = RuleMargin, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp),
         ) {
             item(key = QUERY, contentType = QUERY) { Box(Modifier.fillMaxWidth().gap(Gap.Above)) { QuerySlot(model, locate, page) } }
-            if (none) item(key = "none") { Nothing("没有匹配的规则") { model.search("") } }
+            if (none) item(key = "none") { Nothing(tr(S.no_matching_rules)) { model.search("") } }
             else {
                 items(rows.size, key = { rows[it].id }, contentType = { if (rows[it].line is RuleLayout.Line.Rule) 0 else 1 }) { i ->
                     val row = rows[i]
@@ -353,7 +353,7 @@ private fun Note(model: RulesModel, text: String?, side: Side, at: Int, room: Pa
         }
         Menu(expanded = menu, onDismissRequest = { menu = false }, offset = RowMenuOffset) {
             if (editable) MenuItem(RuleText.ui(if (text == null) "add_note" else "edit_note"), Icons.Outlined.Edit) { menu = false; model.note(side, at); page() }
-            if (text != null) MenuItem("拷贝", Icons.Outlined.ContentCopy) { menu = false; copy(context, "comment", text) }
+            if (text != null) MenuItem(tr(S.copy), Icons.Outlined.ContentCopy) { menu = false; copy(context, "comment", text) }
         }
     }
 }
@@ -382,17 +382,17 @@ private fun RuleMenu(model: RulesModel, o: RuleOrigin, moves: Boolean, close: ()
     val context = LocalContext.current
     val i = o.index
     if (model.notable(i)) {
-        MenuItem(if (o.disabled) "启用" else "停用", if (o.disabled) Icons.Outlined.PlayCircle else Icons.Outlined.PauseCircle) { close(); model.setEnabled(o, o.disabled) }
+        MenuItem(if (o.disabled) tr(S.enable) else tr(S.disable), if (o.disabled) Icons.Outlined.PlayCircle else Icons.Outlined.PauseCircle) { close(); model.setEnabled(o, o.disabled) }
         if (model.notableOver(i)) MenuItem(RuleText.ui(if (model.titled(i)) "edit_above" else "note_above"), Icons.Outlined.Edit) { close(); model.noteOver(i); page() }
         if (moves) {
-            MenuItem("上移", Icons.Outlined.ArrowUpward, enabled = i > 0) { close(); model.move(i, RuleLayout.Place(i - 1, false)) }
-            MenuItem("下移", Icons.Outlined.ArrowDownward, enabled = i < model.list.size - 1) { close(); model.move(i, RuleLayout.Place(i + 1, true)) }
+            MenuItem(tr(S.move_up), Icons.Outlined.ArrowUpward, enabled = i > 0) { close(); model.move(i, RuleLayout.Place(i - 1, false)) }
+            MenuItem(tr(S.move_down), Icons.Outlined.ArrowDownward, enabled = i < model.list.size - 1) { close(); model.move(i, RuleLayout.Place(i + 1, true)) }
         }
     }
-    if (model.writes || model.store.runs) MenuItem("在下面新增规则", Icons.Rounded.Add) { close(); model.add(i + 1, under = true); page() }
-    MenuItem("拷贝规则", Icons.Outlined.ContentCopy) { close(); copy(context, "rule", JsonText.pretty(o.rule)) }
-    if (o.overlay != null) MenuItem("撤销这条临时规则", Icons.AutoMirrored.Outlined.Undo) { close(); model.end(o) }
-    else if (model.writes || model.store.runs) MenuItem(if (model.writes) "删除…" else "临时去掉 1 小时", Icons.Outlined.Delete, danger = true) { close(); delete() }
+    if (model.writes || model.store.runs) MenuItem(tr(S.add_rule_below), Icons.Rounded.Add) { close(); model.add(i + 1, under = true); page() }
+    MenuItem(tr(S.copy_rule), Icons.Outlined.ContentCopy) { close(); copy(context, "rule", JsonText.pretty(o.rule)) }
+    if (o.overlay != null) MenuItem(tr(S.undo_temporary_rule), Icons.AutoMirrored.Outlined.Undo) { close(); model.end(o) }
+    else if (model.writes || model.store.runs) MenuItem(if (model.writes) tr(S.delete_more) else tr(S.remove_for_hour), Icons.Outlined.Delete, danger = true) { close(); delete() }
 }
 
 /** A rule: its number and name, or its conditions where it has none; where it sends connections;
@@ -419,14 +419,14 @@ private fun Badges(model: RulesModel, o: RuleOrigin, finding: RuleFinding?) {
     o.overlay?.let { ov ->
         val left = ov.expiresAtMs?.let { Format.remaining(it, model.now) }
         Row(
-            Modifier.clearAndSetSemantics { contentDescription = left?.let { "临时，${it}后到期" } ?: "临时" },
+            Modifier.clearAndSetSemantics { contentDescription = left?.let { tr(S.temporary_expires_in, it) } ?: tr(S.temporary_471) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(Icons.Outlined.Timer, contentDescription = null, tint = colors.temporary, modifier = Modifier.size(size))
-            Text(left ?: "临时", style = MaterialTheme.typography.labelSmall, color = colors.temporary, maxLines = 1)
+            Text(left ?: tr(S.temporary_471), style = MaterialTheme.typography.labelSmall, color = colors.temporary, maxLines = 1)
         }
     }
-    if (o.disabled) Icon(Icons.Outlined.PauseCircle, contentDescription = "已停用", tint = colors.t2, modifier = Modifier.size(size))
+    if (o.disabled) Icon(Icons.Outlined.PauseCircle, contentDescription = tr(S.disabled_592), tint = colors.t2, modifier = Modifier.size(size))
     if (finding != null) {
         val never = RuleText.neverMatches(finding)
         Icon(if (never) Icons.Rounded.Warning else Icons.Outlined.Info, contentDescription = RuleText.finding(finding), tint = if (never) colors.reject else colors.t3, modifier = Modifier.size(size))
@@ -441,7 +441,7 @@ private fun Badges(model: RulesModel, o: RuleOrigin, finding: RuleFinding?) {
 private fun FinalRow(model: RulesModel, matched: Boolean) {
     val hit = model.hits?.final
     Line(
-        null, matched, "默认", null, model, hit?.hits ?: 0, hit?.lastHitMs, strong = true,
+        null, matched, tr(S.action_default_356), null, model, hit?.hits ?: 0, hit?.lastHitMs, strong = true,
         route = { model.final?.let { RouteWords(model.store, it, reject = false) } },
     )
 }
@@ -465,7 +465,7 @@ private fun Line(
         if (number == null) Box(Modifier.width(26.dp).height(with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }), contentAlignment = Alignment.CenterEnd) {
             Icon(Icons.Outlined.SubdirectoryArrowRight, contentDescription = null, Modifier.offset(x = 3.dp).size(16.dp), tint = if (matched) colors.accentText else colors.t3)
         } else Text(
-            number, Modifier.widthIn(min = 26.dp).alignByBaseline().semantics { contentDescription = (if (matched) "命中" else "") + "规则 $number" },
+            number, Modifier.widthIn(min = 26.dp).alignByBaseline().semantics { contentDescription = (if (matched) tr(S.matches) else "") + tr(S.rule, number) },
             style = MaterialTheme.typography.bodySmall.tabular, textAlign = TextAlign.End, maxLines = 1,
             fontWeight = if (matched) FontWeight.Bold else FontWeight.Normal, color = if (matched) colors.accentText else colors.t3,
         )
@@ -498,7 +498,7 @@ private fun Line(
 private fun HitFigure(hits: Long, last: Long?, model: RulesModel) {
     val colors = Data.colors
     val style = MaterialTheme.typography.bodySmall.tabular
-    if (hits == 0L && last == null) Text("没命中过", style = style, color = colors.t4, maxLines = 1)
+    if (hits == 0L && last == null) Text(tr(S.never_matched), style = style, color = colors.t4, maxLines = 1)
     else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (last != null) Text(Format.ago(last, model.now), style = style, color = colors.t4, maxLines = 1)
         Text(count(hits), style = style, color = if (hits > 0) colors.t2 else colors.t4, maxLines = 1)
@@ -524,10 +524,10 @@ internal fun HitBar(hits: Long, top: Long, modifier: Modifier = Modifier) {
 /** Asks what goes: the rule itself, or its effect for a while. */
 @Composable
 internal fun DeleteRule(model: RulesModel, o: RuleOrigin, deleted: () -> Unit = {}, dismiss: () -> Unit) = ChoiceSheet(
-    "删除规则「${ruleTitle(o, appNames(LocalContext.current))}」？",
+    tr(S.delete_rule, ruleTitle(o, appNames(LocalContext.current))),
     listOfNotNull(
-        SheetChoice("从配置文件删除", SheetChoice.Kind.Danger) { dismiss(); model.remove(o, write = true, done = deleted) }.takeIf { model.writes && model.removable(o) },
-        SheetChoice("临时去掉 1 小时", SheetChoice.Kind.Plain) { dismiss(); model.remove(o, write = false, done = deleted) }.takeIf { model.store.runs },
+        SheetChoice(tr(S.delete_from_file), SheetChoice.Kind.Danger) { dismiss(); model.remove(o, write = true, done = deleted) }.takeIf { model.writes && model.removable(o) },
+        SheetChoice(tr(S.remove_for_hour), SheetChoice.Kind.Plain) { dismiss(); model.remove(o, write = false, done = deleted) }.takeIf { model.store.runs },
     ),
     dismiss = dismiss,
 )
@@ -560,13 +560,13 @@ private fun QueryCard(model: RulesModel, locate: () -> Unit, page: () -> Unit) {
             error != null -> ErrorLine(error)
             e == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("查询中…", style = MaterialTheme.typography.bodyMedium, color = colors.t3)
+                Text(tr(S.looking_up), style = MaterialTheme.typography.bodyMedium, color = colors.t3)
             }
             else -> {
                 outcome(model.store, e)?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = colors.t1) }
                 e.matched?.let { row ->
                     if (row.index != null || e.usedDefault) Row(
-                        Modifier.clip(ControlShape).clickable(onClickLabel = "定位到${row.name}", onClick = locate).padding(vertical = 4.dp),
+                        Modifier.clip(ControlShape).clickable(onClickLabel = tr(S.go_to, row.name), onClick = locate).padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Outlined.MyLocation, contentDescription = null, Modifier.size(16.dp), tint = colors.accentText)
@@ -578,7 +578,7 @@ private fun QueryCard(model: RulesModel, locate: () -> Unit, page: () -> Unit) {
                 FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (model.needsResolution) QuietButton(model::resolveSearch, enabled = !model.resolving) { Text(Phrase.stage("resolve")) }
                     if (model.writes || model.store.runs) QuietButton({ model.addDestination(); page() }) { Text(tr(S.route_via_more)) }
-                    if (e.rows.isNotEmpty()) QuietButton({ trace = true }) { Text("判定过程") }
+                    if (e.rows.isNotEmpty()) QuietButton({ trace = true }) { Text(tr(S.decision_steps)) }
                 }
             }
         }
@@ -612,10 +612,10 @@ internal fun Judged(e: Explanation) {
             val matched = row.result == Explanation.Result.Matched
             Text(
                 when (row.result) {
-                    Explanation.Result.Matched -> "命中"
-                    Explanation.Result.Missed -> "未命中"
-                    Explanation.Result.Pending -> "待判断"
-                    Explanation.Result.Skipped -> "跳过"
+                    Explanation.Result.Matched -> tr(S.matches)
+                    Explanation.Result.Missed -> tr(S.no_match)
+                    Explanation.Result.Pending -> tr(S.pending)
+                    Explanation.Result.Skipped -> tr(S.skip)
                 },
                 Modifier.alignByBaseline(), style = small, color = if (matched) colors.accentText else colors.t3,
             )
@@ -628,10 +628,10 @@ internal fun outcome(store: KernelStore, e: Explanation): String? = when (val v 
         val groups = if (v.chain.lastOrNull() == v.outbound) v.chain.dropLast(1) else v.chain
         (groups + Labels.outbound(v.outbound)).joinToString(" → ")
     }
-    is Explanation.Verdict.Reject -> if (v.drop) "丢弃" else tr(S.block)
-    is Explanation.Verdict.Pending -> if (v.need == "resolve") "待解析域名" else "待识别域名"
+    is Explanation.Verdict.Reject -> if (v.drop) tr(S.drop) else tr(S.block)
+    is Explanation.Verdict.Pending -> if (v.need == "resolve") tr(S.awaiting_dns_lookup) else tr(S.awaiting_domain_detection)
     is Explanation.Verdict.Error -> v.message
-    null -> if (e.matched == null) "无结论" else null
+    null -> if (e.matched == null) tr(S.inconclusive) else null
 }
 
 /** The rule sets that have the destination, by what they have, and those that could not be asked. */
@@ -641,8 +641,8 @@ private fun inSets(model: RulesModel): String? {
     val found = m.matches.groupBy { it.name }.toSortedMap().map { (tag, hits) -> "$tag（${hits.joinToString("、") { h -> "${RuleText.field(h.field)?.label ?: h.field} ${h.value}" }}）" }
     val failed = m.unavailable.orEmpty().map { "${it.name}（${it.reason}）" }
     return listOfNotNull(
-        "$name " + found.joinToString("、").ifEmpty { "无" },
-        failed.takeIf { it.isNotEmpty() }?.let { "未能查询 " + it.joinToString("、") },
+        "$name " + found.joinToString("、").ifEmpty { tr(S.none_464) },
+        failed.takeIf { it.isNotEmpty() }?.let { tr(S.lookup_failed) + it.joinToString("、") },
     ).joinToString(" · ")
 }
 
@@ -670,8 +670,8 @@ private fun RuleSetList(model: RulesModel, list: LazyListState, padding: Padding
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = RuleMargin, end = RuleMargin, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)) {
         item(key = QUERY, contentType = QUERY) { QuerySlot(model, locate, page) }
         if (model.ruleSets.isEmpty()) item(key = "empty") {
-            Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) { Text("没有规则集", style = MaterialTheme.typography.titleMedium, color = Data.colors.t2) }
-        } else if (rows.isEmpty()) item(key = "none") { Nothing("没有匹配的规则集") { model.search("") } }
+            Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) { Text(tr(S.no_rule_sets), style = MaterialTheme.typography.titleMedium, color = Data.colors.t2) }
+        } else if (rows.isEmpty()) item(key = "none") { Nothing(tr(S.no_matching_rule_sets)) { model.search("") } }
         items(rows, key = { "set:${it.name}" }) { r ->
             Card(first = r === rows.first(), last = r === rows.last(), matched = false, Modifier.animateItem(placementSpec = MakingRoom), line = 16.dp) { RuleSetRow(model, r) { model.editSet(r.name); page() } }
         }
@@ -708,8 +708,8 @@ private fun RuleSetRow(model: RulesModel, r: RuleSetStatus, edit: () -> Unit) {
         if (!large) Box(Modifier.widthIn(max = 180.dp)) { state() }
     }
     Menu(expanded = menu, onDismissRequest = { menu = false }, offset = RowMenuOffset) {
-        if (r.type == RuleSetType.Remote && model.store.runs) MenuItem("现在更新", Icons.Outlined.Refresh, enabled = r.name !in model.updating) { menu = false; model.update(listOf(r.name)) }
-        MenuItem("拷贝来源", Icons.Outlined.ContentCopy) { menu = false; copy(context, r.name, r.source) }
-        r.error?.let { e -> MenuItem("拷贝错误信息", Icons.Outlined.ContentCopy) { menu = false; copy(context, r.name, "${r.name}: $e") } }
+        if (r.type == RuleSetType.Remote && model.store.runs) MenuItem(tr(S.update_now), Icons.Outlined.Refresh, enabled = r.name !in model.updating) { menu = false; model.update(listOf(r.name)) }
+        MenuItem(tr(S.copy_source), Icons.Outlined.ContentCopy) { menu = false; copy(context, r.name, r.source) }
+        r.error?.let { e -> MenuItem(tr(S.copy_error), Icons.Outlined.ContentCopy) { menu = false; copy(context, r.name, "${r.name}: $e") } }
     }
 }

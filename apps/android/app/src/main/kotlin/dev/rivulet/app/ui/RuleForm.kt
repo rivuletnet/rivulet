@@ -138,24 +138,24 @@ internal fun PickRow(label: String, shown: String, options: List<Pair<String, St
 /** Its name and what is written beside it; only the file has comments. */
 @Composable
 internal fun RuleWords(model: RulesModel, d: RuleDraft, commented: Boolean, writes: Boolean = true) {
-    Entry("名称", d.name, "无") { t -> model.write { it.copy(name = t) } }
+    Entry(tr(S.name_417), d.name, tr(S.none_464)) { t -> model.write { it.copy(name = t) } }
     if (!commented) return
     FormDivider()
-    if (writes) Entry("注释", d.comment, RuleText.ui("add_note"), many = true) { t -> model.write { it.copy(comment = t) } }
-    else PairRow("注释") { Text(d.comment, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3, textAlign = TextAlign.End) }
+    if (writes) Entry(tr(S.comment), d.comment, RuleText.ui("add_note"), many = true) { t -> model.write { it.copy(comment = t) } }
+    else PairRow(tr(S.comment)) { Text(d.comment, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3, textAlign = TextAlign.End) }
 }
 
 /** The conditions, one a row, and whether all of them or any one is asked for. */
 @Composable
 internal fun RuleConditions(model: RulesModel, d: RuleDraft, pickApps: (Long) -> Unit) = Column {
-    FormHeader("条件", small = true)
+    FormHeader(tr(S.conditions), small = true)
     FormSection {
         if (d.rows.size > 1 && d.extra.isEmpty()) {
-            FormRow { Segments(listOf(false, true), d.either, { if (it) "任一满足" else "全部满足" }, Modifier.fillMaxWidth()) { on -> model.write { it.copy(either = on) } } }
+            FormRow { Segments(listOf(false, true), d.either, { if (it) tr(S.match_any) else tr(S.match_all) }, Modifier.fillMaxWidth()) { on -> model.write { it.copy(either = on) } } }
             FormDivider()
         }
         if (d.rows.isEmpty() && d.extra.isEmpty()) {
-            FormRow { Text("所有连接", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1) }
+            FormRow { Text(tr(S.all_connections), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1) }
             FormDivider()
         }
         d.rows.forEach { row ->
@@ -169,7 +169,7 @@ internal fun RuleConditions(model: RulesModel, d: RuleDraft, pickApps: (Long) ->
         }
         var open by remember { mutableStateOf(false) }
         Box {
-            FormRow(onClick = { open = true }) { MenuLabel("添加条件", Data.colors.accentText) }
+            FormRow(onClick = { open = true }) { MenuLabel(tr(S.add_condition), Data.colors.accentText) }
             Menu(expanded = open, onDismissRequest = { open = false }) {
                 RuleText.fields.forEach { f ->
                     MenuItem(f.label) { open = false; model.write { it.copy(rows = it.rows + RuleDraft.Row(field = "").becoming(f.key, model.store.info?.network?.let(RuleNetwork::of))) } }
@@ -200,11 +200,11 @@ private fun Condition(model: RulesModel, row: RuleDraft.Row, pickApps: () -> Uni
     PairRow(
         label = {
             Box {
-                Box(Modifier.clickable { naming = true }.semantics { contentDescription = "条件 $label" }) { MenuLabel(label + if (row.negate) " 不是" else "") }
+                Box(Modifier.clickable { naming = true }.semantics { contentDescription = tr(S.condition, label) }) { MenuLabel(label + if (row.negate) tr(S.not) else "") }
                 Menu(expanded = naming, onDismissRequest = { naming = false }) {
                     // What is done to the condition would be out of sight under all it can ask for.
-                    PickItem("不是", row.negate) { naming = false; change { it.copy(negate = !it.negate) } }
-                    MenuItem("去掉这个条件") { naming = false; change { null } }
+                    PickItem(tr(S.not_574), row.negate) { naming = false; change { it.copy(negate = !it.negate) } }
+                    MenuItem(tr(S.remove_condition)) { naming = false; change { null } }
                     Hairline()
                     RuleText.fields.forEach { f ->
                         PickItem(f.label, f.key == row.field) {
@@ -221,11 +221,11 @@ private fun Condition(model: RulesModel, row: RuleDraft.Row, pickApps: () -> Uni
         when {
             apps -> {
                 val name = appNames(LocalContext.current)
-                Chosen(row.values.joinToString("、", transform = name).ifEmpty { "选一个" })
+                Chosen(row.values.joinToString("、", transform = name).ifEmpty { tr(S.choose_one) })
             }
             listed != null -> Box {
-                fun shown(v: String) = if (field?.kind == RuleText.Kind.Bool) if (v == "false") "否" else "是" else RuleText.shown(row.field, v)
-                Chosen(row.values.joinToString("、", transform = ::shown).ifEmpty { "选一个" })
+                fun shown(v: String) = if (field?.kind == RuleText.Kind.Bool) if (v == "false") tr(S.no) else tr(S.yes) else RuleText.shown(row.field, v)
+                Chosen(row.values.joinToString("、", transform = ::shown).ifEmpty { tr(S.choose_one) })
                 Menu(expanded = picking, onDismissRequest = { picking = false }) {
                     // What is written and there no more stays to be taken out.
                     val all = listed + row.values.filter { it !in listed }
@@ -295,10 +295,10 @@ private fun NetworkNow(store: KernelStore, row: RuleDraft.Row, ask: (WifiNameAcc
         val access = store.wifiNames
         val offer = access?.offer
         when {
-            name != null -> TextButton(onClick = { take(name) }) { Text("用当前 Wi-Fi") }
+            name != null -> TextButton(onClick = { take(name) }) { Text(tr(S.use_current_wi_fi)) }
             lacking != RuleNetwork.Lacking.WifiName -> Unit
-            offer == WifiNameAccess.Offer.Ask -> TextButton(onClick = { ask(offer) }) { Text("允许定位") }
-            offer == WifiNameAccess.Offer.TurnOnLocation -> TextButton(onClick = { ask(offer) }) { Text("打开定位") }
+            offer == WifiNameAccess.Offer.Ask -> TextButton(onClick = { ask(offer) }) { Text(tr(S.allow_location)) }
+            offer == WifiNameAccess.Offer.TurnOnLocation -> TextButton(onClick = { ask(offer) }) { Text(tr(S.turn_on_location)) }
             access?.refused == true -> TextButton(onClick = {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             }) { Text(tr(S.system_settings)) }
@@ -316,10 +316,10 @@ internal fun RouteRow(model: RulesModel, d: RuleDraft) {
     val now = if (d.action == RuleDraft.Action.Reject) if (d.drop) DROP else REJECT else d.outbound
     fun label(tag: String) = when (tag) {
         REJECT -> tr(S.block)
-        DROP -> "丢弃"
+        DROP -> tr(S.drop)
         else -> Labels.outbound(tag)
     }
-    PairRow("走向", { open = true }) { Chosen(if (now.isEmpty()) "选一个" else shortName(label(now), model.store.summary.subscriptions)) }
+    PairRow(tr(S.route), { open = true }) { Chosen(if (now.isEmpty()) tr(S.choose_one) else shortName(label(now), model.store.summary.subscriptions)) }
     if (!open) return
     // One that refuses is 拦截 itself.
     val choices = model.exits.map { (part, tags) ->
@@ -328,7 +328,7 @@ internal fun RouteRow(model: RulesModel, d: RuleDraft) {
             direct + REJECT + DROP + rest.filter { model.store.summary.roles[it] != dev.rivulet.app.logic.Catalog.Role.Block }
         }
     }
-    ExitSheet(model.store, "走向", choices, now, { open = false }, ::label, whole = true) { way ->
+    ExitSheet(model.store, tr(S.route), choices, now, { open = false }, ::label, whole = true) { way ->
         model.write {
             when (way) {
                 // Rejecting has no outbound. Picking the original action again should clear the edit.
@@ -346,7 +346,7 @@ internal fun RouteRow(model: RulesModel, d: RuleDraft) {
 @Composable
 internal fun RuleMore(content: @Composable ColumnScope.() -> Unit) = FormSection {
     var open by rememberSaveable { mutableStateOf(false) }
-    DisclosureRow("更多设置", open) { open = !open }
+    DisclosureRow(tr(S.more_settings), open) { open = !open }
     AnimatedVisibility(open) { Column { content() } }
 }
 
@@ -359,12 +359,12 @@ internal fun RuleSwitch(label: String, on: Boolean, set: (Boolean) -> Unit) {
 /** How long a temporary rule is to stay. */
 @Composable
 internal fun RuleLasts(model: RulesModel, d: RuleDraft, until: Long?, keeps: Boolean) {
-    val asIs = until?.let { Format.until(it, model.now) + "到期" } ?: "不到期"
-    fun title(d: Duration) = "从现在起 ${d.label}"
+    val asIs = until?.let { Format.until(it, model.now) + tr(S.expires_582) } ?: tr(S.never_expires)
+    fun title(d: Duration) = tr(S.from_now, d.label)
     val now = d.lasts
     FormDivider()
     PickRow(
-        "有效期",
+        tr(S.duration),
         when (now) {
             RuleDraft.Lasts.AsIs -> asIs
             is RuleDraft.Lasts.More -> title(now.duration)
@@ -391,7 +391,7 @@ internal fun RuleReach(model: RulesModel) {
     val changed = model.preview?.changed.orEmpty()
     if (changed.isEmpty() || !model.dirty || model.restored) return
     FormDivider()
-    PairRow(RuleText.ui("affected"), { open = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Figure("${changed.size} 条"); Chevron() } }
+    PairRow(RuleText.ui("affected"), { open = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Figure(tr(S.quantity_550, changed.size)); Chevron() } }
     if (open) Sheet({ open = false }, color = Data.colors.card) {
         Text(RuleText.ui("affected"), Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 240.dp)) {
@@ -405,7 +405,7 @@ internal fun RuleReach(model: RulesModel) {
 internal fun RouteChangeRow(store: KernelStore, c: RouteChange, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.weight(1f)) {
         Text(c.domain ?: c.destination, style = MaterialTheme.typography.bodyMedium, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-        Caption(listOfNotNull(if (c.scope == dev.rivulet.control.FlowScope.Active) tr(S.connecting) else "已结束", c.process?.let(appNames(LocalContext.current)), c.sniff?.label).joinToString(" · "))
+        Caption(listOfNotNull(if (c.scope == dev.rivulet.control.FlowScope.Active) tr(S.connecting) else tr(S.ended), c.process?.let(appNames(LocalContext.current)), c.sniff?.label).joinToString(" · "))
     }
     Caption("${RuleOps.refusal(c.before) ?: c.before.outbound?.let(Labels::outbound) ?: "—"} →")
     val refusal = RuleOps.refusal(c.after)

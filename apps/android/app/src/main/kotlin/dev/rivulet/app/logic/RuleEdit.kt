@@ -290,5 +290,5 @@ object RuleOps {
     }
 
     /** How a connection is refused in the preview, `拦截` or `丢弃`; null for one that goes out. */
-    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) "丢弃" else tr(S.block) }
+    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) tr(S.drop) else tr(S.block) }
 }

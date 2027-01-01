@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +69,7 @@ internal fun ProblemPage(ways: InsightWays, id: Long, nav: NavHostController) {
     val lost = report.lost(id)
     LaunchedEffect(lost) { if (lost) back.go() }
     val now = rememberNow(MINUTE)
-    SubScaffold("问题", nav) { padding ->
+    SubScaffold(tr(S.issues), nav) { padding ->
         val problem = report.problem(id) ?: return@SubScaffold Loading(store.status.isOpen, padding)
         val detail = report.detail(id)
         // The curve and what can be done stand among what the list already knew, and come with it.
@@ -157,22 +159,22 @@ internal fun Both(down: String, up: String) = FlowRow(horizontalArrangement = Ar
 private fun LazyListScope.affected(ways: InsightWays, problem: InsightProblem) {
     val sites = problem.sites.orEmpty()
     val apps = problem.apps.orEmpty()
-    if (sites.isEmpty() && apps.isEmpty()) item(key = "unfelt") { Box(Modifier.padding(top = PartGap - 10.dp)) { PartEmpty("没有网站受影响") } }
+    if (sites.isEmpty() && apps.isEmpty()) item(key = "unfelt") { Box(Modifier.padding(top = PartGap - 10.dp)) { PartEmpty(tr(S.no_sites_affected)) } }
     if (sites.isNotEmpty()) {
         item(key = "sites") { PartTitle(problem.sitesTitle, Modifier.inset().padding(top = PartGap)) }
         itemsIndexed(sites, key = { _, s -> "site." + s.site.key }) { i, item ->
             NameRow(ways, LinkPoint.site(item.site), last = i == sites.lastIndex && problem.sitesTotal <= sites.size) {
                 when (item.condition) {
-                    InsightCondition.Failing -> Quiet("${item.failed} / ${item.flows} 条失败", Data.colors.danger)
+                    InsightCondition.Failing -> Quiet(tr(S.failed_548, item.failed, item.flows), Data.colors.danger)
                     InsightCondition.Fine -> Unit
                     else -> Milliseconds(item.response.nowMs)
                 }
             }
         }
-        if (problem.sitesTotal > sites.size) item(key = "more") { PartEmpty("还有 ${problem.sitesTotal - sites.size} 个") }
+        if (problem.sitesTotal > sites.size) item(key = "more") { PartEmpty(tr(S.more_449, problem.sitesTotal - sites.size)) }
     }
     if (apps.isNotEmpty()) {
-        item(key = "apps") { PartTitle("当时在用网的应用", Modifier.inset().padding(top = PartGap)) }
+        item(key = "apps") { PartTitle(tr(S.apps_online_at_the_time), Modifier.inset().padding(top = PartGap)) }
         itemsIndexed(apps, key = { _, a -> "app." + a.key }) { i, item ->
             NameRow(ways, ways.insight.discovery.origin(item), last = i == apps.lastIndex) { Quiet(Format.bytes(item.downloadedBytes + item.uploadedBytes)) }
         }
@@ -204,7 +206,7 @@ internal fun LinksRow(count: Long, open: () -> Unit) {
         PartLine(open, height = 52.dp) {
             Text(InsightMode.Links.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Data.colors.t1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Quiet("$count 条")
+                Quiet(tr(S.quantity_550, count))
                 Chevron()
             }
         }

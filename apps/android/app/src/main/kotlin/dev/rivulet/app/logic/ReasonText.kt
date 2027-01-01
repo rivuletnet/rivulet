@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConfigDiagnostic
 import dev.rivulet.control.ReasonCode
 import dev.rivulet.control.RivuletJson
@@ -153,7 +155,7 @@ object ReasonText {
 
     /** `#4 ads`, `#4`, or the rule's name; `默认` for the fallback. */
     private fun rule(p: Params): String {
-        val i = p.int("rule") ?: return p.string("rule_name") ?: "默认"
+        val i = p.int("rule") ?: return p.string("rule_name") ?: tr(S.action_default_356)
         return "#${i + 1}" + (p.string("rule_name")?.let { " $it" } ?: "")
     }
 

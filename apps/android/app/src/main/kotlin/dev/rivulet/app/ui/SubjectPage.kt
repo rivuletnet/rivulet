@@ -79,9 +79,9 @@ internal fun SubjectPage(ways: InsightWays, point: LinkPoint, nav: NavHostContro
     val named = answer?.named(point) ?: point
     val context = LocalContext.current
     SubScaffold(axisTitle(point.id.axis), nav, actions = {
-        MoreMenu("操作") { close ->
+        MoreMenu(tr(S.actions)) { close ->
             PinItem(model, named, close)
-            MenuItem("拷贝名称", Icons.Outlined.ContentCopy) { close(); copy(context, "名称", named.title) }
+            MenuItem(tr(S.copy_name), Icons.Outlined.ContentCopy) { close(); copy(context, tr(S.name_417), named.title) }
         }
     }) { padding ->
         if (answer == null && !store.status.isOpen) return@SubScaffold Asleep(padding)
@@ -157,13 +157,13 @@ private fun Facts(facts: List<SubjectFact>, modifier: Modifier) {
 // MARK: How it is doing
 
 @Composable
-private fun TooFew() = Text("样本太少", style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
+private fun TooFew() = Text(tr(S.too_few_samples), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
 
 /** Where the time to a site goes, and which of its hosts are in trouble. */
 @Composable
 private fun SiteMiddle(detail: InsightSiteDetail, live: SubjectLive) {
     if (live.fails) return TroubledHosts(live.troubled, marked = live.trouble != null)
-    PartTitle("打开 " + detail.usage.site.run { name ?: key } + " 要多久")
+    PartTitle(tr(S.time_to_open) + detail.usage.site.run { name ?: key } + tr(S.quantity_689))
     val way = detail.outbounds.firstOrNull()
     if (way?.response?.nowMs != null && !way.segments.isNullOrEmpty()) WayTimes(way, detail.slowIn) else TooFew()
     if (live.troubled.isNotEmpty()) TroubledHosts(live.troubled, marked = live.trouble != null, Modifier.padding(top = PartGap))
@@ -171,7 +171,7 @@ private fun SiteMiddle(detail: InsightSiteDetail, live: SubjectLive) {
 
 @Composable
 private fun ExitMiddle(model: InsightModel, answer: Answer.Exit) {
-    PartTitle(if (answer.use.direct == true) "连接延迟" else InsightLeg.Node.title)
+    PartTitle(if (answer.use.direct == true) tr(S.connection_latency) else InsightLeg.Node.title)
     val curve = answer.curve?.takeIf { c -> c.points.any { it.medianMs != null } } ?: return TooFew()
     val problem = model.discovery.running(answer.use.problem)
     val end = curve.points.last().let { it.startMs + it.durationMs }
@@ -190,31 +190,31 @@ private fun LazyListScope.outbounds(ways: InsightWays, detail: InsightSiteDetail
     val there = exits.flatMap { it.second }.toSet()
     fun send(to: String) = rules.send(detail.usage.site, to, detail.domains, live.latest)
     val scale = meterScale(outbounds.map { it.response })
-    item(key = "exits") { PartTitle("各出口", Modifier.inset().padding(top = PartGap)) }
+    item(key = "exits") { PartTitle(tr(S.by_outbound_691), Modifier.inset().padding(top = PartGap)) }
     itemsIndexed(outbounds, key = { _, way -> "exit." + way.outbound }) { i, way ->
         val current = way.current == true
         val name = Labels.outbound(way.outbound)
         val look = { ways.choose(LinkPoint(LinkKey.exit(way.outbound), name)) }
         val away = !current && way.outbound in there
-        PartLine(if (away) ({ send(way.outbound) }) else look, last = i == outbounds.lastIndex && there.isEmpty(), label = if (away) "改走" else null) {
+        PartLine(if (away) ({ send(way.outbound) }) else look, last = i == outbounds.lastIndex && there.isEmpty(), label = if (away) tr(S.route_via_692) else null) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SideBySide(Modifier.fillMaxWidth(), {
                     RowName(name, strong = current)
-                    if (current) Text("正在用", style = MaterialTheme.typography.bodySmall, color = Data.colors.t3, maxLines = 1)
+                    if (current) Text(tr(S.currently_using), style = MaterialTheme.typography.bodySmall, color = Data.colors.t3, maxLines = 1)
                     else if (way.condition != InsightCondition.Fine) ConditionMark(way.condition, LinkKey.Axis.Exit)
                 }) { Milliseconds(way.response.nowMs, style = MaterialTheme.typography.bodyLarge) }
                 if (way.response.nowMs != null) MeasureMeter(way.response, scale, slow = detail.isSlow(way))
             }
             // In every row, for the bars to be of one scale.
-            if (there.isNotEmpty()) IconButton(onClick = look, Modifier.offset(x = 14.dp)) { Icon(Icons.Outlined.Info, contentDescription = "查看 $name", Modifier.size(20.dp), tint = Data.colors.t3) }
+            if (there.isNotEmpty()) IconButton(onClick = look, Modifier.offset(x = 14.dp)) { Icon(Icons.Outlined.Info, contentDescription = tr(S.view, name), Modifier.size(20.dp), tint = Data.colors.t3) }
         }
     }
     if (there.isNotEmpty()) item(key = "exits.other") {
         var choosing by rememberSaveable { mutableStateOf(false) }
         PartLine({ choosing = true }, last = true) {
-            Text("选别的出口…", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
+            Text(tr(S.choose_another_outbound), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accentText)
         }
-        if (choosing) ExitSheet(ways.insight.store, "改走", exits, outbounds.firstOrNull { it.current == true }?.outbound, { choosing = false }, choose = ::send)
+        if (choosing) ExitSheet(ways.insight.store, tr(S.route_via_692), exits, outbounds.firstOrNull { it.current == true }?.outbound, { choosing = false }, choose = ::send)
     }
 }
 
@@ -222,7 +222,7 @@ private fun LazyListScope.outbounds(ways: InsightWays, detail: InsightSiteDetail
 private fun LazyListScope.sites(ways: InsightWays, answer: Answer, live: SubjectLive) {
     val rows = SubjectSite.of(answer, live)
     item(key = "sites") { PartTitle(SubjectSite.title(answer), Modifier.inset().padding(top = PartGap)) }
-    if (rows.isEmpty()) item(key = "none") { PartEmpty("没有记录") }
+    if (rows.isEmpty()) item(key = "none") { PartEmpty(tr(S.no_records)) }
     itemsIndexed(rows, key = { _, r -> "site." + r.site.key }) { i, row ->
         NameRow(ways, LinkPoint.site(row.site), last = i == rows.lastIndex) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,16 +242,16 @@ private fun SiteActions(ways: InsightWays, detail: InsightSiteDetail, live: Subj
     val store = model.store
     val report = model.subjects
     val current = detail.outbounds.firstOrNull { it.current == true }?.outbound
-    CapsuleButton(onClick = { ways.examine(detail.testTarget.ifEmpty { detail.usage.site.key }) }) { Text("测一下", maxLines = 1) }
+    CapsuleButton(onClick = { ways.examine(detail.testTarget.ifEmpty { detail.usage.site.key }) }) { Text(tr(S.test_531), maxLines = 1) }
     val rules = ways.rules
     val site = detail.usage.site
     val idle = rules.sending == null
     report.reroute(site, live)?.let { way ->
         val alone = way.alone(site)?.let { fitting(it) + " " }.orEmpty()
-        CapsuleButton(onClick = { rules.sendBack(site.key, way.target) }, enabled = idle) { Text(alone + "换回去", maxLines = 1) }
+        CapsuleButton(onClick = { rules.sendBack(site.key, way.target) }, enabled = idle) { Text(alone + tr(S.switch_back), maxLines = 1) }
         if (rules.sends) CapsuleButton(onClick = { rules.keep(way.overlay, site) }, enabled = idle) { Text(Phrase.message("reroute_always"), maxLines = 1) }
         return Text(
-            listOfNotNull(alone + "改走 " + shortName(Labels.outbound(way.to), store.summary.subscriptions), way.untilMs?.let { Format.until(it, now) + "换回" }).joinToString(" · "),
+            listOfNotNull(alone + tr(S.route_via_696) + shortName(Labels.outbound(way.to), store.summary.subscriptions), way.untilMs?.let { Format.until(it, now) + tr(S.restore_697) }).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium.tabular, color = Data.colors.t3, maxLines = 2,
         )
     }
@@ -263,7 +263,7 @@ private fun SiteActions(ways: InsightWays, detail: InsightSiteDetail, live: Subj
     if (rules.sends) {
         SwitchTo(to) {
             CapsuleButton(onClick = { rules.send(site, way.outbound, detail.domains, live.latest) }, prominent = true, enabled = idle) {
-                Text("只换 " + fitting(site.run { name ?: key }, 14), maxLines = 1)
+                Text(tr(S.only_switch) + fitting(site.run { name ?: key }, 14), maxLines = 1)
             }
         }
         whole()
@@ -285,7 +285,7 @@ private fun ExitActions(ways: InsightWays, answer: Answer.Exit) {
 /** `换到 hk-naive`, before the buttons that say for what. The first of them stays on its line. */
 @Composable
 private fun SwitchTo(name: String, first: @Composable () -> Unit) {
-    val words = @Composable { Text("换到 " + fitting(name), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1) }
+    val words = @Composable { Text(tr(S.switch_to) + fitting(name), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1) }
     if (veryLarge) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { words(); first() }
     else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { words(); first() }
 }
@@ -296,9 +296,9 @@ private fun SwitchGroup(model: InsightModel, group: String, from: String, to: St
     val name = Labels.asGroup(group)
     val short = fitting(name, 14)
     val target = Labels.outbound(to)
-    val said = name + (if (back) "换回 " else "换到 ") + target
+    val said = name + (if (back) tr(S.switch_back_to) else tr(S.switch_to)) + target
     CapsuleButton(onClick = { model.subjects.switchGroup(group, from = from, to = to) }, Modifier.semantics { contentDescription = said }) {
-        Text(if (back) short + "换回 " + fitting(target) else (if (short.first().code < 128) "换整个 " else "换整个") + short, maxLines = 1)
+        Text(if (back) short + tr(S.switch_back_to) + fitting(target) else (if (short.first().code < 128) tr(S.switch_entire_group) else tr(S.switch_entire_group_702)) + short, maxLines = 1)
     }
 }
 
@@ -308,7 +308,7 @@ internal fun TestNodes(store: KernelStore, tags: List<String>) {
     val testing = store.testTargets(tags).any { it in store.testing }
     CapsuleButton(onClick = { store.test(tags) }, enabled = !testing && store.status.isOpen) {
         Box(Modifier.widthIn(min = 42.dp), contentAlignment = Alignment.Center) {
-            Text("测一下", if (testing) Modifier.clearAndSetSemantics {} else Modifier, color = LocalContentColor.current.copy(alpha = if (testing) 0f else 1f), maxLines = 1)
+            Text(tr(S.test_531), if (testing) Modifier.clearAndSetSemantics {} else Modifier, color = LocalContentColor.current.copy(alpha = if (testing) 0f else 1f), maxLines = 1)
             if (testing) CircularProgressIndicator(Modifier.size(16.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
         }
     }

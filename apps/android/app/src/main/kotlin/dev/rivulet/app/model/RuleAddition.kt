@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Explanation
 import dev.rivulet.app.logic.FlowRow
 import dev.rivulet.app.logic.HostPort
@@ -34,7 +36,7 @@ data class RuleAdding(
     val begun: Boolean get() = typed.isNotEmpty() || aside.values.any { about -> about.rows.any { it.values.isNotEmpty() } }
 
     enum class What(private val localized: () -> String) {
-        Site({ Phrase.kind("site") }), App({ Phrase.kind("app") }), RuleSet({ Phrase.kind("rule_set") }), Protocol({ "协议" }),
+        Site({ Phrase.kind("site") }), App({ Phrase.kind("app") }), RuleSet({ Phrase.kind("rule_set") }), Protocol({ tr(S.protocol) }),
 
         /** Any conditions at all. */
         Other({ "" });
@@ -62,7 +64,7 @@ data class RuleAdding(
      * goes by its port, and says so. */
     data class Known(val title: String, val row: RuleDraft.Row) {
         /** `端口 22`. */
-        val detail: String? get() = if (row.field == "port") "端口 ${row.values.joinToString("、")}" else null
+        val detail: String? get() = if (row.field == "port") tr(S.port_733, row.values.joinToString("、")) else null
 
         companion object {
             val all: List<List<Known>> = listOf(

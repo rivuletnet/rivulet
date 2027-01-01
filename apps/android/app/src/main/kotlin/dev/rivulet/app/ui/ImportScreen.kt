@@ -141,13 +141,13 @@ internal fun ImportScreen(model: ImportModel, close: () -> Unit, follow: () -> U
     Scaffold(
         modifier = Modifier.wash(Wash.Page).imePadding(), containerColor = Color.Transparent,
         topBar = {
-            PageBar({ Text(model.heading, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Wash.Page, back = if (read) BarBack(model::again) else BarBack(Icons.Outlined.Close, "关闭", close))
+            PageBar({ Text(model.heading, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Wash.Page, back = if (read) BarBack(model::again) else BarBack(Icons.Outlined.Close, tr(S.close), close))
         },
         bottomBar = {
             when (model.preview) {
                 null -> ReadButton(model)
-                is ImportModel.Preview.Config -> BottomAction("导入", busy = model.keeping, wash = Wash.Page, onClick = model::apply)
-                is ImportModel.Preview.Nodes -> BottomAction("添加节点", busy = model.keeping, enabled = model.group.isNotEmpty(), wash = Wash.Page, onClick = model::apply)
+                is ImportModel.Preview.Config -> BottomAction(tr(S.action_import_211), busy = model.keeping, wash = Wash.Page, onClick = model::apply)
+                is ImportModel.Preview.Nodes -> BottomAction(tr(S.add_nodes), busy = model.keeping, enabled = model.group.isNotEmpty(), wash = Wash.Page, onClick = model::apply)
             }
         },
     ) { padding ->
@@ -191,14 +191,14 @@ internal fun ImportForm(model: ImportModel, follow: () -> Unit, under: @Composab
                         Text(file.first, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         Caption(Format.bytes(file.second.toByteArray().size.toLong()))
                     }
-                    IconButton(onClick = model::clearFile, enabled = !model.busy) { Icon(Icons.Outlined.Close, contentDescription = "清除") }
+                    IconButton(onClick = model::clearFile, enabled = !model.busy) { Icon(Icons.Outlined.Close, contentDescription = tr(S.clear)) }
                 }
                 else -> Field(
                     value = model.input,
                     onValueChange = model::edit,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !model.busy,
-                    placeholder = { Text("订阅网址或节点链接") },
+                    placeholder = { Text(tr(S.subscription_url_or_node_link)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = if (ImportPlan.address(model.input) == null && model.input.contains('\n')) FontFamily.Monospace else null),
                     minLines = 3,
                     maxLines = 6,
@@ -206,12 +206,12 @@ internal fun ImportForm(model: ImportModel, follow: () -> Unit, under: @Composab
                 )
             }
             FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                InputButton("粘贴", Icons.Outlined.ContentPaste, enabled = !model.busy) {
+                InputButton(tr(S.paste), Icons.Outlined.ContentPaste, enabled = !model.busy) {
                     focus.clearFocus()
                     pasted(context)?.let(model::put) ?: model.nothingPasted()
                 }
-                if (model.scanning) InputButton("停止扫码", Icons.Outlined.Close, onClick = model::stopScanning)
-                else InputButton("扫码", Icons.Outlined.QrCodeScanner, enabled = !model.busy) {
+                if (model.scanning) InputButton(tr(S.stop_scanning), Icons.Outlined.Close, onClick = model::stopScanning)
+                else InputButton(tr(S.scan_code), Icons.Outlined.QrCodeScanner, enabled = !model.busy) {
                     focus.clearFocus()
                     camera()
                 }
@@ -222,7 +222,7 @@ internal fun ImportForm(model: ImportModel, follow: () -> Unit, under: @Composab
     model.error?.let { ErrorLine(it) }
     if (model.cameraRefused) CameraRefused()
     FormSection {
-        SourceRow("选择文件", Icons.Outlined.FileOpen, enabled = !model.busy) { pick.launch(arrayOf("*/*")) }
+        SourceRow(tr(S.select_file), Icons.Outlined.FileOpen, enabled = !model.busy) { pick.launch(arrayOf("*/*")) }
         // What another device has is a configuration of its own.
         if (model.into == null) {
             FormDivider(IconTextStart)
@@ -237,9 +237,9 @@ internal fun ImportForm(model: ImportModel, follow: () -> Unit, under: @Composab
 internal fun Receiving(app: RivuletApplication) {
     val nearby = app.nearby
     nearby.problem?.let { ErrorLine(ImportModel.Problem(it)) }
-    if (nearby.seen) Caption("附近的人可以分享给这台设备", Modifier.padding(horizontal = 16.dp), maxLines = 2)
+    if (nearby.seen) Caption(tr(S.people_nearby_can_share_with_this_device), Modifier.padding(horizontal = 16.dp), maxLines = 2)
     else if (nearby.trouble == "denied" && !app.localNetwork.asking) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caption("不能访问本地网络", Modifier.weight(1f, fill = false), maxLines = 2)
+        Caption(tr(S.can_t_access_local_network), Modifier.weight(1f, fill = false), maxLines = 2)
         TextButton(onClick = app.localNetwork::allow) { Text(tr(S.open_settings)) }
     }
 }
@@ -255,7 +255,7 @@ private fun Passphrase(model: ImportModel) {
         onValueChange = model::unseal,
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
         enabled = !model.busy,
-        label = { Text("口令") },
+        label = { Text(tr(S.passphrase)) },
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = {
@@ -311,7 +311,7 @@ private fun readLine(p: ImportModel.Preview): String = when (p) {
 }
 
 internal fun contentsLine(format: String?, nodes: Int, sources: Int, rules: Int): String = listOfNotNull(
-    format, "$nodes 个节点".takeIf { nodes > 0 || sources == 0 }, "$sources 个节点来源".takeIf { sources > 0 }, "$rules 条规则".takeIf { rules > 0 },
+    format, tr(S.nodes, nodes).takeIf { nodes > 0 || sources == 0 }, tr(S.node_sources_374, sources).takeIf { sources > 0 }, tr(S.rules, rules).takeIf { rules > 0 },
 ).joinToString(" · ")
 
 @Composable
@@ -336,7 +336,7 @@ private fun GroupChoice(model: ImportModel) {
     var open by remember { mutableStateOf(false) }
     FormSection {
         Box {
-            FormValueRow("加入组", model.group, { open = true })
+            FormValueRow(tr(S.join_group), model.group, { open = true })
             Menu(expanded = open, onDismissRequest = { open = false }) {
                 model.groupChoices.forEach { g -> DropdownMenuItem(text = { Text(g) }, onClick = { model.group = g; open = false }) }
             }
@@ -367,7 +367,7 @@ internal fun Explained(help: String?, modifier: Modifier = Modifier, center: Boo
     }
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().combinedClickable(onLongClick = { copy(context, "原因", help) }) { open = !open }) {
+    Column(modifier.fillMaxWidth().combinedClickable(onLongClick = { copy(context, tr(S.reason), help) }) { open = !open }) {
         Row(if (center) Modifier.align(Alignment.CenterHorizontally) else Modifier, verticalAlignment = Alignment.Top) {
             Box(Modifier.weight(1f, fill = !center)) { content() }
             Icon(Icons.Outlined.Info, contentDescription = null, tint = if (open) Data.colors.accent else Data.colors.t4, modifier = Modifier.padding(start = 6.dp, top = 2.dp).size(16.dp))
@@ -387,7 +387,7 @@ private fun Skipped(lines: List<ImportPlan.SkippedLine>) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 48.dp).padding(start = FormInset, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Warning, contentDescription = null, tint = Data.colors.temporary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("跳过 ${lines.size} 项", color = Data.colors.temporary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(tr(S.skipped, lines.size), color = Data.colors.temporary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AnimatedVisibility(open) {

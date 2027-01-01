@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -872,7 +874,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
     /** Turns a rule of the file on or off, written straight into the file. */
     fun setEnabled(o: RuleOrigin, on: Boolean) {
         if (!removable(o) || o.disabled != on) return
-        press(o, "${if (on) "启用" else "停用"}失败", told = if (on) "已启用" else "已停用") { bound(RuleOps.replace(list, fileRules, o.index, RuleDraft.of(o.rule).copy(disabled = !on).rule), true) }
+        press(o, "${if (on) tr(S.enable) else tr(S.disable)}失败", told = if (on) "已启用" else tr(S.disabled_592)) { bound(RuleOps.replace(list, fileRules, o.index, RuleDraft.of(o.rule).copy(disabled = !on).rule), true) }
     }
 
     /** Removes a rule: from the file, or for a while as a temporary modification. */
@@ -919,7 +921,7 @@ class RulesModel(val store: KernelStore, private val scope: CoroutineScope, priv
         private const val HITS_EVERY_MS = 5_000L
 
         /** What a rule can go to, as the nodes page has it. */
-        const val GROUPS = "分组"
+        val GROUPS: String get() = tr(S.groups)
         const val OTHERS = "其他出口"
     }
 }
