@@ -2,6 +2,7 @@ name: upstream
 on:
   schedule:
     - cron: '23 3 * * 1'
+    - cron: '23 3 * * 0,2-6'
   workflow_dispatch:
 
 permissions:
@@ -44,4 +45,8 @@ jobs:
       - name: Compare release metadata and query advisories
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -B tools/conformance/scripts/upstream.py >> "$GITHUB_STEP_SUMMARY"
+          DAILY: ${{ github.event.schedule == '23 3 * * 0,2-6' }}
+        run: |
+          args=()
+          if [[ "$DAILY" == true ]]; then args+=(--critical-only); fi
+          python3 -B tools/conformance/scripts/upstream.py "${args[@]}" >> "$GITHUB_STEP_SUMMARY"

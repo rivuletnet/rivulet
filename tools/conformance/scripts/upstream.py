@@ -1,5 +1,6 @@
-"""Read-only weekly upstream report. Run with Python 3.11+ from any directory."""
+"""Read-only upstream report. Run with Python 3.11+ from any directory."""
 
+import argparse
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -401,12 +402,21 @@ def report(checks, packages):
     return int(bool(failed))
 
 
-def inventory():
+def inventory(*, critical_only=False):
     packages = defaultdict(set)
     checks = [*naive(), *protocols(), *cargo(packages), *frontend(packages),
               *android(packages), *desktop(packages)]
+    if critical_only:
+        checks = [check for check in checks if check.scope in (PROTOCOL, TLS)]
     return checks, packages
 
 
 if __name__ == "__main__":
-    raise SystemExit(report(*inventory()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--critical-only", action="store_true",
+                        help="compare only protocol and QUIC/TLS versions, keeping all advisory queries")
+    options = parser.parse_args()
+    checks, packages = inventory(critical_only=options.critical_only)
+    if options.critical_only:
+        print("本次仅对比协议基准和 QUIC/TLS 版本，安全公告仍覆盖所有已登记的依赖。\n")
+    raise SystemExit(report(checks, packages))

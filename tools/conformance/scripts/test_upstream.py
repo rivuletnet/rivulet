@@ -1,4 +1,4 @@
-"""Offline tests for the weekly report."""
+"""Offline tests for the upstream report."""
 
 from contextlib import redirect_stdout
 import io
@@ -27,6 +27,14 @@ class Inventory(unittest.TestCase):
         self.assertEqual(by_name["panel · vite"].url, by_name["docs · vite"].url)
         self.assertIn(("vite", by_name["docs · vite"].pin), packages["npm"])
         self.assertEqual(set(packages), {"crates.io", "npm", "NuGet", "Maven", "PyPI"})
+
+    def test_daily_check_keeps_all_advisory_queries(self):
+        full, packages = up.inventory()
+        daily, daily_packages = up.inventory(critical_only=True)
+        self.assertEqual(daily_packages, packages)
+        self.assertLess(len(daily), len(full))
+        self.assertEqual({c.scope for c in daily}, {up.TLS, up.PROTOCOL})
+        self.assertTrue({"quinn-proto", "boring-sys", "AFK-in-RL/tsubasa"} <= {c.name for c in daily})
 
     def test_shared_tsubasa_pin_and_separate_wire_version(self):
         original = up.read
