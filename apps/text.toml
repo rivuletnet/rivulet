@@ -5,11 +5,12 @@
 # has no entry, or when a Chinese phrase of the table is written as a literal in the apps or the
 # panel.
 #
-# Each family is a table of `key = { zh = "...", en = "..." }`: `zh` for the apps and the panel,
-# `en` for the CLI. A key is the kernel's value (`dns.timeout`, `mtu_blackhole`); `key/variant`
-# is a second wording of the same value the client picks by its params (`taildrop_sending/done`).
+# Each key has simplified Chinese (`zh`), English (`en`) and Russian (`ru`) phrases. Apps and the
+# panel default to `zh`. The CLI uses only `en`. A key is the kernel's value (`dns.timeout`,
+# `mtu_blackhole`). `key/variant` is a second wording of the same value the client picks by
+# its params (`taildrop_sending/done`).
 #
-# Placeholders are `{name}`, the same set in `zh` and `en`. Most are a param or arg of that
+# Placeholders are `{name}`, the same set per part in all three languages. Most are a param or arg of that
 # name as text. A phrase is parts joined by ` · `; a part whose placeholder has no value is left
 # out. The client works out these from other params before filling:
 #   {timeout}      timeout_ms as `800 ms`, `5 s` or `1.5 s`
@@ -19,7 +20,7 @@
 #   {rule_number}  rule + 1
 #   {versions}     running_handover_version → new_handover_version
 #   {at}           line:column
-#   {seen}         last_seen_ms as a day and time (`12月21日 08:14`, `2026-12-21 08:14`)
+#   {seen}         last_seen_ms as a day and time as the client formats them
 #   {window}, {expire_day}, {left}, {used}, {slept}, {freed}, {latency}, {up}, {down}
 #                  durations, days, sizes and rates as the client formats them
 #   {failure_percent}, {loss_percent}, {outbound_count}
@@ -31,892 +32,891 @@
 #                  another phrase of this table, or the kernel's message without one
 # `的` follows a Chinese name without the space the table has before it: `{network} 的 DNS` is
 # `蜂窝的 DNS` and `Home 的 DNS`.
-# A list is joined with `、` in Chinese and `, ` in English. A placeholder named like a `word`
+# A list is joined with `、` in Chinese and `, ` in English and Russian. A placeholder named like a `word`
 # prefix (`{peer}`, `{stage}`, `{action}`, `{which}`, `{mode}`, `{state}`, `{link_path}`) takes that word;
 # `{stores}` takes the `state_store` words.
 
 # A reason code's phrase: what happened, short and noun-like (`DNS 超时 · 5 s`). `/computer` is
 # for a `platform` that is no phone.
 [reason]
-"socket.defunct" = { zh = "套接字失效，正在恢复 · {role}", en = "socket defunct, recovering · {role}" }
-"rpc.parse" = { zh = "请求格式错误", en = "malformed request" }
-"rpc.invalid_request" = { zh = "请求无效", en = "invalid request" }
-"rpc.method_not_found" = { zh = "内核没有这个接口", en = "no such method" }
-"rpc.invalid_params" = { zh = "参数无效", en = "invalid params" }
-"rpc.internal" = { zh = "内核内部错误", en = "internal error" }
-"rpc.invalid_config" = { zh = "配置无效", en = "invalid configuration" }
-"rpc.generation_conflict" = { zh = "配置已更新", en = "configuration changed" }
-"rpc.not_found" = { zh = "对象不存在", en = "not found" }
-"rpc.unsupported" = { zh = "内核不支持", en = "unsupported by the kernel" }
-"rpc.message_too_large" = { zh = "消息过大", en = "message too large" }
-"rpc.file_changed" = { zh = "配置文件已变", en = "configuration file changed" }
-"rpc.forbidden" = { zh = "没有权限", en = "forbidden" }
-"rpc.unreachable" = { zh = "对方没有连上", en = "the other device is not connected" }
-"service.permission_denied" = { zh = "没有系统服务权限", en = "no permission for the system service" }
-"service.not_installed" = { zh = "未安装系统服务", en = "system service not installed" }
-"service.app_managed" = { zh = "系统服务由 App 管理", en = "system service managed by the app" }
-"service.install_failed" = { zh = "系统服务安装失败", en = "system service install failed" }
-"service.uninstall_failed" = { zh = "系统服务卸载失败", en = "system service uninstall failed" }
-"service.status_failed" = { zh = "无法读取系统服务状态", en = "cannot read the system service's status" }
-"service.upgrade_unsupported" = { zh = "内核不支持原地升级", en = "kernel cannot upgrade in place" }
-"service.unreachable" = { zh = "无法连接系统服务 · {socket}", en = "cannot reach the system service · {socket}" }
-"service.upgrade_busy" = { zh = "内核正在升级", en = "kernel upgrade in progress" }
-"service.upgrade_failed" = { zh = "内核升级失败", en = "kernel upgrade failed" }
-"service.handover_incompatible" = { zh = "交接版本不同 · {versions}", en = "handover versions differ · {versions}" }
-"service.update_unsupported" = { zh = "内核不能自己更新", en = "kernel cannot update itself" }
-"service.update_source" = { zh = "不是 App 带的内核", en = "not the kernel the app ships" }
-"service.update_signature" = { zh = "签名不符 · {team}", en = "signature mismatch · {team}" }
-"profile.invalid_name" = { zh = "配置名称无效 · {name}", en = "invalid profile name · {name}" }
-"profile.exists" = { zh = "配置名称已存在 · {name}", en = "profile name exists · {name}" }
-"profile.current" = { zh = "请先切换到其他配置 · {name}", en = "switch to another profile first · {name}" }
-"config.tun_address" = { zh = "按顺序选择空闲的 TUN 网段", en = "first free TUN range in order" }
-"config.tun_address/no_route_table" = { zh = "设备不提供路由表，使用首个候选段", en = "no route table on the device, first candidate range used" }
-"config.tun_inventory_failed" = { zh = "无法读取设备的接口或路由 · {error}", en = "cannot read the device's interfaces or routes · {error}" }
-"config.tun_restart_required" = { zh = "更改同名 TUN 网卡的地址或 MTU 需要重启 · {interface}", en = "changing the address or MTU of a TUN of the same name needs a restart · {interface}" }
-"config.tun_address_conflict" = { zh = "TUN 地址与设备上的接口或路由重叠", en = "TUN address overlaps an interface or route of the device" }
-"config.kernel_node_route" = { zh = "节点拨号直连或交给上一跳", en = "nodes dialed directly or through their detour" }
-"config.kernel_peer_udp" = { zh = "点对点 UDP 直连", en = "peer-to-peer UDP direct" }
-"config.kernel_request_route" = { zh = "内核请求按目标分流", en = "kernel requests routed by destination" }
-"config.kernel_request_blocked" = { zh = "分流策略会拦截内核请求 · {policy}", en = "routing blocks kernel requests · {policy}" }
-"route.family_unavailable" = { zh = "这条路径的 IPv6 不通 · {action}", en = "IPv6 unreachable on this path · {action}" }
-"route.prefix_replayed" = { zh = "按域名改拨 IPv4 并重放首段", en = "redialed over IPv4 by name, first bytes replayed" }
-"route.suspect_dns" = { zh = "DNS 答案疑似被污染，跳过目标 IP 规则 · {name}", en = "DNS answer suspect, destination IP rules skipped · {name}" }
-"route.quic_unreachable" = { zh = "这条路径的 QUIC 不通，让应用改走 TCP", en = "QUIC unreachable on this path, the app falls back to TCP" }
-"route.mtu_clamped" = { zh = "大包不通，换缩小分段的连接救回", en = "large packets lost, rescued by a clamped connection" }
-"route.mtu_clamped/observation" = { zh = "缩小了分段（这条路径大包不通）", en = "segments clamped (large packets lost on this path)" }
-"route.captive_portal" = { zh = "门户登录页，直连 · {host}", en = "captive portal login page, direct · {host}" }
-"kernel.direct_retry" = { zh = "直连再试一次 · {cause}", en = "direct, tried again · {cause}" }
-"kernel.policy_denied" = { zh = "分流策略拦截 · {policy}", en = "blocked by routing · {policy}" }
-"config.builtin_outbound" = { zh = "使用内置出站", en = "built-in outbound" }
-"config.tailnet_route" = { zh = "Tailscale 目标默认走端点 {endpoint} · 先判断 {first_rules}", en = "Tailscale destinations default to {endpoint} · check {first_rules} first" }
-"config.tailnet_dns" = { zh = "默认由端点 {endpoint} 的 MagicDNS 回答 · 先判断 {first_rules}", en = "MagicDNS on {endpoint} answers by default · check {first_rules} first" }
-"config.tailnet_unavailable" = { zh = "端点没有可用的实时网络图 · {endpoint}", en = "the endpoint has no live network map · {endpoint}" }
-"config.lan_direct" = { zh = "局域网目标默认直连 · 先判断 {first_rules}", en = "LAN destinations go direct by default · check {first_rules} first" }
-"config.lan_resolver" = { zh = "局域网名字默认由当前网络解析 · 先判断 {first_rules}", en = "LAN names use network DNS by default · check {first_rules} first" }
-"config.node_domain_resolution" = { zh = "根据节点服务器地址和上一跳选择解析方式", en = "resolution chosen by the node's server and detour" }
-"config.fakeip_range" = { zh = "按设备接口和路由选择空闲的假地址段", en = "free FakeIP range chosen by the device's interfaces and routes" }
-"config.fakeip_conflict" = { zh = "假地址段与设备上的接口或路由重叠", en = "FakeIP range overlaps an interface or route of the device" }
-"dns.fakeip_range_changed" = { zh = "已切换假地址段", en = "FakeIP range switched" }
-"dns.exit_started" = { zh = "已开始直连兑现缓存的假地址", en = "cached FakeIP addresses now go direct" }
-"dns.exit_ended" = { zh = "已结束假地址退场", en = "FakeIP exit ended" }
-"config.dns_negative_confirmation" = { zh = "经节点向权威服务器确认域名不存在", en = "names confirmed nonexistent with the authority through a node" }
-"dns.authoritative_nxdomain" = { zh = "权威服务器确认域名不存在 · {authority} · 经 {outbound}", en = "the authority confirmed the name does not exist · {authority} · via {outbound}" }
-"config.dns_application_signals" = { zh = "向应用的加密 DNS 和专用代理探测名回答 NXDOMAIN", en = "NXDOMAIN for apps' encrypted DNS and private proxy probes" }
-"config.dns_direct" = { zh = "直连目标使用当前网络的 DNS", en = "direct destinations use the current network's DNS" }
-"config.dns_proxy" = { zh = "代理目标返回假地址，连接时向节点发送域名", en = "proxied destinations get FakeIP, the node gets the name" }
-"config.dns_ip_rule" = { zh = "先返回假地址，连接时解析并判断地址规则", en = "FakeIP first, resolved for address rules when connecting" }
-"config.dns_block" = { zh = "拦截目标返回空应答", en = "blocked destinations get an empty answer" }
-"config.default" = { zh = "内置默认值", en = "built-in default" }
-"config.from_inputs" = { zh = "取决于其他设置 · {operation}", en = "depends on other settings · {operation}" }
-"config.first_member" = { zh = "按顺序取首个成员", en = "first member in order" }
-"config.member_missing" = { zh = "选中的节点已不在组里 · {member}", en = "the selected node is no longer in the group · {member}" }
-"config.device_identity_missing" = { zh = "这台设备上不生效 · 缺 {fields}", en = "not in effect on this device · missing {fields}" }
-"dns.system_resolver_unavailable" = { zh = "本机无法提供当前网络 DNS", en = "the device cannot provide the current network's DNS" }
-"dns.system_resolver_unavailable/no_physical_path" = { zh = "当前网络 DNS 暂不可用：没有物理网络路径", en = "current network DNS unavailable for now: no physical path" }
-"dns.system_resolver_self_answer" = { zh = "当前网络 DNS 返回了隧道自身地址或假地址", en = "the current network's DNS answered the tunnel's own or a FakeIP address" }
-"config.device_unsupported" = { zh = "本机无法使用这项设置 · {platform}", en = "not usable on this device · {platform}" }
-"dns.rule_selected" = { zh = "按命中的 DNS 规则选择 · 第 {rule_number} 条", en = "chosen by the matching DNS rule · rule {rule_number}" }
-"dns.fact_selected" = { zh = "按有效配置项选择 · {key}", en = "chosen by an effective setting · {key}" }
-"dns.hosts_answer" = { zh = "由固定地址表回答", en = "answered by the hosts table" }
-"config.invalid_value" = { zh = "第 {line} 行 · 值无效 · {path}", en = "line {line} · invalid value · {path}" }
-"config.syntax" = { zh = "第 {line} 行 · 读不下去，检查附近的引号、逗号和括号", en = "line {line} · cannot be read, check the quotes, commas and brackets there" }
-"config.unknown_field" = { zh = "第 {line} 行 · 不认识的设置 · {path}", en = "line {line} · unknown setting · {path}" }
-"config.missing_field" = { zh = "第 {line} 行 · 缺少必填的设置 · {path}", en = "line {line} · missing setting · {path}" }
-"config.unknown_reference" = { zh = "第 {line} 行 · 指向的名字不存在 · {path}", en = "line {line} · refers to a missing name · {path}" }
-"config.duplicate" = { zh = "第 {line} 行 · 重复 · {path}", en = "line {line} · duplicate · {path}" }
-"flow.completed" = { zh = "正常结束", en = "completed" }
-"flow.no_answer" = { zh = "对方没有回应就断开", en = "closed without an answer" }
-"flow.given_up" = { zh = "应用没等到回应就关闭", en = "given up by the app before an answer" }
-"flow.idle_timeout" = { zh = "空闲超时", en = "idle timeout" }
-"flow.closed" = { zh = "被手动关闭", en = "closed by hand" }
-"flow.reload" = { zh = "配置重载", en = "configuration reloaded" }
-"flow.selector_changed" = { zh = "选择组切换", en = "selector switched" }
-"flow.shutdown" = { zh = "内核退出", en = "kernel exiting" }
-"flow.failed" = { zh = "异常结束", en = "failed" }
-"flow.relay_failed" = { zh = "{peer} · {side} · {io_kind}", en = "{peer} · {side} · {io_kind}" }
-"flow.relay_failed/unknown" = { zh = "转发出错", en = "relay error" }
-"outbound.connect_refused" = { zh = "连接被拒", en = "connection refused" }
-"outbound.timeout" = { zh = "出站超时", en = "outbound timeout" }
-"outbound.dns_failed" = { zh = "出站解析失败", en = "outbound resolution failed" }
-"outbound.rejected" = { zh = "出站拒绝", en = "outbound rejected" }
-"outbound.dropped" = { zh = "出站丢弃", en = "outbound dropped" }
-"outbound.certificate" = { zh = "证书无效", en = "invalid certificate" }
-"outbound.auth" = { zh = "认证失败", en = "authentication failed" }
-"outbound.protocol" = { zh = "协议出错", en = "protocol error" }
-"outbound.unsupported" = { zh = "出站不支持", en = "unsupported by the outbound" }
-"outbound.cancelled" = { zh = "已取消", en = "cancelled" }
-"outbound.io" = { zh = "传输出错", en = "transport error" }
-"outbound.failed" = { zh = "出站出错", en = "outbound error" }
-"route.rule_rejected" = { zh = "规则拦截 · {rule}", en = "rejected by rule · {rule}" }
-"route.fakeip_unmapped" = { zh = "当前内核没有这个假地址的域名映射，地址未经分配或映射已回收", en = "this kernel has no name for this FakeIP address: never assigned or reclaimed" }
-"route.fakeip_expired" = { zh = "FakeIP 已失效", en = "FakeIP expired" }
-"route.no_route" = { zh = "没有路由", en = "no route" }
-"route.flow_limit" = { zh = "超过连接数上限 · {limit}", en = "over the flow limit · {limit}" }
-"route.blocked" = { zh = "出站拦截 · {outbound}", en = "outbound rejected · {outbound}" }
-"route.unsupported" = { zh = "出站不支持 · {network}", en = "unsupported by the outbound · {network}" }
-"route.outbound_unavailable" = { zh = "出站不可用 · {outbound}", en = "outbound unavailable · {outbound}" }
-"dns.timeout" = { zh = "DNS 超时 · {timeout}", en = "DNS timeout · {timeout}" }
-"dns.failed" = { zh = "DNS 失败", en = "DNS failed" }
-"dns.no_addresses" = { zh = "没有地址", en = "no addresses" }
-"dns.no_server" = { zh = "没有 DNS 服务器", en = "no DNS server" }
-"dns.rejected" = { zh = "DNS 规则拦截", en = "DNS rejected" }
-"dns.rejected/drop" = { zh = "DNS 规则拦截（丢弃）", en = "DNS rejected (dropped)" }
-"dns.blocked" = { zh = "被 DNS 拦截", en = "blocked by DNS" }
-"dns.response_error" = { zh = "DNS 错误 · {rcode}", en = "DNS error · {rcode}" }
-"diagnose.ip_target" = { zh = "目标是 IP", en = "the target is an IP" }
-"diagnose.no_probe_outbound" = { zh = "没有可试的出站", en = "no outbound to try" }
-"diagnose.connect_node" = { zh = "连不上节点", en = "cannot reach the node" }
-"diagnose.connect_target" = { zh = "连不上目标", en = "cannot reach the target" }
-"diagnose.handshake" = { zh = "握手失败", en = "handshake failed" }
-"diagnose.probe_timeout" = { zh = "{stage}超时 · {timeout}", en = "{stage} timeout · {timeout}" }
-"diagnose.route_dns_no_addresses" = { zh = "路由 DNS 查询未得到可用地址", en = "the routing DNS query gave no usable address" }
-"diagnose.synthetic_route" = { zh = "使用路由预演选出的出站", en = "outbound chosen by a route preview" }
-"diagnose.capture_unconfirmed" = { zh = "设备接管未确认", en = "device capture not confirmed" }
-"diagnose.outbound_resolution" = { zh = "路由 DNS 查询失败，出站使用自身的解析路径", en = "the routing DNS query failed; the outbound resolves on its own" }
-"diagnose.proxy_stream_unconfirmed" = { zh = "代理可能在目标确认前就交出连接流", en = "the proxy may hand over the stream before the target confirms" }
-"diagnose.route_context_unavailable" = { zh = "路由预演无法使用负载嗅探和进程信息", en = "the route preview cannot use payload sniffing or process information" }
-"capture.read_failed" = { zh = "无法读取接管", en = "cannot read the capture" }
-"capture.proxy_read_failed" = { zh = "无法读取系统代理", en = "cannot read the system proxy" }
-"capture.dns_wake_intact" = { zh = "唤醒后 DNS 设置完好", en = "DNS settings intact after waking" }
-"capture.dns_wake_restored" = { zh = "唤醒后已恢复 DNS", en = "DNS restored after waking" }
-"capture.dns_wake_external" = { zh = "已保留外部 DNS · {scopes}", en = "external DNS kept · {scopes}" }
-"capture.dns_wake_unverified" = { zh = "唤醒后未能核实 DNS · {error}", en = "could not verify DNS after waking · {error}" }
-"tailscale.wake_verified" = { zh = "唤醒后中继正常 · {region} · {elapsed}", en = "relay fine after waking · {region} · {elapsed}" }
-"tailscale.wake_reconnected" = { zh = "唤醒后已重连中继 · {region} · {elapsed}", en = "relay reconnected after waking · {region} · {elapsed}" }
-"tailscale.wake_unverified" = { zh = "唤醒后未能核实中继 · {region}", en = "could not verify the relay after waking · {region}" }
-"tailscale.peer_offline" = { zh = "{device} 离线 · 上次在线 {seen}", en = "{device} offline · last seen {seen}" }
-"capture.routes_unreported" = { zh = "路由未报告", en = "routes not reported" }
-"capture.routes_read_failed" = { zh = "无法读取路由 · {interface}", en = "cannot read routes · {interface}" }
-"capture.tun_incomplete" = { zh = "TUN 不完整 · {interface}", en = "TUN incomplete · {interface}" }
-"capture.no_tun" = { zh = "没有 TUN 入站", en = "no TUN inbound" }
-"capture.proxy_unsupported" = { zh = "不支持系统代理", en = "system proxy unsupported" }
-"capture.no_primary_service" = { zh = "没有主网络服务", en = "no primary network service" }
-"capture.proxy_mismatch" = { zh = "系统代理不一致", en = "system proxy differs" }
-"capture.still_active" = { zh = "接管未撤下", en = "capture still active" }
-"capture.external_change" = { zh = "外部修改", en = "changed elsewhere" }
-"capture.changed" = { zh = "接管变化", en = "capture changed" }
-"block.needs_service" = { zh = "崩溃时断网不起作用 · 只在 Linux 和 macOS 的系统服务里有效", en = "block_when_down has no effect · only in the system service on Linux and macOS" }
-"block.failed" = { zh = "崩溃时断网设置失败 · {error}", en = "block_when_down failed · {error}" }
-"block.not_started" = { zh = "崩溃时断网未生效 · TUN 还没起来", en = "block_when_down not in effect · TUN not up yet" }
-"block.tun_down" = { zh = "已断网 · TUN 没起来，关掉 TUN 解除", en = "traffic blocked · TUN is down, turn it off to lift" }
-"block.daemon_down" = { zh = "已断网 · 内核不在，解除用 {lift}", en = "traffic blocked · the daemon is down, lift with {lift}" }
-"subscription.unsupported_type" = { zh = "协议不支持 · {protocol}", en = "unsupported protocol · {protocol}" }
-"subscription.invalid_field" = { zh = "写法有误 · {field}", en = "invalid field · {field}" }
-"subscription.unsupported_option" = { zh = "选项不支持 · {option}", en = "unsupported option · {option}" }
-"subscription.invalid_content" = { zh = "内容无效", en = "invalid content" }
-"import.invalid_content" = { zh = "认不出的格式 · 支持 Clash、sing-box、Surge 和分享链接", en = "unrecognized format · Clash, sing-box, Surge and share links are supported" }
-"import.download" = { zh = "下载不到 · 检查网址和网络，再试一次", en = "cannot be downloaded · check the address and the network, then try again" }
-"import.empty" = { zh = "内容是空的 · 到服务商网站确认订阅还有效", en = "empty content · check at the provider's site that the subscription is valid" }
-"import.not_text" = { zh = "文字编码不是 UTF-8 · 转成 UTF-8 再试", en = "not UTF-8 text · convert it to UTF-8 and try again" }
-"import.web_page" = { zh = "得到的是网页 · 到服务商网站重新复制订阅地址", en = "a web page, not a configuration · copy the subscription address again from the provider's site" }
-"import.syntax" = { zh = "第 {line} 行起读不下去 · 内容不完整或有误，重新获取一次", en = "unreadable from line {line} on · incomplete or broken, get it again" }
-"import.no_nodes" = { zh = "里面没有节点 · 到服务商网站确认订阅还有效", en = "no nodes in it · check at the provider's site that the subscription is valid" }
-"import.no_usable_nodes" = { zh = "{count} 个节点都不支持 · 换一种订阅格式再试", en = "none of the {count} nodes is supported · try another subscription format" }
-"import.unfit" = { zh = "转换后的配置无效 · {path}", en = "the converted configuration is invalid · {path}" }
-"import.invalid_url" = { zh = "网址不完整 · 重新复制一次", en = "incomplete address · copy it again" }
-"import.invalid_user_agent" = { zh = "User-Agent 无效", en = "invalid User-Agent" }
-"import.unsupported" = { zh = "不支持", en = "unsupported" }
-"import.invalid_item" = { zh = "写法有误", en = "invalid item" }
-"import.duplicate" = { zh = "重复", en = "duplicate" }
-"import.unavailable" = { zh = "引用的内容没有导入", en = "what it refers to was not imported" }
-"import.cycle" = { zh = "循环引用", en = "reference cycle" }
-"import.unreachable" = { zh = "永不命中", en = "never matched" }
-"import.name_taken" = { zh = "里面有名称和本机的端点「{name}」重复", en = "something in it has the name of the endpoint {name} here" }
-"import.blocked" = { zh = "指向的去处不可用，已拦截", en = "its target is unavailable, blocked" }
-"import.no_catch_all" = { zh = "没有 MATCH 规则 · 没命中的直连", en = "no MATCH rule · what no rule matches goes direct" }
-"import.geo_unavailable" = { zh = "不能按来源地区匹配", en = "cannot match the source's region" }
-"download.timeout" = { zh = "下载超时 · {timeout}", en = "download timeout · {timeout}" }
-"download.address" = { zh = "地址无效", en = "invalid address" }
-"download.connect" = { zh = "连不上", en = "cannot connect" }
-"download.dns" = { zh = "找不到这个网址的服务器 · 检查网址和网络", en = "server not found · check the address and the network" }
-"download.tls" = { zh = "握手失败", en = "handshake failed" }
-"download.certificate" = { zh = "对方的证书无效 · 检查网址和本机时间", en = "invalid certificate · check the address and this device's clock" }
-"download.http" = { zh = "下载中断 · 再试一次", en = "download interrupted · try again" }
-"download.status" = { zh = "HTTP {status}", en = "HTTP {status}" }
-"download.refused" = { zh = "服务器拒绝访问（HTTP {status}） · 检查网址是否完整、有没有过期", en = "the server refuses access (HTTP {status}) · check that the address is complete and still valid" }
-"download.not_found" = { zh = "网址不对或已失效（HTTP {status}） · 核对或重新获取", en = "the address is wrong or no longer exists (HTTP {status}) · check it or get it again" }
-"download.busy" = { zh = "请求太频繁（HTTP {status}） · 过一会儿再试", en = "too many requests (HTTP {status}) · try again later" }
-"download.server_error" = { zh = "对方服务器出错（HTTP {status}） · 过一会儿再试", en = "the server failed (HTTP {status}) · try again later" }
-"download.status/unknown" = { zh = "状态码异常", en = "unexpected status" }
-"download.redirect" = { zh = "重定向无效", en = "invalid redirect" }
-"download.too_large" = { zh = "文件太大 · 上限 {size_limit}", en = "file too large · limit {size_limit}" }
-"download.no_cached_content" = { zh = "没有缓存", en = "no cached copy" }
-"resource.read" = { zh = "读不了文件", en = "cannot read the file" }
-"resource.cache" = { zh = "缓存写入失败", en = "cache write failed" }
-"rule_set.invalid_content" = { zh = "内容无效", en = "invalid content" }
-"rule_set.too_large" = { zh = "太占内存 · 上限 {size_limit}", en = "takes too much memory · limit {size_limit}" }
-"rule_set.not_downloaded" = { zh = "还没下载", en = "not downloaded yet" }
-"rule_set.not_loaded" = { zh = "还没加载", en = "not loaded yet" }
-"rule_set.file_changed" = { zh = "文件已变", en = "file changed" }
-"managed.invalid_content" = { zh = "内容无效", en = "invalid content" }
-"managed.previous_failure" = { zh = "上次失败", en = "failed last time" }
-"managed.pending" = { zh = "等待首次下载", en = "waiting for the first download" }
-"link.code_invalid" = { zh = "不是配对码", en = "not a pairing code" }
-"link.code_refused" = { zh = "配对码不对", en = "wrong pairing code" }
-"link.code_expired" = { zh = "配对码过期了", en = "the pairing code expired" }
-"link.code_used" = { zh = "配对码已经用过", en = "the pairing code was used already" }
-"link.cannot_listen" = { zh = "端口 {port} 不能监听", en = "cannot listen on port {port}" }
-"link.host_unreachable" = { zh = "连不上 {device}", en = "cannot reach {device}" }
-"link.identity_mismatch" = { zh = "对方不是 {device}", en = "the other side is not {device}" }
-"link.version" = { zh = "{device} 的版本不同，先更新", en = "{device} runs another version, update first" }
-"link.removed" = { zh = "{device} 移除了这台设备", en = "{device} removed this device" }
-"link.access_off" = { zh = "{device} 没有打开允许接入", en = "{device} does not allow access" }
-"link.read_only" = { zh = "这一项不能在别的设备上做 · {method}", en = "this does not work on another device · {method}" }
-"link.only_this_device" = { zh = "对方允许的是这台设备，不是网页面板的账户", en = "the other device allows this device, not an account of its web panel" }
-"link.manage_off" = { zh = "{device} 只让查看，没有打开管理", en = "{device} lets this device look, not change anything" }
-"link.rules_only" = { zh = "在别的设备上只能逐条改正在用的配置的规则", en = "on another device only the rules in use can be changed, one by one" }
-"link.hidden_value" = { zh = "里面有遮住的内容，改不了这一条", en = "part of it is hidden from other devices, so it cannot be changed from here" }
-"link.drops_overlay" = { zh = "会让那台设备的临时修改 {overlay} 失效", en = "temporary modification {overlay} on that device would no longer apply" }
-"link.member_changed" = { zh = "{group} 已经换成 {member}", en = "{group} uses {member} by now" }
-"link.not_last_change" = { zh = "只能撤销这台设备自己刚做的改动", en = "only the last change this device made can be undone from here" }
-"link.change_waiting" = { zh = "{by} 刚改过，还在确认能不能连上", en = "{by} just changed something there, which is still being confirmed" }
-"link.change_limit" = { zh = "改得太频繁 · {minutes} 分钟后再试", en = "too many changes · try again in {minutes} min" }
-"link.change_unconfirmed" = { zh = "改完和 {device} 连不上了，已经退回", en = "{device} could not be reached with the change, so it was taken back" }
-"link.change_interrupted" = { zh = "确认前内核停了，已经退回", en = "the kernel stopped before the change was confirmed, so it was taken back" }
-"link.change_withdrawn" = { zh = "确认前管理被关掉，已经退回", en = "managing was turned off before the change was confirmed, so it was taken back" }
-"link.change_kept" = { zh = "改完和 {device} 连不上了，之后又有别的改动，没有退回", en = "{device} could not be reached with the change, but something else changed since, so it was left" }
-"link.change_unknown" = { zh = "和 {device} 断开了，不知道改动有没有生效", en = "the connection to {device} broke, whether the change is in effect is not known" }
-"link.not_connected" = { zh = "{device} 允许了，现在连不上 · 上次连上 {ago} · 走{link_path}", en = "{device} allows access but cannot be reached now · last connected {ago} · over {link_path}" }
-"link.device_stopped" = { zh = "{device} 的 VPN 关了 · {ago}", en = "the VPN on {device} is off · since {ago}" }
-"link.device_stopped/computer" = { zh = "{device} 的内核停了 · {ago}", en = "the kernel on {device} stopped · {ago}" }
-"link.device_asleep" = { zh = "{device} 睡着了 · {ago}", en = "{device} fell asleep · {ago}" }
-"link.device_lost" = { zh = "{device} 突然断了：VPN 关了、睡着了，或者换了网络 · 上次连上 {ago} · 走{link_path}", en = "{device} dropped off: its VPN is off, it is asleep or on another network · last connected {ago} · over {link_path}" }
-"link.device_lost/computer" = { zh = "{device} 突然断了：内核停了、睡着了，或者换了网络 · 上次连上 {ago} · 走{link_path}", en = "{device} dropped off: its kernel stopped, it is asleep or on another network · last connected {ago} · over {link_path}" }
-"follow.not_allowed" = { zh = "{device} 没有打开允许跟随", en = "{device} does not allow following" }
-"change.undone" = { zh = "已撤销", en = "undone" }
-"follow.pending" = { zh = "等待第一次同步", en = "waiting for the first version" }
-"follow.invalid" = { zh = "新版本不能用 · {error}", en = "the new version does not work here · {error}" }
-"follow.file_missing" = { zh = "引用的文件读不到 · {path}", en = "a file it names cannot be read · {path}" }
-"follow.file_too_large" = { zh = "引用的文件太大 · {path} · 上限 {size_limit}", en = "a file it names is too large · {path} · limit {size_limit}" }
-"follow.profile_gone" = { zh = "对方没有配置 {profile} 了", en = "the other device has no configuration {profile} any more" }
-"follow.read_only" = { zh = "这是跟随来的，到那台设备上改", en = "this comes from the followed device, change it there" }
-"latency.previous_failure" = { zh = "上次失败", en = "failed last time" }
-"latency.timeout" = { zh = "{stage}超时 · {timeout}", en = "{stage} timeout · {timeout}" }
-"latency.resolve" = { zh = "解析失败", en = "resolution failed" }
-"latency.connect" = { zh = "连不上", en = "cannot connect" }
-"latency.tls" = { zh = "握手失败", en = "handshake failed" }
-"latency.http" = { zh = "HTTP 出错", en = "HTTP error" }
-"latency.status" = { zh = "状态码 {status}", en = "status {status}" }
-"latency.status/unknown" = { zh = "状态码异常", en = "unexpected status" }
-"latency.blocked" = { zh = "出站拦截", en = "outbound rejected" }
-"rules.commented_out" = { zh = "写出来像被注释掉的规则，加几个字再保存", en = "reads as a rule that is commented out, add words" }
-"rules.comment_between" = { zh = "这几条中间有别的注释，先去掉它或少选几条", en = "there is a comment between these rules, remove it or take fewer" }
-"rules.comment_shared" = { zh = "没选的规则会换到别的注释下面，换个范围再试", en = "other rules would come under another comment, take a different range" }
-"overlay.rule_comment" = { zh = "注释只能写进配置文件，不能临时加", en = "comments go to the configuration file, not into a temporary change" }
-"overlay.target_missing" = { zh = "目标已不存在", en = "target gone" }
-"overlay.start_failed" = { zh = "启动失败", en = "failed to start" }
-"overlay.invalid" = { zh = "验证失败", en = "validation failed" }
-"component.added" = { zh = "新增", en = "added" }
-"component.config_changed" = { zh = "配置变化", en = "configuration changed" }
-"component.dns_strategy_changed" = { zh = "DNS 策略变化", en = "DNS strategy changed" }
-"component.rule_set_changed" = { zh = "规则集变化 · {rule_set}", en = "rule set changed · {rule_set}" }
-"component.file_changed" = { zh = "文件变化", en = "file changed" }
-"component.dependency_rebuilt" = { zh = "依赖重建 · {tag}", en = "dependency rebuilt · {tag}" }
-"config.group_udp_member" = { zh = "组内 UDP 去向 · {member}", en = "UDP member · {member}" }
-"group.no_udp_member" = { zh = "没有可用的 UDP 节点，未自动直连 · {group}", en = "no eligible UDP member, direct connection not used automatically · {group}" }
-"group.probe" = { zh = "探测切换", en = "switched by probe" }
-"group.failure" = { zh = "失败切换", en = "switched on failure" }
-"group.recovered" = { zh = "恢复切换", en = "switched back on recovery" }
-"tailscale.failed" = { zh = "Tailscale 出错", en = "Tailscale error" }
-"taildrop.failed" = { zh = "发送失败", en = "send failed" }
+"socket.defunct" = { zh = "套接字失效，正在恢复 · {role}", en = "socket defunct, recovering · {role}", ru = "Сокет недоступен, идёт восстановление · {role}" }
+"rpc.parse" = { zh = "请求格式错误", en = "malformed request", ru = "Нарушен формат запроса" }
+"rpc.invalid_request" = { zh = "请求无效", en = "invalid request", ru = "Недопустимый запрос" }
+"rpc.method_not_found" = { zh = "内核没有这个接口", en = "no such method", ru = "В ядре нет такого метода" }
+"rpc.invalid_params" = { zh = "参数无效", en = "invalid params", ru = "Недопустимые параметры" }
+"rpc.internal" = { zh = "内核内部错误", en = "internal error", ru = "Внутренняя ошибка ядра" }
+"rpc.invalid_config" = { zh = "配置无效", en = "invalid configuration", ru = "Некорректная конфигурация" }
+"rpc.generation_conflict" = { zh = "配置已更新", en = "configuration changed", ru = "Конфигурация изменилась" }
+"rpc.not_found" = { zh = "对象不存在", en = "not found", ru = "Объект не найден" }
+"rpc.unsupported" = { zh = "内核不支持", en = "unsupported by the kernel", ru = "Ядро не поддерживает эту операцию" }
+"rpc.message_too_large" = { zh = "消息过大", en = "message too large", ru = "Сообщение слишком большое" }
+"rpc.file_changed" = { zh = "配置文件已变", en = "configuration file changed", ru = "Файл конфигурации изменился" }
+"rpc.forbidden" = { zh = "没有权限", en = "forbidden", ru = "Доступ запрещён" }
+"rpc.unreachable" = { zh = "对方没有连上", en = "the other device is not connected", ru = "Второе устройство не подключено" }
+"service.permission_denied" = { zh = "没有系统服务权限", en = "no permission for the system service", ru = "Нет прав на доступ к системной службе" }
+"service.not_installed" = { zh = "未安装系统服务", en = "system service not installed", ru = "Системная служба не установлена" }
+"service.app_managed" = { zh = "系统服务由 App 管理", en = "system service managed by the app", ru = "Системной службой управляет приложение" }
+"service.install_failed" = { zh = "系统服务安装失败", en = "system service install failed", ru = "Не удалось установить системную службу" }
+"service.uninstall_failed" = { zh = "系统服务卸载失败", en = "system service uninstall failed", ru = "Не удалось удалить системную службу" }
+"service.status_failed" = { zh = "无法读取系统服务状态", en = "cannot read the system service's status", ru = "Не удалось узнать состояние системной службы" }
+"service.upgrade_unsupported" = { zh = "内核不支持原地升级", en = "kernel cannot upgrade in place", ru = "Ядро не поддерживает обновление на месте" }
+"service.unreachable" = { zh = "无法连接系统服务 · {socket}", en = "cannot reach the system service · {socket}", ru = "Не удалось подключиться к системной службе · {socket}" }
+"service.upgrade_busy" = { zh = "内核正在升级", en = "kernel upgrade in progress", ru = "Идёт обновление ядра" }
+"service.upgrade_failed" = { zh = "内核升级失败", en = "kernel upgrade failed", ru = "Не удалось обновить ядро" }
+"service.handover_incompatible" = { zh = "交接版本不同 · {versions}", en = "handover versions differ · {versions}", ru = "Версии протокола передачи управления различаются · {versions}" }
+"service.update_unsupported" = { zh = "内核不能自己更新", en = "kernel cannot update itself", ru = "Ядро не может обновить себя" }
+"service.update_source" = { zh = "不是 App 带的内核", en = "not the kernel the app ships", ru = "Ядро отличается от поставляемого с приложением" }
+"service.update_signature" = { zh = "签名不符 · {team}", en = "signature mismatch · {team}", ru = "Подпись не совпадает · {team}" }
+"profile.invalid_name" = { zh = "配置名称无效 · {name}", en = "invalid configuration name · {name}", ru = "Недопустимое имя конфигурации · {name}" }
+"profile.exists" = { zh = "配置名称已存在 · {name}", en = "configuration name already in use · {name}", ru = "Конфигурация с таким именем уже есть · {name}" }
+"profile.current" = { zh = "请先切换到其他配置 · {name}", en = "switch to another configuration first · {name}", ru = "Сначала выберите другую конфигурацию · {name}" }
+"config.tun_address" = { zh = "按顺序选择空闲的 TUN 网段", en = "first free TUN range in order", ru = "Выбирается первый свободный диапазон TUN по порядку" }
+"config.tun_address/no_route_table" = { zh = "设备不提供路由表，使用首个候选段", en = "no route table on the device, first candidate range used", ru = "Таблица маршрутизации недоступна, выбран первый диапазон" }
+"config.tun_inventory_failed" = { zh = "无法读取设备的接口或路由 · {error}", en = "cannot read the device's interfaces or routes · {error}", ru = "Не удалось прочитать список интерфейсов или маршрутов устройства · {error}" }
+"config.tun_restart_required" = { zh = "更改同名 TUN 网卡的地址或 MTU 需要重启 · {interface}", en = "changing the address or MTU of a TUN of the same name needs a restart · {interface}", ru = "Для смены адреса или MTU интерфейса TUN с тем же именем нужен перезапуск · {interface}" }
+"config.tun_address_conflict" = { zh = "TUN 地址与设备上的接口或路由重叠", en = "TUN address overlaps an interface or route of the device", ru = "Адрес TUN пересекается с диапазоном интерфейса или маршрута устройства" }
+"config.kernel_node_route" = { zh = "节点拨号直连或交给上一跳", en = "nodes dialed directly or through their detour", ru = "Подключение к узлам напрямую или через предыдущий узел" }
+"config.kernel_peer_udp" = { zh = "点对点 UDP 直连", en = "peer-to-peer UDP direct", ru = "Обмен по UDP напрямую между устройствами" }
+"config.kernel_request_route" = { zh = "内核请求按目标分流", en = "kernel requests routed by destination", ru = "Маршрут запросов ядра зависит от адреса назначения" }
+"config.kernel_request_blocked" = { zh = "分流策略会拦截内核请求 · {policy}", en = "routing blocks kernel requests · {policy}", ru = "Правила маршрутизации блокируют запросы ядра · {policy}" }
+"route.family_unavailable" = { zh = "这条路径的 IPv6 不通 · {action}", en = "IPv6 unreachable on this path · {action}", ru = "IPv6 на этом пути недоступен · {action}" }
+"route.prefix_replayed" = { zh = "按域名改拨 IPv4 并重放首段", en = "redialed over IPv4 by name, first bytes replayed", ru = "Подключение по имени повторено через IPv4, начальные данные отправлены заново" }
+"route.suspect_dns" = { zh = "DNS 答案疑似被污染，跳过目标 IP 规则 · {name}", en = "DNS answer suspect, destination IP rules skipped · {name}", ru = "Подозрительный ответ DNS, правила для IP назначения пропущены · {name}" }
+"route.quic_unreachable" = { zh = "这条路径的 QUIC 不通，让应用改走 TCP", en = "QUIC unreachable on this path, the app falls back to TCP", ru = "QUIC на этом пути недоступен, приложение переходит на TCP" }
+"route.mtu_clamped" = { zh = "大包不通，换缩小分段的连接救回", en = "large packets lost, rescued by a clamped connection", ru = "Из-за потери крупных пакетов соединение восстановлено с меньшим размером сегмента" }
+"route.mtu_clamped/observation" = { zh = "缩小了分段（这条路径大包不通）", en = "segments clamped (large packets lost on this path)", ru = "Размер сегмента уменьшен из-за потери крупных пакетов на этом пути" }
+"route.captive_portal" = { zh = "门户登录页，直连 · {host}", en = "captive portal login page, direct · {host}", ru = "Страница входа в сеть, подключение напрямую · {host}" }
+"kernel.direct_retry" = { zh = "直连再试一次 · {cause}", en = "direct, tried again · {cause}", ru = "Повторная попытка подключения напрямую · {cause}" }
+"kernel.policy_denied" = { zh = "分流策略拦截 · {policy}", en = "blocked by routing · {policy}", ru = "Заблокировано правилами маршрутизации · {policy}" }
+"config.builtin_outbound" = { zh = "使用内置出站", en = "built-in outbound", ru = "Встроенный исходящий канал" }
+"config.tailnet_route" = { zh = "Tailscale 目标默认走端点 {endpoint} · 先判断 {first_rules}", en = "Tailscale destinations default to {endpoint} · check {first_rules} first", ru = "По умолчанию трафик Tailscale идёт через {endpoint} · Сначала проверяются правила {first_rules}" }
+"config.tailnet_dns" = { zh = "默认由端点 {endpoint} 的 MagicDNS 回答 · 先判断 {first_rules}", en = "MagicDNS on {endpoint} answers by default · check {first_rules} first", ru = "По умолчанию отвечает MagicDNS на {endpoint} · Сначала проверяются правила {first_rules}" }
+"config.tailnet_unavailable" = { zh = "端点没有可用的实时网络图 · {endpoint}", en = "the endpoint has no live network map · {endpoint}", ru = "У конечной точки нет актуальной карты сети · {endpoint}" }
+"config.lan_direct" = { zh = "局域网目标默认直连 · 先判断 {first_rules}", en = "LAN destinations go direct by default · check {first_rules} first", ru = "По умолчанию трафик локальной сети идёт напрямую · Сначала проверяются правила {first_rules}" }
+"config.lan_resolver" = { zh = "局域网名字默认由当前网络解析 · 先判断 {first_rules}", en = "LAN names use network DNS by default · check {first_rules} first", ru = "По умолчанию имена в локальной сети разрешаются через DNS сети · Сначала проверяются правила {first_rules}" }
+"config.node_domain_resolution" = { zh = "根据节点服务器地址和上一跳选择解析方式", en = "resolution chosen by the node's server and detour", ru = "Способ разрешения имени зависит от сервера узла и предыдущего узла" }
+"config.fakeip_range" = { zh = "按设备接口和路由选择空闲的假地址段", en = "free FakeIP range chosen by the device's interfaces and routes", ru = "Свободный диапазон FakeIP выбран с учётом интерфейсов и маршрутов устройства" }
+"config.fakeip_conflict" = { zh = "假地址段与设备上的接口或路由重叠", en = "FakeIP range overlaps an interface or route of the device", ru = "Диапазон FakeIP пересекается с диапазоном интерфейса или маршрута устройства" }
+"dns.fakeip_range_changed" = { zh = "已切换假地址段", en = "FakeIP range switched", ru = "Диапазон FakeIP изменён" }
+"dns.exit_started" = { zh = "已开始直连兑现缓存的假地址", en = "cached FakeIP addresses now go direct", ru = "Подключения к адресам FakeIP из кеша теперь идут напрямую" }
+"dns.exit_ended" = { zh = "已结束假地址退场", en = "FakeIP exit ended", ru = "Выход из режима FakeIP завершён" }
+"config.dns_negative_confirmation" = { zh = "经节点向权威服务器确认域名不存在", en = "names confirmed nonexistent with the authority through a node", ru = "Отсутствие доменов проверяется через узел у авторитетного DNS-сервера" }
+"dns.authoritative_nxdomain" = { zh = "权威服务器确认域名不存在 · {authority} · 经 {outbound}", en = "the authority confirmed the name does not exist · {authority} · via {outbound}", ru = "Авторитетный DNS-сервер подтвердил отсутствие домена · {authority} · Через {outbound}" }
+"config.dns_application_signals" = { zh = "向应用的加密 DNS 和专用代理探测名回答 NXDOMAIN", en = "NXDOMAIN for apps' encrypted DNS and private proxy probes", ru = "Ответ NXDOMAIN на проверки зашифрованного DNS и частных прокси приложениями" }
+"config.dns_direct" = { zh = "直连目标使用当前网络的 DNS", en = "direct destinations use the current network's DNS", ru = "Для прямых подключений используется DNS текущей сети" }
+"config.dns_proxy" = { zh = "代理目标返回假地址，连接时向节点发送域名", en = "proxied destinations get FakeIP, the node gets the name", ru = "Для прокси возвращается FakeIP, при подключении узлу передаётся доменное имя" }
+"config.dns_ip_rule" = { zh = "先返回假地址，连接时解析并判断地址规则", en = "FakeIP first, resolved for address rules when connecting", ru = "Сначала возвращается FakeIP, при подключении имя разрешается для проверки правил по IP" }
+"config.dns_block" = { zh = "拦截目标返回空应答", en = "blocked destinations get an empty answer", ru = "Для заблокированных адресов возвращается пустой ответ" }
+"config.default" = { zh = "内置默认值", en = "built-in default", ru = "Встроенное значение по умолчанию" }
+"config.from_inputs" = { zh = "取决于其他设置 · {operation}", en = "depends on other settings · {operation}", ru = "Зависит от других настроек · {operation}" }
+"config.first_member" = { zh = "按顺序取首个成员", en = "first member in order", ru = "Выбирается первый участник по порядку" }
+"config.member_missing" = { zh = "选中的节点已不在组里 · {member}", en = "the selected node is no longer in the group · {member}", ru = "Выбранного узла больше нет в группе · {member}" }
+"config.device_identity_missing" = { zh = "这台设备上不生效 · 缺 {fields}", en = "not in effect on this device · missing {fields}", ru = "На этом устройстве настройка не действует · Не хватает данных {fields}" }
+"dns.system_resolver_unavailable" = { zh = "本机无法提供当前网络 DNS", en = "the device cannot provide the current network's DNS", ru = "Устройство не может предоставить DNS текущей сети" }
+"dns.system_resolver_unavailable/no_physical_path" = { zh = "当前网络 DNS 暂不可用：没有物理网络路径", en = "current network DNS unavailable for now: no physical path", ru = "DNS текущей сети временно недоступен из-за отсутствия физического подключения" }
+"dns.system_resolver_self_answer" = { zh = "当前网络 DNS 返回了隧道自身地址或假地址", en = "the current network's DNS answered the tunnel's own or a FakeIP address", ru = "DNS текущей сети вернул адрес самого туннеля или адрес FakeIP" }
+"config.device_unsupported" = { zh = "本机无法使用这项设置 · {platform}", en = "not usable on this device · {platform}", ru = "На этом устройстве настройка недоступна · {platform}" }
+"dns.rule_selected" = { zh = "按命中的 DNS 规则选择 · 第 {rule_number} 条", en = "chosen by the matching DNS rule · rule {rule_number}", ru = "Выбрано по совпавшему правилу DNS · Правило №{rule_number}" }
+"dns.fact_selected" = { zh = "按有效配置项选择 · {key}", en = "chosen by an effective setting · {key}", ru = "Выбрано по действующей настройке · {key}" }
+"dns.hosts_answer" = { zh = "由固定地址表回答", en = "answered by the hosts table", ru = "Ответ из таблицы hosts" }
+"config.invalid_value" = { zh = "第 {line} 行 · 值无效 · {path}", en = "line {line} · invalid value · {path}", ru = "Строка {line} · Недопустимое значение · {path}" }
+"config.syntax" = { zh = "第 {line} 行 · 读不下去，检查附近的引号、逗号和括号", en = "line {line} · cannot be read, check the quotes, commas and brackets there", ru = "Строка {line} · Ошибка синтаксиса, проверьте кавычки, запятые и скобки" }
+"config.unknown_field" = { zh = "第 {line} 行 · 不认识的设置 · {path}", en = "line {line} · unknown setting · {path}", ru = "Строка {line} · Неизвестная настройка · {path}" }
+"config.missing_field" = { zh = "第 {line} 行 · 缺少必填的设置 · {path}", en = "line {line} · missing setting · {path}", ru = "Строка {line} · Нет обязательной настройки · {path}" }
+"config.unknown_reference" = { zh = "第 {line} 行 · 指向的名字不存在 · {path}", en = "line {line} · refers to a missing name · {path}", ru = "Строка {line} · Ссылка на несуществующее имя · {path}" }
+"config.duplicate" = { zh = "第 {line} 行 · 重复 · {path}", en = "line {line} · duplicate · {path}", ru = "Строка {line} · Дубликат · {path}" }
+"flow.completed" = { zh = "正常结束", en = "completed", ru = "Завершено" }
+"flow.no_answer" = { zh = "对方没有回应就断开", en = "closed without an answer", ru = "Соединение закрыто без ответа" }
+"flow.given_up" = { zh = "应用没等到回应就关闭", en = "given up by the app before an answer", ru = "Приложение завершило соединение до получения ответа" }
+"flow.idle_timeout" = { zh = "空闲超时", en = "idle timeout", ru = "Истекло время ожидания при бездействии" }
+"flow.closed" = { zh = "被手动关闭", en = "closed by hand", ru = "Закрыто вручную" }
+"flow.reload" = { zh = "配置重载", en = "configuration reloaded", ru = "Конфигурация перезагружена" }
+"flow.selector_changed" = { zh = "选择组切换", en = "selector switched", ru = "Выбор в группе изменён" }
+"flow.shutdown" = { zh = "内核退出", en = "kernel exiting", ru = "Ядро завершает работу" }
+"flow.failed" = { zh = "异常结束", en = "failed", ru = "Сбой" }
+"flow.relay_failed" = { zh = "{peer} · {side} · {io_kind}", en = "{peer} · {side} · {io_kind}", ru = "{peer} · {side} · {io_kind}" }
+"flow.relay_failed/unknown" = { zh = "转发出错", en = "relay error", ru = "Ошибка передачи данных" }
+"outbound.connect_refused" = { zh = "连接被拒", en = "connection refused", ru = "В подключении отказано" }
+"outbound.timeout" = { zh = "出站超时", en = "outbound timeout", ru = "Истекло время ожидания исходящего подключения" }
+"outbound.dns_failed" = { zh = "出站解析失败", en = "outbound resolution failed", ru = "Не удалось разрешить имя для исходящего подключения" }
+"outbound.rejected" = { zh = "出站拒绝", en = "outbound rejected", ru = "Исходящее подключение отклонено" }
+"outbound.dropped" = { zh = "出站丢弃", en = "outbound dropped", ru = "Исходящий трафик отброшен" }
+"outbound.certificate" = { zh = "证书无效", en = "invalid certificate", ru = "Недействительный сертификат" }
+"outbound.auth" = { zh = "认证失败", en = "authentication failed", ru = "Ошибка аутентификации" }
+"outbound.protocol" = { zh = "协议出错", en = "protocol error", ru = "Ошибка протокола" }
+"outbound.unsupported" = { zh = "出站不支持", en = "unsupported by the outbound", ru = "Исходящий канал не поддерживает эту операцию" }
+"outbound.cancelled" = { zh = "已取消", en = "cancelled", ru = "Отменено" }
+"outbound.io" = { zh = "传输出错", en = "transport error", ru = "Ошибка транспорта" }
+"outbound.failed" = { zh = "出站出错", en = "outbound error", ru = "Ошибка исходящего подключения" }
+"route.rule_rejected" = { zh = "规则拦截 · {rule}", en = "rejected by rule · {rule}", ru = "Отклонено правилом · {rule}" }
+"route.fakeip_unmapped" = { zh = "当前内核没有这个假地址的域名映射，地址未经分配或映射已回收", en = "this kernel has no name for this FakeIP address: never assigned or reclaimed", ru = "Ядру неизвестно имя для этого адреса FakeIP. Адрес не назначался или уже освобождён" }
+"route.fakeip_expired" = { zh = "FakeIP 已失效", en = "FakeIP expired", ru = "Срок действия FakeIP истёк" }
+"route.no_route" = { zh = "没有路由", en = "no route", ru = "Нет маршрута" }
+"route.flow_limit" = { zh = "超过连接数上限 · {limit}", en = "over the flow limit · {limit}", ru = "Превышен лимит подключений · {limit}" }
+"route.blocked" = { zh = "出站拦截 · {outbound}", en = "outbound rejected · {outbound}", ru = "Исходящее подключение отклонено · {outbound}" }
+"route.unsupported" = { zh = "出站不支持 · {network}", en = "unsupported by the outbound · {network}", ru = "Исходящий канал не поддерживает этот тип сети · {network}" }
+"route.outbound_unavailable" = { zh = "出站不可用 · {outbound}", en = "outbound unavailable · {outbound}", ru = "Исходящий канал недоступен · {outbound}" }
+"dns.timeout" = { zh = "DNS 超时 · {timeout}", en = "DNS timeout · {timeout}", ru = "Истекло время ожидания ответа DNS · {timeout}" }
+"dns.failed" = { zh = "DNS 失败", en = "DNS failed", ru = "Сбой DNS" }
+"dns.no_addresses" = { zh = "没有地址", en = "no addresses", ru = "Нет адресов" }
+"dns.no_server" = { zh = "没有 DNS 服务器", en = "no DNS server", ru = "Нет DNS-сервера" }
+"dns.rejected" = { zh = "DNS 规则拦截", en = "DNS rejected", ru = "Запрос DNS отклонён" }
+"dns.rejected/drop" = { zh = "DNS 规则拦截（丢弃）", en = "DNS rejected (dropped)", ru = "Запрос DNS отброшен" }
+"dns.blocked" = { zh = "被 DNS 拦截", en = "blocked by DNS", ru = "Заблокировано на уровне DNS" }
+"dns.response_error" = { zh = "DNS 错误 · {rcode}", en = "DNS error · {rcode}", ru = "Ошибка DNS · {rcode}" }
+"diagnose.ip_target" = { zh = "目标是 IP", en = "the target is an IP", ru = "В качестве цели указан IP-адрес" }
+"diagnose.no_probe_outbound" = { zh = "没有可试的出站", en = "no outbound to try", ru = "Нет доступных исходящих каналов" }
+"diagnose.connect_node" = { zh = "连不上节点", en = "cannot reach the node", ru = "Не удалось подключиться к узлу" }
+"diagnose.connect_target" = { zh = "连不上目标", en = "cannot reach the target", ru = "Не удалось подключиться к цели" }
+"diagnose.handshake" = { zh = "握手失败", en = "handshake failed", ru = "Ошибка согласования соединения" }
+"diagnose.probe_timeout" = { zh = "{stage}超时 · {timeout}", en = "{stage} timeout · {timeout}", ru = "Истекло время ожидания на этапе «{stage}» · {timeout}" }
+"diagnose.route_dns_no_addresses" = { zh = "路由 DNS 查询未得到可用地址", en = "the routing DNS query gave no usable address", ru = "Запрос DNS для выбора маршрута не вернул подходящих адресов" }
+"diagnose.synthetic_route" = { zh = "使用路由预演选出的出站", en = "outbound chosen by a route preview", ru = "Исходящий канал выбран по предварительному расчёту маршрута" }
+"diagnose.capture_unconfirmed" = { zh = "设备接管未确认", en = "device capture not confirmed", ru = "Перехват трафика на устройстве не подтверждён" }
+"diagnose.outbound_resolution" = { zh = "路由 DNS 查询失败，出站使用自身的解析路径", en = "the routing DNS query failed; the outbound resolves on its own", ru = "Сбой запроса DNS для выбора маршрута, исходящий канал разрешит имя самостоятельно" }
+"diagnose.proxy_stream_unconfirmed" = { zh = "代理可能在目标确认前就交出连接流", en = "the proxy may hand over the stream before the target confirms", ru = "Прокси может передать поток до подтверждения со стороны получателя" }
+"diagnose.route_context_unavailable" = { zh = "路由预演无法使用负载嗅探和进程信息", en = "the route preview cannot use payload sniffing or process information", ru = "При предварительном расчёте маршрута недоступны анализ трафика и сведения о процессе" }
+"capture.read_failed" = { zh = "无法读取接管", en = "cannot read the capture", ru = "Не удалось определить состояние перехвата трафика" }
+"capture.proxy_read_failed" = { zh = "无法读取系统代理", en = "cannot read the system proxy", ru = "Не удалось прочитать настройки системного прокси" }
+"capture.dns_wake_intact" = { zh = "唤醒后 DNS 设置完好", en = "DNS settings intact after waking", ru = "После выхода из сна настройки DNS не изменились" }
+"capture.dns_wake_restored" = { zh = "唤醒后已恢复 DNS", en = "DNS restored after waking", ru = "После выхода из сна настройки DNS восстановлены" }
+"capture.dns_wake_external" = { zh = "已保留外部 DNS · {scopes}", en = "external DNS kept · {scopes}", ru = "Сохранены внешние настройки DNS · {scopes}" }
+"capture.dns_wake_unverified" = { zh = "唤醒后未能核实 DNS · {error}", en = "could not verify DNS after waking · {error}", ru = "Не удалось проверить DNS после выхода из сна · {error}" }
+"tailscale.wake_verified" = { zh = "唤醒后中继正常 · {region} · {elapsed}", en = "relay fine after waking · {region} · {elapsed}", ru = "После выхода из сна ретранслятор доступен · {region} · {elapsed}" }
+"tailscale.wake_reconnected" = { zh = "唤醒后已重连中继 · {region} · {elapsed}", en = "relay reconnected after waking · {region} · {elapsed}", ru = "Подключение к ретранслятору восстановлено после выхода из сна · {region} · {elapsed}" }
+"tailscale.wake_unverified" = { zh = "唤醒后未能核实中继 · {region}", en = "could not verify the relay after waking · {region}", ru = "Не удалось проверить ретранслятор после выхода из сна · {region}" }
+"tailscale.peer_offline" = { zh = "{device} 离线 · 上次在线 {seen}", en = "{device} offline · last seen {seen}", ru = "{device} не в сети · Последняя активность {seen}" }
+"capture.routes_unreported" = { zh = "路由未报告", en = "routes not reported", ru = "Нет сведений о маршрутах" }
+"capture.routes_read_failed" = { zh = "无法读取路由 · {interface}", en = "cannot read routes · {interface}", ru = "Не удалось прочитать маршруты · {interface}" }
+"capture.tun_incomplete" = { zh = "TUN 不完整 · {interface}", en = "TUN incomplete · {interface}", ru = "TUN настроен не полностью · {interface}" }
+"capture.no_tun" = { zh = "没有 TUN 入站", en = "no TUN inbound", ru = "Нет входящего интерфейса TUN" }
+"capture.proxy_unsupported" = { zh = "不支持系统代理", en = "system proxy unsupported", ru = "Системный прокси не поддерживается" }
+"capture.no_primary_service" = { zh = "没有主网络服务", en = "no primary network service", ru = "Нет основной сетевой службы" }
+"capture.proxy_mismatch" = { zh = "系统代理不一致", en = "system proxy differs", ru = "Настройки системного прокси отличаются" }
+"capture.still_active" = { zh = "接管未撤下", en = "capture still active", ru = "Перехват трафика всё ещё активен" }
+"capture.external_change" = { zh = "外部修改", en = "changed elsewhere", ru = "Изменено извне" }
+"capture.changed" = { zh = "接管变化", en = "capture changed", ru = "Настройки перехвата трафика изменились" }
+"block.needs_service" = { zh = "崩溃时断网不起作用 · 只在 Linux 和 macOS 的系统服务里有效", en = "block_when_down has no effect · only in the system service on Linux and macOS", ru = "Параметр block_when_down не действует · Поддерживается только системной службой в Linux и macOS" }
+"block.failed" = { zh = "崩溃时断网设置失败 · {error}", en = "block_when_down failed · {error}", ru = "Ошибка block_when_down · {error}" }
+"block.not_started" = { zh = "崩溃时断网未生效 · TUN 还没起来", en = "block_when_down not in effect · TUN not up yet", ru = "Параметр block_when_down пока не действует · TUN ещё не запущен" }
+"block.tun_down" = { zh = "已断网 · TUN 没起来，关掉 TUN 解除", en = "traffic blocked · TUN is down, turn it off to lift", ru = "Трафик заблокирован · TUN не работает, отключите его для снятия блокировки" }
+"block.daemon_down" = { zh = "已断网 · 内核不在，解除用 {lift}", en = "traffic blocked · the daemon is down, lift with {lift}", ru = "Трафик заблокирован · Служба не работает, для снятия блокировки выполните {lift}" }
+"subscription.unsupported_type" = { zh = "协议不支持 · {protocol}", en = "unsupported protocol · {protocol}", ru = "Протокол не поддерживается · {protocol}" }
+"subscription.invalid_field" = { zh = "写法有误 · {field}", en = "invalid field · {field}", ru = "Недопустимое поле · {field}" }
+"subscription.unsupported_option" = { zh = "选项不支持 · {option}", en = "unsupported option · {option}", ru = "Параметр не поддерживается · {option}" }
+"subscription.invalid_content" = { zh = "内容无效", en = "invalid content", ru = "Некорректное содержимое" }
+"import.invalid_content" = { zh = "认不出的格式 · 支持 Clash、sing-box、Surge 和分享链接", en = "unrecognized format · Clash, sing-box, Surge and share links are supported", ru = "Неизвестный формат · Поддерживаются Clash, sing-box, Surge и ссылки для импорта" }
+"import.download" = { zh = "下载不到 · 检查网址和网络，再试一次", en = "cannot be downloaded · check the address and the network, then try again", ru = "Не удалось скачать · Проверьте адрес и подключение к сети, затем повторите попытку" }
+"import.empty" = { zh = "内容是空的 · 到服务商网站确认订阅还有效", en = "empty content · check at the provider's site that the subscription is valid", ru = "Нет данных · Проверьте на сайте поставщика, действует ли подписка" }
+"import.not_text" = { zh = "文字编码不是 UTF-8 · 转成 UTF-8 再试", en = "not UTF-8 text · convert it to UTF-8 and try again", ru = "Текст в другой кодировке · Преобразуйте его в UTF-8 и повторите попытку" }
+"import.web_page" = { zh = "得到的是网页 · 到服务商网站重新复制订阅地址", en = "a web page, not a configuration · copy the subscription address again from the provider's site", ru = "Вместо конфигурации получена веб-страница · Снова скопируйте адрес подписки с сайта поставщика" }
+"import.syntax" = { zh = "第 {line} 行起读不下去 · 内容不完整或有误，重新获取一次", en = "unreadable from line {line} on · incomplete or broken, get it again", ru = "Не удалось прочитать данные начиная со строки {line} · Данные неполны или повреждены, получите их заново" }
+"import.no_nodes" = { zh = "里面没有节点 · 到服务商网站确认订阅还有效", en = "no nodes in it · check at the provider's site that the subscription is valid", ru = "Нет узлов · Проверьте на сайте поставщика, действует ли подписка" }
+"import.no_usable_nodes" = { zh = "{count} 个节点都不支持 · 换一种订阅格式再试", en = "none of the {count} nodes is supported · try another subscription format", ru = "Ни один из {count} узлов не поддерживается · Попробуйте другой формат подписки" }
+"import.unfit" = { zh = "转换后的配置无效 · {path}", en = "the converted configuration is invalid · {path}", ru = "После преобразования конфигурация некорректна · {path}" }
+"import.invalid_url" = { zh = "网址不完整 · 重新复制一次", en = "incomplete address · copy it again", ru = "Адрес указан не полностью · Скопируйте его заново" }
+"import.invalid_user_agent" = { zh = "User-Agent 无效", en = "invalid User-Agent", ru = "Недопустимое значение User-Agent" }
+"import.unsupported" = { zh = "不支持", en = "unsupported", ru = "Не поддерживается" }
+"import.invalid_item" = { zh = "写法有误", en = "invalid item", ru = "Недопустимый элемент" }
+"import.duplicate" = { zh = "重复", en = "duplicate", ru = "Дубликат" }
+"import.unavailable" = { zh = "引用的内容没有导入", en = "what it refers to was not imported", ru = "Объект, на который ведёт ссылка, не импортирован" }
+"import.cycle" = { zh = "循环引用", en = "reference cycle", ru = "Циклическая ссылка" }
+"import.unreachable" = { zh = "永不命中", en = "never matched", ru = "Правило никогда не срабатывает" }
+"import.name_taken" = { zh = "里面有名称和本机的端点「{name}」重复", en = "something in it has the name of the endpoint {name} here", ru = "Одно из имён совпадает с именем конечной точки {name} на этом устройстве" }
+"import.blocked" = { zh = "指向的去处不可用，已拦截", en = "its target is unavailable, blocked", ru = "Цель недоступна, трафик заблокирован" }
+"import.no_catch_all" = { zh = "没有 MATCH 规则 · 没命中的直连", en = "no MATCH rule · what no rule matches goes direct", ru = "Нет правила MATCH · При отсутствии совпадений трафик идёт напрямую" }
+"import.geo_unavailable" = { zh = "不能按来源地区匹配", en = "cannot match the source's region", ru = "Определение региона источника не поддерживается" }
+"download.timeout" = { zh = "下载超时 · {timeout}", en = "download timeout · {timeout}", ru = "Истекло время ожидания загрузки · {timeout}" }
+"download.address" = { zh = "地址无效", en = "invalid address", ru = "Недопустимый адрес" }
+"download.connect" = { zh = "连不上", en = "cannot connect", ru = "Не удалось подключиться" }
+"download.dns" = { zh = "找不到这个网址的服务器 · 检查网址和网络", en = "server not found · check the address and the network", ru = "Сервер не найден · Проверьте адрес и подключение к сети" }
+"download.tls" = { zh = "握手失败", en = "handshake failed", ru = "Ошибка согласования соединения" }
+"download.certificate" = { zh = "对方的证书无效 · 检查网址和本机时间", en = "invalid certificate · check the address and this device's clock", ru = "Недействительный сертификат · Проверьте адрес и время на устройстве" }
+"download.http" = { zh = "下载中断 · 再试一次", en = "download interrupted · try again", ru = "Загрузка прервана · Повторите попытку" }
+"download.status" = { zh = "HTTP {status}", en = "HTTP {status}", ru = "HTTP {status}" }
+"download.refused" = { zh = "服务器拒绝访问（HTTP {status}） · 检查网址是否完整、有没有过期", en = "the server refuses access (HTTP {status}) · check that the address is complete and still valid", ru = "Сервер отклонил запрос (HTTP {status}) · Проверьте, полностью ли указан адрес и действует ли он" }
+"download.not_found" = { zh = "网址不对或已失效（HTTP {status}） · 核对或重新获取", en = "the address is wrong or no longer exists (HTTP {status}) · check it or get it again", ru = "Адрес неверен или больше не существует (HTTP {status}) · Проверьте адрес или получите его заново" }
+"download.busy" = { zh = "请求太频繁（HTTP {status}） · 过一会儿再试", en = "too many requests (HTTP {status}) · try again later", ru = "Слишком много запросов (HTTP {status}) · Повторите попытку позже" }
+"download.server_error" = { zh = "对方服务器出错（HTTP {status}） · 过一会儿再试", en = "the server failed (HTTP {status}) · try again later", ru = "Ошибка сервера (HTTP {status}) · Повторите попытку позже" }
+"download.status/unknown" = { zh = "状态码异常", en = "unexpected status", ru = "Неожиданный код состояния" }
+"download.redirect" = { zh = "重定向无效", en = "invalid redirect", ru = "Недопустимое перенаправление" }
+"download.too_large" = { zh = "文件太大 · 上限 {size_limit}", en = "file too large · limit {size_limit}", ru = "Файл слишком большой · Лимит {size_limit}" }
+"download.no_cached_content" = { zh = "没有缓存", en = "no cached copy", ru = "Нет копии в кеше" }
+"resource.read" = { zh = "读不了文件", en = "cannot read the file", ru = "Не удалось прочитать файл" }
+"resource.cache" = { zh = "缓存写入失败", en = "cache write failed", ru = "Не удалось записать данные в кеш" }
+"rule_set.invalid_content" = { zh = "内容无效", en = "invalid content", ru = "Некорректное содержимое" }
+"rule_set.too_large" = { zh = "太占内存 · 上限 {size_limit}", en = "takes too much memory · limit {size_limit}", ru = "Требуется слишком много памяти · Лимит {size_limit}" }
+"rule_set.not_downloaded" = { zh = "还没下载", en = "not downloaded yet", ru = "Загрузка ещё не выполнена" }
+"rule_set.not_loaded" = { zh = "还没加载", en = "not loaded yet", ru = "Данные ещё не загружены" }
+"rule_set.file_changed" = { zh = "文件已变", en = "file changed", ru = "Файл изменился" }
+"managed.invalid_content" = { zh = "内容无效", en = "invalid content", ru = "Некорректное содержимое" }
+"managed.previous_failure" = { zh = "上次失败", en = "failed last time", ru = "Предыдущая попытка не удалась" }
+"managed.pending" = { zh = "等待首次下载", en = "waiting for the first download", ru = "Ожидание первой загрузки" }
+"link.code_invalid" = { zh = "不是配对码", en = "not a pairing code", ru = "Неверный формат кода сопряжения" }
+"link.code_refused" = { zh = "配对码不对", en = "wrong pairing code", ru = "Неверный код сопряжения" }
+"link.code_expired" = { zh = "配对码过期了", en = "the pairing code expired", ru = "Срок действия кода сопряжения истёк" }
+"link.code_used" = { zh = "配对码已经用过", en = "the pairing code was used already", ru = "Код сопряжения уже использован" }
+"link.cannot_listen" = { zh = "端口 {port} 不能监听", en = "cannot listen on port {port}", ru = "Не удалось открыть порт {port} для входящих подключений" }
+"link.host_unreachable" = { zh = "连不上 {device}", en = "cannot reach {device}", ru = "Не удалось связаться с устройством {device}" }
+"link.identity_mismatch" = { zh = "对方不是 {device}", en = "the other side is not {device}", ru = "На связи другое устройство, ожидалось {device}" }
+"link.version" = { zh = "{device} 的版本不同，先更新", en = "{device} runs another version, update first", ru = "На устройстве {device} другая версия, сначала обновите её" }
+"link.removed" = { zh = "{device} 移除了这台设备", en = "{device} removed this device", ru = "На устройстве {device} удалена связь с этим устройством" }
+"link.access_off" = { zh = "{device} 没有打开允许接入", en = "{device} does not allow access", ru = "На устройстве {device} доступ не разрешён" }
+"link.read_only" = { zh = "这一项不能在别的设备上做 · {method}", en = "this does not work on another device · {method}", ru = "Эта операция недоступна на другом устройстве · {method}" }
+"link.only_this_device" = { zh = "对方允许的是这台设备，不是网页面板的账户", en = "the other device allows this device, not an account of its web panel", ru = "Доступ предоставлен этому устройству, а не учётной записи веб-панели" }
+"link.manage_off" = { zh = "{device} 只让查看，没有打开管理", en = "{device} lets this device look, not change anything", ru = "Устройство {device} разрешает только просмотр" }
+"link.rules_only" = { zh = "在别的设备上只能逐条改正在用的配置的规则", en = "on another device only the rules in use can be changed, one by one", ru = "На другом устройстве можно менять только действующие правила, по одному за раз" }
+"link.hidden_value" = { zh = "里面有遮住的内容，改不了这一条", en = "part of it is hidden from other devices, so it cannot be changed from here", ru = "Часть данных скрыта от других устройств, поэтому здесь изменения недоступны" }
+"link.drops_overlay" = { zh = "会让那台设备的临时修改 {overlay} 失效", en = "temporary modification {overlay} on that device would no longer apply", ru = "На том устройстве перестанет действовать временное изменение {overlay}" }
+"link.member_changed" = { zh = "{group} 已经换成 {member}", en = "{group} uses {member} by now", ru = "В группе {group} уже используется {member}" }
+"link.not_last_change" = { zh = "只能撤销这台设备自己刚做的改动", en = "only the last change this device made can be undone from here", ru = "Здесь можно отменить только последнее изменение, сделанное с этого устройства" }
+"link.change_waiting" = { zh = "{by} 刚改过，还在确认能不能连上", en = "{by} just changed something there, which is still being confirmed", ru = "Ожидается подтверждение недавнего изменения от {by}" }
+"link.change_limit" = { zh = "改得太频繁 · {minutes} 分钟后再试", en = "too many changes · try again in {minutes} min", ru = "Слишком много изменений · Повторите попытку через {minutes} мин" }
+"link.change_unconfirmed" = { zh = "改完和 {device} 连不上了，已经退回", en = "{device} could not be reached with the change, so it was taken back", ru = "После изменения устройство {device} стало недоступно, поэтому изменение отменено" }
+"link.change_interrupted" = { zh = "确认前内核停了，已经退回", en = "the kernel stopped before the change was confirmed, so it was taken back", ru = "Ядро остановилось до подтверждения, поэтому изменение отменено" }
+"link.change_withdrawn" = { zh = "确认前管理被关掉，已经退回", en = "managing was turned off before the change was confirmed, so it was taken back", ru = "Удалённое управление отключено до подтверждения, поэтому изменение отменено" }
+"link.change_kept" = { zh = "改完和 {device} 连不上了，之后又有别的改动，没有退回", en = "{device} could not be reached with the change, but something else changed since, so it was left", ru = "После изменения устройство {device} стало недоступно. Изменение сохранено, так как за ним последовали другие" }
+"link.change_unknown" = { zh = "和 {device} 断开了，不知道改动有没有生效", en = "the connection to {device} broke, whether the change is in effect is not known", ru = "Связь с устройством {device} прервалась. Неизвестно, вступило ли изменение в силу" }
+"link.not_connected" = { zh = "{device} 允许了，现在连不上 · 上次连上 {ago} · 走{link_path}", en = "{device} allows access but cannot be reached now · last connected {ago} · over {link_path}", ru = "Устройство {device} разрешает доступ, но сейчас недоступно · Последнее подключение {ago} · Канал связи: {link_path}" }
+"link.device_stopped" = { zh = "{device} 的 VPN 关了 · {ago}", en = "the VPN on {device} is off · since {ago}", ru = "На устройстве {device} отключён VPN · Время отключения {ago}" }
+"link.device_stopped/computer" = { zh = "{device} 的内核停了 · {ago}", en = "the kernel on {device} stopped · {ago}", ru = "Ядро на устройстве {device} остановлено · {ago}" }
+"link.device_asleep" = { zh = "{device} 睡着了 · {ago}", en = "{device} fell asleep · {ago}", ru = "Устройство {device} перешло в спящий режим · {ago}" }
+"link.device_lost" = { zh = "{device} 突然断了：VPN 关了、睡着了，或者换了网络 · 上次连上 {ago} · 走{link_path}", en = "{device} dropped off: its VPN is off, it is asleep or on another network · last connected {ago} · over {link_path}", ru = "Связь с устройством {device} потеряна. Возможно, VPN отключён, устройство в спящем режиме или в другой сети · Последнее подключение {ago} · Канал связи: {link_path}" }
+"link.device_lost/computer" = { zh = "{device} 突然断了：内核停了、睡着了，或者换了网络 · 上次连上 {ago} · 走{link_path}", en = "{device} dropped off: its kernel stopped, it is asleep or on another network · last connected {ago} · over {link_path}", ru = "Связь с устройством {device} потеряна. Возможно, ядро остановлено, устройство в спящем режиме или в другой сети · Последнее подключение {ago} · Канал связи: {link_path}" }
+"follow.not_allowed" = { zh = "{device} 没有打开允许跟随", en = "{device} does not allow following", ru = "На устройстве {device} синхронизация не разрешена" }
+"change.undone" = { zh = "已撤销", en = "undone", ru = "Отменено" }
+"follow.pending" = { zh = "等待第一次同步", en = "waiting for the first version", ru = "Ожидание первой синхронизации" }
+"follow.invalid" = { zh = "新版本不能用 · {error}", en = "the new version does not work here · {error}", ru = "Новая версия не работает на этом устройстве · {error}" }
+"follow.file_missing" = { zh = "引用的文件读不到 · {path}", en = "a file it names cannot be read · {path}", ru = "Не удалось прочитать указанный файл · {path}" }
+"follow.file_too_large" = { zh = "引用的文件太大 · {path} · 上限 {size_limit}", en = "a file it names is too large · {path} · limit {size_limit}", ru = "Указанный файл слишком большой · {path} · Лимит {size_limit}" }
+"follow.profile_gone" = { zh = "对方没有配置 {profile} 了", en = "the other device has no configuration {profile} any more", ru = "На другом устройстве больше нет конфигурации {profile}" }
+"follow.read_only" = { zh = "这是跟随来的，到那台设备上改", en = "this comes from the followed device, change it there", ru = "Конфигурация получена с другого устройства, измените её там" }
+"latency.previous_failure" = { zh = "上次失败", en = "failed last time", ru = "Предыдущая попытка не удалась" }
+"latency.timeout" = { zh = "{stage}超时 · {timeout}", en = "{stage} timeout · {timeout}", ru = "Истекло время ожидания на этапе «{stage}» · {timeout}" }
+"latency.resolve" = { zh = "解析失败", en = "resolution failed", ru = "Не удалось разрешить имя" }
+"latency.connect" = { zh = "连不上", en = "cannot connect", ru = "Не удалось подключиться" }
+"latency.tls" = { zh = "握手失败", en = "handshake failed", ru = "Ошибка согласования соединения" }
+"latency.http" = { zh = "HTTP 出错", en = "HTTP error", ru = "Ошибка HTTP" }
+"latency.status" = { zh = "状态码 {status}", en = "status {status}", ru = "Код состояния {status}" }
+"latency.status/unknown" = { zh = "状态码异常", en = "unexpected status", ru = "Неожиданный код состояния" }
+"latency.blocked" = { zh = "出站拦截", en = "outbound rejected", ru = "Исходящее подключение заблокировано" }
+"rules.commented_out" = { zh = "写出来像被注释掉的规则，加几个字再保存", en = "reads as a rule that is commented out, add words", ru = "Текст похож на закомментированное правило. Добавьте несколько слов перед сохранением" }
+"rules.comment_between" = { zh = "这几条中间有别的注释，先去掉它或少选几条", en = "there is a comment between these rules, remove it or take fewer", ru = "Между правилами есть комментарий. Удалите его или выберите меньше правил" }
+"rules.comment_shared" = { zh = "没选的规则会换到别的注释下面，换个范围再试", en = "other rules would come under another comment, take a different range", ru = "Другие правила окажутся под другим комментарием. Выберите другой диапазон" }
+"overlay.rule_comment" = { zh = "注释只能写进配置文件，不能临时加", en = "comments go to the configuration file, not into a temporary change", ru = "Комментарии можно добавить только в файл конфигурации" }
+"overlay.target_missing" = { zh = "目标已不存在", en = "target gone", ru = "Цель больше не существует" }
+"overlay.start_failed" = { zh = "启动失败", en = "failed to start", ru = "Не удалось запустить" }
+"overlay.invalid" = { zh = "验证失败", en = "validation failed", ru = "Проверка не пройдена" }
+"component.added" = { zh = "新增", en = "added", ru = "Добавлено" }
+"component.config_changed" = { zh = "配置变化", en = "configuration changed", ru = "Изменение конфигурации" }
+"component.dns_strategy_changed" = { zh = "DNS 策略变化", en = "DNS strategy changed", ru = "Изменение стратегии DNS" }
+"component.rule_set_changed" = { zh = "规则集变化 · {rule_set}", en = "rule set changed · {rule_set}", ru = "Изменение набора правил · {rule_set}" }
+"component.file_changed" = { zh = "文件变化", en = "file changed", ru = "Изменение файла" }
+"component.dependency_rebuilt" = { zh = "依赖重建 · {tag}", en = "dependency rebuilt · {tag}", ru = "Зависимость пересоздана · {tag}" }
+"config.group_udp_member" = { zh = "组内 UDP 去向 · {member}", en = "UDP member · {member}", ru = "Узел для UDP · {member}" }
+"group.no_udp_member" = { zh = "没有可用的 UDP 节点，未自动直连 · {group}", en = "no eligible UDP member, direct connection not used automatically · {group}", ru = "Нет подходящего узла для UDP, прямое подключение автоматически не используется · {group}" }
+"group.probe" = { zh = "探测切换", en = "switched by probe", ru = "Переключение по результатам проверки" }
+"group.failure" = { zh = "失败切换", en = "switched on failure", ru = "Переключение при сбое" }
+"group.recovered" = { zh = "恢复切换", en = "switched back on recovery", ru = "Возврат после восстановления" }
+"tailscale.failed" = { zh = "Tailscale 出错", en = "Tailscale error", ru = "Ошибка Tailscale" }
+"taildrop.failed" = { zh = "发送失败", en = "send failed", ru = "Не удалось отправить" }
 
 # What to do about a reason, for the codes where that is not plain: the line under its phrase.
 # `/phone` is for a device that is one, `/guest` for one that entered this device's code.
-# `zh` is read in an app, also on a phone: a command is for the other device, and beside what its
-# own app calls it.
+# On phones and computers alike, always include an alternative to a shell command.
 [next]
-"link.access_off" = { zh = "在 {device} 上打开允许接入，或运行 rivulet devices allow {here_word}", en = "on {device}, run: rivulet devices allow {here_word}" }
-"link.access_off/phone" = { zh = "在 {device} 的 App 里打开：更多 › 已配对设备 › {here} › 允许接入", en = "in the app on {device}, turn on: 更多 › 已配对设备 › {here} › 允许接入" }
-"follow.not_allowed" = { zh = "在 {device} 上打开允许跟随，或运行 rivulet devices allow-follow {here_word}", en = "on {device}, run: rivulet devices allow-follow {here_word}" }
-"link.not_connected" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running" }
-"link.host_unreachable" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running" }
-"link.device_lost" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running" }
-"link.device_stopped" = { zh = "在 {device} 上启动 Rivulet", en = "start Rivulet on {device}" }
-"link.device_asleep" = { zh = "{device} 醒来后会自己连上", en = "it connects by itself once {device} wakes" }
-"link.removed" = { zh = "在 {device} 上显示配对码，或运行 rivulet devices pair，再用这台设备重新配对", en = "to pair again, run rivulet devices pair on {device} and rivulet devices join '<code>' here" }
-"link.removed/guest" = { zh = "在这台设备上显示配对码，用 {device} 重新配对", en = "to pair again, run rivulet devices pair here and scan the code with {device}" }
-"link.read_only" = { zh = "到那台设备上做", en = "do it on that device itself" }
-"link.only_this_device" = { zh = "在这台设备的 App 或终端里做", en = "use the app or a terminal on this device itself" }
-"link.manage_off" = { zh = "在 {device} 上直接改，或运行 rivulet devices allow-manage {here_word}", en = "make the change on {device}, or let this device make changes; there, run: rivulet devices allow-manage {here_word}" }
-"link.manage_off/phone" = { zh = "手机不能被管理，在 {device} 上改", en = "a phone cannot be changed from another device; make the change on {device}" }
-"link.rules_only" = { zh = "其余的到那台设备上改", en = "change anything else on that device itself" }
-"link.hidden_value" = { zh = "到那台设备上改", en = "change it on that device itself" }
-"link.drops_overlay" = { zh = "先去掉那条临时修改，或到那台设备上改", en = "remove that modification first, or change it on that device itself" }
-"link.member_changed" = { zh = "看过现在的节点再选", en = "look at it again, then choose" }
-"link.not_last_change" = { zh = "到那台设备上撤销", en = "undo it on that device itself" }
-"link.change_waiting" = { zh = "等半分钟再试", en = "try again in half a minute" }
-"link.change_unknown" = { zh = "没确认的改动会自己退回，连上后再看", en = "a change that is not confirmed is taken back, look again once it is connected" }
+"link.access_off" = { zh = "在 {device} 上打开允许接入，或运行 rivulet devices allow {here_word}", en = "on {device}, allow access or run: rivulet devices allow {here_word}", ru = "Разрешите доступ на устройстве {device} или выполните rivulet devices allow {here_word}" }
+"link.access_off/phone" = { zh = "在 {device} 的 App 里打开：更多 › 已配对设备 › {here} › 允许接入", en = "on {device}, open More › Paired devices › {here} and turn on Allow access", ru = "В приложении на устройстве {device} выберите «Ещё › Сопряжённые устройства › {here} › Разрешить доступ»" }
+"follow.not_allowed" = { zh = "在 {device} 上打开允许跟随，或运行 rivulet devices allow-follow {here_word}", en = "on {device}, allow following or run: rivulet devices allow-follow {here_word}", ru = "Разрешите синхронизацию на устройстве {device} или выполните rivulet devices allow-follow {here_word}" }
+"link.not_connected" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running", ru = "Убедитесь, что устройство {device} не спит, подключено к сети и на нём запущен Rivulet" }
+"link.host_unreachable" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running", ru = "Убедитесь, что устройство {device} не спит, подключено к сети и на нём запущен Rivulet" }
+"link.device_lost" = { zh = "看看 {device} 是不是开着、连着网，Rivulet 在运行", en = "check that {device} is awake and online, with Rivulet running", ru = "Убедитесь, что устройство {device} не спит, подключено к сети и на нём запущен Rivulet" }
+"link.device_stopped" = { zh = "在 {device} 上启动 Rivulet", en = "start Rivulet on {device}", ru = "Запустите Rivulet на устройстве {device}" }
+"link.device_asleep" = { zh = "{device} 醒来后会自己连上", en = "it connects by itself once {device} wakes", ru = "После выхода устройства {device} из спящего режима подключение восстановится автоматически" }
+"link.removed" = { zh = "在 {device} 上显示配对码，或运行 rivulet devices pair，再用这台设备重新配对", en = "show a pairing code on {device} or run: rivulet devices pair. Pair again here in the app or run: rivulet devices join '<code>'", ru = "На устройстве {device} откройте код сопряжения или выполните rivulet devices pair, затем повторите сопряжение здесь" }
+"link.removed/guest" = { zh = "在这台设备上显示配对码，用 {device} 重新配对", en = "show a pairing code here in the app or run: rivulet devices pair. Scan it with {device} to pair again", ru = "Откройте код сопряжения здесь и повторите сопряжение с помощью устройства {device}" }
+"link.read_only" = { zh = "到那台设备上做", en = "do it on that device itself", ru = "Выполните действие на том устройстве" }
+"link.only_this_device" = { zh = "在这台设备的 App 或终端里做", en = "use the app or a terminal on this device itself", ru = "Воспользуйтесь приложением или терминалом на этом устройстве" }
+"link.manage_off" = { zh = "在 {device} 上直接改，或运行 rivulet devices allow-manage {here_word}", en = "make the change on {device}, allow remote changes there or run: rivulet devices allow-manage {here_word}", ru = "Внесите изменение на устройстве {device} или выполните rivulet devices allow-manage {here_word}" }
+"link.manage_off/phone" = { zh = "手机不能被管理，在 {device} 上改", en = "a phone cannot be changed from another device; make the change on {device}", ru = "Телефоном нельзя управлять удалённо. Внесите изменение на устройстве {device}" }
+"link.rules_only" = { zh = "其余的到那台设备上改", en = "change anything else on that device itself", ru = "Остальные изменения внесите на том устройстве" }
+"link.hidden_value" = { zh = "到那台设备上改", en = "change it on that device itself", ru = "Внесите изменение на том устройстве" }
+"link.drops_overlay" = { zh = "先去掉那条临时修改，或到那台设备上改", en = "remove that modification first, or change it on that device itself", ru = "Сначала отмените временное изменение или внесите правку на том устройстве" }
+"link.member_changed" = { zh = "看过现在的节点再选", en = "look at it again, then choose", ru = "Проверьте, какой узел используется сейчас, и повторите выбор" }
+"link.not_last_change" = { zh = "到那台设备上撤销", en = "undo it on that device itself", ru = "Отмените изменение на том устройстве" }
+"link.change_waiting" = { zh = "等半分钟再试", en = "try again in half a minute", ru = "Повторите попытку через полминуты" }
+"link.change_unknown" = { zh = "没确认的改动会自己退回，连上后再看", en = "a change that is not confirmed is taken back, look again once it is connected", ru = "Неподтверждённые изменения отменяются автоматически. Проверьте результат после подключения" }
 
 # An event's headline, for the log and `rivulet events`.
 [event]
-fakeip_changed = { zh = "FakeIP：{reason}", en = "FakeIP: {reason}" }
-flow_opened = { zh = "连接 {destination} 走 {outbound}", en = "flow to {destination} via {outbound}" }
-flow_closed = { zh = "连接 #{id} 结束 · {outbound}", en = "flow #{id} closed · {outbound}" }
-flow_rejected = { zh = "拦截连接 {destination}", en = "flow to {destination} rejected" }
-config_applied = { zh = "配置已应用", en = "configuration applied" }
-profile_changed = { zh = "切到配置 {name}", en = "switched to profile {name}" }
-profile_list_changed = { zh = "配置列表有变化", en = "profile list changed" }
-component_error = { zh = "{name} 出错 · {error}", en = "{name} failed · {error}" }
-component_rebuilt = { zh = "{name} 已重建", en = "{name} rebuilt" }
-selector_changed = { zh = "{group} 换成 {member}", en = "{group} switched to {member}" }
-group_switched = { zh = "{group} 换成 {member} · {reason}", en = "{group} switched to {member} · {reason}" }
-"group_switched/from" = { zh = "{group} 从 {previous} 换成 {member} · {reason}", en = "{group} switched from {previous} to {member} · {reason}" }
-latency_tested = { zh = "{outbound} 延迟 {latency}", en = "{outbound} latency {latency}" }
-"latency_tested/failed" = { zh = "{outbound} 测速失败", en = "{outbound} latency test failed" }
-rule_set_updated = { zh = "规则集 {tag} 已更新", en = "rule set {tag} updated" }
-rule_set_failed = { zh = "规则集 {tag} 更新失败，沿用缓存", en = "rule set {tag} update failed, using the cached copy" }
-"rule_set_failed/previous" = { zh = "规则集 {tag} 重新读取失败，沿用上一版", en = "rule set {tag} reload failed, using the previous content" }
-"rule_set_failed/empty" = { zh = "规则集 {tag} 更新失败，暂时为空", en = "rule set {tag} update failed, empty until it succeeds" }
-subscription_updated = { zh = "订阅 {name} 已更新 · 新增 {added} · 删除 {removed} · 改名 {renamed}", en = "subscription {name} updated · {added} added · {removed} removed · {renamed} renamed" }
-subscription_failed = { zh = "订阅 {name} 更新失败，稍后重试", en = "subscription {name} update failed, retrying later" }
-managed_failed = { zh = "配置更新失败，稍后重试", en = "managed configuration update failed, retrying later" }
-managed_pending = { zh = "配置等待首次下载", en = "managed configuration pending" }
-mode_changed = { zh = "模式从{previous}换成{mode}", en = "mode changed from {previous} to {mode}" }
-capture_changed = { zh = "接管换成 {desired}", en = "capture now {desired}" }
-"capture_changed/differs" = { zh = "接管想要{desired}，实际是{actual}", en = "capture wants {desired}, is {actual}" }
+fakeip_changed = { zh = "FakeIP：{reason}", en = "FakeIP: {reason}", ru = "FakeIP: {reason}" }
+flow_opened = { zh = "连接 {destination} 走 {outbound}", en = "flow to {destination} via {outbound}", ru = "Подключение к {destination} через {outbound}" }
+flow_closed = { zh = "连接 #{id} 结束 · {outbound}", en = "flow #{id} closed · {outbound}", ru = "Подключение №{id} закрыто · {outbound}" }
+flow_rejected = { zh = "拦截连接 {destination}", en = "flow to {destination} rejected", ru = "Подключение к {destination} отклонено" }
+config_applied = { zh = "配置已应用", en = "configuration applied", ru = "Конфигурация применена" }
+profile_changed = { zh = "切到配置 {name}", en = "switched to configuration {name}", ru = "Выбрана конфигурация {name}" }
+profile_list_changed = { zh = "配置列表有变化", en = "configuration list changed", ru = "Список конфигураций изменился" }
+component_error = { zh = "{name} 出错 · {error}", en = "{name} failed · {error}", ru = "Сбой компонента «{name}» · {error}" }
+component_rebuilt = { zh = "{name} 已重建", en = "{name} rebuilt", ru = "Компонент {name} пересоздан" }
+selector_changed = { zh = "{group} 换成 {member}", en = "{group} switched to {member}", ru = "В группе {group} выбран узел {member}" }
+group_switched = { zh = "{group} 换成 {member} · {reason}", en = "{group} switched to {member} · {reason}", ru = "В группе {group} выбран узел {member} · {reason}" }
+"group_switched/from" = { zh = "{group} 从 {previous} 换成 {member} · {reason}", en = "{group} switched from {previous} to {member} · {reason}", ru = "В группе {group} узел {previous} заменён на {member} · {reason}" }
+latency_tested = { zh = "{outbound} 延迟 {latency}", en = "{outbound} latency {latency}", ru = "Задержка для {outbound} составляет {latency}" }
+"latency_tested/failed" = { zh = "{outbound} 测速失败", en = "{outbound} latency test failed", ru = "Не удалось измерить задержку для {outbound}" }
+rule_set_updated = { zh = "规则集 {tag} 已更新", en = "rule set {tag} updated", ru = "Набор правил {tag} обновлён" }
+rule_set_failed = { zh = "规则集 {tag} 更新失败，沿用缓存", en = "rule set {tag} update failed, using the cached copy", ru = "Не удалось обновить набор правил {tag}, используется копия из кеша" }
+"rule_set_failed/previous" = { zh = "规则集 {tag} 重新读取失败，沿用上一版", en = "rule set {tag} reload failed, using the previous content", ru = "Не удалось перезагрузить набор правил {tag}, используется предыдущая версия" }
+"rule_set_failed/empty" = { zh = "规则集 {tag} 更新失败，暂时为空", en = "rule set {tag} update failed, empty until it succeeds", ru = "Не удалось обновить набор правил {tag}. До успешного обновления он останется пустым" }
+subscription_updated = { zh = "订阅 {name} 已更新 · 新增 {added} · 删除 {removed} · 改名 {renamed}", en = "subscription {name} updated · {added} added · {removed} removed · {renamed} renamed", ru = "Подписка {name} обновлена · Добавлено {added} · Удалено {removed} · Переименовано {renamed}" }
+subscription_failed = { zh = "订阅 {name} 更新失败，稍后重试", en = "subscription {name} update failed, retrying later", ru = "Не удалось обновить подписку {name}, попытка повторится позже" }
+managed_failed = { zh = "配置更新失败，稍后重试", en = "managed configuration update failed, retrying later", ru = "Не удалось обновить управляемую конфигурацию, попытка повторится позже" }
+managed_pending = { zh = "配置等待首次下载", en = "managed configuration pending", ru = "Ожидание управляемой конфигурации" }
+mode_changed = { zh = "模式从{previous}换成{mode}", en = "mode changed from {previous} to {mode}", ru = "Режим изменён с «{previous}» на «{mode}»" }
+capture_changed = { zh = "接管换成 {desired}", en = "capture now {desired}", ru = "Перехват трафика теперь работает в режиме «{desired}»" }
+"capture_changed/differs" = { zh = "接管想要{desired}，实际是{actual}", en = "capture wants {desired}, is {actual}", ru = "Для перехвата трафика выбран режим «{desired}», действует «{actual}»" }
 # {note} is what a temporary modification is for, as it was added; `/unnamed` without one.
-overlay_added = { zh = "{note}，{duration}后换回", en = "{note}, for {duration}" }
-"overlay_added/lasting" = { zh = "{note}，直到撤销", en = "{note}, until it is undone" }
-"overlay_added/unnamed" = { zh = "临时修改 {id} 已添加", en = "overlay {id} added" }
-overlay_removed = { zh = "撤销「{note}」", en = "undid: {note}" }
-"overlay_removed/unnamed" = { zh = "临时修改 {id} 已撤销", en = "overlay {id} removed" }
-overlay_expired = { zh = "「{note}」到期", en = "expired: {note}" }
-"overlay_expired/unnamed" = { zh = "临时修改 {id} 已到期", en = "overlay {id} expired" }
-overlay_invalidated = { zh = "「{note}」不再适用，已移除", en = "no longer applies, removed: {note}" }
-"overlay_invalidated/unnamed" = { zh = "临时修改 {id} 不再适用，已移除", en = "overlay {id} no longer applies, removed" }
-state_problem = { zh = "状态文件出问题 · {what}", en = "state problem · {what}" }
-config_problem = { zh = "配置出问题 · {what}", en = "configuration problem · {what}" }
-resource_problem = { zh = "资源出问题 · {what}", en = "resource problem · {what}" }
-routing_problem = { zh = "分流出问题 · {what}", en = "routing problem · {what}" }
-system_problem = { zh = "系统设置出问题 · {what}", en = "system problem · {what}" }
-control_problem = { zh = "控制接口出问题 · {what}", en = "control problem · {what}" }
-routes_changed = { zh = "路由有变化 · {what}", en = "routes changed · {what}" }
-"routes_changed/gateway" = { zh = "{interface} 的网关变了", en = "the gateway of {interface} changed" }
-socket_failed = { zh = "套接字失效，正在恢复", en = "socket failed, recovering" }
-update_changed = { zh = "软件更新状态变化", en = "software update changed" }
-system_resumed = { zh = "从睡眠中醒来 · 睡了 {slept}", en = "resumed from sleep · slept {slept}" }
-network_changed = { zh = "网络换成 {network}", en = "network changed to {network}" }
-"network_changed/offline" = { zh = "网络断开", en = "offline" }
-network_named = { zh = "网络叫 {name}", en = "network named {name}" }
-observation_added = { zh = "路径观察 · {fact}", en = "path observation · {fact}" }
-observation_cleared = { zh = "路径观察结束 · {fact}", en = "path observation ended · {fact}" }
-memory_reclaimed = { zh = "内存紧张，交还 {freed} 空闲缓冲", en = "memory tight, returned {freed} of idle buffers" }
-insight_finding_started = { zh = "推测 {subject} {states}", en = "likely {subject} {states}" }
-insight_finding_ended = { zh = "{subject} {end}", en = "{subject} {end}" }
-attention_raised = { zh = "待处理 · {headline}", en = "attention · {headline}" }
-attention_updated = { zh = "待处理更新 · {headline}", en = "attention updated · {headline}" }
-attention_resolved = { zh = "待处理结束 · {headline} · {ended}", en = "attention resolved · {headline} · {ended}" }
-agent_changes = { zh = "agent 的改动列表有变化", en = "changes by agents listed" }
-link_changed = { zh = "配对设备有变化", en = "paired devices changed" }
-link_viewed = { zh = "{device} 正在查看这台设备 · {viewer}", en = "{device} is looking at this device · {viewer}" }
-follow_changed = { zh = "跟随 {device} 的配置 {profile}", en = "following {profile} on {device}" }
-"follow_changed/problem" = { zh = "跟随 {device} 的配置 {profile} 没有更新 · {reason}", en = "not following {profile} on {device} · {reason}" }
-conclusion_started = { zh = "结论 · {headline}", en = "conclusion · {headline}" }
-conclusion_updated = { zh = "结论更新 · {headline}", en = "conclusion updated · {headline}" }
-conclusion_ended = { zh = "结论结束 · {headline} · {ended}", en = "conclusion ended · {headline} · {ended}" }
-lifecycle = { zh = "运行阶段 · {step}", en = "lifecycle · {step}" }
-tailscale_status = { zh = "Tailscale {name} {state} · {peers} 台设备", en = "Tailscale {name} {state} · {peers} peers" }
-taildrop_received = { zh = "从 {from} 收到文件 {filename}", en = "received {filename} from {from}" }
-taildrop_sending = { zh = "正在给 {target} 发 {filename}", en = "sending {filename} to {target}" }
-"taildrop_sending/done" = { zh = "文件 {filename} 已发给 {target}", en = "sent {filename} to {target}" }
-"taildrop_sending/failed" = { zh = "文件 {filename} 没能发给 {target}", en = "failed to send {filename} to {target}" }
-"taildrop_sending/canceled" = { zh = "取消给 {target} 发 {filename}", en = "canceled sending {filename} to {target}" }
-traffic = { zh = "流量 · 上传 {up} · 下载 {down}", en = "traffic · up {up} · down {down}" }
-traffic_total = { zh = "总流量 · 上传 {up} · 下载 {down}", en = "total traffic · up {up} · down {down}" }
-log = { zh = "{message}", en = "{message}" }
-log_error = { zh = "错误日志", en = "error log" }
-log_warn = { zh = "警告及以上日志", en = "warnings and worse" }
-log_info = { zh = "信息及以上日志", en = "info and worse" }
-log_debug = { zh = "调试及以上日志", en = "debug and worse" }
+overlay_added = { zh = "{note}，{duration}后换回", en = "{note}, for {duration}", ru = "{note} на {duration}" }
+"overlay_added/lasting" = { zh = "{note}，直到撤销", en = "{note}, until it is undone", ru = "{note} до отмены" }
+"overlay_added/unnamed" = { zh = "临时修改 {id} 已添加", en = "overlay {id} added", ru = "Добавлено временное изменение {id}" }
+overlay_removed = { zh = "撤销「{note}」", en = "undid: {note}", ru = "Отменено: {note}" }
+"overlay_removed/unnamed" = { zh = "临时修改 {id} 已撤销", en = "overlay {id} removed", ru = "Временное изменение {id} удалено" }
+overlay_expired = { zh = "「{note}」到期", en = "expired: {note}", ru = "Срок действия истёк: {note}" }
+"overlay_expired/unnamed" = { zh = "临时修改 {id} 已到期", en = "overlay {id} expired", ru = "Срок действия временного изменения {id} истёк" }
+overlay_invalidated = { zh = "「{note}」不再适用，已移除", en = "no longer applies, removed: {note}", ru = "Удалено как неприменимое: {note}" }
+"overlay_invalidated/unnamed" = { zh = "临时修改 {id} 不再适用，已移除", en = "overlay {id} no longer applies, removed", ru = "Временное изменение {id} больше не применимо и удалено" }
+state_problem = { zh = "状态文件出问题 · {what}", en = "state problem · {what}", ru = "Проблема с сохранённым состоянием · {what}" }
+config_problem = { zh = "配置出问题 · {what}", en = "configuration problem · {what}", ru = "Проблема с конфигурацией · {what}" }
+resource_problem = { zh = "资源出问题 · {what}", en = "resource problem · {what}", ru = "Проблема с ресурсом · {what}" }
+routing_problem = { zh = "分流出问题 · {what}", en = "routing problem · {what}", ru = "Проблема с маршрутизацией · {what}" }
+system_problem = { zh = "系统设置出问题 · {what}", en = "system problem · {what}", ru = "Системная проблема · {what}" }
+control_problem = { zh = "控制接口出问题 · {what}", en = "control problem · {what}", ru = "Проблема с управлением · {what}" }
+routes_changed = { zh = "路由有变化 · {what}", en = "routes changed · {what}", ru = "Маршруты изменились · {what}" }
+"routes_changed/gateway" = { zh = "{interface} 的网关变了", en = "the gateway of {interface} changed", ru = "Шлюз интерфейса {interface} изменился" }
+socket_failed = { zh = "套接字失效，正在恢复", en = "socket failed, recovering", ru = "Сбой сокета, идёт восстановление" }
+update_changed = { zh = "软件更新状态变化", en = "software update changed", ru = "Состояние обновления изменилось" }
+system_resumed = { zh = "从睡眠中醒来 · 睡了 {slept}", en = "resumed from sleep · slept {slept}", ru = "Выход из спящего режима · Время в спящем режиме {slept}" }
+network_changed = { zh = "网络换成 {network}", en = "network changed to {network}", ru = "Сеть сменилась на {network}" }
+"network_changed/offline" = { zh = "网络断开", en = "offline", ru = "Нет подключения к сети" }
+network_named = { zh = "网络叫 {name}", en = "network named {name}", ru = "Сети присвоено имя {name}" }
+observation_added = { zh = "路径观察 · {fact}", en = "path observation · {fact}", ru = "Наблюдение за маршрутом · {fact}" }
+observation_cleared = { zh = "路径观察结束 · {fact}", en = "path observation ended · {fact}", ru = "Наблюдение за маршрутом завершено · {fact}" }
+memory_reclaimed = { zh = "内存紧张，交还 {freed} 空闲缓冲", en = "memory tight, returned {freed} of idle buffers", ru = "Мало памяти, освобождены неиспользуемые буферы объёмом {freed}" }
+insight_finding_started = { zh = "推测 {subject} {states}", en = "likely {subject} {states}", ru = "Предположительно, {subject} — {states}" }
+insight_finding_ended = { zh = "{subject} {end}", en = "{subject} {end}", ru = "{subject} — {end}" }
+attention_raised = { zh = "待处理 · {headline}", en = "attention · {headline}", ru = "Требует внимания · {headline}" }
+attention_updated = { zh = "待处理更新 · {headline}", en = "attention updated · {headline}", ru = "Уведомление обновлено · {headline}" }
+attention_resolved = { zh = "待处理结束 · {headline} · {ended}", en = "attention resolved · {headline} · {ended}", ru = "Вопрос решён · {headline} · {ended}" }
+agent_changes = { zh = "agent 的改动列表有变化", en = "changes by agents listed", ru = "Список изменений агентов обновлён" }
+link_changed = { zh = "配对设备有变化", en = "paired devices changed", ru = "Список сопряжённых устройств изменился" }
+link_viewed = { zh = "{device} 正在查看这台设备 · {viewer}", en = "{device} is looking at this device · {viewer}", ru = "С устройства {device} просматривают это устройство · {viewer}" }
+follow_changed = { zh = "跟随 {device} 的配置 {profile}", en = "following {profile} on {device}", ru = "Синхронизация конфигурации {profile} с устройством {device}" }
+"follow_changed/problem" = { zh = "跟随 {device} 的配置 {profile} 没有更新 · {reason}", en = "not following {profile} on {device} · {reason}", ru = "Конфигурация {profile} с устройства {device} не обновлена · {reason}" }
+conclusion_started = { zh = "结论 · {headline}", en = "conclusion · {headline}", ru = "Вывод · {headline}" }
+conclusion_updated = { zh = "结论更新 · {headline}", en = "conclusion updated · {headline}", ru = "Вывод обновлён · {headline}" }
+conclusion_ended = { zh = "结论结束 · {headline} · {ended}", en = "conclusion ended · {headline} · {ended}", ru = "Вывод больше не актуален · {headline} · {ended}" }
+lifecycle = { zh = "运行阶段 · {step}", en = "lifecycle · {step}", ru = "Этап работы · {step}" }
+tailscale_status = { zh = "Tailscale {name} {state} · {peers} 台设备", en = "Tailscale {name} {state} · {peers} peers", ru = "Tailscale {name} — {state} · Устройств в сети: {peers}" }
+taildrop_received = { zh = "从 {from} 收到文件 {filename}", en = "received {filename} from {from}", ru = "Получен файл {filename} от {from}" }
+taildrop_sending = { zh = "正在给 {target} 发 {filename}", en = "sending {filename} to {target}", ru = "Отправка файла {filename} на {target}" }
+"taildrop_sending/done" = { zh = "文件 {filename} 已发给 {target}", en = "sent {filename} to {target}", ru = "Файл {filename} отправлен на {target}" }
+"taildrop_sending/failed" = { zh = "文件 {filename} 没能发给 {target}", en = "failed to send {filename} to {target}", ru = "Не удалось отправить файл {filename} на {target}" }
+"taildrop_sending/canceled" = { zh = "取消给 {target} 发 {filename}", en = "canceled sending {filename} to {target}", ru = "Отправка файла {filename} на {target} отменена" }
+traffic = { zh = "流量 · 上传 {up} · 下载 {down}", en = "traffic · up {up} · down {down}", ru = "Трафик · Отправлено {up} · Получено {down}" }
+traffic_total = { zh = "总流量 · 上传 {up} · 下载 {down}", en = "total traffic · up {up} · down {down}", ru = "Весь трафик · Отправлено {up} · Получено {down}" }
+log = { zh = "{message}", en = "{message}", ru = "{message}" }
+log_error = { zh = "错误日志", en = "error log", ru = "Журнал ошибок" }
+log_warn = { zh = "警告及以上日志", en = "warnings and worse", ru = "Предупреждения и ошибки" }
+log_info = { zh = "信息及以上日志", en = "info and worse", ru = "Информационные сообщения и выше" }
+log_debug = { zh = "调试及以上日志", en = "debug and worse", ru = "Отладочные сообщения и выше" }
 
 # A conclusion's headline, by its kind; its `args` fill it.
 [conclusion]
-ipv6_unreachable = { zh = "IPv6 不通", en = "IPv6 unreachable" }
-quic_unreachable = { zh = "QUIC 不通", en = "QUIC unreachable" }
-mtu_blackhole = { zh = "大包不通", en = "large packets lost" }
-captive_portal = { zh = "需要网页登录", en = "needs a web login" }
-suspect_dns = { zh = "DNS 答案可疑 · {names} 个名字", en = "suspect DNS answers · {names} names" }
-node_down = { zh = "{outbound} 连不上", en = "{outbound} unreachable" }
-group_down = { zh = "{group} 的节点都连不上", en = "every node of {group} unreachable" }
-local_network_slow = { zh = "{network} 变慢", en = "{network} slower" }
-"local_network_slow/lossy" = { zh = "{network} 丢包", en = "{network} losing packets" }
-local_network_failing = { zh = "{network} 失败变多", en = "{network} failing more" }
-dns_slow = { zh = "{network} 的 DNS 变慢", en = "{network}: DNS slower" }
-dns_failing = { zh = "{network} 的 DNS 不回应", en = "{network}: DNS not answering" }
-service_down = { zh = "{service} 失败变多", en = "{service} failing more" }
-node_slow = { zh = "{outbound} 变慢", en = "{outbound} slower" }
-"node_slow/failing_more" = { zh = "{outbound} 失败变多", en = "{outbound} failing more" }
-"node_slow/lossy" = { zh = "{outbound} 丢包", en = "{outbound} losing packets" }
-"node_slow/unsure" = { zh = "{outbound} 或本地网络变慢", en = "{outbound} or the local network slower" }
-"node_slow/unsure_failing_more" = { zh = "{outbound} 或本地网络失败变多", en = "{outbound} or the local network failing more" }
-"node_slow/unsure_lossy" = { zh = "{outbound} 或本地网络丢包", en = "{outbound} or the local network losing packets" }
-slower = { zh = "变慢", en = "slower" }
-"slower/lossy" = { zh = "丢包", en = "losing packets" }
-failing_more = { zh = "失败变多", en = "failing more" }
-capture_external = { zh = "{which} 被别的程序改了", en = "{which} changed by another program" }
-subscription_expiring = { zh = "订阅 {subscription} 快到期", en = "subscription {subscription} expiring" }
-subscription_expired = { zh = "订阅 {subscription} 已到期", en = "subscription {subscription} expired" }
-subscription_quota_low = { zh = "订阅 {subscription} 流量快用完", en = "subscription {subscription} running out of data" }
-subscription_used_up = { zh = "订阅 {subscription} 流量已用完", en = "subscription {subscription} data used up" }
-rule_set_empty = { zh = "规则集 {rule_set} 为空", en = "rule set {rule_set} empty" }
-tailscale_needs_login = { zh = "Tailscale {endpoint} 需要登录", en = "Tailscale {endpoint} needs login" }
-tailscale_needs_approval = { zh = "Tailscale {endpoint} 等待管理员批准", en = "Tailscale {endpoint} waiting for admin approval" }
-managed_failed = { zh = "配置更新失败", en = "managed configuration update failed" }
-flow_limit = { zh = "连接数一直满", en = "flow slots kept full" }
-state_not_saved = { zh = "状态文件一直写不进去", en = "state files kept failing to save" }
-device_viewing = { zh = "{name} 正在查看这台设备", en = "{name} is looking at this device" }
-"device_viewing/lately" = { zh = "{name} 刚才查看过这台设备", en = "{name} looked at this device a moment ago" }
-change_left = { zh = "{name} 的改动没能退回", en = "a change by {name} could not be taken back" }
+ipv6_unreachable = { zh = "IPv6 不通", en = "IPv6 unreachable", ru = "IPv6 недоступен" }
+quic_unreachable = { zh = "QUIC 不通", en = "QUIC unreachable", ru = "QUIC недоступен" }
+mtu_blackhole = { zh = "大包不通", en = "large packets lost", ru = "Теряются крупные пакеты" }
+captive_portal = { zh = "需要网页登录", en = "needs a web login", ru = "Требуется вход через браузер" }
+suspect_dns = { zh = "DNS 答案可疑 · {names} 个名字", en = "suspect DNS answers · {names} names", ru = "Подозрительные ответы DNS · Затронуто доменов: {names}" }
+node_down = { zh = "{outbound} 连不上", en = "{outbound} unreachable", ru = "Нет подключения к {outbound}" }
+group_down = { zh = "{group} 的节点都连不上", en = "every node of {group} unreachable", ru = "Все узлы группы {group} недоступны" }
+local_network_slow = { zh = "{network} 变慢", en = "{network} slower", ru = "Скорость в сети {network} снизилась" }
+"local_network_slow/lossy" = { zh = "{network} 丢包", en = "{network} losing packets", ru = "Потери пакетов в сети {network}" }
+local_network_failing = { zh = "{network} 失败变多", en = "{network} failing more", ru = "Участились сбои в сети {network}" }
+dns_slow = { zh = "{network} 的 DNS 变慢", en = "{network}: DNS slower", ru = "В сети {network} DNS отвечает медленнее" }
+dns_failing = { zh = "{network} 的 DNS 不回应", en = "{network}: DNS not answering", ru = "В сети {network} DNS не отвечает" }
+service_down = { zh = "{service} 失败变多", en = "{service} failing more", ru = "Участились сбои сервиса {service}" }
+node_slow = { zh = "{outbound} 变慢", en = "{outbound} slower", ru = "Узел {outbound} работает медленнее" }
+"node_slow/failing_more" = { zh = "{outbound} 失败变多", en = "{outbound} failing more", ru = "Участились сбои узла {outbound}" }
+"node_slow/lossy" = { zh = "{outbound} 丢包", en = "{outbound} losing packets", ru = "Потери пакетов на узле {outbound}" }
+"node_slow/unsure" = { zh = "{outbound} 或本地网络变慢", en = "{outbound} or the local network slower", ru = "Снижение скорости на узле {outbound} или в локальной сети" }
+"node_slow/unsure_failing_more" = { zh = "{outbound} 或本地网络失败变多", en = "{outbound} or the local network failing more", ru = "Участились сбои на узле {outbound} или в локальной сети" }
+"node_slow/unsure_lossy" = { zh = "{outbound} 或本地网络丢包", en = "{outbound} or the local network losing packets", ru = "Потери пакетов на узле {outbound} или в локальной сети" }
+slower = { zh = "变慢", en = "slower", ru = "Снижение скорости" }
+"slower/lossy" = { zh = "丢包", en = "losing packets", ru = "Потери пакетов" }
+failing_more = { zh = "失败变多", en = "failing more", ru = "Участившиеся сбои" }
+capture_external = { zh = "{which} 被别的程序改了", en = "{which} changed by another program", ru = "Другая программа изменила настройки перехвата ({which})" }
+subscription_expiring = { zh = "订阅 {subscription} 快到期", en = "subscription {subscription} expiring", ru = "Скоро истечёт срок подписки {subscription}" }
+subscription_expired = { zh = "订阅 {subscription} 已到期", en = "subscription {subscription} expired", ru = "Срок подписки {subscription} истёк" }
+subscription_quota_low = { zh = "订阅 {subscription} 流量快用完", en = "subscription {subscription} running out of data", ru = "Трафик по подписке {subscription} заканчивается" }
+subscription_used_up = { zh = "订阅 {subscription} 流量已用完", en = "subscription {subscription} data used up", ru = "Трафик по подписке {subscription} исчерпан" }
+rule_set_empty = { zh = "规则集 {rule_set} 为空", en = "rule set {rule_set} empty", ru = "Набор правил {rule_set} пуст" }
+tailscale_needs_login = { zh = "Tailscale {endpoint} 需要登录", en = "Tailscale {endpoint} needs login", ru = "Требуется вход в Tailscale для {endpoint}" }
+tailscale_needs_approval = { zh = "Tailscale {endpoint} 等待管理员批准", en = "Tailscale {endpoint} waiting for admin approval", ru = "Tailscale {endpoint} ожидает одобрения администратора" }
+managed_failed = { zh = "配置更新失败", en = "managed configuration update failed", ru = "Не удалось обновить управляемую конфигурацию" }
+flow_limit = { zh = "连接数一直满", en = "flow slots kept full", ru = "Лимит подключений постоянно исчерпан" }
+state_not_saved = { zh = "状态文件一直写不进去", en = "state files kept failing to save", ru = "Не удаётся сохранить файлы состояния" }
+device_viewing = { zh = "{name} 正在查看这台设备", en = "{name} is looking at this device", ru = "С устройства {name} сейчас просматривают это устройство" }
+"device_viewing/lately" = { zh = "{name} 刚才查看过这台设备", en = "{name} looked at this device a moment ago", ru = "С устройства {name} только что просматривали это устройство" }
+change_left = { zh = "{name} 的改动没能退回", en = "a change by {name} could not be taken back", ru = "Не удалось отменить изменение от {name}" }
 
 # The line under an attention item's headline: in its notification and the to-do list.
 [attention]
-node_down = { zh = "{window}内 {failures} 次{stage}失败", en = "{failures} {stage} failures in {window}" }
-group_down = { zh = "{failed_members}/{members} 个成员探测失败", en = "{failed_members} of {members} members failed probes" }
-local_network_slow = { zh = "{stage} {median_ms} ms，平时 {reference_median_ms} ms · 蜂窝平时 {cellular_median_ms} ms · {loss_percent}% 丢包", en = "{stage} {median_ms} ms, usually {reference_median_ms} ms · cellular usually {cellular_median_ms} ms · {loss_percent}% lost" }
-local_network_failing = { zh = "{failure_percent}% 失败", en = "{failure_percent}% failed" }
-dns_slow = { zh = "{servers} {median_ms} ms，平时 {reference_median_ms} ms", en = "{servers} {median_ms} ms, usually {reference_median_ms} ms" }
-dns_failing = { zh = "{servers} · {failure_percent}% 没有回应", en = "{servers} · {failure_percent}% unanswered" }
-service_down = { zh = "经 {outbound_count} 个出口 {failure_percent}% 失败", en = "{failure_percent}% failed through {outbound_count} outbounds" }
-node_slow = { zh = "{stage} {median_ms} ms，平时 {reference_median_ms} ms · {failure_percent}% 失败 · {loss_percent}% 丢包", en = "{stage} {median_ms} ms, usually {reference_median_ms} ms · {failure_percent}% failed · {loss_percent}% lost" }
-capture_external = { zh = "流量不再经过 Rivulet", en = "traffic no longer goes through Rivulet" }
-subscription_expiring = { zh = "{expire_day}到期", en = "expires {expire_day}" }
-subscription_expired = { zh = "{expire_day}到期 · 节点可能连不上", en = "expired {expire_day} · its nodes may not connect" }
-subscription_quota_low = { zh = "剩 {left} · 已用 {used}", en = "{left} left · {used} used" }
-subscription_used_up = { zh = "已用 {used}", en = "{used} used" }
-rule_set_empty = { zh = "{details}", en = "{details}" }
-tailscale_needs_login = { zh = "登录前连不上 tailnet 里的设备", en = "tailnet devices unreachable until login" }
-tailscale_needs_approval = { zh = "批准前连不上 tailnet 里的设备", en = "tailnet devices unreachable until approved" }
-managed_failed = { zh = "{host} · {details}", en = "{host} · {details}" }
-captive_portal = { zh = "{portal}", en = "{portal}" }
-flow_limit = { zh = "上限 {limit} 个，新连接被拒", en = "limit {limit}, new flows refused" }
-state_not_saved = { zh = "{stores}", en = "{stores}" }
-device_viewing = { zh = "{viewer}", en = "{viewer}" }
-change_left = { zh = "改了 {rules} 条规则 · 给 {groups} 换了节点 · 换用配置 {profile}", en = "changed {rules} rules · chose nodes in {groups} · switched to {profile}" }
+node_down = { zh = "{window}内 {failures} 次{stage}失败", en = "{failures} {stage} failures in {window}", ru = "Сбоев на этапе «{stage}» за {window}: {failures}" }
+group_down = { zh = "{failed_members}/{members} 个成员探测失败", en = "{failed_members} of {members} members failed probes", ru = "Не прошли проверку: {failed_members} из {members}" }
+local_network_slow = { zh = "{stage} {median_ms} ms，平时 {reference_median_ms} ms · 蜂窝平时 {cellular_median_ms} ms · {loss_percent}% 丢包", en = "{stage} {median_ms} ms, usually {reference_median_ms} ms · cellular usually {cellular_median_ms} ms · {loss_percent}% lost", ru = "{stage} — {median_ms} мс, обычно {reference_median_ms} мс · В мобильной сети обычно {cellular_median_ms} мс · Потери пакетов {loss_percent}%" }
+local_network_failing = { zh = "{failure_percent}% 失败", en = "{failure_percent}% failed", ru = "Доля сбоев {failure_percent}%" }
+dns_slow = { zh = "{servers} {median_ms} ms，平时 {reference_median_ms} ms", en = "{servers} {median_ms} ms, usually {reference_median_ms} ms", ru = "{servers} — {median_ms} мс, обычно {reference_median_ms} мс" }
+dns_failing = { zh = "{servers} · {failure_percent}% 没有回应", en = "{servers} · {failure_percent}% unanswered", ru = "{servers} · Без ответа {failure_percent}%" }
+service_down = { zh = "经 {outbound_count} 个出口 {failure_percent}% 失败", en = "{failure_percent}% failed through {outbound_count} outbounds", ru = "Доля сбоев {failure_percent}% по всем исходящим каналам ({outbound_count})" }
+node_slow = { zh = "{stage} {median_ms} ms，平时 {reference_median_ms} ms · {failure_percent}% 失败 · {loss_percent}% 丢包", en = "{stage} {median_ms} ms, usually {reference_median_ms} ms · {failure_percent}% failed · {loss_percent}% lost", ru = "{stage} — {median_ms} мс, обычно {reference_median_ms} мс · Доля сбоев {failure_percent}% · Потери пакетов {loss_percent}%" }
+capture_external = { zh = "流量不再经过 Rivulet", en = "traffic no longer goes through Rivulet", ru = "Трафик больше не проходит через Rivulet" }
+subscription_expiring = { zh = "{expire_day}到期", en = "expires {expire_day}", ru = "Срок истекает {expire_day}" }
+subscription_expired = { zh = "{expire_day}到期 · 节点可能连不上", en = "expired {expire_day} · its nodes may not connect", ru = "Срок истёк {expire_day} · Подключение к узлам может не работать" }
+subscription_quota_low = { zh = "剩 {left} · 已用 {used}", en = "{left} left · {used} used", ru = "Осталось {left} · Использовано {used}" }
+subscription_used_up = { zh = "已用 {used}", en = "{used} used", ru = "Использовано {used}" }
+rule_set_empty = { zh = "{details}", en = "{details}", ru = "{details}" }
+tailscale_needs_login = { zh = "登录前连不上 tailnet 里的设备", en = "tailnet devices unreachable until login", ru = "Устройства сети Tailscale недоступны до входа" }
+tailscale_needs_approval = { zh = "批准前连不上 tailnet 里的设备", en = "tailnet devices unreachable until approved", ru = "Устройства сети Tailscale недоступны до одобрения" }
+managed_failed = { zh = "{host} · {details}", en = "{host} · {details}", ru = "{host} · {details}" }
+captive_portal = { zh = "{portal}", en = "{portal}", ru = "{portal}" }
+flow_limit = { zh = "上限 {limit} 个，新连接被拒", en = "limit {limit}, new flows refused", ru = "Достигнут лимит подключений ({limit}), новые подключения отклоняются" }
+state_not_saved = { zh = "{stores}", en = "{stores}", ru = "{stores}" }
+device_viewing = { zh = "{viewer}", en = "{viewer}", ru = "{viewer}" }
+change_left = { zh = "改了 {rules} 条规则 · 给 {groups} 换了节点 · 换用配置 {profile}", en = "changed {rules} rules · chose nodes in {groups} · switched to {profile}", ru = "Изменено правил: {rules} · Выбраны узлы в группах {groups} · Выбрана конфигурация {profile}" }
 
 # A conclusion's level.
 [level]
-record_only = { zh = "只记录", en = "record only" }
-passing = { zh = "经过", en = "passing" }
-handled = { zh = "已自动处理", en = "handled" }
-tells_why = { zh = "变慢或失败变多", en = "slower or failing more" }
-needs_you = { zh = "要你处理", en = "needs you" }
+record_only = { zh = "只记录", en = "record only", ru = "Только запись в журнал" }
+passing = { zh = "经过", en = "passing", ru = "Кратковременное событие" }
+handled = { zh = "已自动处理", en = "handled", ru = "Устранено автоматически" }
+tells_why = { zh = "变慢或失败变多", en = "slower or failing more", ru = "Снижение скорости или рост числа сбоев" }
+needs_you = { zh = "要你处理", en = "needs you", ru = "Требуется ваше участие" }
 
 # What the kernel does about a conclusion.
 [action]
-dial_ipv4 = { zh = "改走 IPv4", en = "dial IPv4" }
-refuse_quic = { zh = "改走 TCP", en = "fall back to TCP" }
-clamp_segments = { zh = "缩小分段", en = "clamp segments" }
-reroute = { zh = "重新分流", en = "reroute" }
-portal_direct = { zh = "门户直连", en = "portal direct" }
+dial_ipv4 = { zh = "改走 IPv4", en = "dial IPv4", ru = "Перейти на IPv4" }
+refuse_quic = { zh = "改走 TCP", en = "fall back to TCP", ru = "Перейти на TCP" }
+clamp_segments = { zh = "缩小分段", en = "clamp segments", ru = "Уменьшить размер сегмента" }
+reroute = { zh = "重新分流", en = "reroute", ru = "Изменить маршрут" }
+portal_direct = { zh = "门户直连", en = "portal direct", ru = "Открыть портал напрямую" }
 
 # A conclusion's button.
 [button]
-open_group = { zh = "换节点", en = "switch node" }
-login = { zh = "登录", en = "log in" }
-temporary_direct = { zh = "临时直连", en = "go direct for now" }
-restore_capture = { zh = "恢复接管", en = "restore capture" }
-open_rule_set = { zh = "查看规则集", en = "view rule set" }
-retry_managed = { zh = "重试", en = "retry" }
-open_subscription = { zh = "查看订阅", en = "view subscription" }
-open_device = { zh = "查看设备", en = "view device" }
-open_change = { zh = "查看改动", en = "view change" }
+open_group = { zh = "换节点", en = "switch node", ru = "Сменить узел" }
+login = { zh = "登录", en = "log in", ru = "Войти" }
+temporary_direct = { zh = "临时直连", en = "go direct for now", ru = "Временно подключаться напрямую" }
+restore_capture = { zh = "恢复接管", en = "restore capture", ru = "Восстановить перехват" }
+open_rule_set = { zh = "查看规则集", en = "view rule set", ru = "Открыть набор правил" }
+retry_managed = { zh = "重试", en = "retry", ru = "Повторить" }
+open_subscription = { zh = "查看订阅", en = "view subscription", ru = "Открыть подписку" }
+open_device = { zh = "查看设备", en = "view device", ru = "Открыть устройство" }
+open_change = { zh = "查看改动", en = "view change", ru = "Посмотреть изменение" }
 
 # A stage of a flow: insight stages and timing stages.
 [stage]
-resolve = { zh = "解析", en = "resolve" }
-connect = { zh = "建连", en = "connect" }
-tls = { zh = "握手", en = "handshake" }
-node_rtt = { zh = "到节点", en = "to node" }
-site = { zh = "节点连网站", en = "node reaching site" }
-first_download = { zh = "首个下行", en = "first byte" }
-answer = { zh = "回应", en = "answer" }
-confirm = { zh = "节点连网站", en = "node reaching site" }
-transfer = { zh = "传输", en = "transfer" }
+resolve = { zh = "解析", en = "resolve", ru = "Разрешение имени" }
+connect = { zh = "建连", en = "connect", ru = "Подключение" }
+tls = { zh = "握手", en = "handshake", ru = "Согласование соединения" }
+node_rtt = { zh = "到节点", en = "to node", ru = "До узла" }
+site = { zh = "节点连网站", en = "node reaching site", ru = "Подключение узла к сайту" }
+first_download = { zh = "首个下行", en = "first byte", ru = "Первый байт" }
+answer = { zh = "回应", en = "answer", ru = "Ответ" }
+confirm = { zh = "节点连网站", en = "node reaching site", ru = "Подключение узла к сайту" }
+transfer = { zh = "传输", en = "transfer", ru = "Передача" }
 
 # What happened in a problem of the insight, by its kind; the kernel names the phrase in `text`.
 # `{subject}` is what it happened to, by name; `failing/site` is a site's.
 [problem]
-slow = { zh = "{subject} 变慢", en = "{subject} slower" }
-"slow/lossy" = { zh = "{subject} 丢包", en = "{subject} losing packets" }
-"slow/unsure" = { zh = "{subject} 或本地网络变慢", en = "{subject} or the local network slower" }
-"slow/unsure_lossy" = { zh = "{subject} 或本地网络丢包", en = "{subject} or the local network losing packets" }
-failing = { zh = "{subject} 连不上", en = "{subject} unreachable" }
-"failing/failing_more" = { zh = "{subject} 失败变多", en = "{subject} failing more" }
-"failing/unsure_failing_more" = { zh = "{subject} 或本地网络失败变多", en = "{subject} or the local network failing more" }
-"failing/site" = { zh = "{subject} 打不开", en = "{subject} does not load" }
-dns_slow = { zh = "{subject} 的 DNS 变慢", en = "{subject}: DNS slower" }
-dns_failing = { zh = "{subject} 的 DNS 不回应", en = "{subject}: DNS not answering" }
-switched = { zh = "{subject} 换了节点", en = "{subject} changed node" }
-ipv6_unreachable = { zh = "{subject} IPv6 不通", en = "{subject}: IPv6 unreachable" }
-quic_unreachable = { zh = "{subject} QUIC 不通", en = "{subject}: QUIC unreachable" }
-mtu_blackhole = { zh = "{subject} 大包不通", en = "{subject}: large packets lost" }
-captive_portal = { zh = "{subject} 需要网页登录", en = "{subject} needs a web login" }
-suspect_dns = { zh = "{subject} DNS 答案可疑", en = "{subject}: suspect DNS answers" }
-capture_external = { zh = "接管被别的程序改了", en = "capture changed by another program" }
+slow = { zh = "{subject} 变慢", en = "{subject} slower", ru = "{subject} — снижение скорости" }
+"slow/lossy" = { zh = "{subject} 丢包", en = "{subject} losing packets", ru = "{subject} — потери пакетов" }
+"slow/unsure" = { zh = "{subject} 或本地网络变慢", en = "{subject} or the local network slower", ru = "Снижение скорости на узле {subject} или в локальной сети" }
+"slow/unsure_lossy" = { zh = "{subject} 或本地网络丢包", en = "{subject} or the local network losing packets", ru = "Потери пакетов на узле {subject} или в локальной сети" }
+failing = { zh = "{subject} 连不上", en = "{subject} unreachable", ru = "Нет подключения к {subject}" }
+"failing/failing_more" = { zh = "{subject} 失败变多", en = "{subject} failing more", ru = "{subject} — участившиеся сбои" }
+"failing/unsure_failing_more" = { zh = "{subject} 或本地网络失败变多", en = "{subject} or the local network failing more", ru = "Участились сбои на узле {subject} или в локальной сети" }
+"failing/site" = { zh = "{subject} 打不开", en = "{subject} does not load", ru = "{subject} не открывается" }
+dns_slow = { zh = "{subject} 的 DNS 变慢", en = "{subject}: DNS slower", ru = "{subject} — DNS отвечает медленнее" }
+dns_failing = { zh = "{subject} 的 DNS 不回应", en = "{subject}: DNS not answering", ru = "{subject} — DNS не отвечает" }
+switched = { zh = "{subject} 换了节点", en = "{subject} changed node", ru = "{subject} — смена узла" }
+ipv6_unreachable = { zh = "{subject} IPv6 不通", en = "{subject}: IPv6 unreachable", ru = "{subject} — IPv6 недоступен" }
+quic_unreachable = { zh = "{subject} QUIC 不通", en = "{subject}: QUIC unreachable", ru = "{subject} — QUIC недоступен" }
+mtu_blackhole = { zh = "{subject} 大包不通", en = "{subject}: large packets lost", ru = "{subject} — теряются крупные пакеты" }
+captive_portal = { zh = "{subject} 需要网页登录", en = "{subject} needs a web login", ru = "{subject} — требуется вход через браузер" }
+suspect_dns = { zh = "{subject} DNS 答案可疑", en = "{subject}: suspect DNS answers", ru = "{subject} — подозрительные ответы DNS" }
+capture_external = { zh = "接管被别的程序改了", en = "capture changed by another program", ru = "Другая программа изменила настройки перехвата трафика" }
 
 # The part of the way a time is of; `/slow` says that a problem lies there, as far as the
 # evidence tells: a part, or a range of them. `{outbound}` is the node, `{subject}` the site.
 [leg]
-router = { zh = "到路由器", en = "to the router" }
-"router/slow" = { zh = "慢在路由器", en = "slow at the router" }
-broadband = { zh = "宽带", en = "broadband" }
-"broadband/slow" = { zh = "慢在宽带", en = "slow on the broadband line" }
-node = { zh = "到节点", en = "to node" }
-"node/slow" = { zh = "慢在 {outbound}", en = "slow at {outbound}" }
-site = { zh = "到网站", en = "to the site" }
-"site/slow" = { zh = "慢在到 {subject} 的路上", en = "slow on the way to {subject}" }
-processing = { zh = "网站处理", en = "the site's processing" }
-"processing/slow" = { zh = "慢在 {subject} 处理", en = "slow at {subject}, processing" }
-dns = { zh = "解析域名", en = "looking the name up" }
-"dns/slow" = { zh = "慢在解析域名", en = "slow at looking the name up" }
+router = { zh = "到路由器", en = "to the router", ru = "До маршрутизатора" }
+"router/slow" = { zh = "慢在路由器", en = "slow at the router", ru = "Задержка на маршрутизаторе" }
+broadband = { zh = "宽带", en = "broadband", ru = "Канал провайдера" }
+"broadband/slow" = { zh = "慢在宽带", en = "slow on the broadband line", ru = "Задержка в канале провайдера" }
+node = { zh = "到节点", en = "to node", ru = "До узла" }
+"node/slow" = { zh = "慢在 {outbound}", en = "slow at {outbound}", ru = "Задержка на узле {outbound}" }
+site = { zh = "到网站", en = "to the site", ru = "До сайта" }
+"site/slow" = { zh = "慢在到 {subject} 的路上", en = "slow on the way to {subject}", ru = "Задержка на пути к {subject}" }
+processing = { zh = "网站处理", en = "the site's processing", ru = "Обработка запроса сайтом" }
+"processing/slow" = { zh = "慢在 {subject} 处理", en = "slow at {subject}, processing", ru = "Задержка при обработке запроса на сайте {subject}" }
+dns = { zh = "解析域名", en = "looking the name up", ru = "Разрешение доменного имени" }
+"dns/slow" = { zh = "慢在解析域名", en = "slow at looking the name up", ru = "Задержка при разрешении доменного имени" }
 
 # What kind of thing a conclusion is about.
 [object_kind]
-network = { zh = "网络", en = "network" }
-node = { zh = "节点", en = "node" }
-group = { zh = "选择组", en = "group" }
-site = { zh = "网站", en = "site" }
-app = { zh = "应用", en = "app" }
-device = { zh = "本机", en = "device" }
-subscription = { zh = "订阅", en = "subscription" }
-rule_set = { zh = "规则集", en = "rule set" }
-endpoint = { zh = "端点", en = "endpoint" }
+network = { zh = "网络", en = "network", ru = "Сеть" }
+node = { zh = "节点", en = "Node", ru = "Узел" }
+group = { zh = "选择组", en = "Group", ru = "Группа" }
+site = { zh = "网站", en = "site", ru = "Сайт" }
+app = { zh = "应用", en = "app", ru = "Приложение" }
+device = { zh = "本机", en = "device", ru = "Устройство" }
+subscription = { zh = "订阅", en = "subscription", ru = "Подписка" }
+rule_set = { zh = "规则集", en = "rule set", ru = "Набор правил" }
+endpoint = { zh = "端点", en = "endpoint", ru = "Конечная точка" }
 
 # Why a conclusion ended.
 [conclusion_end]
-overturned = { zh = "被推翻", en = "overturned" }
-recovered = { zh = "已恢复", en = "recovered" }
-expired = { zh = "已过期", en = "expired" }
-cleared = { zh = "已清除", en = "cleared" }
-left = { zh = "离开了网络", en = "left the network" }
-not_in_use = { zh = "不在用了", en = "not in use" }
-replaced = { zh = "配置改了", en = "configuration changed" }
-superseded = { zh = "被别的问题取代", en = "superseded" }
-"superseded/by" = { zh = "被「{problem}」取代", en = "superseded by {problem}" }
-no_samples = { zh = "之后没有数据", en = "no data since" }
+overturned = { zh = "被推翻", en = "overturned", ru = "Опровергнуто" }
+recovered = { zh = "已恢复", en = "recovered", ru = "Работа восстановлена" }
+expired = { zh = "已过期", en = "expired", ru = "Срок истёк" }
+cleared = { zh = "已清除", en = "cleared", ru = "Очищено" }
+left = { zh = "离开了网络", en = "left the network", ru = "Выход из сети" }
+not_in_use = { zh = "不在用了", en = "not in use", ru = "Больше не используется" }
+replaced = { zh = "配置改了", en = "configuration changed", ru = "Конфигурация изменилась" }
+superseded = { zh = "被别的问题取代", en = "superseded", ru = "Заменено другой проблемой" }
+"superseded/by" = { zh = "被「{problem}」取代", en = "superseded by {problem}", ru = "Заменено проблемой «{problem}»" }
+no_samples = { zh = "之后没有数据", en = "no data since", ru = "С тех пор нет данных" }
 
 # Values inside other phrases, by the placeholder they fill: `peer.app` fills `{peer}` for `app`.
 [word]
-"peer.app" = { zh = "App 端", en = "app" }
-"peer.remote" = { zh = "远端", en = "remote" }
-"side.upload" = { zh = "上传", en = "upload" }
-"side.download" = { zh = "下载", en = "download" }
-"side.client" = { zh = "客户端", en = "client" }
-"insight_state.slower" = { zh = "变慢", en = "slower" }
-"insight_state.failing_more" = { zh = "失败变多", en = "failing more" }
-"insight_state.lossy" = { zh = "丢包", en = "losing packets" }
-"insight_cause.outbound_or_local" = { zh = "{outbound} 或本地网络", en = "{outbound} or the local network" }
-"io_kind.permission denied" = { zh = "没有权限", en = "permission denied" }
-"io_kind.invalid data" = { zh = "数据无效", en = "invalid data" }
-"io_kind.invalid input parameter" = { zh = "参数无效", en = "invalid input parameter" }
-"io_kind.failed to write whole buffer" = { zh = "写入中断", en = "failed to write whole buffer" }
-"io_kind.other error" = { zh = "读写出错", en = "other error" }
-"io_kind.connection reset" = { zh = "连接被重置", en = "connection reset" }
-"io_kind.connection aborted" = { zh = "连接中止", en = "connection aborted" }
-"io_kind.connection refused" = { zh = "连接被拒", en = "connection refused" }
-"io_kind.broken pipe" = { zh = "连接已断", en = "broken pipe" }
-"io_kind.timed out" = { zh = "超时", en = "timed out" }
-"io_kind.unexpected end of file" = { zh = "意外断开", en = "unexpected end of file" }
-"io_kind.not connected" = { zh = "未连接", en = "not connected" }
-"io_kind.host unreachable" = { zh = "不可达", en = "host unreachable" }
-"io_kind.network unreachable" = { zh = "不可达", en = "network unreachable" }
-"io_kind.network down" = { zh = "网络断开", en = "network down" }
-"probe_stage.resolve" = { zh = "解析", en = "resolve" }
-"probe_stage.connect_node" = { zh = "连节点", en = "connect to node" }
-"probe_stage.connect_target" = { zh = "连目标", en = "connect to target" }
-"probe_stage.handshake" = { zh = "握手", en = "handshake" }
-"latency_stage.resolve" = { zh = "解析", en = "resolve" }
-"latency_stage.connect" = { zh = "建连", en = "connect" }
-"latency_stage.tls" = { zh = "握手", en = "handshake" }
-"latency_stage.http" = { zh = "请求", en = "request" }
-"family_action.empty_aaaa" = { zh = "AAAA 查询返回空应答", en = "empty AAAA answers" }
-"family_action.ipv4_only" = { zh = "只拨 IPv4", en = "IPv4 only" }
-"family_action.send_domain" = { zh = "向节点发送域名", en = "name sent to the node" }
-"family_action.keep_literal" = { zh = "沿用 IPv6 地址", en = "IPv6 literal kept" }
-"family_action.no_ipv4_target" = { zh = "没有可用的 IPv4 目标", en = "no IPv4 target" }
-"capture_way.system_proxy" = { zh = "系统代理", en = "system proxy" }
-"capture_way.tun" = { zh = "TUN", en = "TUN" }
+"peer.app" = { zh = "App 端", en = "app", ru = "Приложение" }
+"peer.remote" = { zh = "远端", en = "remote", ru = "Удалённая сторона" }
+"side.upload" = { zh = "上传", en = "upload", ru = "Отправка" }
+"side.download" = { zh = "下载", en = "download", ru = "Получение" }
+"side.client" = { zh = "客户端", en = "client", ru = "Клиент" }
+"insight_state.slower" = { zh = "变慢", en = "slower", ru = "Снижение скорости" }
+"insight_state.failing_more" = { zh = "失败变多", en = "failing more", ru = "Участившиеся сбои" }
+"insight_state.lossy" = { zh = "丢包", en = "losing packets", ru = "Потери пакетов" }
+"insight_cause.outbound_or_local" = { zh = "{outbound} 或本地网络", en = "{outbound} or the local network", ru = "{outbound} или локальная сеть" }
+"io_kind.permission denied" = { zh = "没有权限", en = "permission denied", ru = "Доступ запрещён" }
+"io_kind.invalid data" = { zh = "数据无效", en = "invalid data", ru = "Некорректные данные" }
+"io_kind.invalid input parameter" = { zh = "参数无效", en = "invalid input parameter", ru = "Недопустимый входной параметр" }
+"io_kind.failed to write whole buffer" = { zh = "写入中断", en = "failed to write whole buffer", ru = "Не удалось записать весь буфер" }
+"io_kind.other error" = { zh = "读写出错", en = "other error", ru = "Другая ошибка ввода-вывода" }
+"io_kind.connection reset" = { zh = "连接被重置", en = "connection reset", ru = "Соединение сброшено" }
+"io_kind.connection aborted" = { zh = "连接中止", en = "connection aborted", ru = "Соединение прервано" }
+"io_kind.connection refused" = { zh = "连接被拒", en = "connection refused", ru = "В подключении отказано" }
+"io_kind.broken pipe" = { zh = "连接已断", en = "broken pipe", ru = "Канал закрыт" }
+"io_kind.timed out" = { zh = "超时", en = "timed out", ru = "Истекло время ожидания" }
+"io_kind.unexpected end of file" = { zh = "意外断开", en = "unexpected end of file", ru = "Неожиданный конец файла" }
+"io_kind.not connected" = { zh = "未连接", en = "not connected", ru = "Нет подключения" }
+"io_kind.host unreachable" = { zh = "不可达", en = "host unreachable", ru = "Хост недоступен" }
+"io_kind.network unreachable" = { zh = "不可达", en = "network unreachable", ru = "Сеть недоступна" }
+"io_kind.network down" = { zh = "网络断开", en = "network down", ru = "Сеть отключена" }
+"probe_stage.resolve" = { zh = "解析", en = "resolve", ru = "Разрешение имени" }
+"probe_stage.connect_node" = { zh = "连节点", en = "connect to node", ru = "Подключение к узлу" }
+"probe_stage.connect_target" = { zh = "连目标", en = "connect to target", ru = "Подключение к цели" }
+"probe_stage.handshake" = { zh = "握手", en = "handshake", ru = "Согласование соединения" }
+"latency_stage.resolve" = { zh = "解析", en = "resolve", ru = "Разрешение имени" }
+"latency_stage.connect" = { zh = "建连", en = "connect", ru = "Подключение" }
+"latency_stage.tls" = { zh = "握手", en = "handshake", ru = "Согласование соединения" }
+"latency_stage.http" = { zh = "请求", en = "request", ru = "Запрос" }
+"family_action.empty_aaaa" = { zh = "AAAA 查询返回空应答", en = "empty AAAA answers", ru = "Пустые ответы на запросы AAAA" }
+"family_action.ipv4_only" = { zh = "只拨 IPv4", en = "IPv4 only", ru = "Только IPv4" }
+"family_action.send_domain" = { zh = "向节点发送域名", en = "name sent to the node", ru = "Доменное имя передано узлу" }
+"family_action.keep_literal" = { zh = "沿用 IPv6 地址", en = "IPv6 literal kept", ru = "Исходный адрес IPv6 сохранён" }
+"family_action.no_ipv4_target" = { zh = "没有可用的 IPv4 目标", en = "no IPv4 target", ru = "Нет подходящего адреса IPv4" }
+"capture_way.system_proxy" = { zh = "系统代理", en = "system proxy", ru = "Системный прокси" }
+"capture_way.tun" = { zh = "TUN", en = "TUN", ru = "TUN" }
 # The groups made for nodes that come without any: these are names in the configuration.
-"group_name.pick" = { zh = "节点选择", en = "Proxy" }
-"group_name.auto" = { zh = "自动选择", en = "Auto" }
+"group_name.pick" = { zh = "节点选择", en = "Proxy", ru = "Выбор узла" }
+"group_name.auto" = { zh = "自动选择", en = "Auto", ru = "Автовыбор" }
 # What testing a destination found, and which part of the way took the most of it.
-"probe.opens" = { zh = "能打开", en = "opens" }
-"probe.connects" = { zh = "能连上", en = "connects" }
-"probe.fails" = { zh = "打不开", en = "does not open" }
-"probe.slowest" = { zh = "最慢的是{leg}", en = "slowest: {leg}" }
-"insecure" = { zh = "跳过证书校验", en = "certificate not checked" }
-"mode.rule" = { zh = "规则", en = "rule" }
-"mode.global" = { zh = "全局", en = "global" }
-"mode.direct" = { zh = "直连", en = "direct" }
+"probe.opens" = { zh = "能打开", en = "opens", ru = "Открывается" }
+"probe.connects" = { zh = "能连上", en = "connects", ru = "Подключение установлено" }
+"probe.fails" = { zh = "打不开", en = "does not open", ru = "Не открывается" }
+"probe.slowest" = { zh = "最慢的是{leg}", en = "slowest: {leg}", ru = "Самый медленный этап — {leg}" }
+"insecure" = { zh = "跳过证书校验", en = "certificate not checked", ru = "Проверка сертификата отключена" }
+"mode.rule" = { zh = "规则", en = "Rules", ru = "Правила" }
+"mode.global" = { zh = "全局", en = "Global", ru = "Глобальный" }
+"mode.direct" = { zh = "直连", en = "Direct", ru = "Напрямую" }
 # What a connection turned out to be, where rules ask for it.
-"protocol.quic" = { zh = "QUIC", en = "QUIC" }
-"protocol.bittorrent" = { zh = "BT 下载", en = "BitTorrent" }
-"protocol.http" = { zh = "HTTP", en = "HTTP" }
-"protocol.tls" = { zh = "TLS", en = "TLS" }
-"protocol.dns" = { zh = "DNS", en = "DNS" }
-"protocol.stun" = { zh = "STUN", en = "STUN" }
+"protocol.quic" = { zh = "QUIC", en = "QUIC", ru = "QUIC" }
+"protocol.bittorrent" = { zh = "BT 下载", en = "BitTorrent", ru = "BitTorrent" }
+"protocol.http" = { zh = "HTTP", en = "HTTP", ru = "HTTP" }
+"protocol.tls" = { zh = "TLS", en = "TLS", ru = "TLS" }
+"protocol.dns" = { zh = "DNS", en = "DNS", ru = "DNS" }
+"protocol.stun" = { zh = "STUN", en = "STUN", ru = "STUN" }
 # How many hosts are in trouble, whatever number of connections tried.
-"hosts.unreached" = { zh = "{count} 个域名没连上", en = "{count} hosts not reached" }
-"hosts.broken" = { zh = "{count} 个域名传输中断", en = "transfers from {count} hosts broken off" }
-"switch.off" = { zh = "关", en = "off" }
+"hosts.unreached" = { zh = "{count} 个域名没连上", en = "{count} hosts not reached", ru = "Недоступно хостов: {count}" }
+"hosts.broken" = { zh = "{count} 个域名传输中断", en = "transfers from {count} hosts broken off", ru = "Хостов с прерванной передачей: {count}" }
+"switch.off" = { zh = "关", en = "off", ru = "Выкл." }
 # The named stops of the gradient's strength, after off.
-"strength.weakest" = { zh = "最弱", en = "weakest" }
-"strength.strongest" = { zh = "最强", en = "strongest" }
-"scope.local_network" = { zh = "这个网络", en = "this network" }
-"scope.carrier" = { zh = "这家运营商", en = "the carrier" }
-"scope.access" = { zh = "这处接入", en = "this carrier access" }
-"scope.node_instance" = { zh = "这个节点", en = "this node" }
-"scope.device" = { zh = "这台设备", en = "this device" }
-"scope.name" = { zh = "这个名字", en = "this name" }
+"strength.weakest" = { zh = "最弱", en = "weakest", ru = "Самый слабый" }
+"strength.strongest" = { zh = "最强", en = "strongest", ru = "Самый сильный" }
+"scope.local_network" = { zh = "这个网络", en = "this network", ru = "Эта сеть" }
+"scope.carrier" = { zh = "这家运营商", en = "the carrier", ru = "Оператор" }
+"scope.access" = { zh = "这处接入", en = "this carrier access", ru = "Это подключение к оператору" }
+"scope.node_instance" = { zh = "这个节点", en = "this node", ru = "Этот узел" }
+"scope.device" = { zh = "这台设备", en = "this device", ru = "Это устройство" }
+"scope.name" = { zh = "这个名字", en = "this name", ru = "Это имя" }
 # The line under a conclusion: since when, how far it reaches, how often it was seen.
-conclusion_meta = { zh = "从 {since} 起 · {scope} · 依据 {count} 次", en = "since {since} · {scope} · seen {count} times" }
-"tailscale_state.starting" = { zh = "启动中", en = "starting" }
-"tailscale_state.needs_login" = { zh = "需要登录", en = "needs login" }
-"tailscale_state.needs_approval" = { zh = "等待批准", en = "waiting for approval" }
-"tailscale_state.running" = { zh = "运行中", en = "running" }
+conclusion_meta = { zh = "从 {since} 起 · {scope} · 依据 {count} 次", en = "since {since} · {scope} · seen {count} times", ru = "С {since} · {scope} · Наблюдений: {count}" }
+"tailscale_state.starting" = { zh = "启动中", en = "starting", ru = "Запуск" }
+"tailscale_state.needs_login" = { zh = "需要登录", en = "needs login", ru = "Требуется вход" }
+"tailscale_state.needs_approval" = { zh = "等待批准", en = "waiting for approval", ru = "Ожидание одобрения" }
+"tailscale_state.running" = { zh = "运行中", en = "running", ru = "Работает" }
 # How a paired device was reached.
-"link_path.lan" = { zh = "局域网", en = "the local network" }
-"link_path.tailnet" = { zh = "Tailscale", en = "Tailscale" }
-"follow_state.current" = { zh = "已是最新", en = "up to date" }
+"link_path.lan" = { zh = "局域网", en = "the local network", ru = "Локальная сеть" }
+"link_path.tailnet" = { zh = "Tailscale", en = "Tailscale", ru = "Tailscale" }
+"follow_state.current" = { zh = "已是最新", en = "up to date", ru = "Данные актуальны" }
 # Why something added to a followed configuration is not in effect.
-"left_out.name_taken" = { zh = "名字和对方的重复", en = "the other device has one of that name" }
-"left_out.group_gone" = { zh = "对方没有组 {group} 了", en = "the other device has no group {group} any more" }
-"left_out.invalid" = { zh = "和对方的新版本合不到一起", en = "does not work with the other device's version" }
-"group_switch_reason.failure" = { zh = "连接失败", en = "failure" }
-"group_switch_reason.probe" = { zh = "测速", en = "probe" }
-"group_switch_reason.recovered" = { zh = "恢复", en = "recovered" }
-"state_store.runtime_state" = { zh = "运行状态", en = "runtime state" }
-"state_store.config_history" = { zh = "配置历史", en = "configuration history" }
-"state_store.overlays" = { zh = "临时修改", en = "temporary modifications" }
-"state_store.traffic_history" = { zh = "流量记录", en = "traffic history" }
-"state_store.rule_hits" = { zh = "规则的命中次数", en = "rule matches" }
-"state_store.insight" = { zh = "网络洞察", en = "network insight" }
-"state_store.timeline" = { zh = "时间线", en = "timeline" }
-"state_store.network_conclusions" = { zh = "网络结论", en = "network conclusions" }
-"state_store.network_key" = { zh = "网络标识密钥", en = "network identifier key" }
-"state_store.network_names" = { zh = "网络名字", en = "network names" }
-"state_store.latency_results" = { zh = "测速结果", en = "latency results" }
-"state_store.fakeip_mapping" = { zh = "FakeIP 映射", en = "FakeIP mapping" }
-"state_store.subscription_retry" = { zh = "订阅的重试时间", en = "subscription retry times" }
-"state_store.rule_set_retry" = { zh = "规则集的重试时间", en = "rule set retry times" }
-"state_store.service_catalog_retry" = { zh = "服务目录的重试时间", en = "service catalog retry times" }
-"state_store.managed_status" = { zh = "配置更新状态", en = "managed configuration status" }
-"state_store.attention" = { zh = "待处理", en = "attention items" }
+"left_out.name_taken" = { zh = "名字和对方的重复", en = "the other device has one of that name", ru = "На другом устройстве это имя уже занято" }
+"left_out.group_gone" = { zh = "对方没有组 {group} 了", en = "the other device has no group {group} any more", ru = "На другом устройстве больше нет группы {group}" }
+"left_out.invalid" = { zh = "和对方的新版本合不到一起", en = "does not work with the other device's version", ru = "Версия на другом устройстве несовместима" }
+"group_switch_reason.failure" = { zh = "连接失败", en = "failure", ru = "Сбой" }
+"group_switch_reason.probe" = { zh = "测速", en = "probe", ru = "Проверка" }
+"group_switch_reason.recovered" = { zh = "恢复", en = "recovered", ru = "Восстановление" }
+"state_store.runtime_state" = { zh = "运行状态", en = "runtime state", ru = "Состояние во время работы" }
+"state_store.config_history" = { zh = "配置历史", en = "configuration history", ru = "История конфигурации" }
+"state_store.overlays" = { zh = "临时修改", en = "temporary modifications", ru = "Временные изменения" }
+"state_store.traffic_history" = { zh = "流量记录", en = "traffic history", ru = "История трафика" }
+"state_store.rule_hits" = { zh = "规则的命中次数", en = "rule matches", ru = "Срабатывания правил" }
+"state_store.insight" = { zh = "网络洞察", en = "network insights", ru = "Аналитика сети" }
+"state_store.timeline" = { zh = "时间线", en = "timeline", ru = "Хронология" }
+"state_store.network_conclusions" = { zh = "网络结论", en = "network conclusions", ru = "Выводы о сети" }
+"state_store.network_key" = { zh = "网络标识密钥", en = "network identifier key", ru = "Ключ для идентификации сетей" }
+"state_store.network_names" = { zh = "网络名字", en = "network names", ru = "Имена сетей" }
+"state_store.latency_results" = { zh = "测速结果", en = "latency results", ru = "Результаты измерения задержки" }
+"state_store.fakeip_mapping" = { zh = "FakeIP 映射", en = "FakeIP mapping", ru = "Соответствия FakeIP" }
+"state_store.subscription_retry" = { zh = "订阅的重试时间", en = "subscription retry times", ru = "Время повторных попыток обновления подписок" }
+"state_store.rule_set_retry" = { zh = "规则集的重试时间", en = "rule set retry times", ru = "Время повторных попыток обновления наборов правил" }
+"state_store.service_catalog_retry" = { zh = "服务目录的重试时间", en = "service catalog retry times", ru = "Время повторных попыток обновления каталога сервисов" }
+"state_store.managed_status" = { zh = "配置更新状态", en = "managed configuration status", ru = "Состояние управляемой конфигурации" }
+"state_store.attention" = { zh = "待处理", en = "attention items", ru = "Уведомления, требующие внимания" }
 # The coding agents the command line knows by the name it signs their changes with.
-"agent.claude-code" = { zh = "Claude Code", en = "Claude Code" }
-"agent.codex" = { zh = "Codex", en = "Codex" }
-"agent.gemini-cli" = { zh = "Gemini CLI", en = "Gemini CLI" }
-line = { zh = "第 {line} 行", en = "line {line}" }
+"agent.claude-code" = { zh = "Claude Code", en = "Claude Code", ru = "Claude Code" }
+"agent.codex" = { zh = "Codex", en = "Codex", ru = "Codex" }
+"agent.gemini-cli" = { zh = "Gemini CLI", en = "Gemini CLI", ru = "Gemini CLI" }
+line = { zh = "第 {line} 行", en = "line {line}", ru = "Строка {line}" }
 # How a paired device stands while it is not connected. Idle is the usual state: it connects
 # now and then to check.
-"link_state.idle" = { zh = "{ago}连过", en = "seen {ago}" }
-"link_state.asleep" = { zh = "睡着了 · {ago}", en = "asleep · {ago}" }
-"link_state.stopped" = { zh = "VPN 关了 · {ago}", en = "VPN off · {ago}" }
-"link_state.stopped/computer" = { zh = "内核停了 · {ago}", en = "kernel stopped · {ago}" }
-"link_state.lost" = { zh = "未连接 · {ago}", en = "not connected · {ago}" }
-"link_state.removed" = { zh = "被对方移除", en = "removed there" }
-"update_phase.no_source" = { zh = "没有更新来源", en = "no update source" }
-"update_phase.unsupported" = { zh = "此平台不支持软件更新", en = "updates unsupported on this platform" }
-"update_phase.unpublished" = { zh = "更新尚未发布", en = "no release published yet" }
-"update_phase.unchecked" = { zh = "还没检查更新", en = "not checked yet" }
-"update_phase.checking" = { zh = "正在检查更新", en = "checking for updates" }
-"update_phase.current" = { zh = "已是最新版本", en = "up to date" }
-"update_phase.available" = { zh = "有可用更新", en = "update available" }
-"update_phase.downloading" = { zh = "正在下载更新", en = "downloading update" }
-"update_phase.ready" = { zh = "更新已下载并核对", en = "download verified" }
-"update_phase.failed" = { zh = "软件更新失败", en = "update failed" }
-"link_pairing.waiting" = { zh = "用手机上的 Rivulet 扫 · {left}", en = "scan with Rivulet on a phone · {left}" }
-"link_pairing.paired" = { zh = "已配对", en = "paired" }
-"link_pairing.expired" = { zh = "配对码过期了", en = "the pairing code expired" }
-"link_pairing.locked" = { zh = "配对码错了太多次", en = "too many wrong codes" }
+"link_state.idle" = { zh = "{ago}连过", en = "seen {ago}", ru = "Последняя активность {ago}" }
+"link_state.asleep" = { zh = "睡着了 · {ago}", en = "asleep · {ago}", ru = "Спящий режим · {ago}" }
+"link_state.stopped" = { zh = "VPN 关了 · {ago}", en = "VPN off · {ago}", ru = "VPN отключён · {ago}" }
+"link_state.stopped/computer" = { zh = "内核停了 · {ago}", en = "kernel stopped · {ago}", ru = "Ядро остановлено · {ago}" }
+"link_state.lost" = { zh = "未连接 · {ago}", en = "not connected · {ago}", ru = "Нет подключения · {ago}" }
+"link_state.removed" = { zh = "被对方移除", en = "removed there", ru = "Удалено на другом устройстве" }
+"update_phase.no_source" = { zh = "没有更新来源", en = "no update source", ru = "Не указан источник обновлений" }
+"update_phase.unsupported" = { zh = "此平台不支持软件更新", en = "updates unsupported on this platform", ru = "Эта платформа не поддерживает обновления" }
+"update_phase.unpublished" = { zh = "更新尚未发布", en = "no release published yet", ru = "Релизов пока нет" }
+"update_phase.unchecked" = { zh = "还没检查更新", en = "not checked yet", ru = "Проверка ещё не выполнялась" }
+"update_phase.checking" = { zh = "正在检查更新", en = "checking for updates", ru = "Проверка обновлений" }
+"update_phase.current" = { zh = "已是最新版本", en = "up to date", ru = "Установлена последняя версия" }
+"update_phase.available" = { zh = "有可用更新", en = "update available", ru = "Доступно обновление" }
+"update_phase.downloading" = { zh = "正在下载更新", en = "downloading update", ru = "Загрузка обновления" }
+"update_phase.ready" = { zh = "更新已下载并核对", en = "download verified", ru = "Загрузка проверена" }
+"update_phase.failed" = { zh = "软件更新失败", en = "update failed", ru = "Не удалось обновить" }
+"link_pairing.waiting" = { zh = "用手机上的 Rivulet 扫 · {left}", en = "scan with Rivulet on a phone · {left}", ru = "Отсканируйте код в Rivulet на телефоне · {left}" }
+"link_pairing.paired" = { zh = "已配对", en = "paired", ru = "Сопряжение установлено" }
+"link_pairing.expired" = { zh = "配对码过期了", en = "the pairing code expired", ru = "Срок действия кода сопряжения истёк" }
+"link_pairing.locked" = { zh = "配对码错了太多次", en = "too many wrong codes", ru = "Слишком много неверных кодов" }
 
 # What the apps say themselves, not about a kernel value: `key` the title, `key/body` the body.
 [message]
-"download.cached" = { zh = "服务器拒绝了请求，仍在用 {time}的内容", en = "Server declined the request, still using content from {time}" }
+"download.cached" = { zh = "服务器拒绝了请求，仍在用 {time}的内容", en = "Server declined the request, still using content from {time}", ru = "Сервер отклонил запрос, используются данные от {time}" }
 # Comments on rules and confirmation before leaving an edit.
-"rule.note_group" = { zh = "给这几条加注释", en = "Add a comment to these rules" }
-"rule.edit_above" = { zh = "改上面的注释", en = "Edit comment above" }
-"rule.add_note" = { zh = "添加注释", en = "Add comment" }
-"rule.edit_note" = { zh = "改注释", en = "Edit comment" }
-"rule.note_above" = { zh = "在上面加注释", en = "Add comment above" }
-"rule.other" = { zh = "其他条件…", en = "Other conditions…" }
-"rule.forever" = { zh = "一直，写进配置", en = "Always, save to configuration" }
-"rule.affected" = { zh = "会改走的最近连接", en = "Recent connections that would change route" }
-"rule.new_note_prompt" = { zh = "这段注释还没保存", en = "This comment hasn’t been saved" }
-"rule.note_prompt" = { zh = "注释有改动，还没保存", en = "Unsaved changes to the comment" }
-"rule.rule_prompt" = { zh = "这条规则还没添加", en = "This rule hasn’t been added" }
-"rule.set_prompt" = { zh = "这个规则集还没添加", en = "This rule set hasn’t been added" }
-"rule.all_prompt" = { zh = "没有条件的规则接住所有到这里的连接", en = "A rule with no conditions matches all connections that reach it" }
-"rule.changed" = { zh = "「{name}」有改动，还没保存", en = "Unsaved changes to “{name}”" }
+"rule.note_group" = { zh = "给这几条加注释", en = "Add a comment to these rules", ru = "Добавить комментарий к этим правилам" }
+"rule.edit_above" = { zh = "改上面的注释", en = "Edit comment above", ru = "Изменить комментарий выше" }
+"rule.add_note" = { zh = "添加注释", en = "Add comment", ru = "Добавить комментарий" }
+"rule.edit_note" = { zh = "改注释", en = "Edit comment", ru = "Изменить комментарий" }
+"rule.note_above" = { zh = "在上面加注释", en = "Add comment above", ru = "Добавить комментарий выше" }
+"rule.other" = { zh = "其他条件…", en = "Other conditions…", ru = "Другие условия…" }
+"rule.forever" = { zh = "一直，写进配置", en = "Always, save to configuration", ru = "Всегда, сохранить в конфигурации" }
+"rule.affected" = { zh = "会改走的最近连接", en = "Recent connections that would change route", ru = "Недавние подключения, для которых изменится маршрут" }
+"rule.new_note_prompt" = { zh = "这段注释还没保存", en = "This comment hasn’t been saved", ru = "Комментарий не сохранён" }
+"rule.note_prompt" = { zh = "注释有改动，还没保存", en = "Unsaved changes to the comment", ru = "Несохранённые изменения в комментарии" }
+"rule.rule_prompt" = { zh = "这条规则还没添加", en = "This rule hasn’t been added", ru = "Правило не добавлено" }
+"rule.set_prompt" = { zh = "这个规则集还没添加", en = "This rule set hasn’t been added", ru = "Набор правил не добавлен" }
+"rule.all_prompt" = { zh = "没有条件的规则接住所有到这里的连接", en = "A rule with no conditions matches all connections that reach it", ru = "Правило без условий применяется ко всем подключениям, которые до него доходят" }
+"rule.changed" = { zh = "「{name}」有改动，还没保存", en = "Unsaved changes to “{name}”", ru = "Несохранённые изменения в «{name}»" }
 
-vpn_revoked = { zh = "VPN 已断开", en = "VPN disconnected" }
-"vpn_revoked/body" = { zh = "别的 VPN 或系统设置关掉了 Rivulet", en = "another VPN or the system settings turned Rivulet off" }
-vpn_stopped = { zh = "系统停掉了 Rivulet", en = "the system stopped Rivulet" }
-local_network = { zh = "局域网连不上", en = "local network unreachable" }
-"local_network/body" = { zh = "{address} · 没有“附近的设备”权限", en = "{address} · no Nearby devices permission" }
+vpn_revoked = { zh = "VPN 已断开", en = "VPN disconnected", ru = "VPN отключён" }
+"vpn_revoked/body" = { zh = "别的 VPN 或系统设置关掉了 Rivulet", en = "another VPN or the system settings turned Rivulet off", ru = "Rivulet отключён другой службой VPN или через системные настройки" }
+vpn_stopped = { zh = "系统停掉了 Rivulet", en = "the system stopped Rivulet", ru = "Система остановила Rivulet" }
+local_network = { zh = "局域网连不上", en = "local network unreachable", ru = "Локальная сеть недоступна" }
+"local_network/body" = { zh = "{address} · 没有“附近的设备”权限", en = "{address} · no Nearby devices permission", ru = "{address} · Нет разрешения на доступ к устройствам поблизости" }
 # What the command line switch is for, shown as one exchange with an agent, and things to say to it.
-command_intro_ask = { zh = "用 Rivulet 看看 GitHub 为什么慢", en = "use Rivulet to see why GitHub is slow" }
-command_intro_finding = { zh = "慢在节点 tokyo，同组的 osaka 快得多。要换吗？", en = "it is the node tokyo; osaka in the same group is much faster. Switch?" }
-command_intro_agree = { zh = "换", en = "yes" }
-command_intro_done = { zh = "换好了，GitHub 快了 4 倍。", en = "done, GitHub is 4 times as fast." }
-command_intro_change = { zh = "把「proxy」换到「osaka」", en = "switched proxy to osaka" }
-command_intro_try = { zh = "拷贝一句去试", en = "copy one to try" }
-command_intro_try_1 = { zh = "用 Rivulet 看看现在什么在占网速", en = "use Rivulet to see what is using the bandwidth" }
-command_intro_try_2 = { zh = "用 Rivulet 找出最快的节点，换过去", en = "use Rivulet to find the fastest node and switch to it" }
-command_intro_try_3 = { zh = "用 Rivulet 让 YouTube 走日本的节点", en = "use Rivulet to send YouTube through a node in Japan" }
+command_intro_ask = { zh = "用 Rivulet 看看 GitHub 为什么慢", en = "use Rivulet to see why GitHub is slow", ru = "С помощью Rivulet выясни, почему GitHub работает медленно" }
+command_intro_finding = { zh = "慢在节点 tokyo，同组的 osaka 快得多。要换吗？", en = "it is the node tokyo; osaka in the same group is much faster. Switch?", ru = "Причина в узле tokyo. Узел osaka в той же группе намного быстрее. Переключить?" }
+command_intro_agree = { zh = "换", en = "yes", ru = "Да" }
+command_intro_done = { zh = "换好了，GitHub 快了 4 倍。", en = "done, GitHub is 4 times as fast.", ru = "Готово. GitHub теперь работает в 4 раза быстрее." }
+command_intro_change = { zh = "把「proxy」换到「osaka」", en = "switched proxy to osaka", ru = "Прокси переключён на osaka" }
+command_intro_try = { zh = "拷贝一句去试", en = "copy one to try", ru = "Скопируйте пример, чтобы попробовать" }
+command_intro_try_1 = { zh = "用 Rivulet 看看现在什么在占网速", en = "use Rivulet to see what is using the bandwidth", ru = "С помощью Rivulet выясни, что занимает канал" }
+command_intro_try_2 = { zh = "用 Rivulet 找出最快的节点，换过去", en = "use Rivulet to find the fastest node and switch to it", ru = "Найди самый быстрый узел в Rivulet и переключись на него" }
+command_intro_try_3 = { zh = "用 Rivulet 让 YouTube 走日本的节点", en = "use Rivulet to send YouTube through a node in Japan", ru = "Направь трафик YouTube через узел в Японии с помощью Rivulet" }
 # Software updates (`update.*`): what an app shows of them.
-"update.title" = { zh = "软件更新", en = "software update" }
-"update.new" = { zh = "Rivulet {version} 现已可用", en = "Rivulet {version} is available" }
-"update.current" = { zh = "已是最新版本", en = "up to date" }
-"update.downloading" = { zh = "正在下载 {percent}", en = "downloading {percent}" }
-"update.ready" = { zh = "有可用更新", en = "ready to install" }
-"update.incomplete" = { zh = "下载失败", en = "download incomplete" }
-"update.daily" = { zh = "自动检查更新", en = "check for updates automatically" }
-"update.download" = { zh = "下载", en = "download" }
+"update.title" = { zh = "软件更新", en = "software update", ru = "Обновление программы" }
+"update.new" = { zh = "Rivulet {version} 现已可用", en = "Rivulet {version} is available", ru = "Доступна версия Rivulet {version}" }
+"update.current" = { zh = "已是最新版本", en = "up to date", ru = "Установлена последняя версия" }
+"update.downloading" = { zh = "正在下载 {percent}", en = "downloading {percent}", ru = "Загрузка {percent}" }
+"update.ready" = { zh = "有可用更新", en = "ready to install", ru = "Готово к установке" }
+"update.incomplete" = { zh = "下载失败", en = "download incomplete", ru = "Загрузка не завершена" }
+"update.daily" = { zh = "自动检查更新", en = "check for updates automatically", ru = "Автоматически проверять обновления" }
+"update.download" = { zh = "下载", en = "download", ru = "Получение" }
 # Ends the app alone; the proxy keeps running. The second stops the proxy first, and is offered
 # only while it runs.
-quit = { zh = "退出", en = "quit" }
-quit_stop = { zh = "停止并退出", en = "stop and quit" }
+quit = { zh = "退出", en = "quit", ru = "Выйти" }
+quit_stop = { zh = "停止并退出", en = "stop and quit", ru = "Остановить и выйти" }
 # Told once, the first time the app is quit while the proxy takes traffic; its button is 停止.
-still_running = { zh = "代理还在运行", en = "the proxy keeps running" }
-link_add = { zh = "添加设备", en = "add a device" }
+still_running = { zh = "代理还在运行", en = "the proxy keeps running", ru = "Прокси продолжит работать" }
+link_add = { zh = "添加设备", en = "add a device", ru = "Добавить устройство" }
 # Two ways to pair: this device shows the code, or enters the one another shows.
-link_show_code = { zh = "显示配对码", en = "show a pairing code" }
-link_enter_code = { zh = "输入配对码", en = "enter a pairing code" }
-link_copy_code = { zh = "拷贝配对码", en = "copy the pairing code" }
-link_new_code = { zh = "换一个配对码", en = "new pairing code" }
-link_code_withdrawn = { zh = "配对码已收回", en = "the pairing code was withdrawn" }
-link_copy_command = { zh = "拷贝命令", en = "copy the command" }
+link_show_code = { zh = "显示配对码", en = "show a pairing code", ru = "Показать код сопряжения" }
+link_enter_code = { zh = "输入配对码", en = "enter a pairing code", ru = "Ввести код сопряжения" }
+link_copy_code = { zh = "拷贝配对码", en = "copy the pairing code", ru = "Скопировать код сопряжения" }
+link_new_code = { zh = "换一个配对码", en = "new pairing code", ru = "Новый код сопряжения" }
+link_code_withdrawn = { zh = "配对码已收回", en = "the pairing code was withdrawn", ru = "Код сопряжения отозван" }
+link_copy_command = { zh = "拷贝命令", en = "copy the command", ru = "Скопировать команду" }
 # The switch that lets a device look at this one, and the mark of a device it is on for.
-link_lets_look = { zh = "允许接入", en = "allows access" }
-link_lets_manage = { zh = "允许接入和管理", en = "allows access and changes" }
+link_lets_look = { zh = "允许接入", en = "allows access", ru = "Доступ разрешён" }
+link_lets_manage = { zh = "允许接入和管理", en = "allows access and changes", ru = "Разрешены просмотр и изменения" }
 # The other way round: the mark of a device that lets this one look at it.
-link_may_look = { zh = "可以查看", en = "can be looked at" }
+link_may_look = { zh = "可以查看", en = "can be looked at", ru = "Доступно для просмотра" }
 # Some paired device may look at this one.
-link_open = { zh = "本机允许接入", en = "may look at this device" }
+link_open = { zh = "本机允许接入", en = "may look at this device", ru = "Просмотр этого устройства разрешён" }
 # A device that looks at this one now.
-link_viewing = { zh = "正在查看", en = "looking now" }
+link_viewing = { zh = "正在查看", en = "looking now", ru = "Просмотр сейчас" }
 # The two lines of its notice in the app, `/lately` once it stopped, and the button there and in
 # the system's notification that takes the leave back.
-link_viewing_here = { zh = "正在查看这台设备", en = "looking at this device" }
-"link_viewing_here/lately" = { zh = "刚才查看过这台设备", en = "looked at this device a moment ago" }
-link_viewing_by = { zh = "{name} · {viewer}", en = "{name} · {viewer}" }
-link_disallow = { zh = "不再允许", en = "Stop Allowing" }
+link_viewing_here = { zh = "正在查看这台设备", en = "looking at this device", ru = "Просматривает это устройство" }
+"link_viewing_here/lately" = { zh = "刚才查看过这台设备", en = "looked at this device a moment ago", ru = "Только что просматривали это устройство" }
+link_viewing_by = { zh = "{name} · {viewer}", en = "{name} · {viewer}", ru = "{name} · {viewer}" }
+link_disallow = { zh = "不再允许", en = "Stop Allowing", ru = "Запретить доступ" }
 # The switch that lets a device follow this one's configurations.
-link_allow_follow = { zh = "允许跟随", en = "may follow" }
-link_follows = { zh = "跟随「{profile}」", en = "follows {profile}" }
-link_followed = { zh = "{devices} 在跟随", en = "followed by {devices}" }
-"link_followed/many" = { zh = "{count} 台设备在跟随", en = "followed by {count} devices" }
-link_remove = { zh = "移除「{device}」？", en = "remove {device}?" }
-"link_remove/body" = { zh = "马上断开，再连要重新配对", en = "it is disconnected and has to be paired again" }
+link_allow_follow = { zh = "允许跟随", en = "may follow", ru = "Разрешить синхронизацию" }
+link_follows = { zh = "跟随「{profile}」", en = "follows {profile}", ru = "Синхронизация с «{profile}»" }
+link_followed = { zh = "{devices} 在跟随", en = "followed by {devices}", ru = "Синхронизируются с этим устройством: {devices}" }
+"link_followed/many" = { zh = "{count} 台设备在跟随", en = "followed by {count} devices", ru = "Синхронизировано устройств: {count}" }
+link_remove = { zh = "移除「{device}」？", en = "remove {device}?", ru = "Удалить устройство «{device}»?" }
+"link_remove/body" = { zh = "马上断开，再连要重新配对", en = "it is disconnected and has to be paired again", ru = "Соединение сразу прервётся. Для повторного подключения потребуется новое сопряжение" }
 # The guide to the first use: taking another computer's configuration, what each way to take
 # traffic over reaches, and what is worth setting up next.
 # What was read comes from a provider who says the subscription ran out.
-import_expired = { zh = "订阅已到期", en = "the subscription has expired" }
-profile_provider = { zh = "订阅", en = "subscription" }
-profile_own = { zh = "自定义", en = "custom" }
+import_expired = { zh = "订阅已到期", en = "the subscription has expired", ru = "Срок подписки истёк" }
+profile_provider = { zh = "订阅", en = "subscription", ru = "Подписка" }
+profile_own = { zh = "自定义", en = "custom", ru = "Собственная" }
 # After an import: the configuration it made is in use at once, and the one before can be again.
-imported_using = { zh = "已导入，正在用「{name}」", en = "imported, now using {name}" }
-use_again = { zh = "换回「{name}」", en = "go back to {name}" }
+imported_using = { zh = "已导入，正在用「{name}」", en = "imported, now using {name}", ru = "Импорт завершён, используется «{name}»" }
+use_again = { zh = "换回「{name}」", en = "go back to {name}", ru = "Вернуться к «{name}»" }
 # Adding nodes to a configuration there is: over the form, and once they are in.
-add_nodes_to = { zh = "把节点加进「{name}」", en = "add nodes to {name}" }
-nodes_added = { zh = "已把 {count} 个节点加进「{name}」", en = "added {count} nodes to {name}" }
+add_nodes_to = { zh = "把节点加进「{name}」", en = "add nodes to {name}", ru = "Добавить узлы в «{name}»" }
+nodes_added = { zh = "已把 {count} 个节点加进「{name}」", en = "added {count} nodes to {name}", ru = "В «{name}» добавлено узлов: {count}" }
 # A configuration opened to be changed while another is in use, and what became of it meanwhile.
-profile_exists = { zh = "已有「{name}」，更新好了", en = "{name} was here already and is up to date now" }
+profile_exists = { zh = "已有「{name}」，更新好了", en = "{name} was here already and is up to date now", ru = "Конфигурация «{name}» уже была здесь и теперь обновлена" }
 # Asked before a node, a group or a subscription is deleted: what goes with it, or what has to be
 # changed first. `apps/cases/removals.json` has how they come together.
-remove_nodes = { zh = "它的节点会一起消失。", en = "Its nodes go with it." }
-remove_empty = { zh = "组「{groups}」没有别的成员，一起删掉。", en = "These groups have no other member and go too: {groups}." }
-remove_leaves = { zh = "组「{groups}」不再用它。", en = "These groups no longer use it: {groups}." }
-remove_first = { zh = "先改掉这些地方：{places}。", en = "Change these first: {places}." }
-remove_rule = { zh = "第 {n} 条规则去「{to}」", en = "rule {n} goes to {to}" }
-"remove_rule/named" = { zh = "第 {n} 条规则「{name}」去「{to}」", en = "rule {n} {name} goes to {to}" }
-remove_final = { zh = "默认出口是「{to}」", en = "the default is {to}" }
-remove_field = { zh = "「{name}」的{field}是「{to}」", en = "{field} of {name} is {to}" }
+remove_nodes = { zh = "它的节点会一起消失。", en = "Its nodes go with it.", ru = "Её узлы тоже будут удалены." }
+remove_empty = { zh = "组「{groups}」没有别的成员，一起删掉。", en = "These groups have no other member and go too: {groups}.", ru = "В следующих группах не останется узлов, поэтому они тоже будут удалены: {groups}." }
+remove_leaves = { zh = "组「{groups}」不再用它。", en = "These groups no longer use it: {groups}.", ru = "Эти группы больше не будут её использовать: {groups}." }
+remove_first = { zh = "先改掉这些地方：{places}。", en = "Change these first: {places}.", ru = "Сначала внесите изменения здесь: {places}." }
+remove_rule = { zh = "第 {n} 条规则去「{to}」", en = "rule {n} goes to {to}", ru = "Правило №{n} направляет трафик в «{to}»" }
+"remove_rule/named" = { zh = "第 {n} 条规则「{name}」去「{to}」", en = "rule {n} {name} goes to {to}", ru = "Правило №{n} «{name}» направляет трафик в «{to}»" }
+remove_final = { zh = "默认出口是「{to}」", en = "the default is {to}", ru = "По умолчанию используется «{to}»" }
+remove_field = { zh = "「{name}」的{field}是「{to}」", en = "{field} of {name} is {to}", ru = "В поле «{field}» объекта «{name}» указано «{to}»" }
 # Where nodes were to be added from an address they come from already.
-source_exists = { zh = "「{name}」已经在里面，更新好了", en = "{name} is in it already and is up to date now" }
+source_exists = { zh = "「{name}」已经在里面，更新好了", en = "{name} is in it already and is up to date now", ru = "«{name}» уже есть в конфигурации и теперь обновлено" }
 # The title of an import that makes a configuration; the other one is add_nodes_to.
-import_new = { zh = "导入为新配置", en = "import as a new configuration" }
-profile_editing = { zh = "正在改「{name}」", en = "changing {name}" }
-profile_unused = { zh = "没在使用", en = "not in use" }
-profile_other_used = { zh = "「{name}」已在使用", en = "{name} is in use now" }
-profile_other_gone = { zh = "「{name}」已改名或移除", en = "{name} was renamed or removed" }
-customize = { zh = "改成自定义…", en = "make it custom…" }
-customize_title = { zh = "改这份配置？", en = "change this configuration?" }
-follow_again = { zh = "改回跟随机场…", en = "follow the provider again…" }
-follow_again_title = { zh = "改回跟随机场？", en = "follow the provider again?" }
+import_new = { zh = "导入为新配置", en = "import as a new configuration", ru = "Импортировать как новую конфигурацию" }
+profile_editing = { zh = "正在改「{name}」", en = "changing {name}", ru = "Редактирование «{name}»" }
+profile_unused = { zh = "没在使用", en = "not in use", ru = "Не используется" }
+profile_other_used = { zh = "「{name}」已在使用", en = "{name} is in use now", ru = "Сейчас используется «{name}»" }
+profile_other_gone = { zh = "「{name}」已改名或移除", en = "{name} was renamed or removed", ru = "Конфигурация «{name}» переименована или удалена" }
+customize = { zh = "改成自定义…", en = "make it custom…", ru = "Сделать собственной…" }
+customize_title = { zh = "改这份配置？", en = "change this configuration?", ru = "Изменить эту конфигурацию?" }
+follow_again = { zh = "改回跟随机场…", en = "follow the provider again…", ru = "Возобновить синхронизацию с поставщиком…" }
+follow_again_title = { zh = "改回跟随机场？", en = "follow the provider again?", ru = "Возобновить синхронизацию с поставщиком?" }
 # Told after a change that left nothing of the user's own in the rules, behind what was done.
-followed_again = { zh = "已改回跟随机场", en = "follows the provider again" }
-follow_again_drops = { zh = "你改过的规则、分组和节点会丢掉，可以从版本记录找回。", en = "Your changes to its rules, groups and nodes are dropped. The history still has them." }
+followed_again = { zh = "已改回跟随机场", en = "follows the provider again", ru = "Синхронизация с поставщиком возобновлена" }
+follow_again_drops = { zh = "你改过的规则、分组和节点会丢掉，可以从版本记录找回。", en = "Your changes to its rules, groups and nodes are dropped. The history still has them.", ru = "Ваши изменения правил, групп и узлов будут удалены. Их можно восстановить из истории версий." }
 # What becomes of the rest: the change itself is the title.
-customize_nodes_update = { zh = "这份配置会变成自定义：规则不再跟着机场更新，节点照常更新。以后可以改回跟随机场。", en = "The configuration becomes your own: its rules no longer follow the provider, its nodes keep updating. It can follow the provider again later." }
-customize_nodes_fixed = { zh = "这份配置会变成自定义：规则不再跟着机场更新，{count} 个节点也不再更新。以后可以改回跟随机场。", en = "The configuration becomes your own: its rules no longer follow the provider, and {count} nodes no longer update. It can follow the provider again later." }
-customize_source_gone = { zh = "「{name}」的节点一起去掉，这份配置会变成自定义：规则不再跟着机场更新。以后可以改回跟随机场。", en = "The nodes of {name} go too, and the configuration becomes your own: its rules no longer follow the provider. It can follow the provider again later." }
-guide_follow = { zh = "跟随另一台电脑", en = "follow another computer" }
-guide_reach_proxy = { zh = "浏览器和多数应用", en = "browsers and most apps" }
-guide_reach_tun = { zh = "所有应用", en = "every app" }
-guide_reach_manual = { zh = "自己设置", en = "set up by hand" }
-guide_more = { zh = "接着可以", en = "next" }
-notify_problems = { zh = "出问题时通知我", en = "notify me of problems" }
-guide_phone = { zh = "手机也用上", en = "use it on a phone too" }
+customize_nodes_update = { zh = "这份配置会变成自定义：规则不再跟着机场更新，节点照常更新。以后可以改回跟随机场。", en = "The configuration becomes your own: its rules no longer follow the provider, its nodes keep updating. It can follow the provider again later.", ru = "Конфигурация станет вашей собственной. Правила перестанут обновляться у поставщика, а узлы продолжат обновляться. Позже синхронизацию можно будет возобновить." }
+customize_nodes_fixed = { zh = "这份配置会变成自定义：规则不再跟着机场更新，{count} 个节点也不再更新。以后可以改回跟随机场。", en = "The configuration becomes your own: its rules no longer follow the provider, and {count} nodes no longer update. It can follow the provider again later.", ru = "Конфигурация станет вашей собственной. Правила перестанут обновляться у поставщика. Число узлов, которые тоже перестанут обновляться: {count}. Позже синхронизацию можно будет возобновить." }
+customize_source_gone = { zh = "「{name}」的节点一起去掉，这份配置会变成自定义：规则不再跟着机场更新。以后可以改回跟随机场。", en = "The nodes of {name} go too, and the configuration becomes your own: its rules no longer follow the provider. It can follow the provider again later.", ru = "Узлы из «{name}» тоже будут удалены. Конфигурация станет вашей собственной, и правила перестанут обновляться у поставщика. Позже синхронизацию можно будет возобновить." }
+guide_follow = { zh = "跟随另一台电脑", en = "follow another computer", ru = "Синхронизировать с другим компьютером" }
+guide_reach_proxy = { zh = "浏览器和多数应用", en = "browsers and most apps", ru = "Браузеры и большинство приложений" }
+guide_reach_tun = { zh = "所有应用", en = "every app", ru = "Все приложения" }
+guide_reach_manual = { zh = "自己设置", en = "set up by hand", ru = "Настроить вручную" }
+guide_more = { zh = "接着可以", en = "next", ru = "Далее" }
+notify_problems = { zh = "出问题时通知我", en = "notify me of problems", ru = "Уведомлять о проблемах" }
+guide_phone = { zh = "手机也用上", en = "use it on a phone too", ru = "Настроить и на телефоне" }
 # The menu that adds a network endpoint, and its entry for Headscale and the like.
-endpoint_add = { zh = "添加 Tailscale 或 WireGuard", en = "add Tailscale or WireGuard" }
-endpoint_own_server = { zh = "Tailscale（自建服务器）…", en = "Tailscale (own server)…" }
+endpoint_add = { zh = "添加 Tailscale 或 WireGuard", en = "add Tailscale or WireGuard", ru = "Добавить Tailscale или WireGuard" }
+endpoint_own_server = { zh = "Tailscale（自建服务器）…", en = "Tailscale (own server)…", ru = "Tailscale (свой сервер)…" }
 # Before Tailscale is added: what it does, over a button to log in.
-windows_license_terms = { zh = "Rivulet 和 Windows 组件", en = "Rivulet and Windows components" }
-open_source_licenses = { zh = "开源许可", en = "Open source licenses" }
-tailscale_about = { zh = "把你的设备连成一个私人网络，在外面也能访问。各设备登录同一个 Tailscale 账号", en = "Connects your devices in a private network that works from anywhere. Log in to the same Tailscale account on each" }
-tailscale_start_login = { zh = "启动 VPN 并登录", en = "start the VPN and log in" }
+windows_license_terms = { zh = "Rivulet 和 Windows 组件", en = "Rivulet and Windows components", ru = "Компоненты Rivulet и Windows" }
+open_source_licenses = { zh = "开源许可", en = "Open source licenses", ru = "Лицензии ПО с открытым исходным кодом" }
+tailscale_about = { zh = "把你的设备连成一个私人网络，在外面也能访问。各设备登录同一个 Tailscale 账号", en = "Connects your devices in a private network that works from anywhere. Log in to the same Tailscale account on each", ru = "Объединяет устройства в частную сеть с доступом откуда угодно. На каждом устройстве войдите в одну и ту же учётную запись Tailscale" }
+tailscale_start_login = { zh = "启动 VPN 并登录", en = "start the VPN and log in", ru = "Включить VPN и войти" }
 # Asked before an endpoint is taken out; {type} is Tailscale or WireGuard.
-endpoint_remove = { zh = "删除 {type}「{endpoint}」？", en = "delete {type} {endpoint}?" }
+endpoint_remove = { zh = "删除 {type}「{endpoint}」？", en = "delete {type} {endpoint}?", ru = "Удалить {type} «{endpoint}»?" }
 # A node tapped in a group that picks its own: how it does, by the group's type.
-group_picks_urltest = { zh = "「{group}」自动用最快的节点", en = "{group} uses the fastest node by itself" }
-group_picks_fallback = { zh = "「{group}」自动用排在最前、能连上的节点", en = "{group} uses the first node that works by itself" }
+group_picks_urltest = { zh = "「{group}」自动用最快的节点", en = "{group} uses the fastest node by itself", ru = "В группе {group} автоматически выбирается самый быстрый узел" }
+group_picks_fallback = { zh = "「{group}」自动用排在最前、能连上的节点", en = "{group} uses the first node that works by itself", ru = "В группе {group} автоматически выбирается первый доступный узел" }
 # A site or domain sent another way: the choice after 30 分钟, 1 小时 and 1 天 that goes into the
 # configuration, and what is told once it is done, with 撤销 after a temporary one.
-reroute_always = { zh = "一直这样", en = "always" }
+reroute_always = { zh = "一直这样", en = "always", ru = "Всегда" }
 # How much of it the change is for: the one host, a domain, a site of several domains, an app.
-reroute_exact = { zh = "只有 {host}", en = "only {host}" }
-reroute_domain = { zh = "{domain} 和它的子域名", en = "{domain} and its subdomains" }
-reroute_site = { zh = "{site} 用到的所有域名", en = "every domain of {site}" }
-reroute_app = { zh = "{app} 的所有连接", en = "every connection of {app}" }
-rerouted = { zh = "{target} 改走 {outbound}，{duration}后换回", en = "{target} goes by {outbound} for {duration}" }
-rerouted_always = { zh = "以后 {target} 都走 {outbound}", en = "{target} goes by {outbound} from now on" }
-reroute_blocked = { zh = "拦截 {target}，{duration}后放行", en = "{target} is blocked for {duration}" }
-reroute_blocked_always = { zh = "以后都拦截 {target}", en = "{target} is blocked from now on" }
+reroute_exact = { zh = "只有 {host}", en = "only {host}", ru = "Только {host}" }
+reroute_domain = { zh = "{domain} 和它的子域名", en = "{domain} and its subdomains", ru = "{domain} и его поддомены" }
+reroute_site = { zh = "{site} 用到的所有域名", en = "every domain of {site}", ru = "Все домены сайта {site}" }
+reroute_app = { zh = "{app} 的所有连接", en = "every connection of {app}", ru = "Все подключения приложения {app}" }
+rerouted = { zh = "{target} 改走 {outbound}，{duration}后换回", en = "{target} goes by {outbound} for {duration}", ru = "На время {duration} трафик для {target} пойдёт через {outbound}" }
+rerouted_always = { zh = "以后 {target} 都走 {outbound}", en = "{target} goes by {outbound} from now on", ru = "Теперь трафик для {target} идёт через {outbound}" }
+reroute_blocked = { zh = "拦截 {target}，{duration}后放行", en = "{target} is blocked for {duration}", ru = "Блокировка {target} на {duration}" }
+reroute_blocked_always = { zh = "以后都拦截 {target}", en = "{target} is blocked from now on", ru = "Теперь трафик для {target} заблокирован" }
 # What a configuration has more, less or otherwise than the one in use, by name.
-compare_more = { zh = "多 {names}", en = "more: {names}" }
-compare_less = { zh = "少 {names}", en = "less: {names}" }
-compare_other = { zh = "不同 {names}", en = "different: {names}" }
-compare_order = { zh = "顺序不同", en = "in another order" }
-compare_differs = { zh = "不同", en = "different" }
+compare_more = { zh = "多 {names}", en = "more: {names}", ru = "Добавлено: {names}" }
+compare_less = { zh = "少 {names}", en = "less: {names}", ru = "Удалено: {names}" }
+compare_other = { zh = "不同 {names}", en = "different: {names}", ru = "Изменено: {names}" }
+compare_order = { zh = "顺序不同", en = "in another order", ru = "Изменён порядок" }
+compare_differs = { zh = "不同", en = "different", ru = "Есть отличия" }
 # What a version of the configuration changed, in its history. {what} is what a rule is about: its
 # name, else the domains, rule set or the like it is for.
-history_switched = { zh = "换成「{profile}」", en = "switched to {profile}" }
-history_overlay_undone = { zh = "撤销「{note}」", en = "undid: {note}" }
-history_overlay_expired = { zh = "「{note}」到期", en = "expired: {note}" }
-history_rule_to = { zh = "{what} 改走 {outbound}", en = "{what} goes by {outbound}" }
-history_rule_blocked = { zh = "拦截 {what}", en = "{what} is blocked" }
-history_rule_modified = { zh = "改了 {what} 的规则", en = "changed the rule for {what}" }
-history_rule_removed = { zh = "去掉 {what} 的规则", en = "removed the rule for {what}" }
-history_rule_enabled = { zh = "启用 {what} 的规则", en = "enabled the rule for {what}" }
-history_rule_disabled = { zh = "停用 {what} 的规则", en = "disabled the rule for {what}" }
+history_switched = { zh = "换成「{profile}」", en = "switched to {profile}", ru = "Выбрана конфигурация «{profile}»" }
+history_overlay_undone = { zh = "撤销「{note}」", en = "undid: {note}", ru = "Отменено: {note}" }
+history_overlay_expired = { zh = "「{note}」到期", en = "expired: {note}", ru = "Срок действия истёк: {note}" }
+history_rule_to = { zh = "{what} 改走 {outbound}", en = "{what} goes by {outbound}", ru = "Трафик для «{what}» идёт через {outbound}" }
+history_rule_blocked = { zh = "拦截 {what}", en = "{what} is blocked", ru = "Трафик для «{what}» заблокирован" }
+history_rule_modified = { zh = "改了 {what} 的规则", en = "changed the rule for {what}", ru = "Изменено правило для «{what}»" }
+history_rule_removed = { zh = "去掉 {what} 的规则", en = "removed the rule for {what}", ru = "Удалено правило для «{what}»" }
+history_rule_enabled = { zh = "启用 {what} 的规则", en = "enabled the rule for {what}", ru = "Включено правило для «{what}»" }
+history_rule_disabled = { zh = "停用 {what} 的规则", en = "disabled the rule for {what}", ru = "Отключено правило для «{what}»" }
 # A rule without a name that says no more than a combination of conditions.
-history_rule_some = { zh = "部分连接", en = "some connections" }
+history_rule_some = { zh = "部分连接", en = "some connections", ru = "Часть подключений" }
 # In place of the ones above, when there are many.
-history_rules_added = { zh = "加了 {count} 条规则", en = "added {count} rules" }
-history_rules_modified = { zh = "改了 {count} 条规则", en = "changed {count} rules" }
-history_rules_removed = { zh = "去掉 {count} 条规则", en = "removed {count} rules" }
-history_rules_enabled = { zh = "启用 {count} 条规则", en = "enabled {count} rules" }
-history_rules_disabled = { zh = "停用 {count} 条规则", en = "disabled {count} rules" }
-history_rule_note = { zh = "改了第 {first} 条规则的注释", en = "changed the comment on rule {first}" }
-history_rule_heading = { zh = "改了第 {first} 至 {last} 条规则的小标题", en = "changed the heading of rules {first}–{last}" }
-history_rule_footer = { zh = "改了第 {first} 至 {last} 条规则下面的注释", en = "changed the comment below rules {first}–{last}" }
-history_rules_moved = { zh = "规则顺序变了", en = "changed the order of the rules" }
-history_final = { zh = "默认去向改为 {outbound}", en = "the default is now {outbound}" }
+history_rules_added = { zh = "加了 {count} 条规则", en = "added {count} rules", ru = "Добавлено правил: {count}" }
+history_rules_modified = { zh = "改了 {count} 条规则", en = "changed {count} rules", ru = "Изменено правил: {count}" }
+history_rules_removed = { zh = "去掉 {count} 条规则", en = "removed {count} rules", ru = "Удалено правил: {count}" }
+history_rules_enabled = { zh = "启用 {count} 条规则", en = "enabled {count} rules", ru = "Включено правил: {count}" }
+history_rules_disabled = { zh = "停用 {count} 条规则", en = "disabled {count} rules", ru = "Отключено правил: {count}" }
+history_rule_note = { zh = "改了第 {first} 条规则的注释", en = "changed the comment on rule {first}", ru = "Изменён комментарий к правилу №{first}" }
+history_rule_heading = { zh = "改了第 {first} 至 {last} 条规则的小标题", en = "changed the heading of rules {first}–{last}", ru = "Изменён заголовок правил {first}–{last}" }
+history_rule_footer = { zh = "改了第 {first} 至 {last} 条规则下面的注释", en = "changed the comment below rules {first}–{last}", ru = "Изменён комментарий после правил {first}–{last}" }
+history_rules_moved = { zh = "规则顺序变了", en = "changed the order of the rules", ru = "Изменён порядок правил" }
+history_final = { zh = "默认去向改为 {outbound}", en = "the default is now {outbound}", ru = "Теперь по умолчанию используется {outbound}" }
 # Where nodes come from; the second wording is for one whose nodes are not here yet.
-history_source_added = { zh = "加了「{name}」的 {count} 个节点", en = "added {count} nodes from {name}" }
-"history_source_added/unknown" = { zh = "加了「{name}」", en = "added {name}" }
-history_source_removed = { zh = "去掉「{name}」的 {count} 个节点", en = "removed {count} nodes from {name}" }
-"history_source_removed/unknown" = { zh = "去掉「{name}」", en = "removed {name}" }
-history_source_modified = { zh = "改了「{name}」", en = "changed {name}" }
+history_source_added = { zh = "加了「{name}」的 {count} 个节点", en = "added {count} nodes from {name}", ru = "Из «{name}» добавлено узлов: {count}" }
+"history_source_added/unknown" = { zh = "加了「{name}」", en = "added {name}", ru = "Добавлено «{name}»" }
+history_source_removed = { zh = "去掉「{name}」的 {count} 个节点", en = "removed {count} nodes from {name}", ru = "Из «{name}» удалено узлов: {count}" }
+"history_source_removed/unknown" = { zh = "去掉「{name}」", en = "removed {name}", ru = "Удалено «{name}»" }
+history_source_modified = { zh = "改了「{name}」", en = "changed {name}", ru = "Изменено «{name}»" }
