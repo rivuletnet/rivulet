@@ -13,6 +13,7 @@ pub mod event;
 pub mod firewall;
 pub mod fs;
 pub mod net;
+pub mod pipe;
 pub mod power;
 pub mod process;
 pub mod proxy;
