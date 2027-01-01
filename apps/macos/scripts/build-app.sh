@@ -99,7 +99,9 @@ done
 mkdir -p "$app/Contents/Resources/examples"
 cp "$root"/examples/*.jsonc "$app/Contents/Resources/examples/"
 # The documentation `rivulet --help` points at.
-cp -R "$root/docs" "$app/Contents/Resources/docs"
+# Keep the site builder and its local cache out of the app.
+mkdir -p "$app/Contents/Resources/docs"
+cp -R "$root/docs/"* "$app/Contents/Resources/docs/"
 
 if [ "${RIVULET_NO_KERNEL:-}" != 1 ]; then
     # The kernel's build identifier, computed as crates/cli/build.rs does and passed to it,
