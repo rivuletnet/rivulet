@@ -138,12 +138,13 @@ impl StackConfig {
         self
     }
 
-    /// A tunnel dialer has a remote TCP peer. Let a busy flow use up
-    /// to half the compact receive budget without raising the shared
-    /// limit or the initial window on new connections.
+    /// A tunnel dialer has a remote TCP peer. Let an active flow borrow
+    /// idle capacity for a full flight, keeping the shared budgets,
+    /// fair sharing and initial receive window unchanged.
     pub fn with_compact_tunnel_memory(self) -> Self {
         let mut config = self.with_compact_memory();
         config.tcp.recv_buffer_max = config.tcp.recv_buffer_total / 2;
+        config.tcp.send_buffer = config.tcp.send_buffer_total * 3 / 4;
         config
     }
 
