@@ -498,9 +498,13 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
         get
         {
             // To what follows another device's configuration only that one's groups can be added to; a source has its own besides.
-            var there = store.Followed ? store.Groups.Except(store.Summary.Subscriptions).ToList() : DeviceShape.List(store.Summary.Config, "groups").Select(g => DeviceShape.Text(g, "name")).OfType<string>().ToList();
-            string? own = Result?.Url is { } url ? ImportPlan.SourceName(store.Taken, url, Result.Called) : store.Followed ? null : ImportPlan.Unique(ImportPlan.NewGroup, there.ToHashSet());
-            return own is null ? there : [own, .. there];
+            if (store.Config is not { } view || Result is not { } found) return [];
+            var file = EditDesk.Base(view).File.Config;
+            var there = store.Followed ? store.Groups.Except(store.Summary.Subscriptions) : DeviceShape.List(file, "groups").Select(g => DeviceShape.Text(g, "name")).OfType<string>();
+            var taken = Taking(view);
+            string? own = found.Url is { } url ? ImportPlan.SourceName(taken, url, found.Called)
+                : store.Followed ? null : ImportPlan.GroupName(ImportPlan.NewGroup, found.Nodes, taken);
+            return own is null ? [.. there] : [own, .. there];
         }
     }
 
@@ -521,7 +525,7 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
     private string? _provider;
 
     /// <summary>The names nothing new can have in a file, the one its provider's nodes get among them once the configuration is the user's own.</summary>
-    private HashSet<string> Taking(JsonElement file) => [.. ComponentChange.Names(file), .. store.Followed ? store.Taken : [], .. _provider is null ? Array.Empty<string>() : [_provider]];
+    private HashSet<string> Taking(ConfigView view) => [.. ComponentChange.Names(view.File.Config), .. ComponentChange.Names(view.Config), .. _provider is null ? Array.Empty<string>() : [_provider]];
 
     public void Clear()
     {
@@ -742,7 +746,7 @@ public sealed class ImportModel(KernelStore store, string? into = null, IShare? 
     private string Adding(Found found, string group, ConfigView view)
     {
         var file = EditDesk.Base(view).File.Config;
-        return found.Url is { } url ? ImportPlan.AddSource(file, url, group, Taking(file), found.Called, into is not null) : ImportPlan.AddNodes(file, found.Nodes, group, Taking(file), into is null);
+        return found.Url is { } url ? ImportPlan.AddSource(file, url, group, Taking(view), found.Called, into is not null) : ImportPlan.AddNodes(file, found.Nodes, group, Taking(view), into is null);
     }
 
     /// <summary>The provider's configuration stays as it is.</summary>

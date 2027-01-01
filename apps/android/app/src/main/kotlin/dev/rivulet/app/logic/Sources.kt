@@ -373,17 +373,16 @@ object ImportPlan {
     }
 
     /** The name of a new group that takes nodes from text. */
-    val NEW_GROUP: String get() = Phrase.kind("node")
+    const val NEW_GROUP = "导入的节点"
 
     /** The name of the rule that sends private addresses direct. */
     const val PRIVATE_RULE = "私有地址"
 
-    /**
-     * Adds nodes to [base], what a change is made to ([ChangeBase]): they
-     * go into [group] (an existing group, the new source's own group, or a new one), all traffic
-     * goes to it, and private addresses go direct. Unless it [routes], where traffic goes stays as
-     * it is.
-     */
+    /** Reserve the group before numbering duplicates, without taking a name from a link. */
+    private fun groupName(name: String, added: Nodes.List, taken: Set<String>) =
+        ComponentCheck.uniqueName(name, taken + added.nodes.mapNotNull(Profile::name))
+
+    /** Only start routing through the chosen group in a configuration without routing decisions. */
     fun addNodes(base: JsonElement, nodes: Nodes, group: String, catalog: Catalog, routes: Boolean = true): JsonElement {
         val o = (base as? JsonObject).orEmpty().toMutableMap()
         o.remove("managed")
@@ -392,6 +391,8 @@ object ImportPlan {
         val subscriptions = base["subscriptions"].array.orEmpty().toMutableList()
         val taken = Profile.names(base).toMutableSet()
         val members = mutableListOf<String>()
+        val i = groups.indexOfFirst { Profile.name(it) == group }
+        val target = if (i < 0 && nodes is Nodes.List) groupName(group, nodes, taken).also { taken += it } else group
         when (nodes) {
             is Nodes.Source -> {
                 subscriptions += JsonObject(mapOf("type" to JsonPrimitive("remote"), "name" to JsonPrimitive(nodes.name), "url" to JsonPrimitive(nodes.url)))
@@ -405,7 +406,6 @@ object ImportPlan {
                 members += name
             }
         }
-        val i = groups.indexOfFirst { Profile.name(it) == group }
         if (i >= 0) {
             val g = groups[i] as JsonObject
             groups[i] = when (nodes) {
@@ -414,29 +414,28 @@ object ImportPlan {
             }
         } else if (nodes is Nodes.List) {
             // A group without `type` is a manual selector, as a new group on the nodes page.
-            groups += JsonObject(mapOf("name" to JsonPrimitive(group), "members" to JsonArray(members.map(::JsonPrimitive))))
+            groups += JsonObject(mapOf("name" to JsonPrimitive(target), "members" to JsonArray(members.map(::JsonPrimitive))))
         }
         if (list.isEmpty()) o.remove("nodes") else o["nodes"] = JsonArray(list)
         if (groups.isEmpty()) o.remove("groups") else o["groups"] = JsonArray(groups)
         if (subscriptions.isEmpty()) o.remove("subscriptions") else o["subscriptions"] = JsonArray(subscriptions)
-        if (!routes) return JsonObject(o)
+        if (!routes || Profile.rules(base).isNotEmpty() || (Profile.final(base) ?: "direct") != "direct") return JsonObject(o)
         // `direct` is built in unless something else took the name.
         val direct = list.firstOrNull { catalog.role(it["type"].string.orEmpty()) == Catalog.Role.Direct }?.let(Profile::name)
             ?: "direct".takeIf { it !in taken }
-        val rules = Profile.rules(base).toMutableList()
-        if (direct != null && rules.none { it["ip_is_private"] == JsonPrimitive(true) }) {
-            rules.add(0, JsonObject(mapOf("name" to JsonPrimitive(PRIVATE_RULE), "ip_is_private" to JsonPrimitive(true), "to" to JsonPrimitive(direct))))
+        if (direct != null) {
+            val rule = JsonObject(mapOf("name" to JsonPrimitive(PRIVATE_RULE), "ip_is_private" to JsonPrimitive(true), "to" to JsonPrimitive(direct)))
+            o["rules"] = JsonArray(listOf(rule))
         }
-        if (rules.isEmpty()) o.remove("rules") else o["rules"] = JsonArray(rules)
-        o["final"] = JsonPrimitive(group)
+        o["final"] = JsonPrimitive(target)
         return JsonObject(o)
     }
 
     /** The groups nodes can go into: the new source's own group first (or a new group for nodes
      * from text), then the existing ones. */
-    fun groupChoices(nodes: Nodes, existing: kotlin.collections.List<String>): kotlin.collections.List<String> = when (nodes) {
+    fun groupChoices(nodes: Nodes, existing: List<String>, taken: Set<String>): List<String> = when (nodes) {
         is Nodes.Source -> listOf(nodes.name) + existing.filter { it != nodes.name }
-        is Nodes.List -> listOf(ComponentCheck.uniqueName(NEW_GROUP, existing.toSet())) + existing
+        is Nodes.List -> listOf(groupName(NEW_GROUP, nodes, taken + existing)) + existing
     }
 
     private val WHOLE_ADDRESS = Regex("""https?://(?:[^\s/?#@]*@)?(?:\[[0-9a-f:.]+]|[^\s/?#@:\[\]]+)(?::\d{1,5})?(?:[/?#]\S*)?""", RegexOption.IGNORE_CASE)
@@ -506,7 +505,7 @@ object ImportPlan {
     fun profileName(file: String, taken: Set<String>): String {
         var base = file.substringBeforeLast('.').filter { it !in "/\\:\n\r" }.trim().trimStart('.')
         while (base.toByteArray().size > 90) base = base.dropLast(1)
-        if (base.isEmpty() || base == "默认") base = tr(S.imported_configuration)
+        if (base.isEmpty() || base == "默认") base = "导入的配置"
         var name = base
         var n = 2
         while (name in taken) name = "$base ${n++}"

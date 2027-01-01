@@ -128,7 +128,7 @@ struct MacImport: View {
                             }
                             if !model.there {
                                 Divider()
-                                Picker(model.into == nil ? L("加入组并设为默认出口") : L("加入组"), selection: $model.group) {
+                                Picker(model.setsRoute ? L("加入组并设为默认出口") : L("加入组"), selection: $model.group) {
                                     ForEach(model.groupChoices, id: \.self) { Text($0).tag($0) }
                                 }
                             }

@@ -130,19 +130,7 @@ public enum ImportPlan {
     /// A configuration's name from a file's: no extension, none of / \\ : or a leading
     /// dot, at most 100 bytes, and not one of `taken`.
     public static func profileName(for file: URL, taken: Set<String>) -> String {
-        var base = file.deletingPathExtension().lastPathComponent
-            .filter { !"/\\:".contains($0) && !$0.isNewline }
-            .trimmingCharacters(in: .whitespaces)
-        while base.hasPrefix(".") { base.removeFirst() }
-        while base.utf8.count > 90 { base.removeLast() }
-        if base.isEmpty || base == "默认" { base = L("导入的配置") }
-        var name = base
-        var n = 2
-        while taken.contains(name) {
-            name = "\(base) \(n)"
-            n += 1
-        }
-        return name
+        profileName(file.deletingPathExtension().lastPathComponent, taken: taken)
     }
 
     /// Skipped items with their reasons, geographic rules included once; `nodesOnly` leaves out
@@ -226,7 +214,7 @@ public enum ImportPlan {
     }
 
     /// The name of a new group that takes nodes from text.
-    public static let newGroup = TextTable.text(.objectKind, "node")
+    public static let newGroup = "导入的节点"
 
     /// A name for a node source not taken by anything else: what its provider calls it
     /// (`called`), or from its address the host's main label (`airport` for
@@ -276,14 +264,14 @@ public enum ImportPlan {
 
     /// A configuration's name from `base`: none of / \\ : or a leading dot, short enough for
     /// a file, and not one of `taken`. 默认, or nothing left, becomes `fallback`.
-    public static func profileName(_ base: String, taken: Set<String>, fallback: String = L("导入的配置")) -> String {
+    public static func profileName(_ base: String, taken: Set<String>, fallback: String = "") -> String {
         func clean(_ s: String) -> String {
             var s = s.filter { !"/\\:".contains($0) && !$0.isNewline }.trimmingCharacters(in: .whitespaces)
             while s.hasPrefix(".") { s.removeFirst() }
             while s.utf8.count > 90 { s.removeLast() }
             return s == "默认" ? "" : s
         }
-        let base = [clean(base), clean(fallback)].first { !$0.isEmpty } ?? L("导入的配置")
+        let base = [clean(base), clean(fallback)].first { !$0.isEmpty } ?? "导入的配置"
         var name = base
         var n = 2
         while taken.contains(name) {
@@ -293,11 +281,18 @@ public enum ImportPlan {
         return name
     }
 
-    /// Adds nodes to `base` (the file, or the configuration in effect when it is managed):
-    /// the nodes go into `group` (an existing group, the new source's own group, or a new
-    /// one), all traffic goes to it, and private addresses go direct (they can never be
-    /// reached through a remote proxy), the rule shown like any other. Unless it `routes`, where
-    /// traffic goes stays as it is.
+    /// Keep names from links intact. Reserve the new group before numbering duplicate nodes.
+    private static func groupName(_ name: String, for added: [JSONValue], taken: Set<String>) -> String {
+        unique(name, taken: taken.union(added.compactMap(Profile.name)))
+    }
+
+    /// Only a configuration without routing decisions can start using the imported group.
+    static func canRoute(_ base: JSONValue) -> Bool {
+        Profile.rules(base).isEmpty && (Profile.final(base) ?? "direct") == "direct"
+    }
+
+    /// Adds nodes to the chosen group. When starting an unrouted configuration, send private
+    /// addresses direct and everything else to that group.
     public static func addNodes(_ base: JSONValue, nodes: Nodes, group: String, catalog: Catalog, routes: Bool = true) -> JSONValue {
         var o = base.objectValue ?? [:]
         o["managed"] = nil
@@ -305,12 +300,17 @@ public enum ImportPlan {
         var groups = Profile.groups(base)
         var subscriptions = base["subscriptions"]?.arrayValue ?? []
         var taken = names(base)
+        var group = group
         var memberNames: [String] = []
         switch nodes {
         case .source(let name, let url):
             subscriptions.append(.object(["type": .string("remote"), "name": .string(name), "url": .string(url)]))
             taken.insert(name)
         case .list(let added):
+            if Profile.group(group, in: base) == nil {
+                group = groupName(group, for: added, taken: taken)
+                taken.insert(group)
+            }
             for case .object(var n) in added {
                 let name = unique(n["name"]?.stringValue ?? "node", taken: taken)
                 taken.insert(name)
@@ -335,15 +335,13 @@ public enum ImportPlan {
         o["nodes"] = list.isEmpty ? nil : .array(list)
         o["groups"] = groups.isEmpty ? nil : .array(groups)
         o["subscriptions"] = subscriptions.isEmpty ? nil : .array(subscriptions)
-        if !routes { return .object(o) }
+        guard routes, canRoute(base) else { return .object(o) }
         // `direct` is built in unless something else took the name.
         let direct = list.first { catalog.role($0["type"]?.stringValue ?? "") == .direct }.flatMap(Profile.name)
             ?? (taken.contains("direct") ? nil : "direct")
-        var rules = Profile.rules(base)
-        if let direct, !rules.contains(where: { $0["ip_is_private"] == .bool(true) }) {
-            rules.insert(.object(["name": .string(privateRule), "ip_is_private": .bool(true), "to": .string(direct)]), at: 0)
+        if let direct {
+            o["rules"] = .array([.object(["name": .string(privateRule), "ip_is_private": .bool(true), "to": .string(direct)])])
         }
-        o["rules"] = rules.isEmpty ? nil : .array(rules)
         o["final"] = .string(group)
         return .object(o)
     }
@@ -374,10 +372,10 @@ public enum ImportPlan {
 
     /// The groups nodes can go into: the new source's own group first (or a new group for
     /// nodes from text), then the existing ones.
-    public static func groupChoices(nodes: Nodes, existing: [String]) -> [String] {
+    public static func groupChoices(nodes: Nodes, existing: [String], taken: Set<String>) -> [String] {
         switch nodes {
         case .source(let name, _): [name] + existing.filter { $0 != name }
-        case .list: [unique(newGroup, taken: Set(existing))] + existing
+        case .list(let added): [groupName(newGroup, for: added, taken: taken.union(existing))] + existing
         }
     }
 }
