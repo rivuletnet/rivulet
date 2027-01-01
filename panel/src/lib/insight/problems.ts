@@ -66,16 +66,12 @@ export function title(p: InsightProblem, names: Names): string {
 
 // Compact labels are independent phrases. A full title may put the subject last.
 export function said(condition: InsightCondition, of: Axis): string {
-  switch (condition) {
-    case 'fine':
-      return tr('正常', 'Normal', 'Норма');
-    case 'slow':
-      return tr(text.word['insight_state.slower'] ?? condition, 'Slow', 'Медленно');
-    case 'failing':
-      return of === 'site'
-        ? tr(text.word['probe.fails'] ?? condition, 'Unavailable', 'Недоступен')
-        : tr(text.reason['latency.connect'] ?? condition, 'Unreachable', 'Нет связи');
-  }
+  if (condition === 'fine') return tr('正常', 'Normal', 'Норма');
+  return (
+    text.problemState[`${condition}/${of === 'site' ? 'site' : 'node'}`] ??
+    text.problemState[condition] ??
+    condition
+  );
 }
 
 export const legName = (leg: InsightLeg): string => text.leg[leg] ?? leg;

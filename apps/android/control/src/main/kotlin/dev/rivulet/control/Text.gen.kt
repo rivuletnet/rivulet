@@ -90,6 +90,14 @@ object TextTable {
             else -> Zh.problem
         }
 
+    /** 洞察里的问题，已显示对象时的短状态 */
+    val problemState: Map<String, String>
+        get() = when (language) {
+            "en" -> En.problemState
+            "ru" -> Ru.problemState
+            else -> Zh.problemState
+        }
+
     /** 时间花在哪一段 */
     val leg: Map<String, String>
         get() = when (language) {
@@ -633,6 +641,25 @@ object TextTable {
             "slow/unsure_lossy" to "{subject} 或本地网络丢包",
             "suspect_dns" to "{subject} DNS 答案可疑",
             "switched" to "{subject} 换了节点",
+        )
+        val problemState: Map<String, String> = mapOf(
+            "captive_portal" to "需要网页登录",
+            "capture_external" to "接管被别的程序改了",
+            "dns_failing" to "的 DNS 不回应",
+            "dns_slow" to "的 DNS 变慢",
+            "failing" to "连不上",
+            "failing/failing_more" to "失败变多",
+            "failing/site" to "打不开",
+            "failing/unsure_failing_more" to "或本地网络失败变多",
+            "ipv6_unreachable" to "IPv6 不通",
+            "mtu_blackhole" to "大包不通",
+            "quic_unreachable" to "QUIC 不通",
+            "slow" to "变慢",
+            "slow/lossy" to "丢包",
+            "slow/unsure" to "或本地网络变慢",
+            "slow/unsure_lossy" to "或本地网络丢包",
+            "suspect_dns" to "DNS 答案可疑",
+            "switched" to "换了节点",
         )
         val leg: Map<String, String> = mapOf(
             "broadband" to "宽带",
@@ -1450,6 +1477,25 @@ object TextTable {
             "suspect_dns" to "{subject}: suspect DNS answers",
             "switched" to "{subject} changed node",
         )
+        val problemState: Map<String, String> = mapOf(
+            "captive_portal" to "Web login required",
+            "capture_external" to "Capture changed by another program",
+            "dns_failing" to "DNS not responding",
+            "dns_slow" to "Slow DNS",
+            "failing" to "Unreachable",
+            "failing/failing_more" to "More failures",
+            "failing/site" to "Unavailable",
+            "failing/unsure_failing_more" to "More failures on node or local network",
+            "ipv6_unreachable" to "IPv6 unreachable",
+            "mtu_blackhole" to "Large packets lost",
+            "quic_unreachable" to "QUIC unreachable",
+            "slow" to "Slow",
+            "slow/lossy" to "Packet loss",
+            "slow/unsure" to "Slow node or local network",
+            "slow/unsure_lossy" to "Packet loss on node or local network",
+            "suspect_dns" to "Suspicious DNS answers",
+            "switched" to "Node changed",
+        )
         val leg: Map<String, String> = mapOf(
             "broadband" to "broadband",
             "broadband/slow" to "slow on the broadband line",
@@ -2265,6 +2311,25 @@ object TextTable {
             "slow/unsure_lossy" to "Потери пакетов на узле {subject} или в локальной сети",
             "suspect_dns" to "{subject} — подозрительные ответы DNS",
             "switched" to "{subject} — смена узла",
+        )
+        val problemState: Map<String, String> = mapOf(
+            "captive_portal" to "Требуется вход через браузер",
+            "capture_external" to "Перехват изменён другой программой",
+            "dns_failing" to "DNS не отвечает",
+            "dns_slow" to "DNS отвечает медленнее",
+            "failing" to "Нет связи",
+            "failing/failing_more" to "Участились сбои",
+            "failing/site" to "Недоступен",
+            "failing/unsure_failing_more" to "Участились сбои на узле или в локальной сети",
+            "ipv6_unreachable" to "IPv6 недоступен",
+            "mtu_blackhole" to "Потери крупных пакетов",
+            "quic_unreachable" to "QUIC недоступен",
+            "slow" to "Медленно",
+            "slow/lossy" to "Потери пакетов",
+            "slow/unsure" to "Замедление на узле или в локальной сети",
+            "slow/unsure_lossy" to "Потери пакетов на узле или в локальной сети",
+            "suspect_dns" to "Подозрительные ответы DNS",
+            "switched" to "Смена узла",
         )
         val leg: Map<String, String> = mapOf(
             "broadband" to "Канал провайдера",

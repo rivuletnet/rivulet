@@ -554,6 +554,26 @@ captive_portal = { zh = "{subject} 需要网页登录", en = "{subject} needs a 
 suspect_dns = { zh = "{subject} DNS 答案可疑", en = "{subject}: suspect DNS answers", ru = "{subject} — подозрительные ответы DNS" }
 capture_external = { zh = "接管被别的程序改了", en = "capture changed by another program", ru = "Другая программа изменила настройки перехвата трафика" }
 
+# Standalone labels where the subject is already shown. Same keys as [problem].
+[problem_state]
+slow = { zh = "变慢", en = "Slow", ru = "Медленно" }
+"slow/lossy" = { zh = "丢包", en = "Packet loss", ru = "Потери пакетов" }
+"slow/unsure" = { zh = "或本地网络变慢", en = "Slow node or local network", ru = "Замедление на узле или в локальной сети" }
+"slow/unsure_lossy" = { zh = "或本地网络丢包", en = "Packet loss on node or local network", ru = "Потери пакетов на узле или в локальной сети" }
+failing = { zh = "连不上", en = "Unreachable", ru = "Нет связи" }
+"failing/failing_more" = { zh = "失败变多", en = "More failures", ru = "Участились сбои" }
+"failing/unsure_failing_more" = { zh = "或本地网络失败变多", en = "More failures on node or local network", ru = "Участились сбои на узле или в локальной сети" }
+"failing/site" = { zh = "打不开", en = "Unavailable", ru = "Недоступен" }
+dns_slow = { zh = "的 DNS 变慢", en = "Slow DNS", ru = "DNS отвечает медленнее" }
+dns_failing = { zh = "的 DNS 不回应", en = "DNS not responding", ru = "DNS не отвечает" }
+switched = { zh = "换了节点", en = "Node changed", ru = "Смена узла" }
+ipv6_unreachable = { zh = "IPv6 不通", en = "IPv6 unreachable", ru = "IPv6 недоступен" }
+quic_unreachable = { zh = "QUIC 不通", en = "QUIC unreachable", ru = "QUIC недоступен" }
+mtu_blackhole = { zh = "大包不通", en = "Large packets lost", ru = "Потери крупных пакетов" }
+captive_portal = { zh = "需要网页登录", en = "Web login required", ru = "Требуется вход через браузер" }
+suspect_dns = { zh = "DNS 答案可疑", en = "Suspicious DNS answers", ru = "Подозрительные ответы DNS" }
+capture_external = { zh = "接管被别的程序改了", en = "Capture changed by another program", ru = "Перехват изменён другой программой" }
+
 # The part of the way a time is of; `/slow` says that a problem lies there, as far as the
 # evidence tells: a part, or a range of them. `{outbound}` is the node, `{subject}` the site.
 [leg]

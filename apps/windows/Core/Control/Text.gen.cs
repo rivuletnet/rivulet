@@ -95,6 +95,14 @@ public static class TextTable
         _ => Zh.Problem,
     };
 
+    /// <summary>洞察里的问题，已显示对象时的短状态</summary>
+    public static IReadOnlyDictionary<string, string> ProblemState => Language switch
+    {
+        "en" => En.ProblemState,
+        "ru" => Ru.ProblemState,
+        _ => Zh.ProblemState,
+    };
+
     /// <summary>时间花在哪一段</summary>
     public static IReadOnlyDictionary<string, string> Leg => Language switch
     {
@@ -649,6 +657,26 @@ public static class TextTable
             ["slow/unsure_lossy"] = "{subject} 或本地网络丢包",
             ["suspect_dns"] = "{subject} DNS 答案可疑",
             ["switched"] = "{subject} 换了节点",
+        };
+        public static readonly IReadOnlyDictionary<string, string> ProblemState = new Dictionary<string, string>
+        {
+            ["captive_portal"] = "需要网页登录",
+            ["capture_external"] = "接管被别的程序改了",
+            ["dns_failing"] = "的 DNS 不回应",
+            ["dns_slow"] = "的 DNS 变慢",
+            ["failing"] = "连不上",
+            ["failing/failing_more"] = "失败变多",
+            ["failing/site"] = "打不开",
+            ["failing/unsure_failing_more"] = "或本地网络失败变多",
+            ["ipv6_unreachable"] = "IPv6 不通",
+            ["mtu_blackhole"] = "大包不通",
+            ["quic_unreachable"] = "QUIC 不通",
+            ["slow"] = "变慢",
+            ["slow/lossy"] = "丢包",
+            ["slow/unsure"] = "或本地网络变慢",
+            ["slow/unsure_lossy"] = "或本地网络丢包",
+            ["suspect_dns"] = "DNS 答案可疑",
+            ["switched"] = "换了节点",
         };
         public static readonly IReadOnlyDictionary<string, string> Leg = new Dictionary<string, string>
         {
@@ -1482,6 +1510,26 @@ public static class TextTable
             ["suspect_dns"] = "{subject}: suspect DNS answers",
             ["switched"] = "{subject} changed node",
         };
+        public static readonly IReadOnlyDictionary<string, string> ProblemState = new Dictionary<string, string>
+        {
+            ["captive_portal"] = "Web login required",
+            ["capture_external"] = "Capture changed by another program",
+            ["dns_failing"] = "DNS not responding",
+            ["dns_slow"] = "Slow DNS",
+            ["failing"] = "Unreachable",
+            ["failing/failing_more"] = "More failures",
+            ["failing/site"] = "Unavailable",
+            ["failing/unsure_failing_more"] = "More failures on node or local network",
+            ["ipv6_unreachable"] = "IPv6 unreachable",
+            ["mtu_blackhole"] = "Large packets lost",
+            ["quic_unreachable"] = "QUIC unreachable",
+            ["slow"] = "Slow",
+            ["slow/lossy"] = "Packet loss",
+            ["slow/unsure"] = "Slow node or local network",
+            ["slow/unsure_lossy"] = "Packet loss on node or local network",
+            ["suspect_dns"] = "Suspicious DNS answers",
+            ["switched"] = "Node changed",
+        };
         public static readonly IReadOnlyDictionary<string, string> Leg = new Dictionary<string, string>
         {
             ["broadband"] = "broadband",
@@ -2313,6 +2361,26 @@ public static class TextTable
             ["slow/unsure_lossy"] = "Потери пакетов на узле {subject} или в локальной сети",
             ["suspect_dns"] = "{subject} — подозрительные ответы DNS",
             ["switched"] = "{subject} — смена узла",
+        };
+        public static readonly IReadOnlyDictionary<string, string> ProblemState = new Dictionary<string, string>
+        {
+            ["captive_portal"] = "Требуется вход через браузер",
+            ["capture_external"] = "Перехват изменён другой программой",
+            ["dns_failing"] = "DNS не отвечает",
+            ["dns_slow"] = "DNS отвечает медленнее",
+            ["failing"] = "Нет связи",
+            ["failing/failing_more"] = "Участились сбои",
+            ["failing/site"] = "Недоступен",
+            ["failing/unsure_failing_more"] = "Участились сбои на узле или в локальной сети",
+            ["ipv6_unreachable"] = "IPv6 недоступен",
+            ["mtu_blackhole"] = "Потери крупных пакетов",
+            ["quic_unreachable"] = "QUIC недоступен",
+            ["slow"] = "Медленно",
+            ["slow/lossy"] = "Потери пакетов",
+            ["slow/unsure"] = "Замедление на узле или в локальной сети",
+            ["slow/unsure_lossy"] = "Потери пакетов на узле или в локальной сети",
+            ["suspect_dns"] = "Подозрительные ответы DNS",
+            ["switched"] = "Смена узла",
         };
         public static readonly IReadOnlyDictionary<string, string> Leg = new Dictionary<string, string>
         {

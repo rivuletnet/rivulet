@@ -102,6 +102,15 @@ public enum TextTable {
         }
     }
 
+    /// 洞察里的问题，已显示对象时的短状态
+    public static var problemState: [String: String] {
+        switch language {
+        case "en": En.problemState
+        case "ru": Ru.problemState
+        default: Zh.problemState
+        }
+    }
+
     /// 时间花在哪一段
     public static var leg: [String: String] {
         switch language {
@@ -650,6 +659,25 @@ public enum TextTable {
             "slow/unsure_lossy": "{subject} 或本地网络丢包",
             "suspect_dns": "{subject} DNS 答案可疑",
             "switched": "{subject} 换了节点",
+        ]
+        static let problemState: [String: String] = [
+            "captive_portal": "需要网页登录",
+            "capture_external": "接管被别的程序改了",
+            "dns_failing": "的 DNS 不回应",
+            "dns_slow": "的 DNS 变慢",
+            "failing": "连不上",
+            "failing/failing_more": "失败变多",
+            "failing/site": "打不开",
+            "failing/unsure_failing_more": "或本地网络失败变多",
+            "ipv6_unreachable": "IPv6 不通",
+            "mtu_blackhole": "大包不通",
+            "quic_unreachable": "QUIC 不通",
+            "slow": "变慢",
+            "slow/lossy": "丢包",
+            "slow/unsure": "或本地网络变慢",
+            "slow/unsure_lossy": "或本地网络丢包",
+            "suspect_dns": "DNS 答案可疑",
+            "switched": "换了节点",
         ]
         static let leg: [String: String] = [
             "broadband": "宽带",
@@ -1467,6 +1495,25 @@ public enum TextTable {
             "suspect_dns": "{subject}: suspect DNS answers",
             "switched": "{subject} changed node",
         ]
+        static let problemState: [String: String] = [
+            "captive_portal": "Web login required",
+            "capture_external": "Capture changed by another program",
+            "dns_failing": "DNS not responding",
+            "dns_slow": "Slow DNS",
+            "failing": "Unreachable",
+            "failing/failing_more": "More failures",
+            "failing/site": "Unavailable",
+            "failing/unsure_failing_more": "More failures on node or local network",
+            "ipv6_unreachable": "IPv6 unreachable",
+            "mtu_blackhole": "Large packets lost",
+            "quic_unreachable": "QUIC unreachable",
+            "slow": "Slow",
+            "slow/lossy": "Packet loss",
+            "slow/unsure": "Slow node or local network",
+            "slow/unsure_lossy": "Packet loss on node or local network",
+            "suspect_dns": "Suspicious DNS answers",
+            "switched": "Node changed",
+        ]
         static let leg: [String: String] = [
             "broadband": "broadband",
             "broadband/slow": "slow on the broadband line",
@@ -2282,6 +2329,25 @@ public enum TextTable {
             "slow/unsure_lossy": "Потери пакетов на узле {subject} или в локальной сети",
             "suspect_dns": "{subject} — подозрительные ответы DNS",
             "switched": "{subject} — смена узла",
+        ]
+        static let problemState: [String: String] = [
+            "captive_portal": "Требуется вход через браузер",
+            "capture_external": "Перехват изменён другой программой",
+            "dns_failing": "DNS не отвечает",
+            "dns_slow": "DNS отвечает медленнее",
+            "failing": "Нет связи",
+            "failing/failing_more": "Участились сбои",
+            "failing/site": "Недоступен",
+            "failing/unsure_failing_more": "Участились сбои на узле или в локальной сети",
+            "ipv6_unreachable": "IPv6 недоступен",
+            "mtu_blackhole": "Потери крупных пакетов",
+            "quic_unreachable": "QUIC недоступен",
+            "slow": "Медленно",
+            "slow/lossy": "Потери пакетов",
+            "slow/unsure": "Замедление на узле или в локальной сети",
+            "slow/unsure_lossy": "Потери пакетов на узле или в локальной сети",
+            "suspect_dns": "Подозрительные ответы DNS",
+            "switched": "Смена узла",
         ]
         static let leg: [String: String] = [
             "broadband": "Канал провайдера",

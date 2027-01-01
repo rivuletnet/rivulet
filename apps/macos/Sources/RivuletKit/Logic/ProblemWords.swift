@@ -34,22 +34,21 @@ package struct ProblemWords {
     }
 
     /// `tokyo-naive 变慢`, `GitHub 打不开`. Only the name for a kind newer than this app.
-    package var title: String { phrase.map { TextTable.fill($0, ["subject": object]) } ?? object }
+    package var title: String { phrase(in: .problem).map { TextTable.fill($0, ["subject": object]) } ?? object }
 
     /// `变慢`, `打不开`: the title where the name already stands.
-    package var state: String? { phrase.map(Self.state) }
+    package var state: String? { phrase(in: .problemState) }
 
     /// The one the kernel names in `text`; by its kind for one of an earlier version.
-    private var phrase: String? {
-        problem.text.flatMap { $0.hasPrefix("problem.") ? TextTable.problem[String($0.dropFirst("problem.".count))] : nil }
-            ?? Self.phrase(problem.kind.rawValue, of: problem.object.kind)
+    private func phrase(in family: TextTable.Family) -> String? {
+        let words = family.phrases
+        return problem.text.flatMap { $0.hasPrefix("problem.") ? words[String($0.dropFirst("problem.".count))] : nil }
+            ?? Self.phrase(problem.kind.rawValue, of: problem.object.kind, in: words)
     }
 
-    fileprivate static func phrase(_ kind: String, of object: ConclusionObjectKind) -> String? {
-        TextTable.problem[kind + "/" + object.rawValue] ?? TextTable.problem[kind]
+    fileprivate static func phrase(_ kind: String, of object: ConclusionObjectKind, in words: [String: String]) -> String? {
+        words[kind + "/" + object.rawValue] ?? words[kind]
     }
-
-    fileprivate static func state(_ phrase: String) -> String { phrase.replacingOccurrences(of: "{subject} ", with: "") }
 
     /// Where it lies, as far as the evidence tells: `慢在 tokyo-naive`. The title when it
     /// does not, or when this app has no words for it.
@@ -157,7 +156,7 @@ package struct ProblemWords {
         guard end == .superseded else { return TextTable.conclusionEnd[end.rawValue] }
         return problem.supersededBy.flatMap { part in
             let subject = name(of: part)
-            let title = Self.phrase(part.kind.rawValue, of: part.object.kind).map { TextTable.fill($0, ["subject": subject]) }
+            let title = Self.phrase(part.kind.rawValue, of: part.object.kind, in: TextTable.problem).map { TextTable.fill($0, ["subject": subject]) }
             return TextTable.phrase(.conclusionEnd, "superseded/by", ["problem": title ?? subject])
         }
     }
@@ -186,7 +185,7 @@ extension InsightLeg {
 extension InsightCondition {
     /// As the problem that makes it so is called.
     package func said(of axis: LinkKey.Axis) -> String {
-        ProblemWords.phrase(rawValue, of: axis == .site ? .site : .node).map(ProblemWords.state) ?? rawValue
+        ProblemWords.phrase(rawValue, of: axis == .site ? .site : .node, in: TextTable.problemState) ?? rawValue
     }
 }
 
