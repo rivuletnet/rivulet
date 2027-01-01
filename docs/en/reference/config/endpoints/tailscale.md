@@ -93,7 +93,7 @@ Advertised subnets and exit nodes usually require administrator approval. If the
 
 Devices on the same account can exchange files via Taildrop. See [File transfers](../../cli.md#file-transfers) for commands. Received files go to the inbox or `taildrop_directory`. Duplicate names get numbers to avoid overwriting. Point `taildrop_directory` to a personal directory and avoid system directories.
 
-On phones, choose Rivulet from another app's share menu to send files and use the app to retrieve received files. Windows currently cannot send files or retrieve them from the inbox. Set `taildrop_directory` to receive them.
+On phones, choose Rivulet from another app's share menu to send files and use the app to retrieve received files.
 
 ## Changing settings
 

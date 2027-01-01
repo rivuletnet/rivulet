@@ -93,7 +93,7 @@ Tailscale 端点使本机成为 tailnet 中的一台设备，与其他设备直�
 
 同一账号的设备可以通过 Taildrop 互相发送文件，命令见[收发文件](../../cli.md#收发文件)。收到的文件存入收件箱或 `taildrop_directory`，同名文件自动编号，不会覆盖。`taildrop_directory` 应指向自己的目录，不要使用系统目录。
 
-手机上可以从其他应用的分享菜单中选择 Rivulet 发送文件，也可以在 App 中取出收到的文件。Windows 目前不能发送文件，也不能从收件箱取出文件，接收时需要写明 `taildrop_directory`。
+手机上可以从其他应用的分享菜单中选择 Rivulet 发送文件，也可以在 App 中取出收到的文件。
 
 ## 修改设置
 

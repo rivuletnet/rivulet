@@ -162,7 +162,11 @@ Connection lists can change between pages. Deduplicate by `id`. `since_ms` and `
 
 ## Passing files
 
-`tailscale.file.send`, `tailscale.file.take`, and `update.take` do not accept paths. The caller opens the file and sends its descriptor with the first request bytes using Unix socket `SCM_RIGHTS`. This prevents the kernel from using its privileges to access files the caller cannot open. These methods are unavailable over HTTP.
+For `tailscale.file.send`, `tailscale.file.take`, and `update.take`, the caller opens the file. These methods do not accept paths and are unavailable over HTTP or through a remote device.
+
+On a Unix socket, pass the descriptor with the first bytes of the request using `SCM_RIGHTS`.
+
+On Windows, the two Taildrop methods accept a handle over a local named pipe. Put its integer value in `file_handle` at the top level of the request, alongside `method`. Open a regular disk file for synchronous I/O and keep it open until the reply arrives. Open it for reading to send a file, or create a writable file to receive one. The kernel checks the caller’s identity and permissions before duplicating the handle. This mechanism is unavailable for `update.take`.
 
 ## Version compatibility
 

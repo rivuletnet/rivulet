@@ -17,8 +17,8 @@ All platforms share one kernel and configuration format. Rules, nodes, DNS, endp
 | Graphical interface | App | App | [Web panel](panel.md) | App | App |
 | [Command line](../reference/cli.md) | Yes | Yes | Yes | Unavailable | Unavailable |
 | [Web panel](panel.md) | Yes | Yes | Yes | Unavailable | Unavailable |
-| Send Tailscale files | Yes | No | Yes | Yes | Yes |
-| [Receive Tailscale files](../reference/config/endpoints/tailscale.md#file-transfers) | Yes | Specify directory | Yes | Yes | Yes |
+| Send Tailscale files | Yes | Yes | Yes | Yes | Yes |
+| [Receive Tailscale files](../reference/config/endpoints/tailscale.md#file-transfers) | Yes | Yes | Yes | Yes | Yes |
 | [Allow viewing by other devices](devices.md#three-permissions) | Yes | Yes | Yes | Yes | Yes |
 | [Allow management or following](devices.md#three-permissions) | Yes | Yes | Yes | No | No |
 | [Follow a configuration](devices.md#following-a-configuration) | Yes | Yes | Yes | Yes | Yes |
@@ -37,7 +37,7 @@ The Windows app can display the current Wi-Fi name or wired network profile name
 
 On macOS both the system proxy and TUN require root, provided by the service installed by the app. On Windows the system proxy affects only the current user and needs no administrator access. TUN does. Linux uses the CLI for installation and management, with an optional web panel.
 
-On Windows only the system service preserves connections during updates. Kernels running in a terminal require a restart. Windows currently cannot retrieve incoming Tailscale files from the inbox. Specify [`taildrop_directory`](../reference/device.md#local-endpoint-identity) in device settings to receive files directly there.
+On Windows only the system service preserves connections during updates. Kernels running in a terminal require a restart.
 
 ## Android
 
