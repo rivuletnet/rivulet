@@ -129,6 +129,10 @@ impl Connector {
             transport.max_concurrent_bidi_streams(0u32.into());
             if ctx.compact {
                 transport.send_window(2 << 20);
+            } else if !ip {
+                // Bound aggregate bursts when several HTTP/3 streams
+                // receive at once, while allowing one full stream window.
+                transport.receive_window((8u32 << 20).into());
             }
             if ip {
                 // Leave room for a minimum-size IPv6 packet and both
