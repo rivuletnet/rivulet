@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.RejectMethod
 import dev.rivulet.control.RouteOutcome
 import dev.rivulet.control.get
@@ -132,13 +134,13 @@ data class RuleDraft(
     /** Why the draft cannot be a rule yet, in words; null when it can. */
     fun problem(otherNames: List<String>): String? {
         for (row in rows) {
-            if (RuleText.field(row.field)?.kind == RuleText.Kind.Port && row.values.any { it.toUShortOrNull() == null }) return "请检查端口号"
+            if (RuleText.field(row.field)?.kind == RuleText.Kind.Port && row.values.any { it.toUShortOrNull() == null }) return tr(S.check_the_port_number)
             // The rule leaves it out and would match more than the editor shows, or everything.
-            if (value(row) == null) return "请补全条件或移除空行"
+            if (value(row) == null) return tr(S.complete_conditions_or_remove_empty_rows)
         }
-        if (action == Action.Route && outbound.isEmpty()) return "选一个走向"
+        if (action == Action.Route && outbound.isEmpty()) return tr(S.choose_a_route)
         val trimmed = name.trim()
-        if (trimmed.isNotEmpty() && trimmed in otherNames) return "已经有一条规则叫「$trimmed」"
+        if (trimmed.isNotEmpty() && trimmed in otherNames) return tr(S.a_rule_named_already_exists, trimmed)
         return null
     }
 
@@ -288,5 +290,5 @@ object RuleOps {
     }
 
     /** How a connection is refused in the preview, `拦截` or `丢弃`; null for one that goes out. */
-    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) "丢弃" else "拦截" }
+    fun refusal(o: RouteOutcome): String? = o.reject?.let { if (it == RejectMethod.Drop) tr(S.drop) else tr(S.block) }
 }

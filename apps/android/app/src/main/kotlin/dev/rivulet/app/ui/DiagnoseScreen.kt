@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -122,7 +124,7 @@ fun DiagnoseScreen(model: DiagnoseModel, contentPadding: PaddingValues) {
                         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { stepped = !stepped }.padding(start = 16.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("明细", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(tr(S.details), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = Data.colors.t4, modifier = Modifier.size(20.dp).rotate(turn))
                     }
                     if (stepped) model.rows.forEach { row ->
@@ -150,7 +152,7 @@ private fun Verdict(verdict: DiagnoseVerdict) {
         }
         if (way != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("出口", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(S.outbound), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(Labels.outbound(way.outbound), style = MaterialTheme.typography.bodyMedium)
             }
             if (way.segments.orEmpty().size > 1) WayTimes(way, slowIn = null)
@@ -167,7 +169,7 @@ private fun DiagnoseBar(model: DiagnoseModel) {
             placeholder = { Text("example.com:443") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onGo = { if (model.canRun) model.run() }),
-            trailingIcon = { if (model.target.isNotEmpty()) IconButton(onClick = { model.target = "" }) { Icon(Icons.Outlined.Close, contentDescription = "清除") } },
+            trailingIcon = { if (model.target.isNotEmpty()) IconButton(onClick = { model.target = "" }) { Icon(Icons.Outlined.Close, contentDescription = tr(S.clear)) } },
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Segments(listOf<DiagnoseNetwork>(DiagnoseNetwork.Tcp, DiagnoseNetwork.Udp), model.network, { if (it == DiagnoseNetwork.Udp) "UDP" else "TCP" }) { model.network = it }
@@ -176,7 +178,7 @@ private fun DiagnoseBar(model: DiagnoseModel) {
                 if (model.running) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text("运行")
+                    Text(tr(S.run))
                 }
             }
         }
@@ -244,10 +246,10 @@ private fun DetailLine(d: DiagnoseRow.Detail) {
 private fun StepStateIcon(state: DiagnoseRow.State) {
     val colors = Data.colors
     val (icon: ImageVector, tint: Color, label: String) = when (state) {
-        DiagnoseRow.State.Ok -> Triple(Icons.Rounded.CheckCircle, colors.ok, "通过")
-        DiagnoseRow.State.Warning -> Triple(Icons.Rounded.Warning, colors.temporary, "注意")
-        DiagnoseRow.State.Failed -> Triple(Icons.Rounded.Error, colors.danger, "失败")
-        DiagnoseRow.State.Skipped -> Triple(Icons.Outlined.RemoveCircleOutline, colors.t4, "跳过")
+        DiagnoseRow.State.Ok -> Triple(Icons.Rounded.CheckCircle, colors.ok, tr(S.passed))
+        DiagnoseRow.State.Warning -> Triple(Icons.Rounded.Warning, colors.temporary, tr(S.warning))
+        DiagnoseRow.State.Failed -> Triple(Icons.Rounded.Error, colors.danger, tr(S.failed))
+        DiagnoseRow.State.Skipped -> Triple(Icons.Outlined.RemoveCircleOutline, colors.t4, tr(S.skip))
     }
     Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
 }
@@ -266,7 +268,7 @@ private fun Timeline(model: DiagnoseModel, events: List<DiagnoseEvent>) {
         }
         RaisedCard(Modifier.fillMaxWidth()) {
             if (events.isEmpty()) {
-                Caption("没有符合的事件", modifier = Modifier.padding(16.dp))
+                Caption(tr(S.no_matching_events), modifier = Modifier.padding(16.dp))
             }
             events.forEachIndexed { i, e ->
                 if (i > 0) Hairline(Modifier.padding(start = 16.dp))

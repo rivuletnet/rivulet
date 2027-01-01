@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.InsightReport
 import dev.rivulet.control.InsightReportCursor
 import dev.rivulet.control.InsightReportQuery
@@ -37,10 +39,10 @@ class InsightReportPreview private constructor(
 
     companion object {
         val defaults = setOf(ReportCategory.Nodes, ReportCategory.Services, ReportCategory.Apps)
-        val labels = linkedMapOf(
-            ReportCategory.Addresses to "IP 地址", ReportCategory.Domains to "域名",
+        val labels get() = linkedMapOf(
+            ReportCategory.Addresses to tr(S.ip_address), ReportCategory.Domains to tr(S.domain),
             ReportCategory.Networks to Phrase.kind("network"), ReportCategory.Nodes to Phrase.kind("node"),
-            ReportCategory.Services to "服务", ReportCategory.Apps to Phrase.kind("app"),
+            ReportCategory.Services to tr(S.service), ReportCategory.Apps to Phrase.kind("app"),
         )
 
         suspend fun collect(

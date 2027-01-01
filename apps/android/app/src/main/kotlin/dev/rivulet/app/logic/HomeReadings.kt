@@ -70,7 +70,7 @@ data class HomeReadings(
                     udp -> if (tcp) null else "UDP"
                     else -> "TCP"
                 }
-                val way = groups.joinToString("、")
+                val way = groups.joinToString(Format.listSeparator)
                 val own = problems.filter { c ->
                     when (c.`object`.kind) {
                         ConclusionObjectKind.Node -> c.`object`.name == name

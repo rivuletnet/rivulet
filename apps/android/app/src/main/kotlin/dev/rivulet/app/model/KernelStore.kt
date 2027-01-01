@@ -1,5 +1,8 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -680,7 +683,7 @@ class KernelStore private constructor(
         show()
         // The next start goes on with it when no kernel runs; no event tells of it then, and what
         // was read meanwhile may be from before it.
-        perform("切换节点失败", then = { if (!runs) show() }) {
+        perform(tr(S.couldn_t_switch_node), then = { if (!runs) show() }) {
             (live ?: this).call(Methods.selectorSelect, Selection(connectionPolicy = policy, group = group, member = member))
         }
     }
@@ -688,13 +691,13 @@ class KernelStore private constructor(
     /** Everything direct for ten minutes while the network's captive portal holds; the kernel
      * ends it early once the portal does. */
     fun captiveBypass() {
-        perform("临时直连失败") { connection.call(Methods.captiveBypass) }
+        perform(tr(S.temporary_direct_connection_failed)) { connection.call(Methods.captiveBypass) }
     }
 
     fun setMode(mode: String) {
         if (runtime?.mode == mode) return
         runtime = runtime?.copy(mode = mode)
-        perform("切换模式失败", then = { loadState() }) { connection.call(Methods.modeSet, Mode(mode = mode)) }
+        perform(tr(S.couldn_t_switch_mode), then = { loadState() }) { connection.call(Methods.modeSet, Mode(mode = mode)) }
     }
 
     /** Tests a group's members, or the given outbounds; every selector's members when empty. */
@@ -703,7 +706,7 @@ class KernelStore private constructor(
         rounds += Round(id, testTargets(outbounds).toMutableSet())
         updateTesting()
         perform(
-            "测速失败",
+            tr(S.latency_test_failed),
             // Selections the results changed arrive as events; the state catches any missed.
             then = { loadState() },
             failed = { finishTest(id) },
@@ -755,7 +758,7 @@ class KernelStore private constructor(
                 then()
             } catch (e: Exception) {
                 failed()
-                actionError = "$failure：${message(e)}"
+                actionError = "$failure${Format.colon}${message(e)}"
                 if (runs) loadState() else loadConfig()
             }
         }
@@ -890,7 +893,7 @@ class KernelStore private constructor(
             is Notice.Payload.Log -> logs?.received(p.value)
             is Notice.Payload.ModeChanged -> {
                 runtime = runtime?.copy(mode = p.value.mode)
-                addRecent(RecentItem.Tone.Quiet, "模式切换到${Labels.mode(p.value.mode)}", null)
+                addRecent(RecentItem.Tone.Quiet, tr(S.switched_to_mode, Labels.mode(p.value.mode)), null)
             }
             is Notice.Payload.SelectorChanged -> {
                 val s = p.value
@@ -899,7 +902,7 @@ class KernelStore private constructor(
                 }
                 // The UDP member may follow; the state says which.
                 scope.launch { loadState() }
-                addRecent(RecentItem.Tone.Quiet, "${s.group} 切换到 ${s.member}", null)
+                addRecent(RecentItem.Tone.Quiet, tr(S.switched_node, s.group, s.member), null)
             }
             is Notice.Payload.LatencyTested -> if (notice.generation >= (info?.generation ?: 0)) tested(p.value)
             is Notice.Payload.GroupSwitched -> {
@@ -1068,7 +1071,7 @@ class KernelStore private constructor(
     fun renameNetwork(id: String, name: String?) {
         val naming = NetworkNaming(name = name?.trim()?.ifEmpty { null }, network = id)
         // The event names it too; the answer covers a connection without events.
-        perform("改名失败") { named(connection.call(Methods.networkSetName, naming)) }
+        perform(tr(S.rename_failed)) { named(connection.call(Methods.networkSetName, naming)) }
     }
 
     /** Reports the Wi-Fi name the app read for the current network [id]. */
@@ -1208,7 +1211,7 @@ class KernelStore private constructor(
         try {
             call(Methods.deviceSet, DeviceUpdate(baseGeneration = base, changes = JsonObject(changes)))
         } catch (e: RpcException) {
-            deviceError = if (e.code == ErrorCode.GENERATION_CONFLICT) "设置在别处改过了，已重新读取" else message(e)
+            deviceError = if (e.code == ErrorCode.GENERATION_CONFLICT) tr(S.settings_changed_elsewhere_and_were_reloaded) else message(e)
         } catch (e: Exception) {
             deviceError = message(e)
         }
@@ -1249,10 +1252,10 @@ class KernelStore private constructor(
     }
 
     /** Asks the followed device for a newer version now (`follow.update`). */
-    fun updateFollow() = following("检查失败") { follow = connection.call(Methods.followUpdate, Empty(), 40_000) }
+    fun updateFollow() = following(tr(S.check_failed)) { follow = connection.call(Methods.followUpdate, Empty(), 40_000) }
 
     /** Makes the configuration [name] an ordinary one of this phone (`follow.stop`). */
-    fun stopFollowing(name: String) = following("停止跟随失败") {
+    fun stopFollowing(name: String) = following(tr(S.couldn_t_stop_following)) {
         connection.call(Methods.followStop, ProfileName(name = name))
         loadFollow()
         loadConfig()
@@ -1267,7 +1270,7 @@ class KernelStore private constructor(
             try {
                 body()
             } catch (e: Exception) {
-                actionError = "$failure：${message(e)}"
+                actionError = "$failure${Format.colon}${message(e)}"
                 loadFollow()
             }
             followBusy = false
@@ -1275,7 +1278,7 @@ class KernelStore private constructor(
     }
 
     /** Stops letting [device] look at this phone (`link.disallow`). */
-    fun disallow(device: String) = perform("修改失败", then = { loadLinks() }) { connection.call(Methods.linkDisallow, LinkTarget(device)) }
+    fun disallow(device: String) = perform(tr(S.change_failed), then = { loadLinks() }) { connection.call(Methods.linkDisallow, LinkTarget(device)) }
 
     suspend fun loadSubscriptions() {
         runCatching { call(Methods.subscriptionList, ProfileQuery()) }.getOrNull()?.let { subscriptions = it }
@@ -1299,7 +1302,7 @@ class KernelStore private constructor(
             try {
                 managed = call(Methods.managedUpdate, ProfileQuery(), 60_000)
             } catch (e: Exception) {
-                actionError = "更新失败：${message(e)}"
+                actionError = tr(S.update_failed_reason, message(e))
                 managedUnasked = true
                 loadManaged()
             }
@@ -1377,7 +1380,7 @@ class KernelStore private constructor(
             try {
                 if (makeOwn(null, if (runs) info?.generation else generation) != null) ownVersion += 1
             } catch (e: Exception) {
-                actionError = "修改失败：${message(e)}"
+                actionError = tr(S.change_failed_reason, message(e))
             }
         }
     }
@@ -1395,7 +1398,7 @@ class KernelStore private constructor(
                 loadConfig()
                 ownVersion += 1
             } catch (e: Exception) {
-                actionError = "修改失败：${message(e)}"
+                actionError = tr(S.change_failed_reason, message(e))
             }
             managedBusy = false
         }
@@ -1413,7 +1416,7 @@ class KernelStore private constructor(
                 val s = call(Methods.subscriptionUpdate, SubscriptionUpdate(name = name), 60_000)
                 subscriptions = if (subscriptions.any { it.name == name }) subscriptions.map { if (it.name == name) s else it } else subscriptions + s
             } catch (e: Exception) {
-                actionError = "更新 $name 失败：${message(e)}"
+                actionError = tr(S.couldn_t_update, name, message(e))
                 sourceUnasked = sourceUnasked + name
                 loadSubscriptions()
             }

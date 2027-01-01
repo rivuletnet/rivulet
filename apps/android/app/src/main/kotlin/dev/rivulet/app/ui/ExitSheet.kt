@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +51,7 @@ internal fun ExitSheet(store: KernelStore, title: String, choices: List<Pair<Str
     Sheet({ if (chosen == null) dismiss() }, state, colors.card) {
         Column(Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            if (all.sumOf { it.second.size } > SEARCHED) FindField(query, prompt = "搜索出口") { query = it }
+            if (all.sumOf { it.second.size } > SEARCHED) FindField(query, prompt = tr(S.search_outbounds)) { query = it }
         }
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             for ((part, tags) in shown) {
@@ -77,7 +79,7 @@ internal fun ExitSheet(store: KernelStore, title: String, choices: List<Pair<Str
                 }
             }
             if (shown.isEmpty()) item(key = "none") {
-                Text("没有匹配的结果", Modifier.padding(horizontal = PageInset, vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = colors.t3)
+                Text(tr(S.no_results), Modifier.padding(horizontal = PageInset, vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = colors.t3)
             }
         }
     }

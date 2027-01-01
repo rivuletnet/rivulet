@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -67,7 +69,7 @@ import dev.rivulet.app.model.LogsModel
 import dev.rivulet.control.LogLevel
 
 /**
- * The kernel's log in Chinese, from each line's event: its kind's icon, the sentence with the
+ * The localized kernel log, from each line's event: its kind's icon, the sentence with the
  * objects it names to open, an error's red dot or a warning's orange one, the same line in a
  * row folded with a count. A line without an event stays as the kernel wrote it, grey. Tapping
  * a line shows its fields and the kernel's own text, to copy. Read only while the page is
@@ -90,7 +92,7 @@ fun LogsScreen(model: LogsModel, contentPadding: PaddingValues, openLink: (LogEv
             // Levels below what the kernel keeps would never show anything.
             val levels = LogBuffer.order.filter { LogBuffer.shown(it, model.kept) }
             Box(Modifier.horizontalScroll(rememberScrollState())) { Segments(levels, model.level, { LogBuffer.label(it) }) { model.level = it } }
-            FindField(model.search, prompt = "搜索日志") { model.search = it }
+            FindField(model.search, prompt = tr(S.search_logs)) { model.search = it }
         }
         Hairline()
         if (rows.isEmpty()) {
@@ -117,7 +119,7 @@ fun LogsScreen(model: LogsModel, contentPadding: PaddingValues, openLink: (LogEv
                 item(key = "earlier") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         TextButton(onClick = { model.follow = false; model.loadEarlier() }, enabled = !model.loadingEarlier) {
-                            if (model.loadingEarlier) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("更早的日志")
+                            if (model.loadingEarlier) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(tr(S.earlier_logs))
                         }
                     }
                 }
@@ -221,10 +223,10 @@ private fun LineSheet(line: LogLine, dismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clip(ControlShape).background(colors.fill).padding(12.dp),
                 )
             }
-            QuietButton(onClick = { copy(context, "日志", raw) }) {
+            QuietButton(onClick = { copy(context, tr(S.logs), raw) }) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("拷贝")
+                Text(tr(S.copy))
             }
         }
     }
@@ -238,24 +240,24 @@ fun LogsActions(model: LogsModel) {
     var menu by remember { mutableStateOf(false) }
     IconToggleButton(checked = model.follow, onCheckedChange = { model.follow = it }) {
         Icon(
-            Icons.Outlined.KeyboardDoubleArrowDown, contentDescription = "跟随最新",
+            Icons.Outlined.KeyboardDoubleArrowDown, contentDescription = tr(S.follow_latest),
             tint = if (model.follow) Data.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "更多") }
+        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr(S.more)) }
         Menu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("拷贝全部") },
+                text = { Text(tr(S.copy_all)) },
                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                 onClick = {
                     menu = false
-                    copy(context, "日志", LogLine.rawText(model.lines.flatMap { it.entries }))
+                    copy(context, tr(S.logs), LogLine.rawText(model.lines.flatMap { it.entries }))
                 },
             )
             Hairline()
             Text(
-                "内核保留", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                tr(S.retained_by_core), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             LogBuffer.order.forEach { l ->

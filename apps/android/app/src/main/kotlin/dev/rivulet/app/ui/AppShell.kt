@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.annotation.Keep
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -121,21 +123,25 @@ import kotlinx.serialization.Serializable
 /** The pages behind the bottom bar, in the Apple apps' order; the rest are in "更多". Kept by
  * name: navigation finds the enum in routes by its class name, which R8 would rename. */
 @Keep
-enum class Page(val title: String, val icon: ImageVector) {
-    Home("首页", ObjectIcons.Home),
-    Nodes(Phrase.kind("node"), ObjectIcons.Node),
-    Insight("洞察", ObjectIcons.Insight),
-    Rules(Phrase.rule, ObjectIcons.Rule),
-    More("更多", RivuletIcons.More),
+enum class Page(private val localized: () -> String, val icon: ImageVector) {
+    Home({ tr(S.home) }, ObjectIcons.Home),
+    Nodes({ Phrase.kind("node") }, ObjectIcons.Node),
+    Insight({ tr(S.insights) }, ObjectIcons.Insight),
+    Rules({ Phrase.rule }, ObjectIcons.Rule),
+    More({ tr(S.more) }, RivuletIcons.More);
+
+    val title: String get() = localized()
 }
 
 /** The pages listed in "更多", each opening over it. */
-enum class MorePage(val title: String, val icon: ImageVector) {
-    Config("配置", ObjectIcons.Profile),
-    Devices("已配对设备", ObjectIcons.Devices),
-    Diagnose("诊断", ObjectIcons.Diagnose),
-    Logs("日志", ObjectIcons.Log),
-    Settings("设置", ObjectIcons.Settings),
+enum class MorePage(private val localized: () -> String, val icon: ImageVector) {
+    Config({ tr(S.configuration) }, ObjectIcons.Profile),
+    Devices({ tr(S.paired_devices) }, ObjectIcons.Devices),
+    Diagnose({ tr(S.diagnostics) }, ObjectIcons.Diagnose),
+    Logs({ tr(S.logs) }, ObjectIcons.Log),
+    Settings({ tr(S.settings) }, ObjectIcons.Settings);
+
+    val title: String get() = localized()
 }
 
 // One route per page: the bottom bar's single-top navigation tells pages apart by route.
@@ -316,7 +322,7 @@ fun AppShell(
     LaunchedEffect(saved, covered) {
         if (saved == null || covered) return@LaunchedEffect
         models.config.load()
-        val answer = snackbar.showSnackbar("已存为「$saved」", actionLabel = "使用", duration = SnackbarDuration.Long)
+        val answer = snackbar.showSnackbar(tr(S.saved_as, saved), actionLabel = tr(S.use), duration = SnackbarDuration.Long)
         if (answer == SnackbarResult.ActionPerformed) models.leaving { models.config.switchTo(saved) }
         if (app.nearby.saved == saved) app.nearby.saved = null
     }
@@ -325,7 +331,7 @@ fun AppShell(
         if (sent == null) return@LaunchedEffect
         val said = sent.said { shortName(Labels.outbound(it), app.store.summary.subscriptions) }
         if (sent.duration == null) snackbar.showSnackbar(said, duration = SnackbarDuration.Short)
-        else if (snackbar.showSnackbar(said, actionLabel = "撤销", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) models.rules.sendBack(sent.site, sent.rule)
+        else if (snackbar.showSnackbar(said, actionLabel = tr(S.undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) models.rules.sendBack(sent.site, sent.rule)
         models.rules.sent = null
     }
     val told = models.told
@@ -341,9 +347,9 @@ fun AppShell(
     val ready = remember(app.store.configVersion, app.store.status.isOpen, app.lastImport) { app.configured }
     val offline = when {
         !stopped(app) -> null
-        !ready -> Offline("还没有配置", "导入配置") { nav.open(GuideRoute) { launchSingleTop = true } }
-        models.config.failure != null -> Offline("这份配置用不了", "打开配置") { nav.open(models.config.using?.let { ProfileRoute(it) } ?: ConfigRoute) { launchSingleTop = true } }
-        else -> Offline("VPN 未连接", "启动", onStart)
+        !ready -> Offline(tr(S.no_configuration_yet), tr(S.import_configuration)) { nav.open(GuideRoute) { launchSingleTop = true } }
+        models.config.failure != null -> Offline(tr(S.this_configuration_can_t_be_used), tr(S.open_configuration)) { nav.open(models.config.using?.let { ProfileRoute(it) } ?: ConfigRoute) { launchSingleTop = true } }
+        else -> Offline(tr(S.vpn_disconnected), tr(S.start), onStart)
     }
     CompositionLocalProvider(LocalSnackbar provides snackbar, LocalOffline provides offline, LocalPages provides models) { Pages(app, nav, startPage, models, onStart, xiaomi) }
     // The first use opens with the guide, over the home page that leaving it leads to.
@@ -403,13 +409,13 @@ private fun showImported(result: ConfigImport.Result, app: RivuletApplication, m
                 }
                 when {
                     result.existing != null -> Phrase.message(if (result.nodes > 0) "source_exists" else "profile_exists", "name" to result.existing)
-                    !result.vpn -> "已导入「${result.name}」，$NOT_TAKEN"
+                    !result.vpn -> tr(S.imported, result.name, NOT_TAKEN)
                     result.nodes > 0 -> Phrase.message("nodes_added", "count" to "${result.nodes}", "name" to result.name)
-                    result.from != null -> "已跟随「${result.name}」"
+                    result.from != null -> tr(S.following, result.name)
                     else -> Phrase.message("imported_using", "name" to result.name)
                 }
             }
-            is ConfigImport.Result.Invalid -> "没有导入「${result.name}」：${result.reason}"
+            is ConfigImport.Result.Invalid -> tr(S.couldn_t_import, result.name, result.reason)
         }
         val made = result as? ConfigImport.Result.Imported
         val before = made?.replaced
@@ -581,7 +587,7 @@ private fun Pages(
     val bars = remember { BottomBars() }
     val backdrop = rememberLayerBackdrop()
     val store = app.store
-    val pending = store.managed?.takeIf { it.pending != null }?.let { "${ConfigText.provider(it)} 首次下载中" }
+    val pending = store.managed?.takeIf { it.pending != null }?.let { tr(S.downloading_for_the_first_time, ConfigText.provider(it)) }
     val held = if (!store.status.isOpen) emptyList() else remember(store.conclusions, store.info?.network?.id, store.localNetwork?.note, pending) {
         HomeNotice.of(store.conclusions, store.info?.network?.id, listOfNotNull(store.localNetwork?.note), pending, store::networkName)
     }
@@ -717,7 +723,7 @@ private fun Pages(
                             is MoreTarget.Add ->
                                 if (!app.configured) {
                                     // Nothing to add it to: where one is brought in.
-                                    app.store.actionError = "还没有配置"
+                                    app.store.actionError = tr(S.no_configuration_yet)
                                     open(MorePage.Config.route)
                                 } else if (t.addition == dev.rivulet.app.logic.EndpointAddition.Tailscale) {
                                     open(TailscaleSetupRoute)
@@ -772,16 +778,16 @@ private fun Pages(
                 val r = e.toRoute<WireGuardPeerRoute>()
                 WireGuardPeerScreen(models.endpoints, r.endpoint, r.key, nav)
             }
-            composable<DiagnoseRoute> { SubScaffold("诊断", nav) { padding -> DiagnoseScreen(models.diagnose, padding) } }
+            composable<DiagnoseRoute> { SubScaffold(tr(S.diagnostics), nav) { padding -> DiagnoseScreen(models.diagnose, padding) } }
             composable<LogsRoute> {
                 val open = rememberOpen(nav)
-                SubScaffold("日志", nav, fades = false, actions = { LogsActions(models.logs) }) { padding ->
+                SubScaffold(tr(S.logs), nav, fades = false, actions = { LogsActions(models.logs) }) { padding ->
                     LogsScreen(models.logs, padding) { link -> openLink(link, app, models, nav, scope, open) }
                 }
             }
             composable<SettingsRoute> {
                 val open = rememberOpen(nav)
-                SubScaffold("设置", nav, wash = Wash.Page) { padding -> SettingsScreen(app, models.vpnApps, padding, xiaomi, openApps = { open(VpnAppsRoute) }, openKeepAlive = { open(KeepAliveRoute) }, openNotifications = { open(NotificationsRoute) }, openLicenses = { open(LicensesRoute) }) { open(GuideRoute) } }
+                SubScaffold(tr(S.settings), nav, wash = Wash.Page) { padding -> SettingsScreen(app, models.vpnApps, padding, xiaomi, openApps = { open(VpnAppsRoute) }, openKeepAlive = { open(KeepAliveRoute) }, openNotifications = { open(NotificationsRoute) }, openLicenses = { open(LicensesRoute) }) { open(GuideRoute) } }
             }
             composable<NodeRoute> { e ->
                 val r = e.toRoute<NodeRoute>()
@@ -796,7 +802,7 @@ private fun Pages(
                 SubScaffold(group, nav, wash = Wash.Page) { padding -> LicenseDetail(group, padding) }
             }
             composable<KeepAliveRoute> { SubScaffold(KEEP_ALIVE, nav, wash = Wash.Page) { padding -> KeepAliveScreen(app.settings, xiaomi, padding) } }
-            composable<NotificationsRoute> { SubScaffold("通知", nav, wash = Wash.Page) { padding -> NotificationsScreen(app, padding) } }
+            composable<NotificationsRoute> { SubScaffold(tr(S.notifications), nav, wash = Wash.Page) { padding -> NotificationsScreen(app, padding) } }
             // Over the home page at once at the first launch.
             composable<GuideRoute>(enterTransition = { if (app.settings.onboarded) fadeIn(tween(TAB_FADE)) else EnterTransition.None }) {
                 val back = rememberBack(nav)
@@ -827,7 +833,7 @@ private fun Pages(
         Told(top?.id?.let(bars.heights::get) ?: 0, guided, Modifier.align(Alignment.BottomCenter))
         // The first change to a provider's configuration, wherever it is made.
         store.takeoverRequest?.let { r ->
-            ConfirmSheet(Phrase.message("customize_title"), "改", message = r.consequence, onDismiss = { r.answer(false) }) { r.answer(true) }
+            ConfirmSheet(Phrase.message("customize_title"), tr(S.edit), message = r.consequence, onDismiss = { r.answer(false) }) { r.answer(true) }
         }
         models.endpoints.removing?.let { r -> RemovalDialog(r, { models.endpoints.removing = null }) }
         UpdateSheet(app.updates) {
@@ -895,7 +901,7 @@ internal fun Told(bar: Int, guided: Boolean, modifier: Modifier) {
             }.then(if (it === told) Modifier.semantics { liveRegion = LiveRegionMode.Polite; dismiss { it.dismiss(); true } } else Modifier.clearAndSetSemantics {}),
         ) {
             val open = (it.visuals as? ToldOf)?.open
-            Snackbar(it, if (open == null) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "版本记录", role = Role.Button) { it.dismiss(); open() })
+            Snackbar(it, if (open == null) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = tr(S.version_history), role = Role.Button) { it.dismiss(); open() })
         }
     }
 }

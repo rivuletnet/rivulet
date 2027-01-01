@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -112,7 +114,7 @@ import kotlinx.coroutines.flow.first
 internal fun axisTitle(axis: LinkKey.Axis): String = when (axis) {
     LinkKey.Axis.Source -> Phrase.kind("app")
     LinkKey.Axis.Site -> Phrase.kind("site")
-    else -> "出口"
+    else -> tr(S.outbound)
 }
 
 /** The connections: what each moves now stands in one column at the right. The controls above
@@ -150,7 +152,7 @@ internal fun LinksPage(ways: InsightWays, state: LinkInvestigation, number: Long
     BarScaffold(
         title = {
             when {
-                searching -> FindField(state.search, prompt = "搜索连接", focused = true) { state.search = it }
+                searching -> FindField(state.search, prompt = tr(S.search_connections), focused = true) { state.search = it }
                 title != null -> title()
                 else -> Column {
                     Text(InsightMode.Links.title, maxLines = 1)
@@ -160,7 +162,7 @@ internal fun LinksPage(ways: InsightWays, state: LinkInvestigation, number: Long
         },
         back = if (title != null && !searching) null else BarBack(if (searching) endSearch else back::go),
         actions = {
-            if (awake && !searching) IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, contentDescription = "搜索连接") }
+            if (awake && !searching) IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, contentDescription = tr(S.search_connections)) }
             if (awake && !ofProblem) ListOptions(model, state, frame)
         },
         under = if (awake) ({ LinkControls(ways, state, frame, pool, model.namesApps, over = title == null, waiting) }) else null,
@@ -178,30 +180,30 @@ private enum class Option { Order, Network, Period }
 /** The order, what the list covers, and holding it still. */
 @Composable
 private fun ListOptions(model: InsightModel, state: LinkInvestigation, frame: LinkInvestigation.Frame) {
-    MoreMenu("显示") { close ->
+    MoreMenu(tr(S.show)) { close ->
         var option: Option? by remember { mutableStateOf(null) }
         when (option) {
             null -> {
-                MenuWay("排序", state.order.title, Icons.AutoMirrored.Outlined.Sort) { option = Option.Order }
+                MenuWay(tr(S.sort), state.order.title, Icons.AutoMirrored.Outlined.Sort) { option = Option.Order }
                 if (state.paused == null) {
-                    MenuWay(Phrase.kind("network"), if (model.everywhere) "全部网络" else currentNetwork(model.store), networkIcon(model.store.info?.network?.kind)) { option = Option.Network }
-                    MenuWay("时段", period(state.period), Icons.Outlined.Schedule) { option = Option.Period }
+                    MenuWay(Phrase.kind("network"), if (model.everywhere) tr(S.all_networks) else currentNetwork(model.store), networkIcon(model.store.info?.network?.kind)) { option = Option.Network }
+                    MenuWay(tr(S.period), period(state.period), Icons.Outlined.Schedule) { option = Option.Period }
                 }
-                MenuItem(if (state.paused == null) "暂停刷新" else "回到实时", if (state.paused == null) Icons.Outlined.Pause else Icons.Outlined.PlayArrow) {
+                MenuItem(if (state.paused == null) tr(S.pause_updates) else tr(S.back_to_live), if (state.paused == null) Icons.Outlined.Pause else Icons.Outlined.PlayArrow) {
                     state.paused = if (state.paused == null) frame else null
                     close()
                 }
             }
             Option.Order -> MenuChoices(LinkOrder.entries, state.order, { it.title }) { state.order = it; close() }
-            Option.Network -> MenuChoices(listOf(false, true), model.everywhere, { if (it) "全部网络" else currentNetwork(model.store) }) { model.everywhere = it; close() }
+            Option.Network -> MenuChoices(listOf(false, true), model.everywhere, { if (it) tr(S.all_networks) else currentNetwork(model.store) }) { model.everywhere = it; close() }
             Option.Period -> MenuChoices(LinkInvestigation.Period.entries, state.period, ::period) { state.period = it; close() }
         }
     }
 }
 
-private fun period(p: LinkInvestigation.Period) = "近 ${p.minutes} 分钟"
+private fun period(p: LinkInvestigation.Period) = tr(S.last_min, p.minutes)
 
-private fun currentNetwork(store: KernelStore): String = store.info?.network?.id?.let(store::networkName) ?: "当前网络"
+private fun currentNetwork(store: KernelStore): String = store.info?.network?.id?.let(store::networkName) ?: tr(S.current_network)
 
 /** The button with the rest of a page's actions. */
 @Composable
@@ -290,7 +292,7 @@ private fun AxisChip(axis: LinkKey.Axis, point: LinkPoint?, choose: () -> Unit, 
             }
         }
         if (point != null) Box(Modifier.clickable(role = Role.Button, onClick = clear).heightIn(min = 36.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Close, contentDescription = "移除 " + point.title, Modifier.size(16.dp), tint = ink)
+            Icon(Icons.Outlined.Close, contentDescription = tr(S.remove_prefix) + point.title, Modifier.size(16.dp), tint = ink)
         }
     }
 }
@@ -307,7 +309,7 @@ private fun Moving(state: LinkInvestigation, pool: LinkPool) {
         return
     }
     Row(
-        Modifier.clip(CircleShape).clickable(onClickLabel = "回到实时", role = Role.Button) { state.paused = null }.heightIn(min = 36.dp).padding(horizontal = 6.dp),
+        Modifier.clip(CircleShape).clickable(onClickLabel = tr(S.back_to_live), role = Role.Button) { state.paused = null }.heightIn(min = 36.dp).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(Icons.Outlined.Pause, contentDescription = null, Modifier.size(16.dp), tint = Data.colors.accentText)
@@ -386,8 +388,8 @@ private fun LinkRows(
 private fun ListEnd(model: InsightModel, state: LinkInvestigation) {
     val style = MaterialTheme.typography.bodySmall.tabular
     Column(Modifier.fillMaxWidth().padding(vertical = 22.dp, horizontal = PageInset), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text((if (model.everywhere) "全部网络" else currentNetwork(model.store)) + " · " + period(state.period), style = style, color = Data.colors.t3)
-        (model.flows.unavailable ?: model.flows.omitted.takeIf { it > 0 }?.let { "未载入 $it 条" })?.let { Text(it, style = style, color = Data.colors.reject) }
+        Text((if (model.everywhere) tr(S.all_networks) else currentNetwork(model.store)) + " · " + period(state.period), style = style, color = Data.colors.t3)
+        (model.flows.unavailable ?: model.flows.omitted.takeIf { it > 0 }?.let { tr(S.not_loaded, it) })?.let { Text(it, style = style, color = Data.colors.reject) }
     }
 }
 
@@ -398,13 +400,13 @@ private fun EmptyList(ways: InsightWays, state: LinkInvestigation, frame: LinkIn
     Column(Modifier.fillMaxWidth().padding(vertical = 56.dp, horizontal = PageInset), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (waiting || !flows.known(state)) return@Column CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
         Text(
-            flows.unavailable ?: if (state.restricted) "没有匹配的连接" else "这段时间没有连接", style = MaterialTheme.typography.bodyMedium,
+            flows.unavailable ?: if (state.restricted) tr(S.no_matching_connections) else tr(S.no_connections_in_this_period), style = MaterialTheme.typography.bodyMedium,
             color = if (flows.unavailable == null) Data.colors.t3 else Data.colors.reject,
         )
-        LinkInvestigation.host(state.search)?.let { host -> TextButton(onClick = { ways.examine(host) }) { Text("测一下 $host", maxLines = 1, overflow = TextOverflow.MiddleEllipsis) } }
+        LinkInvestigation.host(state.search)?.let { host -> TextButton(onClick = { ways.examine(host) }) { Text(tr(S.test, host), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) } }
         val others = model.others(state, frame.end)
-        if (others > 0) TextButton(onClick = { model.everywhere = true }) { Text("全部网络有 $others 条") }
-        if (state.restricted) TextButton(onClick = state::clear) { Text("清除筛选") }
+        if (others > 0) TextButton(onClick = { model.everywhere = true }) { Text(tr(S.all_networks_count, others)) }
+        if (state.restricted) TextButton(onClick = state::clear) { Text(tr(S.clear_filters)) }
     }
 }
 
@@ -417,7 +419,7 @@ private fun LinkRow(ways: InsightWays, state: LinkInvestigation, trace: LinkTrac
     val large = veryLarge
     Box(modifier) {
         Row(
-            Modifier.combinedClickable(onLongClickLabel = "连接操作", onLongClick = { menu = true }, onClick = open).padding(horizontal = PageInset).partRow(39.dp).fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
+            Modifier.combinedClickable(onLongClickLabel = tr(S.connection_actions), onLongClick = { menu = true }, onClick = open).padding(horizontal = PageInset).partRow(39.dp).fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             LinkIdentity(if (known) trace.source else trace.site, RowIconSize)
@@ -457,7 +459,7 @@ private fun LinkWords(trace: LinkTrace, order: LinkOrder, app: Boolean, large: B
                 Show.Rejected -> colors.reject
                 Show.All -> colors.t4
             }
-            Box(Modifier.size(7.dp).background(tint, CircleShape).semantics { contentDescription = if (trace.status == Show.All) "已结束" else trace.status.title })
+            Box(Modifier.size(7.dp).background(tint, CircleShape).semantics { contentDescription = if (trace.status == Show.All) tr(S.ended) else trace.status.title })
             WholeParts(parts, large)
         }
     }
@@ -493,7 +495,7 @@ private fun LinkFigure(trace: LinkTrace, order: LinkOrder, side: Alignment.Horiz
     val style = MaterialTheme.typography.bodyMedium
     when {
         row.fellBack -> Text(row.fallback, style = style.tabular, color = colors.t3, maxLines = 1)
-        trace.status == Show.Rejected -> Text("已拦截", style = style, color = colors.reject, maxLines = 1)
+        trace.status == Show.Rejected -> Text(tr(S.blocked), style = style, color = colors.reject, maxLines = 1)
         trace.status == Show.Failed -> Text("${FlowFacts.failureWords(row, trace.direct)} ${row.times}".trim(), style = style.tabular, color = if (trace.trouble == null) colors.t2 else colors.danger, maxLines = 1)
         order == LinkOrder.Bytes -> Text(Format.bytes(row.downloaded + row.uploaded), style = style.tabular, color = colors.t2, maxLines = 1)
         trace.status != Show.Active -> Unit
@@ -518,13 +520,13 @@ internal fun ColumnScope.LinkActions(ways: InsightWays, state: LinkInvestigation
         trace.path.drop(1).forEach { point -> MenuItem(point.title, axisIcon(point.id.axis)) { close(); narrow(point) } }
         return
     }
-    DropdownMenuItem({ Text("只看相关连接") }, leadingIcon = { Icon(Icons.Outlined.FilterList, null) }, trailingIcon = { Chevron() }, onClick = { related = true })
-    MenuItem("拷贝目标", Icons.Outlined.ContentCopy) { close(); copy(context, "目标", row.targetAddress) }
+    DropdownMenuItem({ Text(tr(S.related_connections_only)) }, leadingIcon = { Icon(Icons.Outlined.FilterList, null) }, trailingIcon = { Chevron() }, onClick = { related = true })
+    MenuItem(tr(S.copy_destination), Icons.Outlined.ContentCopy) { close(); copy(context, tr(S.destination), row.targetAddress) }
     if (!flows.store.followed) {
-        if (row.kind != FlowRow.Kind.Rejected) MenuItem("更改走向…", Icons.AutoMirrored.Outlined.AltRoute) { close(); ways.reroute(row) }
-        row.application?.let { app -> MenuItem("给这个应用建规则…", Icons.Outlined.Apps) { close(); ways.rule(app, row) } }
+        if (row.kind != FlowRow.Kind.Rejected) MenuItem(tr(S.change_route), Icons.AutoMirrored.Outlined.AltRoute) { close(); ways.reroute(row) }
+        row.application?.let { app -> MenuItem(tr(S.create_rule_for_this_app), Icons.Outlined.Apps) { close(); ways.rule(app, row) } }
     }
-    if (state.paused == null && flows.canClose(row)) MenuItem("关闭连接", Icons.Outlined.Cancel, danger = true) { close(); flows.close(row) }
+    if (state.paused == null && flows.canClose(row)) MenuItem(tr(S.close_connection), Icons.Outlined.Cancel, danger = true) { close(); flows.close(row) }
 }
 
 // MARK: Choosing
@@ -548,17 +550,17 @@ private fun SubjectChooser(model: InsightModel, state: LinkInvestigation, now: L
     Sheet(dismiss, color = Data.colors.card) {
         Column(Modifier.padding(horizontal = PageInset).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(axisTitle(axis), style = MaterialTheme.typography.titleLarge, color = Data.colors.t1)
-            FindField(query, prompt = "搜索" + axisTitle(axis)) { query = it }
+            FindField(query, prompt = tr(S.search_by, axisTitle(axis))) { query = it }
         }
         LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             if (pins.isNotEmpty() && query.isBlank()) {
-                item(key = "pins") { SheetLabel("固定") }
+                item(key = "pins") { SheetLabel(tr(S.pin)) }
                 items(pins, key = { "pin:${it.id.axis}:${it.id.name}:${it.id.kind}" }) { pin ->
                     ChooserRow(model, pin.title, pin, pinned[pin.id] ?: 0, on = state.filters.singleOrNull()?.id == pin.id) { state.follow(pin); dismiss() }
                 }
                 item(key = "rest") { SheetLabel(axisTitle(axis)) }
             }
-            if (query.isBlank()) item(key = "all") { ChooserRow(model, "全部", null, all.sumOf { if (it.point.id.own && state.evidence == null) 0 else it.count }, on = chosen == null) { state.choose(axis, null); dismiss() } }
+            if (query.isBlank()) item(key = "all") { ChooserRow(model, tr(S.all), null, all.sumOf { if (it.point.id.own && state.evidence == null) 0 else it.count }, on = chosen == null) { state.choose(axis, null); dismiss() } }
             items(rows, key = { "${it.point.id.name}:${it.point.id.kind}" }) { choice ->
                 ChooserRow(
                     model, choice.point.title, choice.point, choice.count, choice, hosts = state.status != Show.Failed,
@@ -566,7 +568,7 @@ private fun SubjectChooser(model: InsightModel, state: LinkInvestigation, now: L
                 ) { state.choose(axis, choice.point); dismiss() }
             }
             if (rows.isEmpty() && query.isNotBlank()) item(key = "none") {
-                Text("没有匹配的结果", Modifier.padding(horizontal = PageInset, vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
+                Text(tr(S.no_results), Modifier.padding(horizontal = PageInset, vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3)
             }
         }
     }
@@ -603,4 +605,4 @@ private fun ChooserRow(
 /** Keeps something at the top of the choosers. */
 @Composable
 internal fun PinItem(model: InsightModel, point: LinkPoint, close: () -> Unit) =
-    MenuItem(if (model.pinned(point)) "取消固定" else "固定", Icons.Outlined.PushPin) { close(); model.togglePin(point) }
+    MenuItem(if (model.pinned(point)) tr(S.unpin) else tr(S.pin), Icons.Outlined.PushPin) { close(); model.togglePin(point) }

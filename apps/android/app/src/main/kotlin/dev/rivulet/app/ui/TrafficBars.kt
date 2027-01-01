@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -165,7 +167,7 @@ private fun ChartAxis(range: TrafficRange, held: RatePoint?) {
         Text(TrafficChart.start(range), Modifier.align(Alignment.CenterStart), style = style, color = Data.colors.homeCaption)
         if (held != null) {
             val time = if (range == TrafficRange.Minute) Format.clock(held.t) else Format.minuteClock(held.t)
-            Text(if (range == TrafficRange.Day) "$time 起的一小时" else time, Modifier.align(Alignment.Center), style = style, color = Data.colors.t1)
+            Text(if (range == TrafficRange.Day) tr(S.one_hour_from, time) else time, Modifier.align(Alignment.Center), style = style, color = Data.colors.t1)
         }
         Text(TrafficChart.end(range), Modifier.align(Alignment.CenterEnd), style = style, color = Data.colors.homeCaption)
     }

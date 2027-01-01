@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.TrafficBytes
 import dev.rivulet.control.TrafficPoint
 import dev.rivulet.control.TrafficSplit
@@ -14,10 +16,12 @@ import kotlin.math.roundToLong
 data class RatePoint(val t: Long, val down: Double, val up: Double)
 
 /** One bar per second for a minute, per minute for an hour, per hour for today. */
-enum class TrafficRange(val label: String, val slots: Int, val stepMs: Long) {
-    Minute("1 分钟", 60, 1_000),
-    Hour("1 小时", 60, 60_000),
-    Day("今天", 24, 3_600_000),
+enum class TrafficRange(private val localized: () -> String, val slots: Int, val stepMs: Long) {
+    Minute({ tr(S.minute) }, 60, 1_000),
+    Hour({ tr(S.hour) }, 60, 60_000),
+    Day({ tr(S.today) }, 24, 3_600_000);
+
+    val label: String get() = localized()
 }
 
 /**

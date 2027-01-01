@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +87,7 @@ internal fun TailscaleSetupScreen(app: RivuletApplication, models: PageModels, n
         ) {
             Icon(ObjectIcons.Tailscale, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.padding(horizontal = 4.dp).size(44.dp))
             Text(Phrase.message("tailscale_about"), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium, color = Data.colors.t1)
-            if (url != null) TextButton(onClick = { copy(context, "登录链接", url) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("拷贝链接") }
+            if (url != null) TextButton(onClick = { copy(context, tr(S.sign_in_link), url) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr(S.copy_link)) }
             val problem = when {
                 setup.pending == null || waiting -> null
                 state is RunState.Failed -> ImportModel.Problem(state.why, state.detail)

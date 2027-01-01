@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,7 +63,7 @@ import dev.rivulet.app.logic.WashChoice
 import kotlin.math.roundToInt
 
 /** The names of [WashPresets], in their order. */
-internal val WashTitles = listOf("Rivulet 蓝", "青", "琥珀", "玫瑰", "紫", "石墨")
+internal val WashTitles get() = listOf(tr(S.rivulet_blue), tr(S.teal), tr(S.amber), tr(S.rose), tr(S.purple), tr(S.graphite))
 
 private val Wheel = List(25) { opaque(WashChoice.ofHue(it / 24f)) }
 private val ThumbSize = 22.dp
@@ -72,9 +74,9 @@ private val WordRoom = 6.dp
 internal fun Appearance(wash: WashChoice, change: (WashChoice) -> Unit) {
     val own = wash.color !in WashPresets
     var picking by rememberSaveable { mutableStateOf(own) }
-    FormSection(header = "外观") {
+    FormSection(header = tr(S.appearance)) {
         FormRow(vertical = 0.dp) {
-            Text("渐变", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+            Text(tr(S.gradient), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 Row(Modifier.widthIn(max = 280.dp).fillMaxWidth().selectableGroup()) {
@@ -84,7 +86,7 @@ internal fun Appearance(wash: WashChoice, change: (WashChoice) -> Unit) {
                             change(wash.copy(color = color))
                         }
                     }
-                    Dot(if (own) SolidColor(opaque(wash.color)) else Brush.sweepGradient(Wheel), own, "其他颜色") { picking = own || !picking }
+                    Dot(if (own) SolidColor(opaque(wash.color)) else Brush.sweepGradient(Wheel), own, tr(S.other_colors)) { picking = own || !picking }
                 }
             }
         }
@@ -92,13 +94,13 @@ internal fun Appearance(wash: WashChoice, change: (WashChoice) -> Unit) {
             FormRow(vertical = 0.dp) {
                 Bar(
                     WashChoice.hueOf(wash.color), { change(wash.copy(color = WashChoice.ofHue(it))) }, opaque(wash.color),
-                    Modifier.weight(1f).semantics { contentDescription = "色相" },
+                    Modifier.weight(1f).semantics { contentDescription = tr(S.hue) },
                 ) { drawRoundRect(Brush.horizontalGradient(Wheel), cornerRadius = CornerRadius(size.height / 2)) }
             }
         }
         FormDivider()
         val title = @Composable { modifier: Modifier ->
-            Text("明显程度", modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+            Text(tr(S.intensity), modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
         }
         val strength = @Composable { modifier: Modifier -> Strength(wash.strength, modifier) { change(wash.copy(strength = it)) } }
         FormRow(vertical = 0.dp) {
@@ -134,7 +136,7 @@ private fun Strength(strength: Float, modifier: Modifier = Modifier, change: (Fl
     Column(modifier) {
         Box(
             Modifier.clearAndSetSemantics {
-                contentDescription = "明显程度"
+                contentDescription = tr(S.intensity)
                 stateDescription = says
                 progressBarRangeInfo = ProgressBarRangeInfo(strength, 0f..1f)
                 setProgress { to -> go(WashChoice.step(strength, to)); true }

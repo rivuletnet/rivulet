@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +119,7 @@ private fun Header(model: SourcesModel, tag: String) {
         val host = (Cleaning.source(tag, model.effective) as? JsonObject)?.get("url").string?.let(ImportPlan::host)
         Text(host.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         if (tag in store.sourceUpdating) CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
-        else if (!store.localSource(tag)) TextButton(onClick = { store.updateSource(tag) }) { Text("更新") }
+        else if (!store.localSource(tag)) TextButton(onClick = { store.updateSource(tag) }) { Text(tr(S.update)) }
     }
 }
 
@@ -145,17 +147,17 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
                 FormValueRow(Phrase.kind("node"), "${s?.nodes ?: members.size}")
                 val cached = s?.cachedDownload(now)
                 if (cached != null) { FormDivider(); FormRow { Text(cached, color = Data.colors.t3) } }
-                else s?.currentMs?.let { FormDivider(); FormValueRow("更新于", Format.ago(it, now)) }
-                s?.nextUpdateMs?.let { FormDivider(); FormValueRow("下次", Format.until(it, now)) }
-                s?.updateIntervalMs?.let { FormDivider(); FormValueRow("多久检查一次", Format.interval(it)) }
-                store.sourceChanges[tag]?.let { FormDivider(); FormValueRow("上次更新", Cleaning.change(it)) }
+                else s?.currentMs?.let { FormDivider(); FormValueRow(tr(S.updated), Format.ago(it, now)) }
+                s?.nextUpdateMs?.let { FormDivider(); FormValueRow(tr(S.next), Format.until(it, now)) }
+                s?.updateIntervalMs?.let { FormDivider(); FormValueRow(tr(S.check_interval), Format.interval(it)) }
+                store.sourceChanges[tag]?.let { FormDivider(); FormValueRow(tr(S.last_update), Cleaning.change(it)) }
                 if (s != null && s.failed) {
                     FormDivider()
                     FormRow {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Rounded.Warning, contentDescription = null, tint = Data.colors.reject, modifier = Modifier.size(16.dp))
-                                Text("更新失败", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+                                Text(tr(S.update_failed), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
                             }
                             Text(s.failure, style = MaterialTheme.typography.bodyMedium, color = Data.colors.t2)
                         }
@@ -171,11 +173,11 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
                         }
                     }
                 }
-                s?.skipped.orEmpty().forEach { k -> FormDivider(); FormValueRow("跳过 · ${Cleaning.skipReason(k.reason)}", "${k.count}") }
+                s?.skipped.orEmpty().forEach { k -> FormDivider(); FormValueRow(tr(S.skipped_value, Cleaning.skipReason(k.reason)), "${k.count}") }
                 SelectionWhy.of(tag, store.facts)?.let { why ->
                     FormDivider()
-                    FormValueRow("选择", why.text)
-                    why.lost?.let { FormDivider(); FormValueRow("已不在", Cleaning.short(it, tag), valueColor = Data.colors.temporary) }
+                    FormValueRow(tr(S.choose_action), why.text)
+                    why.lost?.let { FormDivider(); FormValueRow(tr(S.no_longer_present_status), Cleaning.short(it, tag), valueColor = Data.colors.temporary) }
                 }
             }
         }
@@ -191,15 +193,15 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
                     if (i > 0) FormDivider()
                     Pressable(
                         menu = { close ->
-                            if (store.editable(tag)) MenuItem("重命名…") { close(); model.cleanNode(m, rename = true) }
-                            if (store.editable(tag)) MenuItem("从订阅中排除…") { close(); model.cleanNode(m, rename = false) }
+                            if (store.editable(tag)) MenuItem(tr(S.rename_more)) { close(); model.cleanNode(m, rename = true) }
+                            if (store.editable(tag)) MenuItem(tr(S.exclude_from_subscription)) { close(); model.cleanNode(m, rename = false) }
                             if (store.runs) MenuItem(Phrase.test) { close(); store.test(listOf(m)) }
                         },
                     ) { press ->
                         FormRow(onClick = if (picks) ({ store.select(tag, m) }) else press, onLongClick = press) {
-                            if (picks) Icon(Icons.Rounded.Check, contentDescription = if (m == chosen) "选中" else null, tint = if (m == chosen) Data.colors.accent else androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.size(20.dp))
+                            if (picks) Icon(Icons.Rounded.Check, contentDescription = if (m == chosen) tr(S.select) else null, tint = if (m == chosen) Data.colors.accent else androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.size(20.dp))
                             Text(Cleaning.short(store.memberName(m), tag), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            if (store.runs) Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = store.status.isOpen && m !in store.testing, onClickLabel = "测速 $m") { store.test(listOf(m)) }.padding(2.dp)) {
+                            if (store.runs) Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = store.status.isOpen && m !in store.testing, onClickLabel = tr(S.test_latency, m)) { store.test(listOf(m)) }.padding(2.dp)) {
                                 LatencyLabel(store.latency(m), testing = m in store.testing)
                             }
                         }
@@ -229,7 +231,7 @@ private fun CleaningList(model: SourcesModel, tag: String, contentPadding: Paddi
     LazyColumn(contentPadding = contentPadding) {
         if (steps.isEmpty()) {
             item(key = "none") {
-                FormSection { FormRow { Text("无", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3) } }
+                FormSection { FormRow { Text(tr(S.none_label), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t3) } }
                 Spacer(Modifier.height(36.dp))
             }
         }
@@ -253,7 +255,7 @@ private fun CleaningList(model: SourcesModel, tag: String, contentPadding: Paddi
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(20.dp))
-                            Text("添加步骤", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accent)
+                            Text(tr(S.add_step), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accent)
                         }
                         Menu(expanded = adding, onDismissRequest = { adding = false }) {
                             CleaningStep.Kind.entries.forEach { k ->
@@ -290,31 +292,31 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
                 step.problem != null -> Text(step.problem!!, style = MaterialTheme.typography.bodyLarge, color = Data.colors.reject, maxLines = 1)
             }
             Box {
-                Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = "更多") { menu = true }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClickLabel = tr(S.more)) { menu = true }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Pending, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(22.dp))
                 }
                 Menu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("上移") }, enabled = index > 0, onClick = { menu = false; move(index - 1) })
-                    DropdownMenuItem(text = { Text("下移") }, enabled = index < count - 1, onClick = { menu = false; move(index + 1) })
+                    DropdownMenuItem(text = { Text(tr(S.move_up)) }, enabled = index > 0, onClick = { menu = false; move(index - 1) })
+                    DropdownMenuItem(text = { Text(tr(S.move_down)) }, enabled = index < count - 1, onClick = { menu = false; move(index + 1) })
                     Hairline()
-                    DropdownMenuItem(text = { Text("删除", color = Data.colors.danger) }, onClick = { menu = false; remove() })
+                    DropdownMenuItem(text = { Text(tr(S.delete_action), color = Data.colors.danger) }, onClick = { menu = false; remove() })
                 }
             }
         }
         when (step.kind) {
             CleaningStep.Kind.Include, CleaningStep.Kind.Exclude -> {
                 FormDivider()
-                FormRow { InlineText(step.pattern, "港|HK", Modifier.weight(1f), align = TextAlign.Start, mono = true) { set(step.copy(pattern = it)) } }
+                FormRow { InlineText(step.pattern, tr(S.hong_kong_hk), Modifier.weight(1f), align = TextAlign.Start, mono = true) { set(step.copy(pattern = it)) } }
             }
             CleaningStep.Kind.Rename -> {
                 step.renames.forEachIndexed { i, (pattern, replace) ->
                     FormDivider()
                     FormRow {
-                        InlineText(pattern, "^🇭🇰 香港", Modifier.weight(1f), align = TextAlign.Start, mono = true) { v -> set(step.copy(renames = step.renames.toMutableList().also { it[i] = v to replace })) }
+                        InlineText(pattern, tr(S.hong_kong), Modifier.weight(1f), align = TextAlign.Start, mono = true) { v -> set(step.copy(renames = step.renames.toMutableList().also { it[i] = v to replace })) }
                         Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = Data.colors.t3, modifier = Modifier.size(16.dp))
                         InlineText(replace, "HK", Modifier.weight(1f), align = TextAlign.Start, mono = true) { v -> set(step.copy(renames = step.renames.toMutableList().also { it[i] = pattern to v })) }
                         Box(
-                            Modifier.size(28.dp).clip(CircleShape).clickable(enabled = step.renames.size > 1, onClickLabel = "去掉这条替换") { set(step.copy(renames = step.renames.filterIndexed { j, _ -> j != i })) },
+                            Modifier.size(28.dp).clip(CircleShape).clickable(enabled = step.renames.size > 1, onClickLabel = tr(S.remove_substitution)) { set(step.copy(renames = step.renames.filterIndexed { j, _ -> j != i })) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(Icons.Outlined.RemoveCircleOutline, contentDescription = null, tint = if (step.renames.size > 1) Data.colors.accent else Data.colors.t4, modifier = Modifier.size(22.dp))
@@ -324,12 +326,12 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
                 FormDivider()
                 FormRow(onClick = { set(step.copy(renames = step.renames + ("" to ""))) }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, tint = Data.colors.accent, modifier = Modifier.size(22.dp))
-                    Text("替换", style = MaterialTheme.typography.bodyLarge, color = Data.colors.accent)
+                    Text(tr(S.replace), style = MaterialTheme.typography.bodyLarge, color = Data.colors.accent)
                 }
                 val changed = Cleaning.renamed(effect)
                 if (changed.isNotEmpty()) {
                     FormDivider()
-                    DisclosureRow("改名前后", names) { names = !names }
+                    DisclosureRow(tr(S.before_and_after), names) { names = !names }
                     if (names) {
                         Column(Modifier.padding(start = FormInset, end = FormInset, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             changed.forEach { (before, after) ->
@@ -346,8 +348,8 @@ private fun StepSection(step: CleaningStep, index: Int, count: Int, effect: Proc
             CleaningStep.Kind.Sort -> {
                 FormDivider()
                 FormRow {
-                    Text("顺序", style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
-                    Segments(listOf<SortOrder>(SortOrder.Name, SortOrder.Original), step.order ?: SortOrder.Name, { if (it == SortOrder.Name) "名称" else "原顺序" }) { set(step.copy(order = it)) }
+                    Text(tr(S.order), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1)
+                    Segments(listOf<SortOrder>(SortOrder.Name, SortOrder.Original), step.order ?: SortOrder.Name, { if (it == SortOrder.Name) tr(S.name_label) else tr(S.original_order) }) { set(step.copy(order = it)) }
                 }
             }
             CleaningStep.Kind.Dedupe -> Unit
@@ -402,7 +404,7 @@ private fun SourceSettings(model: SourcesModel, tag: String, contentPadding: Pad
     val original = model.sourceValue(tag)
     val draft = model.settings
     if (original == null || draft == null) {
-        Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.TopCenter) { Text("不在配置文件里", color = Data.colors.t3) }
+        Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.TopCenter) { Text(tr(S.not_in_the_configuration_file), color = Data.colors.t3) }
         return
     }
     val takenBy = model.settingsGroups
@@ -413,7 +415,7 @@ private fun SourceSettings(model: SourcesModel, tag: String, contentPadding: Pad
         item(key = "fields") {
             // The iPhone's form: a field's value with its prompt, a choice with its label.
             FormSection {
-                FieldRowText("", text("name"), "名字") { put("name", it) }
+                FieldRowText("", text("name"), tr(S.name)) { put("name", it) }
                 FormDivider()
                 if (remote) {
                     FieldRowText("", text("url"), "https://", keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri)) { put("url", it) }
@@ -421,29 +423,29 @@ private fun SourceSettings(model: SourcesModel, tag: String, contentPadding: Pad
                     val interval = text("update_interval")
                     // What the provider asks for, which shows while it is in use.
                     val given = model.store.subscription(tag)?.updateIntervalMs?.takeIf { original["update_interval"] == null }
-                    val intervals = listOf("" to listOfNotNull("默认", given?.let(Format::interval)).joinToString(" · ")) + INTERVALS + listOfNotNull((interval to interval).takeIf { interval.isNotEmpty() && INTERVALS.none { it.first == interval } })
-                    PickerRow("多久检查一次", intervals.first { it.first == interval }.second, intervals, interval) { put("update_interval", it) }
+                    val intervals = listOf("" to listOfNotNull(tr(S.default_label), given?.let(Format::interval)).joinToString(" · ")) + INTERVALS + listOfNotNull((interval to interval).takeIf { interval.isNotEmpty() && INTERVALS.none { it.first == interval } })
+                    PickerRow(tr(S.check_interval), intervals.first { it.first == interval }.second, intervals, interval) { put("update_interval", it) }
                     FormDivider()
                     val detour = text("download_detour")
-                    val detours = listOf("" to "按规则") + model.referable(tag).filter { it != "block" }.map { it to Labels.outbound(it) }
-                    PickerRow("下载出口", detours.firstOrNull { it.first == detour }?.second ?: detour, detours, detour) { put("download_detour", it) }
+                    val detours = listOf("" to tr(S.use_rules)) + model.referable(tag).filter { it != "block" }.map { it to Labels.outbound(it) }
+                    PickerRow(tr(S.download_via), detours.firstOrNull { it.first == detour }?.second ?: detour, detours, detour) { put("download_detour", it) }
                     FormDivider()
-                    FieldRowText("", text("user_agent"), "默认（兼容 mihomo）") { put("user_agent", it) }
+                    FieldRowText("", text("user_agent"), tr(S.default_mihomo_compatible)) { put("user_agent", it) }
                 } else {
-                    FieldRowText("", text("path"), "文件") { put("path", it) }
+                    FieldRowText("", text("path"), tr(S.files)) { put("path", it) }
                 }
             }
         }
         if (takenBy.isNotEmpty()) item(key = "groups") {
             Spacer(Modifier.height(20.dp))
-            FormHeader("在这些组里", small = true)
+            FormHeader(tr(S.in_these_groups), small = true)
             FormSection {
                 Rows(takenBy.keys.toList()) { g -> ToggleRow(g, takenBy[g] == true) { v -> model.setGroup(g, v) } }
             }
         }
         item(key = "delete") {
             Spacer(Modifier.height(36.dp))
-            FormSection { DestructiveRow("删除这个来源…") { deleting = true } }
+            FormSection { DestructiveRow(tr(S.delete_this_source)) { deleting = true } }
         }
     }
     if (deleting) DeleteSourceDialog(model, tag, { deleting = false }) { model.deleteSource(tag, deleted) }
@@ -455,14 +457,14 @@ internal fun DeleteSourceDialog(model: SourcesModel, tag: String, close: () -> U
     val removal = model.removal(tag)
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("删除来源「$tag」？") },
+        title = { Text(tr(S.delete_source, tag)) },
         text = { Text(removal?.says ?: Phrase.message("remove_nodes")) },
         confirmButton = {
-            if (removal?.places.isNullOrEmpty()) TextButton(onClick = { close(); delete() }) { Text("删除", color = Data.colors.danger) }
+            if (removal?.places.isNullOrEmpty()) TextButton(onClick = { close(); delete() }) { Text(tr(S.delete_action), color = Data.colors.danger) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+        dismissButton = { TextButton(onClick = close) { Text(tr(S.cancel)) } },
     )
 }
 
 /** How often a remote source is checked, as the iPhone offers it. */
-private val INTERVALS = listOf("6h" to "6 小时", "12h" to "12 小时", "1d" to "1 天", "3d" to "3 天", "7d" to "7 天")
+private val INTERVALS get() = listOf("6h" to tr(S.hours), "12h" to tr(S.twelve_hours), "1d" to tr(S.day), "3d" to tr(S.days), "7d" to tr(S.seven_days))

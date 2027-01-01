@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -120,9 +122,9 @@ internal fun RulePage(model: RulesModel, models: PageModels, nav: NavHostControl
     model.recent?.let { recent[0] = it }
     SubScaffold(
         when (shown) {
-            is Subject.Rule -> if (shown.edit.isNew) "添加规则" else origin[0]?.let { ruleTitle(it, names) }.orEmpty()
+            is Subject.Rule -> if (shown.edit.isNew) tr(S.add_rule) else origin[0]?.let { ruleTitle(it, names) }.orEmpty()
             is Subject.Comment -> RuleText.ui(if (shown.note.was.isEmpty()) "add_note" else "edit_note")
-            is Subject.Set -> shown.editor.name ?: "添加规则集"
+            is Subject.Set -> shown.editor.name ?: tr(S.add_rule_set)
             null -> ""
         },
         nav, onBack = leave, about = model.store, wash = Wash.Page,
@@ -178,8 +180,8 @@ private fun LazyListScope.facts(model: RulesModel, d: RuleDraft, o: RuleOrigin?,
     item(key = "more") {
         RuleMore {
             if (temporary) RuleLasts(model, d, o.overlay.expiresAtMs, model.canKeep(o))
-            RuleSwitch("先解析域名", d.resolve) { on -> model.write { it.copy(resolve = on) } }
-            if (!temporary) RuleSwitch("停用", d.disabled) { on -> model.write { it.copy(disabled = on) } }
+            RuleSwitch(tr(S.resolve_domain_first), d.resolve) { on -> model.write { it.copy(resolve = on) } }
+            if (!temporary) RuleSwitch(tr(S.disable), d.disabled) { on -> model.write { it.copy(disabled = on) } }
             RuleReach(model)
         }
     }
@@ -191,9 +193,9 @@ private fun LazyListScope.facts(model: RulesModel, d: RuleDraft, o: RuleOrigin?,
     }
     item(key = "remove") {
         when {
-            temporary -> FormSection { DestructiveRow("撤销这条临时规则") { model.leave { model.end(o); model.dismiss() } } }
-            model.writes -> FormSection { DestructiveRow("删除这条规则…") { delete(o) } }
-            model.store.runs -> FormSection { DestructiveRow("临时去掉 1 小时") { delete(o) } }
+            temporary -> FormSection { DestructiveRow(tr(S.undo_temporary_rule)) { model.leave { model.end(o); model.dismiss() } } }
+            model.writes -> FormSection { DestructiveRow(tr(S.delete_this_rule)) { delete(o) } }
+            model.store.runs -> FormSection { DestructiveRow(tr(S.remove_for_hour)) { delete(o) } }
         }
     }
 }
@@ -203,11 +205,11 @@ private fun LazyListScope.facts(model: RulesModel, d: RuleDraft, o: RuleOrigin?,
 private fun Standing(model: RulesModel, o: RuleOrigin) = Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     val finding = model.shadowed[o.index]?.takeIf { !o.disabled }?.let(RuleText::finding)
     Text(
-        listOfNotNull("规则 ${o.index + 1}", "已停用".takeIf { o.disabled }, finding).joinToString(" · "), Modifier.weight(1f, fill = false).padding(start = FormInset),
+        listOfNotNull(tr(S.rule, o.index + 1), tr(S.disabled_status).takeIf { o.disabled }, finding).joinToString(" · "), Modifier.weight(1f, fill = false).padding(start = FormInset),
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = Data.colors.t4,
     )
     o.overlay?.let {
-        val until = it.expiresAtMs?.let { at -> Format.until(at, model.now) + "到期" } ?: "临时"
+        val until = it.expiresAtMs?.let { at -> tr(S.expiry_time, Format.until(at, model.now)) } ?: tr(S.temporary_label)
         Icon(Icons.Outlined.Timer, contentDescription = null, Modifier.padding(start = 8.dp, end = 3.dp).size(13.dp), tint = Data.colors.temporary)
         Text(until, style = MaterialTheme.typography.labelSmall, color = Data.colors.temporary, maxLines = 1)
     }
@@ -217,13 +219,13 @@ private fun Standing(model: RulesModel, o: RuleOrigin) = Row(Modifier.padding(bo
 @Composable
 private fun Hits(model: RulesModel, o: RuleOrigin, recent: List<FlowRow>, look: (FlowRow) -> Unit) = Column {
     val hit = model.hit(o)
-    FormHeader("命中", small = true)
+    FormHeader(tr(S.matches), small = true)
     FormSection(Modifier.animateContentSize()) {
         // Until the kernel has said it, not that there was none.
         val known = model.hits != null
-        PairRow("次数") { Figure(if (known) NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(hit?.hits ?: 0) else "") }
+        PairRow(tr(S.count)) { Figure(if (known) NumberFormat.getIntegerInstance(dev.rivulet.app.Language.locale).format(hit?.hits ?: 0) else "") }
         FormDivider()
-        PairRow("上次") { Figure(if (known) hit?.lastHitMs?.let { Format.ago(it, model.now) } ?: "没命中过" else "") }
+        PairRow(tr(S.last)) { Figure(if (known) hit?.lastHitMs?.let { Format.ago(it, model.now) } ?: tr(S.never_matched) else "") }
         recent.forEach { row ->
             FormDivider()
             FormRow(onClick = { look(row) }) {
@@ -250,7 +252,7 @@ private fun LazyListScope.addition(model: RulesModel, e: RuleEditing, pickApps: 
             val shown = listed.filter { typed.isEmpty() || it.value in taken || it.value.lowercase().contains(typed) || it.title.lowercase().contains(typed) }.take(5)
             if (shown.isNotEmpty()) item(key = "lately") {
                 Column {
-                    FormHeader("最近连接", small = true)
+                    FormHeader(tr(S.recent_connections), small = true)
                     FormSection { Rows(shown) { c -> Lately(c, if (apps) names(c.value) else c.title, apps, c.value in taken) { model.choose(c) } } }
                 }
             }
@@ -262,14 +264,14 @@ private fun LazyListScope.addition(model: RulesModel, e: RuleEditing, pickApps: 
             FormDivider()
             val at = (e.kind as? RuleEditing.Kind.New)?.at ?: model.list.size
             val places = setOf(0, adding.natural ?: model.list.size, at, model.list.size).sorted()
-            PickRow("位置", model.placeText(at, names), places.map { "$it" to model.placeText(it, names) }, "$at", oneLine = true) { model.place(it.toInt()) }
+            PickRow(tr(S.position), model.placeText(at, names), places.map { "$it" to model.placeText(it, names) }, "$at", oneLine = true) { model.place(it.toInt()) }
         }
     }
     item(key = "more") {
         RuleMore {
             FormDivider()
             RuleWords(model, e.draft, commented = model.writes)
-            RuleSwitch("先解析域名", e.draft.resolve) { on -> model.write { it.copy(resolve = on) } }
+            RuleSwitch(tr(S.resolve_domain_first), e.draft.resolve) { on -> model.write { it.copy(resolve = on) } }
             RuleReach(model)
         }
     }
@@ -283,15 +285,15 @@ private fun About(model: RulesModel, adding: RuleAdding, d: RuleDraft, pickApps:
         FormRow { Segments(RuleAdding.What.usual, adding.what, { it.label }, Modifier.fillMaxWidth()) { model.choose(it) } }
         FormDivider()
         when (adding.what) {
-            RuleAdding.What.Site -> Entry("域名或 IP", adding.typed, "example.com", keyboard = KeyboardType.Uri) { model.type(it) }
+            RuleAdding.What.Site -> Entry(tr(S.domain_or_ip), adding.typed, "example.com", keyboard = KeyboardType.Uri) { model.type(it) }
             RuleAdding.What.App -> PairRow(adding.what.label, { pickApps(model.appsRow()) }) {
-                Chosen(d.rows.flatMap { it.values }.joinToString("、", transform = names).ifEmpty { "选一个" })
+                Chosen(d.rows.flatMap { it.values }.joinToString(Format.listSeparator, transform = names).ifEmpty { tr(S.choose_one) })
             }
-            RuleAdding.What.RuleSet -> PickRow(adding.what.label, adding.typed.ifEmpty { "选一个" }, model.ruleSets.map { it.name to it.name }, adding.typed) { model.type(it) }
+            RuleAdding.What.RuleSet -> PickRow(adding.what.label, adding.typed.ifEmpty { tr(S.choose_one) }, model.ruleSets.map { it.name to it.name }, adding.typed) { model.type(it) }
             RuleAdding.What.Protocol -> {
                 val all = RuleAdding.Known.all
                 PickRow(
-                    adding.what.label, adding.typed.ifEmpty { "选一个" },
+                    adding.what.label, adding.typed.ifEmpty { tr(S.choose_one) },
                     all.flatMapIndexed { i, part -> (if (i > 0) listOf(null) else emptyList()) + part.map { it.title to it.title } }, adding.typed,
                     detail = { title -> all.flatten().firstOrNull { it.title == title }?.detail },
                 ) { key -> all.flatten().firstOrNull { it.title == key }?.let { model.choose(it) } }
@@ -314,7 +316,7 @@ private fun Lately(c: RuleAdding.Choice, title: String, app: Boolean, on: Boolea
         beside, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = Data.colors.t3,
         maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.End,
     ) else beside?.let { Figure(it) }
-    if (on) Icon(Icons.Rounded.Check, contentDescription = "已选", Modifier.size(20.dp), tint = Data.colors.accentText)
+    if (on) Icon(Icons.Rounded.Check, contentDescription = tr(S.selection_active), Modifier.size(20.dp), tint = Data.colors.accentText)
 }
 
 // MARK: Comments
@@ -328,7 +330,7 @@ private fun Comment(model: RulesModel, note: RuleNoting, padding: PaddingValues)
             FormSection {
                 InlineText(
                     note.text, RuleText.ui("add_note"), Modifier.fillMaxWidth().padding(horizontal = FormInset, vertical = 14.dp).focusRequester(focus), align = TextAlign.Start,
-                    lines = 3, label = "注释", keyboard = KeyboardOptions.Default, onChange = model::write,
+                    lines = 3, label = tr(S.comment), keyboard = KeyboardOptions.Default, onChange = model::write,
                 )
             }
         }

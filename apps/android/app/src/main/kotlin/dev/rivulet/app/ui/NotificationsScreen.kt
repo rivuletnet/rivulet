@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,8 +86,8 @@ fun NotificationsScreen(app: RivuletApplication, padding: PaddingValues) {
             FormSection {
                 val allowed = switches.ask.allowed
                 FormRow(onClick = { if (allowed) Background.open(context, Background.notificationSettings(context)) else switches.ask.ask() }) {
-                    Text(if (allowed) "系统已允许" else "系统已关闭", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (allowed) colors.t1 else colors.reject)
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "系统设置", Modifier.size(18.dp), tint = colors.t4)
+                    Text(if (allowed) tr(S.allowed_by_system) else tr(S.blocked_by_system), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (allowed) colors.t1 else colors.reject)
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = tr(S.system_settings), Modifier.size(18.dp), tint = colors.t4)
                 }
             }
         }
@@ -99,7 +101,7 @@ fun NotificationsScreen(app: RivuletApplication, padding: PaddingValues) {
                 }
             }
         }
-        item(key = "speed") { FormSection { SwitchRow("通知栏显示网速", switches.speed.on, Icons.Outlined.Speed, switches.speed.set) } }
+        item(key = "speed") { FormSection { SwitchRow(tr(S.show_speed_in_notifications), switches.speed.on, Icons.Outlined.Speed, switches.speed.set) } }
     }
 }
 

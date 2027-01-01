@@ -1,5 +1,6 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.logic.Format
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,7 +109,7 @@ fun ChoiceField(label: String, shown: String, leading: androidx.compose.ui.graph
         // The read-only field takes no taps itself; this layer opens the menu.
         Box(
             Modifier.matchParentSize().clickable(onClick = choose).semantics(mergeDescendants = true) {
-                contentDescription = "$label：$shown"
+                contentDescription = "$label${Format.colon}$shown"
                 role = Role.DropdownList
             },
         )

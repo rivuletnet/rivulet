@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.Conclusion
 import dev.rivulet.control.ConclusionKind
 import dev.rivulet.control.ConclusionLevel
@@ -105,10 +107,10 @@ object Insight {
 
         val title: String
             get() = when (this) {
-                Local -> "本地网络"
+                Local -> tr(S.local_network)
                 Node -> Phrase.stage("node_rtt")
                 Site -> Phrase.stage("site")
-                DirectSite -> "到网站"
+                DirectSite -> tr(S.to_site)
             }
     }
 
@@ -128,7 +130,7 @@ object Insight {
         val figure: String get() = percent(rate)
 
         /** `失败 3/8，平常 6%`. */
-        val help: String get() = "失败 $failed/$flows" + (usual?.let { "，平常 ${percent(it)}" } ?: "")
+        val help: String get() = tr(S.failure_ratio, failed, flows) + (usual?.let { tr(S.usual_comparison, percent(it)) } ?: "")
     }
 
     fun percent(f: Double): String = when {
@@ -140,9 +142,9 @@ object Insight {
     /** `236 ms`, `8.4 ms`: a figure in milliseconds, one decimal under 10. */
     fun ms(value: Double): String = when {
         !value.isFinite() || value < 0 -> "—"
-        value < 0.05 -> "<0.1 ms"
-        value < 9.95 -> String.format(Locale.ROOT, "%.1f ms", value)
-        else -> "${value.roundToLong()} ms"
+        value < 0.05 -> Format.ms(1, 0)
+        value < 9.95 -> String.format(dev.rivulet.app.Language.locale, "%.1f ${Format.millis}", value)
+        else -> "${value.roundToLong()} ${Format.millis}"
     }
 
     /** What to show for a way failing more: its failures, unless it is slower too, when
@@ -166,16 +168,16 @@ object Insight {
     fun failing(o: InsightOutbound?): Failing? = o?.let { failing(it.states.orEmpty(), it.failed, it.ended, it.referenceFailureRate) }
 
     /** The local leg: direct connecting on this network, slower when the findings put connecting there. */
-    fun localPart(n: NetworkSummary): Part? = n.direct?.let { Part(Leg.Local, it.median, "直连建连", n.connectSlower) }
+    fun localPart(n: NetworkSummary): Part? = n.direct?.let { Part(Leg.Local, it.median, tr(S.direct_connection), n.connectSlower) }
 
     /** A round trip [whole] ms long that crosses the local network: the local leg, then the rest
      * as [leg]. Without a local leg all of it is [leg]; one no shorter than the round trip is all
      * there is, cut to it. */
     fun through(local: Part?, whole: Double, leg: Leg, what: String, source: String? = null, slower: Boolean): List<Part> {
-        val from = source?.let { "，来源：$it" } ?: ""
+        val from = source?.let { tr(S.source_suffix, it) } ?: ""
         if (local == null) return listOf(Part(leg, whole, what + from, slower))
-        if (local.ms >= whole) return listOf(Part(Leg.Local, whole, "$what ${ms(whole)}，不比本地长$from", local.slower || slower))
-        return listOf(local, Part(leg, whole - local.ms, "$what ${ms(whole)} 去掉本地$from", slower))
+        if (local.ms >= whole) return listOf(Part(Leg.Local, whole, tr(S.no_longer_than_local, what, ms(whole), from), local.slower || slower))
+        return listOf(local, Part(leg, whole - local.ms, tr(S.excluding_local, what, ms(whole), from), slower))
     }
 
     // MARK: Network
@@ -275,12 +277,12 @@ object Insight {
     fun chain(rtt: Measure?, source: RttSource, local: Part?, slower: Boolean, input: Input): Chain? {
         rtt ?: return null
         val from = when (source) {
-            RttSource.Session -> "会话"
+            RttSource.Session -> tr(S.session)
             RttSource.Connect -> Phrase.stage("connect")
-            is RttSource.Probe -> "测速 · " + Format.ago(source.testedAtMs, input.nowMs)
+            is RttSource.Probe -> tr(S.latency_test) + Format.ago(source.testedAtMs, input.nowMs)
             RttSource.Unseen -> null
         }
-        return Chain(through(local, rtt.median, Leg.Node, "往返", from, slower), rtt.reference)
+        return Chain(through(local, rtt.median, Leg.Node, tr(S.round_trip_label), from, slower), rtt.reference)
     }
 
     // MARK: Services
@@ -296,21 +298,21 @@ object Insight {
         val references = mutableListOf<Double?>()
         if (direct) {
             val connect = stage(InsightStage.Connect) ?: return null
-            parts += through(local, connect.median, Leg.DirectSite, "直连建连", slower = InsightStage.Connect in slower)
+            parts += through(local, connect.median, Leg.DirectSite, tr(S.direct_connection), slower = InsightStage.Connect in slower)
             references += connect.reference
         } else {
             val nodeSlower = InsightStage.NodeRtt in slower || InsightStage.Connect in slower
             val node = stage(InsightStage.NodeRtt)
             if (node != null) {
-                parts += through(local, node.median, Leg.Node, "到节点往返", slower = nodeSlower)
+                parts += through(local, node.median, Leg.Node, tr(S.round_trip_to_node), slower = nodeSlower)
                 references += node.reference
             } else {
                 val (m, from) = nodeRtt(r.key.outbound, input) ?: return null
-                parts += through(local, m.median, Leg.Node, "到节点往返", from, nodeSlower)
+                parts += through(local, m.median, Leg.Node, tr(S.round_trip_to_node), from, nodeSlower)
                 references += m.reference
             }
             val site = stage(InsightStage.Site) ?: return null
-            parts += Part(Leg.Site, site.median, "估算", InsightStage.Site in slower)
+            parts += Part(Leg.Site, site.median, tr(S.estimate), InsightStage.Site in slower)
             references += site.reference
         }
         if (parts.isEmpty()) return null
@@ -322,7 +324,7 @@ object Insight {
     fun nodeRtt(outbound: String?, input: Input): Pair<Measure, String>? {
         outbound ?: return null
         val rtt = input.outbounds?.outbounds?.firstOrNull { it.outbound == outbound }?.nodeRtt ?: return null
-        return Measure.of(rtt) to "节点自己的连接"
+        return Measure.of(rtt) to tr(S.node_s_own_connection)
     }
 
     // MARK: States
@@ -368,8 +370,8 @@ object NetworkText {
         }
         val kind = when (n.kind) {
             NetworkKind.Wifi -> "Wi-Fi"
-            NetworkKind.Wired -> "有线"
-            NetworkKind.Cellular -> return "蜂窝"
+            NetworkKind.Wired -> tr(S.ethernet)
+            NetworkKind.Cellular -> return tr(S.mobile)
             else -> return n.name
         }
         return n.gateway?.let { "$kind · $it" } ?: kind
@@ -382,7 +384,7 @@ object NetworkText {
     fun fallback(n: NetworkIdentity): String = n.wifiName?.ifEmpty { null } ?: name(n.copy(nameSource = NetworkNameSource.Derived))
 
     /** The menu item that drops the user's name, saying what the network goes back to; null without one. */
-    fun restoreTitle(n: NetworkIdentity): String? = userName(n)?.let { "恢复为「${fallback(n)}」" }
+    fun restoreTitle(n: NetworkIdentity): String? = userName(n)?.let { tr(S.restore_named, fallback(n)) }
 
     /** The name of the network with identifier [id] among [networks], else [orElse]. */
     fun name(id: String, networks: Map<String, NetworkIdentity>, orElse: String): String = networks[id]?.let(::name) ?: orElse

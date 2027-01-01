@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,10 +56,10 @@ fun ConfigTextScreen(editor: ConfigEditor, nav: NavHostController) {
     LaunchedEffect(model.wrong) { if (!editor.changed) model.wrong.firstOrNull()?.let(::go) }
     val text = editor.draft
     SubScaffold(
-        store.profile ?: model.using ?: "原文", nav, onBack = leave, fades = false,
-        under = if (text != null && !model.editable) "只能查看" else null,
+        store.profile ?: model.using ?: tr(S.source_text), nav, onBack = leave, fades = false,
+        under = if (text != null && !model.editable) tr(S.read_only) else null,
         actions = {
-            if (text != null) IconButton(onClick = { copy(context, "配置", text) }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "拷贝") }
+            if (text != null) IconButton(onClick = { copy(context, tr(S.configuration), text) }) { Icon(Icons.Outlined.ContentCopy, contentDescription = tr(S.copy)) }
         },
         bottomBar = {
             EditBar(if (model.editable) editor.actions(back::go) else EditActions.None, Wash.Bar) { Problems(editor.problems, ::go) }
@@ -74,7 +76,7 @@ fun ConfigTextScreen(editor: ConfigEditor, nav: NavHostController) {
 
 private fun ConfigEditor.actions(done: () -> Unit) = EditActions(
     shows = changed || problems.isNotEmpty(), ready = ready, save = { save(done) }, discard = if (changed) ::revert else null,
-    message = error ?: if (ending > 0) "$ending 项临时修改会失效" else null, busy = saving || checking,
+    message = error ?: if (ending > 0) tr(S.temporary_changes_that_will_expire, ending) else null, busy = saving || checking,
 )
 
 /** What is wrong with a text, each leading to its line. */

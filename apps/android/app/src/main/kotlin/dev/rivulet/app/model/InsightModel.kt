@@ -1,5 +1,8 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.logic.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,7 +39,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The insight tab: 连接 is about who, 发现 about when. */
-enum class InsightMode(val title: String) { Links("连接"), Discoveries("发现") }
+enum class InsightMode(private val localized: () -> String) {
+    Links({ tr(S.connections) }), Discoveries({ tr(S.discoveries) });
+
+    val title: String get() = localized()
+}
 
 /** What the insight's pages share: the live connections and the lists over them, what the kernel
  * found and how an app, a site or an outbound is doing. */
@@ -169,8 +176,8 @@ class InsightModel(
         // How many hosts are in trouble: red only when the list has it red.
         val troubled = HostReach.words(live.troubled)?.let { SubjectStatus(it, if (live.trouble != null) ProblemTone.Failing else ProblemTone.Note, failed = true) }
         val failed = troubled.takeIf { live.fails }
-        val fine = SubjectStatus("正常", ProblemTone.Note)
-        val none = SubjectStatus("没有连接", ProblemTone.Note)
+        val fine = SubjectStatus(tr(S.normal), ProblemTone.Note)
+        val none = SubjectStatus(tr(S.not_connected), ProblemTone.Note)
         return when (answer) {
             null -> null
             is SubjectReport.Answer.Site -> (live.trouble?.problem ?: discovery.running(answer.detail.usage.problem))
@@ -178,7 +185,7 @@ class InsightModel(
                 ?: troubled ?: if (answer.detail.usage.flows == 0L && live.total == 0) none else fine
             is SubjectReport.Answer.Exit -> discovery.running(answer.use.problem)?.let {
                 val words = store.words(it)
-                SubjectStatus(listOfNotNull(words.state, words.`when`(now)).joinToString("，"), it.marked, it)
+                SubjectStatus(listOfNotNull(words.state, words.`when`(now)).joinToString(Format.comma), it.marked, it)
             } ?: failed ?: when {
                 answer.use.flows == 0L && live.total == 0 -> none
                 // Slower than usual, but not found to be a problem: the two numbers say it.
@@ -187,15 +194,15 @@ class InsightModel(
             }
             is SubjectReport.Answer.App -> troubled.takeIf { live.trouble?.condition == InsightCondition.Failing } ?: failed ?: run {
                 val slow = answer.origin.sites.orEmpty().count { live.condition(it.site.key) == InsightCondition.Slow }
-                if (slow > 0) SubjectStatus("$slow 个网站变慢", ProblemTone.Slow) else troubled ?: fine
+                if (slow > 0) SubjectStatus(tr(S.sites_that_slowed_down, slow), ProblemTone.Slow) else troubled ?: fine
             }
         }
     }
 
     fun facts(answer: SubjectReport.Answer?, live: SubjectLive): List<SubjectFact> {
-        val now = SubjectFact("现在", SubjectFact.Value.Moved(live.down, live.up, perSecond = true))
-        fun day(down: Long, up: Long) = SubjectFact("24 小时", SubjectFact.Value.Moved(down, up, perSecond = false))
-        val blocked = if (live.blocked == 0) null else SubjectFact("DNS 拦截", SubjectFact.Value.Text("${live.blocked} 个域名"))
+        val now = SubjectFact(tr(S.now), SubjectFact.Value.Moved(live.down, live.up, perSecond = true))
+        fun day(down: Long, up: Long) = SubjectFact(tr(S.twenty_four_hours), SubjectFact.Value.Moved(down, up, perSecond = false))
+        val blocked = if (live.blocked == 0) null else SubjectFact(tr(S.dns_blocks), SubjectFact.Value.Text(tr(S.domains, live.blocked)))
         return when (answer) {
             null -> listOf(now)
             is SubjectReport.Answer.App -> listOfNotNull(now, blocked, day(answer.origin.downloadedBytes, answer.origin.uploadedBytes))
@@ -204,7 +211,7 @@ class InsightModel(
                 // be from before the site was sent another way.
                 val exit = answer.detail.usage.outbound ?: live.latest?.outbound
                 listOfNotNull(
-                    exit?.let { SubjectFact("出口", SubjectFact.Value.Text(Labels.outbound(it))) },
+                    exit?.let { SubjectFact(tr(S.outbound), SubjectFact.Value.Text(Labels.outbound(it))) },
                     live.latest?.takeIf { it.outbound == exit }?.let { SubjectFact(Phrase.rule, SubjectFact.Value.Text(flows.ruleTitle(it))) },
                     blocked,
                     day(answer.detail.usage.downloadedBytes, answer.detail.usage.uploadedBytes),
@@ -215,9 +222,9 @@ class InsightModel(
                 // What got through before it failed says nothing of now.
                 val time = use.time.nowMs.takeUnless { discovery.trouble(use.outbound)?.kind == InsightProblemKind.Failing }
                 listOfNotNull(
-                    SubjectFact("延迟", SubjectFact.Value.Latency(time, use.time.usualMs)),
-                    SubjectFact("没连上", SubjectFact.Value.Text(if (live.troubled.isEmpty()) "无" else "${live.troubled.size} 个域名")),
-                    use.udp?.let { SubjectFact("UDP", SubjectFact.Value.Text(if (it) "可用" else "不可用")) }, day(use.downloadedBytes, use.uploadedBytes),
+                    SubjectFact(tr(S.latency), SubjectFact.Value.Latency(time, use.time.usualMs)),
+                    SubjectFact(tr(S.couldn_t_connect), SubjectFact.Value.Text(if (live.troubled.isEmpty()) tr(S.none_label) else tr(S.domains, live.troubled.size))),
+                    use.udp?.let { SubjectFact("UDP", SubjectFact.Value.Text(if (it) tr(S.available_status) else tr(S.unavailable_status))) }, day(use.downloadedBytes, use.uploadedBytes),
                 )
             }
         }
@@ -256,7 +263,7 @@ data class SubjectSite(
             else -> emptyList()
         }.sortedByDescending { it.weight }
 
-        fun title(answer: SubjectReport.Answer?): String = if (answer is SubjectReport.Answer.Exit) "走它的网站 ${answer.use.sites}" else "连了哪些网站"
+        fun title(answer: SubjectReport.Answer?): String = if (answer is SubjectReport.Answer.Exit) tr(S.sites_using_it, answer.use.sites) else tr(S.sites_accessed)
     }
 }
 

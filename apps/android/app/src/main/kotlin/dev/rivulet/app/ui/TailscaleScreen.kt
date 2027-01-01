@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -121,7 +123,7 @@ fun TailscaleScreen(model: TailscaleModel, name: String, contentPadding: Padding
             if (shown.isEmpty()) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(if (ts.peers.isEmpty()) "还没有设备" else "没有匹配的设备", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (ts.peers.isEmpty()) tr(S.no_devices_yet) else tr(S.no_matching_devices), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -163,12 +165,12 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
     RaisedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // All of the line opens the facts, not its arrow alone.
-            val unfold = if (running) Modifier.clickable(role = Role.Button, onClickLabel = if (more) "收起" else "展开") { more = !more } else Modifier
+            val unfold = if (running) Modifier.clickable(role = Role.Button, onClickLabel = if (more) tr(S.collapse) else tr(S.expand)) { more = !more } else Modifier
             Row(unfold, verticalAlignment = Alignment.CenterVertically) {
                 val (dot, title) = when {
                     unavailable -> colors.reject to Phrase.bare(Phrase.reason("config.device_identity_missing"))
                     login -> colors.temporary to Labels.tailscaleState(TailscaleState.NeedsLogin)
-                    ts == null -> colors.t4 to "未启动"
+                    ts == null -> colors.t4 to tr(S.not_started)
                     ts.error != null -> colors.danger to Labels.tailscaleState(ts.state)
                     running -> colors.ok to (ts.node?.let { shortTailnetName(it.name, ts.magicDnsSuffix) } ?: Labels.tailscaleState(ts.state))
                     else -> colors.temporary to Labels.tailscaleState(ts.state)
@@ -176,7 +178,7 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
                 StatusDot(dot)
                 Spacer(Modifier.width(8.dp))
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = settings) { Icon(ObjectIcons.Settings, contentDescription = tr(S.settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (running) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,25 +187,25 @@ private fun TailscaleCard(model: TailscaleModel, name: String, ts: TailscaleStat
             }
             Column(Modifier.padding(start = 18.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
-                    start != null -> Button(onClick = start) { Text(if (login) Phrase.message("tailscale_start_login") else "启动 VPN") }
+                    start != null -> Button(onClick = start) { Text(if (login) Phrase.message("tailscale_start_login") else tr(S.start_vpn)) }
                     unavailable -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (missing.isNotEmpty()) {
                             val fields = store.catalog.deviceEndpointFields()
-                            Caption("缺 " + missing.joinToString("、") { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
+                            Caption(tr(S.missing) + missing.joinToString(Format.listSeparator) { fields[it]?.title ?: it }, Modifier.weight(1f, fill = false))
                         }
-                        QuietButton(onClick = settings) { Text("设置") }
+                        QuietButton(onClick = settings) { Text(tr(S.settings)) }
                     }
                     ts == null -> Unit
                     running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         ts.node?.addresses?.firstOrNull()?.let { CopyText(it) }
-                        Caption("在线 ${TailscaleText.onlinePeers(ts)} · 直连 ${TailscaleText.directPeers(ts)} · 共 ${ts.peers.size}")
+                        Caption(tr(S.online_direct_total, TailscaleText.onlinePeers(ts), TailscaleText.directPeers(ts), ts.peers.size))
                     }
                     ts.state == TailscaleState.NeedsLogin -> {
                         val url = ts.loginUrl
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (url != null) {
                                 Button(onClick = { runCatching { uri.openUri(url) } }) { Text(Phrase.button("login")) }
-                                QuietButton(onClick = { copy(context, "登录链接", url) }) { Text("拷贝链接") }
+                                QuietButton(onClick = { copy(context, tr(S.sign_in_link), url) }) { Text(tr(S.copy_link)) }
                             } else {
                                 Button(onClick = { model.login(name) }) { Text(Phrase.button("login")) }
                             }
@@ -234,17 +236,17 @@ private fun ExitNodeControl(model: TailscaleModel, ts: TailscaleStatus) {
     val restorable = ExitNodeText.restorable(ts)
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("出口节点", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(tr(S.exit_node), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         val exit = ts.exitNode
         if (exit != null && ts.exitNodeOff != true && !exit.usable) {
             Spacer(Modifier.width(6.dp))
-            Icon(Icons.Rounded.Warning, contentDescription = exit.problem ?: "用不了", tint = Data.colors.reject, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Warning, contentDescription = exit.problem ?: tr(S.unavailable), tint = Data.colors.reject, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.weight(1f))
-        if (restorable != null) TextButton(onClick = { model.setExitNode(null, ts.name) }) { Text("恢复 $restorable") }
+        if (restorable != null) TextButton(onClick = { model.setExitNode(null, ts.name) }) { Text(tr(S.restore, restorable)) }
         Box {
             val shown = when {
-                current == null -> "不用"
+                current == null -> tr(S.don_t_use)
                 current.startsWith("?") -> current.drop(1)
                 else -> ts.peers.firstOrNull { it.id == current }?.let { shortTailnetName(it.name, ts.magicDnsSuffix) } ?: current
             }
@@ -253,7 +255,7 @@ private fun ExitNodeControl(model: TailscaleModel, ts: TailscaleStatus) {
                 Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp))
             }
             Menu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(text = { Text("不用") }, trailingIcon = { if (current == null) Icon(Icons.Rounded.Check, contentDescription = null) }, onClick = {
+                DropdownMenuItem(text = { Text(tr(S.don_t_use)) }, trailingIcon = { if (current == null) Icon(Icons.Rounded.Check, contentDescription = null) }, onClick = {
                     open = false
                     if (current != null) model.chooseExitNode(null, ts)
                 })
@@ -279,13 +281,13 @@ private fun ExitNodeControl(model: TailscaleModel, ts: TailscaleStatus) {
 private fun Facts(ts: TailscaleStatus) {
     val rows = buildList {
         ts.magicDnsSuffix?.let { add("MagicDNS" to it) }
-        ts.taildrop?.let { add("文件" to TailscaleText.taildrop(it)) }
-        ts.exitNode?.takeIf { ts.exitNodeOff != true }?.let { add("本地网络" to if (it.allowLanAccess) Phrase.direct else "经出口节点") }
-        ts.portMapping?.let { add("端口映射" to ExitNodeText.portMapping(it)) }
-        (ts.homeRelayName ?: ts.homeRelay)?.let { add("主中继" to it) }
-        ts.node?.user?.let { add("账号" to it) }
-        ts.node?.keyExpiryMs?.let { add("密钥到期" to Format.date(it)) }
-        ts.wakeRelay?.let { add("唤醒后" to ReasonText.text(it.code, it.params, it.code.raw)) }
+        ts.taildrop?.let { add(tr(S.files) to TailscaleText.taildrop(it)) }
+        ts.exitNode?.takeIf { ts.exitNodeOff != true }?.let { add(tr(S.local_network) to if (it.allowLanAccess) Phrase.direct else tr(S.via_exit_node)) }
+        ts.portMapping?.let { add(tr(S.port_mapping) to ExitNodeText.portMapping(it)) }
+        (ts.homeRelayName ?: ts.homeRelay)?.let { add(tr(S.primary_relay) to it) }
+        ts.node?.user?.let { add(tr(S.account) to it) }
+        ts.node?.keyExpiryMs?.let { add(tr(S.key_expires) to Format.date(it)) }
+        ts.wakeRelay?.let { add(tr(S.after_wake) to ReasonText.text(it.code, it.params, it.code.raw)) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Hairline()
@@ -298,24 +300,24 @@ private fun Facts(ts: TailscaleStatus) {
 private fun DeviceBar(model: TailscaleModel, ts: TailscaleStatus, shown: Int) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        FindField(model.search, Modifier.weight(1f), "名字、地址、标签") { model.search = it }
+        FindField(model.search, Modifier.weight(1f), tr(S.name_address_tag)) { model.search = it }
         Box {
             val f = model.filter
             IconButton(onClick = { open = true }) {
-                Icon(Icons.Outlined.FilterList, contentDescription = f.summary ?: "筛选", tint = if (f.isEmpty) MaterialTheme.colorScheme.onSurfaceVariant else Data.colors.accent)
+                Icon(Icons.Outlined.FilterList, contentDescription = f.summary ?: tr(S.filter), tint = if (f.isEmpty) MaterialTheme.colorScheme.onSurfaceVariant else Data.colors.accent)
             }
             Menu(expanded = open, onDismissRequest = { open = false }) {
                 listOf(
-                    Triple("只看在线", f.online) { model.filter = f.copy(online = !f.online) },
-                    Triple("能当出口节点", f.exit) { model.filter = f.copy(exit = !f.exit) },
-                    Triple("能收文件", f.files) { model.filter = f.copy(files = !f.files) },
+                    Triple(tr(S.online_only), f.online) { model.filter = f.copy(online = !f.online) },
+                    Triple(tr(S.can_act_as_exit_node), f.exit) { model.filter = f.copy(exit = !f.exit) },
+                    Triple(tr(S.can_receive_files), f.files) { model.filter = f.copy(files = !f.files) },
                 ).forEach { (title, on, flip) ->
                     DropdownMenuItem(text = { Text(title) }, trailingIcon = { if (on) Icon(Icons.Rounded.Check, contentDescription = null) }, onClick = flip)
                 }
             }
         }
         Text(
-            if (model.narrowed) "$shown / ${ts.peers.size} 台" else "${ts.peers.size} 台",
+            if (model.narrowed) tr(S.devices, shown, ts.peers.size) else tr(S.devices_count, ts.peers.size),
             style = MaterialTheme.typography.bodySmall.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -353,9 +355,9 @@ private fun PeerLine(model: TailscaleModel, ts: TailscaleStatus, p: TailscalePee
 internal fun Roles(p: TailscalePeer, size: Int) {
     PeerText.roles(p).forEach { r ->
         val (icon, tint, text) = when (r) {
-            PeerText.Role.ExitInUse -> Triple(ObjectIcons.Site, Data.colors.accent, "出口节点，正在用")
-            PeerText.Role.Exit -> Triple(ObjectIcons.Site, Data.colors.t4, "可当出口节点")
-            PeerText.Role.Subnet -> Triple(Icons.Outlined.Lan, Data.colors.t4, "子网")
+            PeerText.Role.ExitInUse -> Triple(ObjectIcons.Site, Data.colors.accent, tr(S.active_exit_node))
+            PeerText.Role.Exit -> Triple(ObjectIcons.Site, Data.colors.t4, tr(S.available_exit_node))
+            PeerText.Role.Subnet -> Triple(Icons.Outlined.Lan, Data.colors.t4, tr(S.subnets))
         }
         Icon(icon, contentDescription = text, tint = tint, modifier = Modifier.size(size.dp))
     }
@@ -366,14 +368,14 @@ internal fun Roles(p: TailscalePeer, size: Int) {
 private fun PeerReach(p: TailscalePeer, now: Long) {
     val style = MaterialTheme.typography.bodyMedium.tabular
     when {
-        p.online == null -> Text("状态未知", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        p.online == null -> Text(tr(S.unknown_status), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         p.online == false -> Text(PeerText.lastOnline(p, now), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        p.path == TailscalePath.Idle || p.latencyMs == null -> Text("空闲", style = style, color = Data.colors.t4)
+        p.path == TailscalePath.Idle || p.latencyMs == null -> Text(tr(S.idle), style = style, color = Data.colors.t4)
         else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(latencyText(p.latencyMs!!), style = style)
             val relayed = p.path == TailscalePath.Relay
             Icon(
-                if (relayed) Icons.Outlined.SyncAlt else Icons.Rounded.Bolt, contentDescription = if (relayed) "经中继" else Phrase.direct,
+                if (relayed) Icons.Outlined.SyncAlt else Icons.Rounded.Bolt, contentDescription = if (relayed) tr(S.relayed) else Phrase.direct,
                 tint = if (relayed) Data.colors.temporary else Data.colors.ok, modifier = Modifier.size(14.dp),
             )
         }
@@ -381,7 +383,7 @@ private fun PeerReach(p: TailscalePeer, now: Long) {
 }
 
 /** `37 ms`, `<1 ms`. */
-internal fun latencyText(ms: Double): String = if (ms < 1) "<1 ms" else "${ms.roundToLong()} ms"
+internal fun latencyText(ms: Double): String = if (ms < 1) "<1 ${Format.millis}" else "${ms.roundToLong()} ${Format.millis}"
 
 /** Text that copies itself when tapped. */
 @Composable
@@ -389,7 +391,7 @@ internal fun CopyText(text: String, label: String = text) {
     val context = LocalContext.current
     Row(Modifier.clickable { copy(context, label, text) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text, style = MaterialTheme.typography.bodyMedium.tabular, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Icon(Icons.Outlined.ContentCopy, contentDescription = "拷贝", tint = Data.colors.t4, modifier = Modifier.size(13.dp))
+        Icon(Icons.Outlined.ContentCopy, contentDescription = tr(S.copy), tint = Data.colors.t4, modifier = Modifier.size(13.dp))
     }
 }
 

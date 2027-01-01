@@ -49,6 +49,9 @@ android {
         }
     }
 
+    // Any installed copy can change language offline.
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         release {
             // The kernel is built for these phones only. JNA brings its own part for every
@@ -100,6 +103,9 @@ abstract class CopyConfigSchema : DefaultTask() {
     @get:InputFile
     abstract val schema: RegularFileProperty
 
+    @get:InputFile
+    abstract val translations: RegularFileProperty
+
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -107,11 +113,13 @@ abstract class CopyConfigSchema : DefaultTask() {
     fun copy() {
         val out = output.get().asFile
         out.mkdirs()
+        translations.get().asFile.copyTo(out.resolve("schema-text.json"), overwrite = true)
         schema.get().asFile.copyTo(out.resolve("config-schema.json"), overwrite = true)
     }
 }
 
 val copyConfigSchema = tasks.register<CopyConfigSchema>("copyConfigSchema") {
+    translations = rootProject.layout.projectDirectory.file("../schema-text.json")
     schema = rootProject.layout.projectDirectory.file("../../crates/config/schema/config.json")
 }
 

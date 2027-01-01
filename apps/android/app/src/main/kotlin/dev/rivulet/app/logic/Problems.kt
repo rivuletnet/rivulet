@@ -1,5 +1,7 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.control.ConclusionEnd
 import dev.rivulet.control.ConclusionLevel
 import dev.rivulet.control.ConclusionObjectKind
@@ -46,10 +48,10 @@ val InsightProblem.sitesTitle: String
     get() {
         val hit = sites.orEmpty().map { it.condition }.toSet() - InsightCondition.Fine
         return when {
-            hit.isEmpty() -> "当时在用的网站"
-            hit == setOf<InsightCondition>(InsightCondition.Slow) -> "变慢的网站"
-            hit == setOf<InsightCondition>(InsightCondition.Failing) -> "打不开的网站"
-            else -> "受影响的网站"
+            hit.isEmpty() -> tr(S.sites_in_use_at_the_time)
+            hit == setOf<InsightCondition>(InsightCondition.Slow) -> tr(S.slower_sites)
+            hit == setOf<InsightCondition>(InsightCondition.Failing) -> tr(S.unreachable_sites)
+            else -> tr(S.affected_sites)
         }
     }
 
@@ -131,10 +133,10 @@ class ProblemWords(
         (if (at(problem.startedMs).toLocalDate() == at(now).toLocalDate()) "" else day(problem.startedMs, now, zone) + " ") + time(problem.startedMs)
 
     /** `01:27 起`, `21:10 · 42 分钟`. The day it is under says the rest. */
-    fun `when`(now: Long): String = lasted?.let { time(problem.startedMs) + it } ?: (start(now) + " 起")
+    fun `when`(now: Long): String = lasted?.let { time(problem.startedMs) + it } ?: (start(now) + tr(S.onward))
 
     /** The same with its day, for where no day stands above: `昨天 21:10 · 42 分钟`. */
-    fun full(now: Long): String = start(now) + (lasted ?: " 起")
+    fun full(now: Long): String = start(now) + (lasted ?: tr(S.onward))
 
     private val lasted: String? get() = if (problem.running) null else " · " + length((problem.lastMs - problem.startedMs).coerceAtLeast(0))
 
@@ -149,19 +151,19 @@ class ProblemWords(
             fun add(label: String, value: String?, bad: Boolean = false) {
                 if (!value.isNullOrEmpty()) add(Fact(label, value, bad))
             }
-            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), "${o.failed} / ${o.flows} 条失败", bad = o.failed * 2 > o.flows)
+            for (o in problem.outbounds.orEmpty()) if (o.flows > 0) add(Labels.outbound(o.outbound), tr(S.failed_fraction, o.failed, o.flows), bad = o.failed * 2 > o.flows)
             problem.switch?.let { change ->
-                add("原来", Labels.outbound(change.from))
-                add("换到", Labels.outbound(change.to))
-                add("原因", change.reason?.let { TextTable.reason[it] })
-                change.failures?.takeIf { it > 0 }?.let { add("连续失败", "$it 次") }
+                add(tr(S.before), Labels.outbound(change.from))
+                add(tr(S.switched_to), Labels.outbound(change.to))
+                add(tr(S.reason), change.reason?.let { TextTable.reason[it] })
+                change.failures?.takeIf { it > 0 }?.let { add(tr(S.consecutive_failures), tr(S.attempts_count, it)) }
             }
             if (!measured && problem.`object`.kind != ConclusionObjectKind.Network) problem.networkId?.let { add(Phrase.kind("network"), network(it)) }
-            problem.networkChangedMs?.let { add("连上网络", time(it)) }
-            if (!measured && problem.sitesAffected > 0) add("影响的网站", "${problem.sitesAffected} 个")
+            problem.networkChangedMs?.let { add(tr(S.connected_to_network), time(it)) }
+            if (!measured && problem.sitesAffected > 0) add(tr(S.sites_affected), tr(S.item_count, problem.sitesAffected))
             add(TextTable.level.getValue("handled"), problem.action?.let { TextTable.action[it.raw] })
-            if (!measured && !problem.running) add("结束", end)
-            add("同一个原因", also.joinToString("、"))
+            if (!measured && !problem.running) add(tr(S.end), end)
+            add(tr(S.same_cause), also.joinToString(Format.listSeparator))
         }
 
     /** Why it ended: `已恢复`, `被「家里 变慢」取代`. Nothing when what took its place is not known. */
@@ -197,10 +199,10 @@ class ProblemWords(
             val minutes = ms / 60_000
             val hours = minutes / 60
             return when {
-                minutes < 1 -> "不到 1 分钟"
-                minutes < 60 -> "$minutes 分钟"
-                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) "$hours 小时" else "$hours 小时 ${minutes % 60} 分"
-                else -> if (hours % 24 == 0L) "${hours / 24} 天" else "${hours / 24} 天 ${hours % 24} 小时"
+                minutes < 1 -> tr(S.less_than_min)
+                minutes < 60 -> tr(S.duration_minutes, minutes)
+                hours < 24 -> if (minutes % 60 == 0L || hours >= 10) tr(S.duration_hours, hours) else tr(S.hours_minutes, hours, minutes % 60)
+                else -> if (hours % 24 == 0L) tr(S.duration_days, hours / 24) else tr(S.days_hours, hours / 24, hours % 24)
             }
         }
 
@@ -210,9 +212,9 @@ class ProblemWords(
             val day = date(ms)
             val today = date(now)
             return when (day) {
-                today -> "今天"
-                today.minusDays(1) -> "昨天"
-                else -> "${day.monthValue}月${day.dayOfMonth}日"
+                today -> tr(S.today)
+                today.minusDays(1) -> tr(S.yesterday)
+                else -> Format.monthDay(day)
             }
         }
     }
@@ -225,7 +227,7 @@ data class ProblemDay(val title: String, val problems: List<InsightProblem>, val
         fun group(problems: List<InsightProblem>, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<ProblemDay> {
             val (noted, felt) = problems.partition { it.tone == ProblemTone.Note }
             val (running, over) = felt.partition { it.running }
-            return listOfNotNull(running.takeIf { it.isNotEmpty() }?.let { ProblemDay("现在", it) }) +
+            return listOfNotNull(running.takeIf { it.isNotEmpty() }?.let { ProblemDay(tr(S.now), it) }) +
                 over.sortedByDescending { it.startedMs }.groupBy { ProblemWords.day(it.startedMs, now, zone) }.map { (day, list) -> ProblemDay(day, list) } +
                 listOfNotNull(noted.takeIf { it.isNotEmpty() }?.let { ProblemDay(TextTable.level.getValue("handled"), it, dated = true) })
         }

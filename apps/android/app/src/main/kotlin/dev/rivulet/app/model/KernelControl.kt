@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -87,12 +89,12 @@ sealed interface RunState {
 
     val title: String
         get() = when (this) {
-            Running -> "正在运行"
-            Stopping -> "正在停止"
+            Running -> tr(S.running)
+            Stopping -> tr(S.stopping)
             Unknown -> ""
-            is Starting -> "正在启动"
-            is Stopped -> "已停止"
-            is Failed -> "出错"
+            is Starting -> tr(S.starting)
+            is Stopped -> tr(S.stopped)
+            is Failed -> tr(S.error)
         }
 
     companion object {
@@ -107,7 +109,7 @@ sealed interface RunState {
             val reason = (store.status as? ConnectionStatus.Retrying)?.reason
             if (!controller.wanted) return Stopped(controller.lostMs?.let { ProblemWords.day(it, nowMs) + " " + Format.minuteClock(it) })
             val since = controller.since
-            if (since != null && nowMs - since < START_GRACE_MS) return Starting("正在启动")
+            if (since != null && nowMs - since < START_GRACE_MS) return Starting(tr(S.starting))
             return Failed(VpnFailure.UNANSWERED, reason)
         }
     }
@@ -115,10 +117,10 @@ sealed interface RunState {
 
 /** The status line under the title: `运行中 · 规则模式`, `已停止`. */
 fun RunState.subtitle(mode: String?): String = when (this) {
-    RunState.Running -> mode?.let { "正在运行 · ${dev.rivulet.app.logic.Labels.mode(it)}模式" } ?: "正在运行"
+    RunState.Running -> mode?.let { tr(S.running_mode, dev.rivulet.app.logic.Labels.mode(it)) } ?: tr(S.running)
     RunState.Unknown -> ""
-    RunState.Stopping -> "正在停止…"
-    is RunState.Starting -> "正在启动…"
-    is RunState.Stopped -> "已停止"
-    is RunState.Failed -> "出错 · $why"
+    RunState.Stopping -> tr(S.stopping_more)
+    is RunState.Starting -> tr(S.starting_more)
+    is RunState.Stopped -> tr(S.stopped)
+    is RunState.Failed -> tr(S.error_detail, why)
 }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -438,7 +440,7 @@ internal fun TroubledMark(hosts: List<HostReach.Trouble>) = Row(
 
 /** A search field, filled as the segments beside it are. */
 @Composable
-internal fun FindField(value: String, modifier: Modifier = Modifier, prompt: String = "搜索", focused: Boolean = false, submit: () -> Unit = {}, change: (String) -> Unit) {
+internal fun FindField(value: String, modifier: Modifier = Modifier, prompt: String = tr(S.search), focused: Boolean = false, submit: () -> Unit = {}, change: (String) -> Unit) {
     val colors = Data.colors
     val focus = LocalFocusManager.current
     val style = MaterialTheme.typography.bodyMedium.copy(color = colors.t1)
@@ -460,7 +462,7 @@ internal fun FindField(value: String, modifier: Modifier = Modifier, prompt: Str
         }
         if (value.isNotEmpty()) {
             Box(Modifier.size(40.dp).clickable(role = Role.Button) { change("") }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Close, contentDescription = "清除搜索", tint = colors.t4, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Close, contentDescription = tr(S.clear_search), tint = colors.t4, modifier = Modifier.size(18.dp))
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,16 +41,16 @@ fun ShareScreen(store: KernelStore, count: Int, onCancel: () -> Unit, openApp: (
     Scaffold(
         modifier = Modifier.wash(Wash.Bar), containerColor = Color.Transparent,
         topBar = {
-            PageBar({ Text(if (count > 1) "把 $count 个文件发给…" else "发给…", maxLines = 1) }, back = BarBack(Icons.Outlined.Close, "取消", onCancel))
+            PageBar({ Text(if (count > 1) tr(S.send_files_to, count) else tr(S.send_to), maxLines = 1) }, back = BarBack(Icons.Outlined.Close, tr(S.cancel), onCancel))
         },
     ) { padding ->
         val targets = store.tailscale.flatMap { ts -> ts.peers.filter { it.taildropTarget == true }.sortedWith(PeerText.listOrder).map { ts to it } }
         if (count > 0 && store.status.isOpen && store.tailscale.isEmpty() && !store.tailscaleAsked) return@Scaffold Loading(true, padding)
         val message = when {
-            count == 0 -> "没有收到要发送的文件"
-            !store.status.isOpen -> "Rivulet 没有运行，先启动 VPN 再发送"
-            store.tailscale.isEmpty() -> "配置里没有 Tailscale 端点"
-            targets.isEmpty() -> "现在没有能收文件的设备（同一个账号下、在线的设备才能收）"
+            count == 0 -> tr(S.no_files_received_for_sending)
+            !store.status.isOpen -> tr(S.start_the_rivulet_vpn_before_sending)
+            store.tailscale.isEmpty() -> tr(S.no_tailscale_endpoint_in_configuration)
+            targets.isEmpty() -> tr(S.no_device_can_receive_files_right_now)
             else -> null
         }
         if (message != null) {
@@ -58,7 +60,7 @@ fun ShareScreen(store: KernelStore, count: Int, onCancel: () -> Unit, openApp: (
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(message, style = MaterialTheme.typography.titleMedium)
-                if (!store.status.isOpen) Button(onClick = openApp) { Text("打开 Rivulet") }
+                if (!store.status.isOpen) Button(onClick = openApp) { Text(tr(S.open_rivulet)) }
             }
             return@Scaffold
         }

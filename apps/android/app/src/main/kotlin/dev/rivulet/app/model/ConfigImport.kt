@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -63,7 +65,7 @@ class ConfigImport(
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "配置文件"
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: tr(S.configuration_file)
 
     /** A file's name and text; blocking, call it off the main thread. */
     override fun readText(uri: Uri): Pair<String, String> {
@@ -81,7 +83,7 @@ class ConfigImport(
             name
         } catch (e: Exception) {
             // Moved or deleted, or the app that shared it no longer lets us read it.
-            throw java.io.IOException("读不到这个文件", e)
+            throw java.io.IOException(tr(S.can_t_read_file), e)
         }
         if (buffer.size() > LIMIT) throw java.io.IOException(Phrase.bare(Phrase.reason("download.too_large")))
         return name to buffer.toString(Charsets.UTF_8.name())

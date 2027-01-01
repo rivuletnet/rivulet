@@ -1,5 +1,7 @@
 package dev.rivulet.app
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -23,6 +25,11 @@ import kotlinx.coroutines.launch
 class ShareActivity : ComponentActivity() {
     private val app get() = application as RivuletApplication
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        Language.attach(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,10 +52,10 @@ class ShareActivity : ComponentActivity() {
             val opened = AndroidTaildropFiles.open(this@ShareActivity, uris)
             val sources = opened.sources
             if (sources.isEmpty()) {
-                Toast.makeText(this@ShareActivity, opened.error ?: "没有要发送的文件", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ShareActivity, opened.error ?: tr(S.no_files_to_send), Toast.LENGTH_LONG).show()
             } else {
                 app.store.taildrop.send(sources, peer, tag)
-                Toast.makeText(this@ShareActivity, "正在把 ${AndroidTaildropFiles.describe(sources)} 发给 ${peer.hostname.ifEmpty { peer.name }}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ShareActivity, tr(S.sending_to, AndroidTaildropFiles.describe(sources), peer.hostname.ifEmpty { peer.name }), Toast.LENGTH_SHORT).show()
             }
             finish()
         }

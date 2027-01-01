@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.Duration
 import dev.rivulet.app.logic.FlowRow
 import dev.rivulet.app.logic.JsonText
@@ -45,7 +47,7 @@ data class Saving(val toFile: Boolean, val duration: Duration = Duration.Hour)
 
 /** What was just done, told at the foot of the page, the way back from it, and the [version] it
  * made of the configuration [profile], or of the one in use. */
-class Said(val text: String, val action: String = "撤销", val version: Long? = null, val profile: String? = null, val undo: (() -> Unit)? = null)
+class Said(val text: String, val action: String = tr(S.undo), val version: Long? = null, val profile: String? = null, val undo: (() -> Unit)? = null)
 
 // Reading
 
@@ -196,7 +198,7 @@ private fun RulesModel.saveTemporary(e: RuleEditing, o: RuleOrigin, overlay: Ove
     }
     committing = true
     commitError = null
-    launch("没有保存") {
+    launch(tr(S.not_saved)) {
         try {
             if (e.draft.lasts == RuleDraft.Lasts.Always) {
                 val base = generation
@@ -205,15 +207,15 @@ private fun RulesModel.saveTemporary(e: RuleEditing, o: RuleOrigin, overlay: Ove
                 committing = false
                 if (made == null) return@launch failed()
                 savedInPlace(e)
-                tell("已写进配置", base, made) { runCatching { put(overlay) } }
+                tell(tr(S.written_to_configuration), base, made) { runCatching { put(overlay) } }
             } else {
                 val end = (e.draft.lasts as? RuleDraft.Lasts.More)?.let { time() + it.duration.ms } ?: overlay.expiresAtMs
                 swap(overlay, ops, end)
                 load()
                 committing = false
                 savedInPlace(e)
-                said = Said("已保存") {
-                    launch("没有撤销") {
+                said = Said(tr(S.saved_status)) {
+                    launch(tr(S.not_undone)) {
                         val now = list.firstOrNull { it.rule == rule }?.overlay ?: error(CONFLICT)
                         takingBack = true
                         try {
@@ -317,7 +319,7 @@ fun RulesModel.saveSet() {
     editor.save(failed = ::failed) { base, made ->
         val next = after
         after = null
-        tell(if (editor.name == null) "已添加" else "已保存", base, made)
+        tell(if (editor.name == null) tr(S.added) else tr(S.saved_status), base, made)
         if (next != null) {
             dismiss()
             next()
@@ -329,7 +331,7 @@ fun RulesModel.saveSet() {
 fun RulesModel.removeSet() {
     setEditor?.save(removing = true) { base, made ->
         dismiss()
-        tell("已删除", base, made)
+        tell(tr(S.deleted), base, made)
     }
 }
 
@@ -341,7 +343,7 @@ internal fun RulesModel.tell(done: String, base: Long?, made: KernelStore.Made, 
     said = Said(text, version = made.version, profile = store.profile, undo = made.generation?.let { { takeBack(base, it, then) } })
 }
 
-private fun RulesModel.takeBack(base: Long?, made: Long, then: suspend () -> Unit) = launch("没有撤销") {
+private fun RulesModel.takeBack(base: Long?, made: Long, then: suspend () -> Unit) = launch(tr(S.not_undone)) {
     takingBack = true
     try {
         // One that never ran has no version until the first change of it, which keeps what was there.
@@ -353,7 +355,7 @@ private fun RulesModel.takeBack(base: Long?, made: Long, then: suspend () -> Uni
         load()
     } catch (e: RpcException) {
         if (e.code != ErrorCode.GENERATION_CONFLICT) throw e
-        store.actionError = "没有撤销：之后又有别的改动"
+        store.actionError = tr(S.can_t_undo_after_later_changes)
     } finally {
         takingBack = false
     }
@@ -367,9 +369,9 @@ fun RulesModel.move(from: Int, to: RuleLayout.Place) {
     if (!writes || !still || change == null) return
     val patch = bound(change, true)
     arrange(from, to)
-    launch("移动失败") {
+    launch(tr(S.move_failed)) {
         try {
-            store.made(patch)?.let { tell("已移到第 ${to.at + 1} 条", patch.generation, it) }
+            store.made(patch)?.let { tell(tr(S.moved_to_position, to.at + 1), patch.generation, it) }
         } finally {
             arranged()
         }
@@ -379,10 +381,10 @@ fun RulesModel.move(from: Int, to: RuleLayout.Place) {
 /** Takes a temporary rule back, and can put it there again for as long as it had left. */
 fun RulesModel.end(o: RuleOrigin) {
     val overlay = o.overlay ?: return
-    launch("撤销失败") {
+    launch(tr(S.undo_failed)) {
         store.connection.call(Methods.overlayRemove, RemoveOverlay(actor = KernelStore.ACTOR, id = overlay.id))
         load()
-        said = Said("已撤销临时规则", "找回") { launch("没有找回") { put(overlay); load() } }
+        said = Said(tr(S.temporary_rule_undone), tr(S.recover_action)) { launch(tr(S.not_restored)) { put(overlay); load() } }
     }
 }
 
@@ -423,7 +425,7 @@ private suspend fun RulesModel.swap(overlay: Overlay, ops: List<JsonElement>, un
     }
 }
 
-private const val CONFLICT = "规则已更新，请重新检查。"
+private val CONFLICT: String get() = tr(S.rules_updated_check_again)
 
 private val COMMENT_REASONS = setOf(ReasonCode.RulesCommentedOut, ReasonCode.RulesCommentBetween, ReasonCode.RulesCommentShared, ReasonCode.FollowReadOnly)
 

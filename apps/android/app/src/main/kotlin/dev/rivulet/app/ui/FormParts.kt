@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -140,7 +142,7 @@ fun FormDivider(start: Dp = FormInset) = Hairline(Modifier.padding(start = start
 @Composable
 fun FormValueRow(label: String, value: String, onClick: (() -> Unit)? = null, valueColor: Color = Data.colors.t3, chevron: Boolean = onClick != null) {
     FormRow(onClick = onClick) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.bodyLarge.tabular, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (chevron) Chevron()
     }
@@ -166,7 +168,7 @@ fun LatencyLabel(r: LatencyResult?, testing: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         if (testing) {
             CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp)
-            Text("测量中", style = MaterialTheme.typography.bodySmall.tabular, color = Data.colors.t3)
+            Text(tr(S.measuring), style = MaterialTheme.typography.bodySmall.tabular, color = Data.colors.t3)
         } else {
             Box(Modifier.size(7.dp).clip(CircleShape).background(toneColor(LatencyTone.of(r))))
             Text(LatencyText.short(r), style = MaterialTheme.typography.bodySmall.tabular, color = if (r == null) Data.colors.t4 else Data.colors.t2, maxLines = 1)

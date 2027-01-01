@@ -73,7 +73,7 @@ interface KernelConnection {
      * own, so a long copy holds up nothing else. [fd] stays the caller's.
      */
     suspend fun <P, R> call(method: RpcMethod<P, R>, params: P, fd: FileDescriptor, timeoutMs: Long): R =
-        throw RpcException(ErrorCode.UNSUPPORTED, "这种连接不能传文件")
+        throw RpcException(ErrorCode.UNSUPPORTED, ControlMessages.noFiles)
 }
 
 suspend fun <R> KernelConnection.call(method: RpcMethod<Empty, R>): R = call(method, Empty())
@@ -154,7 +154,7 @@ interface MessageChannel {
 
     /** Sends one message with the open descriptor [fd] attached (`SCM_RIGHTS`). */
     suspend fun send(message: String, fd: FileDescriptor): Unit =
-        throw RpcException(ErrorCode.UNSUPPORTED, "这种连接不能传文件")
+        throw RpcException(ErrorCode.UNSUPPORTED, ControlMessages.noFiles)
 
     fun close()
 }

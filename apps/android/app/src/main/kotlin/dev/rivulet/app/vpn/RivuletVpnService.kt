@@ -1,5 +1,7 @@
 package dev.rivulet.app.vpn
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -142,7 +144,7 @@ class RivuletVpnService : VpnService(), Platform {
         }
         // Whatever happens next, a service started with startForegroundService must go to the
         // foreground first, or the system ends the process. One that runs says what it said.
-        val foreground = runCatching { toForeground(shown?.takeIf { phase is VpnState.Phase.Running } ?: notification("正在启动", null)) }
+        val foreground = runCatching { toForeground(shown?.takeIf { phase is VpnState.Phase.Running } ?: notification(tr(S.starting), null)) }
         getSystemService(NotificationManager::class.java).cancel(STOPPED_ID)
         // Debug builds showing the sample kernel run no VPN (the store talks to the sample).
         if (app.sampling) {
@@ -449,7 +451,7 @@ class RivuletVpnService : VpnService(), Platform {
             snapshotFlow {
                 val rate = side.store.seconds.lastOrNull()?.takeIf { side.settings.speedInNotification }
                     ?.let { Traffic.rate(it, System.currentTimeMillis()) }
-                val text = rate?.let { "↓ ${Format.rate(it.down)} · ↑ ${Format.rate(it.up)}" } ?: "正在运行"
+                val text = rate?.let { "↓ ${Format.rate(it.down)} · ↑ ${Format.rate(it.up)}" } ?: tr(S.running)
                 Triple(text, title(side.store), side.notified)
             }.distinctUntilChanged().collect { (text, title) ->
                 shown = notification(text, title)
@@ -505,7 +507,7 @@ class RivuletVpnService : VpnService(), Platform {
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(Notification.Action.Builder(null, "停止", stop).build())
+            .addAction(Notification.Action.Builder(null, tr(S.stop), stop).build())
             .build()
     }
 
@@ -524,14 +526,14 @@ class RivuletVpnService : VpnService(), Platform {
         }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_rivulet)
-            .setContentTitle(if (problem != null) "没有启动" else "已停止")
+            .setContentTitle(if (problem != null) tr(S.didn_t_start) else tr(S.stopped))
             .setContentText(problem)
             .setStyle(problem?.let { Notification.BigTextStyle().bigText(it) })
             .setContentIntent(openApp(this))
             .setAutoCancel(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
-            .addAction(Notification.Action.Builder(null, "启动", start).build())
+            .addAction(Notification.Action.Builder(null, tr(S.start), start).build())
             .build()
     }
 
@@ -566,7 +568,7 @@ class RivuletVpnService : VpnService(), Platform {
         fun title(store: KernelStore): String? {
             val mode = store.runtime?.mode ?: return null
             val node = store.summary.exit(mode)?.let(store::node)?.takeUnless { mode == "direct" && store.isDirect(it) }
-            return listOfNotNull("${Labels.mode(mode)}模式", node?.let { shortName(Labels.outbound(it), store.summary.subscriptions) }).joinToString(" · ")
+            return listOfNotNull(tr(S.current_mode, Labels.mode(mode)), node?.let { shortName(Labels.outbound(it), store.summary.subscriptions) }).joinToString(" · ")
         }
 
         fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
@@ -575,8 +577,8 @@ class RivuletVpnService : VpnService(), Platform {
         )
 
         fun createChannel(context: Context) {
-            val channel = NotificationChannel(CHANNEL, "VPN 运行状态", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "运行时常驻通知栏，显示网速"
+            val channel = NotificationChannel(CHANNEL, tr(S.vpn_status), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr(S.shows_network_speed_in_a_persistent_notification)
                 setShowBadge(false)
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

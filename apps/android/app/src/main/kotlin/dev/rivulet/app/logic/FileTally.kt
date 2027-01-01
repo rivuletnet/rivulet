@@ -1,5 +1,9 @@
 package dev.rivulet.app.logic
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
+import dev.rivulet.app.quantity
+import dev.rivulet.app.R
 /** Files that arrived one after another, told as one notification that counts them: a minute
  * without another one ends the row (the Mac's `FileTally`). */
 data class FileTally(val count: Int = 0, private val name: String = "", private val bytes: Long = 0, private val senders: Set<String> = emptySet(), val sinceMs: Long = 0, private val lastMs: Long = 0) {
@@ -12,12 +16,16 @@ data class FileTally(val count: Int = 0, private val name: String = "", private 
     /** `来自 mac 的 3 个文件已存好`. */
     val title: String
         get() {
-            val files = if (count == 1) "文件" else "$count 个文件"
-            return (senders.singleOrNull()?.takeIf { it.isNotEmpty() }?.let { "来自 $it 的" + (if (count == 1) "" else " ") }.orEmpty() + files + "已存好")
+            if (dev.rivulet.app.Language.locale.language != "zh") {
+                val sender = senders.singleOrNull()?.takeIf { it.isNotEmpty() }
+                return listOfNotNull(tr(S.files_saved), sender, quantity(R.plurals.files_count, count)).joinToString(" · ")
+            }
+            val files = if (count == 1) tr(S.files) else quantity(R.plurals.files_count, count)
+            return (senders.singleOrNull()?.takeIf { it.isNotEmpty() }?.let { tr(S.from, it) + (if (count == 1) "" else " ") }.orEmpty() + files + tr(S.saved))
         }
 
     /** `photo.jpg · 2.40 MB`, `photo.jpg 等 · 12.1 MB`. */
-    val body: String get() = (if (count == 1) name else "$name 等") + " · " + Format.bytes(bytes)
+    val body: String get() = (if (count == 1) name else tr(S.and_more, name)) + " · " + Format.bytes(bytes)
 
     private companion object {
         /** How long after a file the next one still belongs to it. */

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +78,7 @@ sealed interface NodeScope {
     data object All : NodeScope
 }
 
-internal const val ADD_SOURCE = "添加订阅"
+internal val ADD_SOURCE: String get() = tr(S.add_subscription)
 
 /** Where the nodes pages send the user. */
 sealed interface NodeTarget {
@@ -150,16 +152,16 @@ fun NodesScreen(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = formPadding(contentPadding)) {
         item(key = "all") {
-            FormSection { FormValueRow("全部节点", "$total", onClick = { open(NodeTarget.Members(NodeScope.All)) }) }
+            FormSection { FormValueRow(tr(S.all_nodes), "$total", onClick = { open(NodeTarget.Members(NodeScope.All)) }) }
         }
         formGap("groups-gap")
         item(key = "groups") {
-            NodeSection("分组", "新建组", groups.isEmpty(), editable && !store.followed, { open(NodeTarget.NewGroup()) }) {
+            NodeSection(tr(S.groups), tr(S.new_group), groups.isEmpty(), editable && !store.followed, { open(NodeTarget.NewGroup()) }) {
                 groups.forEachIndexed { i, g ->
                     if (i > 0) FormDivider()
                     Pressable(
                         menu = { close ->
-                            if (!store.followed) MenuItem("编辑组", Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(g)) }
+                            if (!store.followed) MenuItem(tr(S.edit_group), Icons.Outlined.Edit) { close(); open(NodeTarget.Existing(g)) }
                             if (store.runs) MenuItem(Phrase.test, Icons.Outlined.Speed) { close(); store.test(listOf(g)) }
                         },
                     ) { press -> GroupRow(store, g, onClick = { open(NodeTarget.Members(NodeScope.Group(g))) }, onLongClick = press) }
@@ -168,16 +170,16 @@ fun NodesScreen(
         }
         formGap("sources-gap")
         item(key = "sources") {
-            NodeSection("订阅来源", ADD_SOURCE, sources.isEmpty(), editable, addNodes) {
+            NodeSection(tr(S.subscription_sources), ADD_SOURCE, sources.isEmpty(), editable, addNodes) {
                 sources.forEachIndexed { i, scope ->
                     val s = store.source(scope) ?: return@forEachIndexed
                     if (i > 0) FormDivider()
                     Pressable(
                         menu = { close ->
-                            if (!s.local) MenuItem("更新", Icons.Outlined.Refresh) { close(); s.update() }
-                            if (s.editable) MenuItem("清洗…", Icons.Outlined.FilterAlt) { close(); open(NodeTarget.Source(s.name, SourcesModel.Tab.Cleaning)) }
-                            if (s.editable) MenuItem("编辑订阅…", ObjectIcons.Settings) { close(); open(NodeTarget.Source(s.name, SourcesModel.Tab.Settings)) }
-                            if (s.editable) MenuItem("删除这个来源…", Icons.Outlined.Delete, danger = true) { close(); deleting = s.name }
+                            if (!s.local) MenuItem(tr(S.update), Icons.Outlined.Refresh) { close(); s.update() }
+                            if (s.editable) MenuItem(tr(S.filters), Icons.Outlined.FilterAlt) { close(); open(NodeTarget.Source(s.name, SourcesModel.Tab.Cleaning)) }
+                            if (s.editable) MenuItem(tr(S.edit_subscription_more), ObjectIcons.Settings) { close(); open(NodeTarget.Source(s.name, SourcesModel.Tab.Settings)) }
+                            if (s.editable) MenuItem(tr(S.delete_this_source), Icons.Outlined.Delete, danger = true) { close(); deleting = s.name }
                         },
                     ) { press -> SourceRow(s, onClick = { open(NodeTarget.Members(scope)) }, onLongClick = press) }
                 }
@@ -210,7 +212,7 @@ fun KernelStore.localSource(tag: String): Boolean = subscription(tag)?.type == R
 fun RowScope.NodesActions(store: KernelStore, addNodes: () -> Unit, open: (NodeTarget) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { adding = true }, enabled = store.shows && !store.catalog.isEmpty) { Icon(Icons.Rounded.Add, contentDescription = "添加") }
+        IconButton(onClick = { adding = true }, enabled = store.shows && !store.catalog.isEmpty) { Icon(Icons.Rounded.Add, contentDescription = tr(S.add_action)) }
         Menu(expanded = adding, onDismissRequest = { adding = false }) {
             DropdownMenuItem(text = { Text(ADD_SOURCE) }, onClick = { adding = false; addNodes() })
             Hairline()
@@ -255,11 +257,11 @@ class NodeSource(
     /** `正在更新`, `更新失败`, `3 小时前更新` or `本地文件`. */
     val caption: String?
         get() = when {
-            updating -> "正在更新"
+            updating -> tr(S.updating)
             status?.usingCache == true -> status.cachedDownload(System.currentTimeMillis())
-            status.failed -> "更新失败"
-            status?.currentMs != null -> Format.ago(status.currentMs!!, System.currentTimeMillis()) + "更新"
-            local -> "本地文件"
+            status.failed -> tr(S.update_failed)
+            status?.currentMs != null -> tr(S.updated_relative, Format.ago(status.currentMs!!, System.currentTimeMillis()))
+            local -> tr(S.local_file)
             else -> null
         }
 }
@@ -281,7 +283,7 @@ private fun SourceRow(s: NodeSource, onClick: () -> Unit, onLongClick: () -> Uni
     val failed = s.status.failed && !s.updating
     Entry(s.name, s.count, onClick, onLongClick, warn = failed) {
         val left = Cleaning.allowance(s.status?.userinfo)?.first
-        val caption = if (failed || s.status?.usingCache == true || left == null || s.updating) s.caption else "剩余 $left"
+        val caption = if (failed || s.status?.usingCache == true || left == null || s.updating) s.caption else tr(S.left, left)
         if (caption != null) Text(caption, style = MaterialTheme.typography.bodyMedium.tabular, color = if (failed) Data.colors.reject else Data.colors.t3, maxLines = 2)
     }
 }
@@ -380,7 +382,7 @@ fun KernelStore.autoState(group: String, now: Long): String? {
     if (g.manual) return null
     return listOfNotNull(
         g.udp?.takeIf { it != g.tcp }?.let { "UDP $it" },
-        g.lastProbeMs?.let { "${Format.ago(it, now)}探测" } ?: "还没探测",
-        if (g.inUse) "在用" else "没在用",
+        g.lastProbeMs?.let { tr(S.probed, Format.ago(it, now)) } ?: tr(S.not_probed_yet),
+        if (g.inUse) tr(S.in_use_status) else tr(S.unused),
     ).joinToString(" · ")
 }

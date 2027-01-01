@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,13 +61,13 @@ internal fun LastHourSheet(model: LastHourModel, store: KernelStore, notices: Li
     var chosen by remember { mutableStateOf(false) }
     Sheet(model::close, state, colors.card) {
         Text(
-            "近 1 小时", Modifier.fillMaxWidth().padding(horizontal = PageInset).padding(bottom = 6.dp).semantics { heading() },
+            tr(S.last_hour), Modifier.fillMaxWidth().padding(horizontal = PageInset).padding(bottom = 6.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, color = colors.t1,
         )
         val timeline = model.timeline
         if (timeline == null) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-                if (model.failed) Quiet("暂时无法读取事件") else CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                if (model.failed) Quiet(tr(S.events_temporarily_unavailable)) else CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             }
             return@Sheet
         }
@@ -73,7 +75,7 @@ internal fun LastHourSheet(model: LastHourModel, store: KernelStore, notices: Li
             LastHour.lines(timeline, System.currentTimeMillis(), store.info?.network?.id, notices.mapTo(mutableSetOf()) { it.id }, model.history, store::networkName)
         }
         if (lines.isEmpty()) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 48.dp), contentAlignment = Alignment.Center) { Quiet("近 1 小时暂无事件") }
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 48.dp), contentAlignment = Alignment.Center) { Quiet(tr(S.no_events_in_the_last_hour)) }
             return@Sheet
         }
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -107,12 +109,12 @@ private fun Event(line: Conclusions.Recent, open: () -> Unit) {
             line.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.t3) }
             if (end != null && end >= line.startMs) {
                 val minutes = (end - line.startMs) / 60_000
-                Text(if (minutes == 0L) "持续不到 1 分钟" else "持续 $minutes 分钟", style = MaterialTheme.typography.bodySmall.tabular, color = colors.t3)
+                Text(if (minutes == 0L) tr(S.lasted_less_than_min) else tr(S.lasted_min, minutes), style = MaterialTheme.typography.bodySmall.tabular, color = colors.t3)
             }
         }
         if (end != null) {
             Text(
-                if (line.entry.ended == ConclusionEnd.Recovered) ConclusionText.end(ConclusionEnd.Recovered) else "已结束",
+                if (line.entry.ended == ConclusionEnd.Recovered) ConclusionText.end(ConclusionEnd.Recovered) else tr(S.ended),
                 Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = colors.t3,
             )
         }

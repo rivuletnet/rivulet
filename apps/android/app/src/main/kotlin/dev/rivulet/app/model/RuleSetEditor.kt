@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,7 +46,7 @@ class RuleSetEditor(private val rules: RulesModel, val name: String?, private va
 
     val ready: Boolean get() = initial != null
     val changed: Boolean get() = ready && (draft != initial || picked != null)
-    val problem: String? get() = if (name == null && draft.key in names) "这个名字已被占用" else draft.problem
+    val problem: String? get() = if (name == null && draft.key in names) tr(S.name_already_taken) else draft.problem
 
     /** Reads the rule set as the configuration has it; [again], for what it has of it since.
      * [kept] is what was typed before the system ended the app. */
@@ -77,7 +79,7 @@ class RuleSetEditor(private val rules: RulesModel, val name: String?, private va
 
     private suspend fun read() {
         val v = rules.store.connection.call(Methods.configGet)
-        if (!v.file.fromFile || v.file.path == null) error("当前配置不可写")
+        if (!v.file.fromFile || v.file.path == null) error(tr(S.current_configuration_is_read_only))
         val effective = v.config["rule_sets"].array.orEmpty()
         val given = ChangeBase(v)
         // One that follows another device has only the user's additions in its file: its rule sets
@@ -86,7 +88,7 @@ class RuleSetEditor(private val rules: RulesModel, val name: String?, private va
         provided = given.provided
         if (name != null) {
             val entry = file.firstOrNull { Profile.name(it) == name }
-            if (entry == null || entry != effective.firstOrNull { Profile.name(it) == name }) error("规则集已变更或有临时修改")
+            if (entry == null || entry != effective.firstOrNull { Profile.name(it) == name }) error(tr(S.rule_set_changed_or_has_temporary_changes))
             draft = RuleSetDraft.of(entry)
         }
         names = (file + effective).mapNotNull(Profile::name).toSet()
@@ -147,8 +149,8 @@ class RuleSetEditor(private val rules: RulesModel, val name: String?, private va
         val op = ComponentChange.op(if (removing) "remove" else "upsert", "rule_sets", name ?: d.key, if (removing) null else d.value)
         val patch = BoundPatch.file(listOf(op), generation, provided)
         val plan = rules.store.connection.call(Methods.configPlan, PlanRequest(variant = PlanRequest.Variant.Patch(patch.json), target = patch.target))
-        if (plan.baseGeneration != generation) error("配置已更新，请重新打开规则集")
-        if (plan.invalidated.orEmpty().isNotEmpty()) error("更改会使临时规则失效，请先处理临时修改")
+        if (plan.baseGeneration != generation) error(tr(S.configuration_updated_reopen_the_rule_set))
+        if (plan.invalidated.orEmpty().isNotEmpty()) error(tr(S.resolve_temporary_changes_first_to_avoid_invalidating))
         return rules.store.made(patch, path = base)
     }
 }

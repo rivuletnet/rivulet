@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
@@ -204,8 +206,8 @@ private fun Header(
     // A running kernel can have no VPN interface. The sample and external kernels
     // have no Android service phase, so do not infer interception from the socket.
     val detail = if (running) when (vpn) {
-        true -> "VPN 已连接"
-        false -> "手机流量没有经过 VPN"
+        true -> tr(S.vpn_connected)
+        false -> tr(S.phone_traffic_bypasses_the_vpn)
         null -> state.title
     } else if (state == RunState.Unknown && controller.wanted) "" else null
     val late = if (running && cold) Modifier.entering(entrance, 0) else Modifier
@@ -235,7 +237,7 @@ private fun Header(
     }
 }
 
-private const val SET_UP = "继续设置"
+private val SET_UP: String get() = tr(S.resume_setup)
 
 /** In place of the figures: that the VPN is off or on its way, and why, with the configuration it
  * goes by; or the way to go on setting up. What is above the title keeps its place in every state. */
@@ -261,11 +263,11 @@ private fun NotRunning(state: RunState, setUp: HomeSetUp, profile: String?, open
                     state is RunState.Failed -> Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.danger, modifier = Modifier.size(52.dp))
                 }
             }
-            if (state != RunState.Unknown || !setUp.configured) Text(if (!setUp.configured) if (setUp.unfinished) "还没设置完" else "还没有配置" else if (state is RunState.Stopped) if (state.lost != null) "上次意外断开了" else "VPN 未连接" else state.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            if (state != RunState.Unknown || !setUp.configured) Text(if (!setUp.configured) if (setUp.unfinished) tr(S.setup_incomplete) else tr(S.no_configuration_yet) else if (state is RunState.Stopped) if (state.lost != null) tr(S.last_connection_dropped_unexpectedly) else tr(S.vpn_disconnected) else state.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             if (setUp.configured && !why.isNullOrBlank()) {
                 Explained((state as? RunState.Failed)?.detail, center = true) { Text(why, style = MaterialTheme.typography.bodyMedium, color = if (state is RunState.Failed) colors.danger else colors.homeCaption, textAlign = TextAlign.Center) }
             }
-            if (!setUp.configured) PrimaryButton(if (setUp.unfinished) SET_UP else "导入配置", Modifier.padding(top = 12.dp), onClick = setUp.open)
+            if (!setUp.configured) PrimaryButton(if (setUp.unfinished) SET_UP else tr(S.import_configuration), Modifier.padding(top = 12.dp), onClick = setUp.open)
             else if (state != RunState.Unknown) {
                 // Read in a moment: the row has its place until then.
                 Box(Modifier.heightIn(min = 48.dp)) { if (profile != null) ProfileLine(profile, openConfigurations) }
@@ -282,7 +284,7 @@ private fun ProfileLine(name: String, onClick: () -> Unit) {
         Modifier.clip(ControlShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("启动配置", style = MaterialTheme.typography.bodyMedium, color = Data.colors.homeCaption, maxLines = 1)
+        Text(tr(S.start_configuration), style = MaterialTheme.typography.bodyMedium, color = Data.colors.homeCaption, maxLines = 1)
         Text(name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = Data.colors.t1, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         Chevron()
     }
@@ -306,7 +308,7 @@ internal const val LATE_MS = 500L
 private fun SwitchButton(on: Boolean, onClick: () -> Unit) {
     CapsuleButton(onClick, prominent = !on) {
         Icon(if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(if (on) "停止" else "启动")
+        Text(if (on) tr(S.stop) else tr(S.start))
     }
 }
 
@@ -369,12 +371,12 @@ private fun ModePicker(modes: List<String>, current: String?, select: (String) -
     Box(modifier) {
         Row(
             Modifier.clip(ControlShape)
-                .clickable(onClickLabel = "切换模式") { expanded = true }
+                .clickable(onClickLabel = tr(S.switch_mode)) { expanded = true }
                 .heightIn(min = 48.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                current?.let(Labels::mode) ?: "模式", Modifier.weight(1f, fill = false),
+                current?.let(Labels::mode) ?: tr(S.mode), Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.labelLarge, color = Data.colors.t1,
             )
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = Data.colors.t2, modifier = Modifier.size(18.dp))
@@ -420,7 +422,7 @@ private fun LiveTraffic(model: HomeModel) {
     val picker = @Composable { Segments(TrafficRange.entries, range, { it.label }, compact = true) { model.range = it } }
     Column(Modifier.padding(horizontal = BarGutter).padding(top = 14.dp)) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClickLabel = if (peaks) "收起峰值" else "显示峰值") { peaks = !peaks },
+            Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClickLabel = if (peaks) tr(S.hide_peak) else tr(S.show_peak)) { peaks = !peaks },
         ) {
             val scale = LocalDensity.current.fontScale
             val narrow = maxWidth < 240.dp * scale
@@ -464,7 +466,7 @@ private fun RateLabel(download: Boolean, average: Boolean, modifier: Modifier = 
     val color = if (download) Data.colors.downText else Data.colors.upText
     Row(modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(if (download) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-        Text((if (download) Phrase.download else Phrase.upload) + if (average) "均速" else "", style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+        Text((if (download) Phrase.download else Phrase.upload) + if (average) tr(S.average) else "", style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
     }
 }
 
@@ -478,9 +480,9 @@ private fun Totals(model: HomeModel, now: Long, openConnections: () -> Unit) {
     fun bytes(v: Long) = Format.bytes(v).replace(' ', '\u00a0')
     Panel {
         Spacer(Modifier.height(4.dp))
-        TotalLine(Icons.Outlined.PieChart, "今日流量", if (known) Format.bytes(down + up) else "—", if (known) listOf("↓\u00a0${bytes(down)}  ↑\u00a0${bytes(up)}") else emptyList()) { today = true }
+        TotalLine(Icons.Outlined.PieChart, tr(S.traffic_today), if (known) Format.bytes(down + up) else "—", if (known) listOf("↓\u00a0${bytes(down)}  ↑\u00a0${bytes(up)}") else emptyList()) { today = true }
         TotalLine(
-            Icons.Outlined.Link, "活动连接", stats?.let(HomeData::active)?.toString() ?: "—",
+            Icons.Outlined.Link, tr(S.active_connections), stats?.let(HomeData::active)?.toString() ?: "—",
             stats?.let { HomeData.activeCaption(it.outbounds, model.store.flowRoles(), HomeData.active(it)) }.orEmpty(), openConnections,
         )
     }
@@ -531,21 +533,21 @@ private fun TodaySheet(model: HomeModel, now: Long, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     Sheet(close, sheet) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("今日流量", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            Text(tr(S.traffic_today), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             SheetValue(Phrase.download, Format.bytes(down))
             SheetValue(Phrase.upload, Format.bytes(up))
             if (split.total > 0) {
                 Hairline()
-                listOf("代理" to split.proxy, Phrase.direct to split.direct, "组网" to split.mesh, "未分类" to split.unknown).filter { it.second > 0 }.forEach { (name, bytes) ->
+                listOf(tr(S.proxy) to split.proxy, Phrase.direct to split.direct, tr(S.mesh) to split.mesh, tr(S.unclassified) to split.unknown).filter { it.second > 0 }.forEach { (name, bytes) ->
                     SheetValue(name, Format.bytes(bytes) + "   " + HomeData.percent(bytes, split.total))
                 }
             }
-            TextButton(onClick = { model.range = TrafficRange.Day; scope.launch { sheet.hide(); close() } }, Modifier.align(Alignment.End)) { Text("查看全天流量") }
+            TextButton(onClick = { model.range = TrafficRange.Day; scope.launch { sheet.hide(); close() } }, Modifier.align(Alignment.End)) { Text(tr(S.view_traffic_for_the_day)) }
         }
     }
 }
 
-internal val RUNTIME = TextTable.word.getValue("state_store.runtime_state")
+internal val RUNTIME get() = TextTable.word.getValue("state_store.runtime_state")
 
 internal const val WEIGH_EVERY_MS = 5_000L
 
@@ -558,9 +560,9 @@ internal fun RuntimeSheet(link: VpnLink, startedAtMs: Long?, now: Long, close: (
     Sheet(close) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(RUNTIME, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            startedAtMs?.let { SheetValue("已运行", HomeData.uptime(it, now)) }
-            SheetValue("常驻内存", link.memory?.let(Format::bytes) ?: "—")
-            SheetValue("客户端内存", pages?.let(Format::bytes) ?: "—")
+            startedAtMs?.let { SheetValue(tr(S.uptime), HomeData.uptime(it, now)) }
+            SheetValue(tr(S.resident_memory), link.memory?.let(Format::bytes) ?: "—")
+            SheetValue(tr(S.app_memory), pages?.let(Format::bytes) ?: "—")
         }
     }
 }

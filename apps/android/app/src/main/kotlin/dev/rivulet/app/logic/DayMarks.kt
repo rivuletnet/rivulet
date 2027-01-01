@@ -56,7 +56,7 @@ object DayTicks {
         var at = Instant.ofEpochMilli(from).atZone(zone).truncatedTo(ChronoUnit.DAYS)
         while (at < end) {
             val ms = at.toInstant().toEpochMilli()
-            if (ms in from until until) add(Tick(ms, if (days) "${at.monthValue}月${at.dayOfMonth}日" else String.format(Locale.ROOT, "%02d:00", at.hour)))
+            if (ms in from until until) add(Tick(ms, if (days) Format.monthDay(at.toLocalDate()) else String.format(Locale.ROOT, "%02d:00", at.hour)))
             // Whole steps of the clock, also over a day of 23 or 25 hours.
             if (days) at = at.plusDays(every.toLong()) else do at = at.plusHours(1) while (at < end && at.hour % every != 0)
         }

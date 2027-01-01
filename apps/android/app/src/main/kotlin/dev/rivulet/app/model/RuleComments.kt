@@ -1,5 +1,7 @@
 package dev.rivulet.app.model
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import dev.rivulet.app.logic.PatchChange
 import dev.rivulet.app.logic.RuleNoting
 import dev.rivulet.app.logic.RuleNoting.Side
@@ -64,11 +66,11 @@ fun RulesModel.saveNote() {
         return
     }
     val places = note.rules.mapNotNull { id -> list.getOrNull(layout.ids.indexOf(id))?.fileIndex }
-    if (places.isEmpty()) return refuse("规则已更新，请重新检查。")
+    if (places.isEmpty()) return refuse(tr(S.rules_updated_check_again))
     val patch = bound(PatchChange(emptyList(), RuleOps.note(note.written, note.side, places.min()..places.max(), note.parts)), true)
     notingBusy = true
     noting = note.copy(error = null)
-    launch("没有保存") {
+    launch(tr(S.not_saved)) {
         try {
             val made = store.made(patch)
             if (made == null) {
@@ -81,7 +83,7 @@ fun RulesModel.saveNote() {
             after = null
             notingBusy = false
             noting = null
-            tell(if (note.was.isEmpty()) "已加注释" else if (note.written.isEmpty()) "已去掉注释" else "已保存", patch.generation, made)
+            tell(if (note.was.isEmpty()) tr(S.comment_added) else if (note.written.isEmpty()) tr(S.comment_removed) else tr(S.saved_status), patch.generation, made)
             go?.invoke()
             load()
         } catch (e: CancellationException) {

@@ -1,5 +1,7 @@
 package dev.rivulet.app.ui
 
+import dev.rivulet.app.R.string as S
+import dev.rivulet.app.tr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -98,7 +100,7 @@ internal fun PairScreen(model: PairModel, localNetwork: LocalNetwork, close: () 
     val joined = model.joined?.takeIf { model.follow }
     Scaffold(
         modifier = Modifier.wash(Wash.Page), containerColor = Color.Transparent,
-        topBar = { PageBar({ Text(joined?.device?.name ?: "配对", maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }, Wash.Page, BarBack(Icons.Outlined.Close, "关闭", close)) },
+        topBar = { PageBar({ Text(joined?.device?.name ?: tr(S.pair_action), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) }, Wash.Page, BarBack(Icons.Outlined.Close, tr(S.close), close)) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().clearOfSides().imePadding(),
@@ -113,7 +115,7 @@ internal fun PairScreen(model: PairModel, localNetwork: LocalNetwork, close: () 
             model.problem?.let { p -> item(key = "error") { ProblemLine(p.text, Modifier.padding(horizontal = 4.dp), p.next) } }
             if (joined == null && !localNetwork.granted && model.error != null) {
                 item(key = "network") {
-                    ProblemLine(TextTable.message.getValue("local_network"), Modifier.padding(horizontal = 4.dp)) { TextButton(onClick = localNetwork::allow) { Text("允许") } }
+                    ProblemLine(TextTable.message.getValue("local_network"), Modifier.padding(horizontal = 4.dp)) { TextButton(onClick = localNetwork::allow) { Text(tr(S.allow)) } }
                 }
             }
         }
@@ -144,12 +146,12 @@ private fun CodeCard(model: PairModel, localNetwork: LocalNetwork) {
                 ) {
                     Icon(ObjectIcons.Devices, contentDescription = null, tint = Data.colors.accent)
                     Spacer(Modifier.width(12.dp))
-                    Text(Links.codeDevice(code) ?: "配对码", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { model.edit("") }, enabled = !model.busy) { Icon(Icons.Outlined.Close, contentDescription = "清除") }
+                    Text(Links.codeDevice(code) ?: tr(S.pairing_code), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { model.edit("") }, enabled = !model.busy) { Icon(Icons.Outlined.Close, contentDescription = tr(S.clear)) }
                 }
                 else -> Field(
                     value = model.code, onValueChange = model::edit, modifier = Modifier.fillMaxWidth().onFocusChanged { typing = it.isFocused },
-                    label = { Text("配对码") }, placeholder = { Text("rivulet://pair") }, maxLines = 3,
+                    label = { Text(tr(S.pairing_code)) }, placeholder = { Text("rivulet://pair") }, maxLines = 3,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -162,10 +164,10 @@ private fun CodeCard(model: PairModel, localNetwork: LocalNetwork) {
                 }) {
                     Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("粘贴")
+                    Text(tr(S.paste))
                 }
                 if (model.scanning) {
-                    TextButton(onClick = model::stopScanning) { Text("停止扫码") }
+                    TextButton(onClick = model::stopScanning) { Text(tr(S.stop_scanning)) }
                 } else {
                     TextButton(enabled = !model.busy, onClick = {
                         focus.clearFocus()
@@ -173,14 +175,14 @@ private fun CodeCard(model: PairModel, localNetwork: LocalNetwork) {
                     }) {
                         Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("扫码")
+                        Text(tr(S.scan_code))
                     }
                 }
             }
             if (model.cameraRefused) CameraRefused()
             Field(
                 value = model.name, onValueChange = { model.name = it }, enabled = !model.busy, singleLine = true,
-                label = { Text("这台手机的名字") }, modifier = Modifier.fillMaxWidth(),
+                label = { Text(tr(S.this_phone_s_name)) }, modifier = Modifier.fillMaxWidth(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -192,7 +194,7 @@ private fun CodeCard(model: PairModel, localNetwork: LocalNetwork) {
                         if (localNetwork.askFirst()) network.launch(LocalNetwork.PERMISSION) else model.pair()
                     },
                     enabled = model.ready,
-                ) { Text("配对") }
+                ) { Text(tr(S.pair_action)) }
             }
         }
     }
@@ -212,8 +214,8 @@ internal fun rememberCamera(answer: (Boolean) -> Unit): () -> Unit {
 @Composable
 internal fun CameraRefused() {
     val context = LocalContext.current
-    ProblemLine("没有相机权限") {
-        TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }) { Text("去设置") }
+    ProblemLine(tr(S.camera_access_denied)) {
+        TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }) { Text(tr(S.open_settings)) }
     }
 }
 
@@ -235,8 +237,8 @@ internal fun CodeScanner(found: (String) -> Unit, failed: () -> Unit) {
 /** The other device's configurations, each to follow. */
 @Composable
 private fun JoinedProfiles(model: PairModel, joined: LinkJoined) {
-    FormSection(header = "配置") {
-        if (joined.profiles.isEmpty()) FormRow { Text("没有配置", color = Data.colors.t3) }
+    FormSection(header = tr(S.configuration)) {
+        if (joined.profiles.isEmpty()) FormRow { Text(tr(S.no_configuration), color = Data.colors.t3) }
         joined.profiles.forEachIndexed { i, p ->
             if (i > 0) FormDivider()
             LinkProfileRow(p, busy = model.busy, fetching = model.following == p.name) { model.follow(p) }
@@ -250,12 +252,12 @@ internal fun LinkProfileRow(p: LinkProfile, busy: Boolean, fetching: Boolean, fo
     FormRow {
         Column(Modifier.weight(1f)) {
             Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            if (p.current) Caption("使用中")
+            if (p.current) Caption(tr(S.active))
         }
         when {
             fetching -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            p.followedBy != null -> Text(if (p.followedBy == p.name) "已跟随" else "已跟随 · ${p.followedBy}", style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else -> TextButton(onClick = follow, enabled = !busy) { Text("跟随") }
+            p.followedBy != null -> Text(if (p.followedBy == p.name) tr(S.following_status) else tr(S.following_named, p.followedBy), style = MaterialTheme.typography.bodyMedium, color = Data.colors.t3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else -> TextButton(onClick = follow, enabled = !busy) { Text(tr(S.follow)) }
         }
     }
 }
