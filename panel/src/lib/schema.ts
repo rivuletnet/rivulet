@@ -27,6 +27,15 @@ type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** The keys are serialized protocol values. Only the schema's display names are localized. */
+export function addEnumTitles(schema: Obj, titles: Record<string, string>): void {
+  const names = schema['x-rivulet-enum-titles'];
+  if (!Array.isArray(schema.enum) || !Array.isArray(names)) return;
+  schema.enum.forEach((v, i) => {
+    if (typeof names[i] === 'string') titles[JSON.stringify(v)] = schemaText(names[i]);
+  });
+}
+
 export interface Issue {
   path: Path;
   message: string;
@@ -158,14 +167,17 @@ export class SchemaIndex {
   }
 
   /** Values the place at `path` takes from a fixed list: enum and const values, booleans. */
-  choices(path: Path, doc: unknown): unknown[] {
+  choices(path: Path, doc: unknown, titles?: Record<string, string>): unknown[] {
     const out: unknown[] = [];
     const add = (v: unknown) => !out.some((x) => x === v) && out.push(v);
     const visit = (s: Schema, depth: number) => {
       const r = this.resolve(s);
       if (!isObj(r) || depth > 4) return;
       if ('const' in r) add(r.const);
-      if (Array.isArray(r.enum)) r.enum.forEach(add);
+      if (Array.isArray(r.enum)) {
+        r.enum.forEach(add);
+        if (titles) addEnumTitles(r, titles);
+      }
       if (r.type === 'boolean') [true, false].forEach(add);
       for (const k of ['oneOf', 'anyOf'])
         if (Array.isArray(r[k])) for (const b of r[k] as Schema[]) visit(b, depth + 1);

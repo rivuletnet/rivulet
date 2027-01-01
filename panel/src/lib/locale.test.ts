@@ -68,7 +68,7 @@ it.each([
     expect([WORDS.node, WORDS.direct]).toEqual([node, direct]);
     const { loadSchemaText, schemaText } = await import('./schema');
     await loadSchemaText();
-    const { Catalog, inputKind, choiceLabel } = await import('./catalog');
+    const { Catalog } = await import('./catalog');
     const { default: schema } = await import('../../../crates/config/schema/config.json');
     const catalog = new Catalog(schema);
     expect(catalog.label('direct')).toBe(direct);
@@ -78,10 +78,30 @@ it.each([
     expect(field.title).toBe('Streams');
     expect(field.description).toContain('UDP');
     expect(/[\p{Script=Han}]/u.test(field.description)).toBe(choice === 'zh');
-    const k = inputKind(catalog.index, field.schema, false);
-    expect(k.choices.map((c) => [JSON.stringify(c), choiceLabel(k.titles, c)])).toEqual([
+    const titles: Record<string, string> = {};
+    const doc = { nodes: [{ type: 'tsubasa' }] };
+    expect(catalog.index.choices(['nodes', 0, 'streams'], doc, titles)).toContain(false);
+    expect(titles).toEqual({ true: reliable, false: packets });
+    const { mount, unmount, flushSync } = await import('svelte');
+    const { default: SchemaField } = await import('./components/SchemaField.svelte');
+    const target = document.createElement('div');
+    const onchange = vi.fn();
+    const component = mount(SchemaField, {
+      target,
+      props: { field, index: catalog.index, value: undefined, onchange },
+    });
+    flushSync();
+    const control = target.querySelector('select');
+    if (!control) throw Error('missing streams selector');
+    expect([...control.options].slice(-2).map((o) => [o.value, o.textContent.trim()])).toEqual([
       ['true', reliable],
       ['false', packets],
     ]);
+    for (const value of ['true', 'false', '']) {
+      control.value = value;
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    expect(onchange.mock.calls).toEqual([[true], [false], [undefined]]);
+    await unmount(component);
   },
 );

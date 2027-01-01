@@ -245,9 +245,11 @@ function completions(ctx: EditorContext) {
       return { from, to: closed ? at.to - 1 : typing ? at.to : context.pos, options, validFor: /^[\w-]*$/ };
     }
     // A value: fixed choices from the schema, then names the field refers to.
-    const values: Completion[] = schema
-      .choices(at.path, doc)
-      .map((v) => ({ label: JSON.stringify(v), info: plain(schema.description(at.path, doc)) || undefined }));
+    const titles: Record<string, string> = {};
+    const values: Completion[] = schema.choices(at.path, doc, titles).map((v) => {
+      const label = JSON.stringify(v);
+      return { label, detail: titles[label], info: plain(schema.description(at.path, doc)) || undefined };
+    });
     const ref = referenceKind(at.path);
     if (ref) {
       for (const t of ctx.tags()[ref])
@@ -338,6 +340,14 @@ export function createEditor(
     state: EditorState.create({
       doc: text,
       extensions: [
+        EditorState.phrases.of({
+          Completions: tr('补全建议', 'Completions', 'Варианты автодополнения'),
+          Diagnostics: tr('诊断', 'Diagnostics', 'Диагностика'),
+          'No diagnostics': tr('没有诊断信息', 'No diagnostics', 'Нет сообщений'),
+          'Selection deleted': tr('已删除选中内容', 'Selection deleted', 'Выделенный текст удалён'),
+          'Control character': tr('控制字符', 'Control character', 'Управляющий символ'),
+          close: tr('关闭', 'Close', 'Закрыть'),
+        }),
         lineNumbers(),
         highlightActiveLineGutter(),
         lintGutter(),

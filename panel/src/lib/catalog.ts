@@ -2,7 +2,7 @@
 // server and port fields, secrets, which fields come first in a form. The panel has no
 // code of its own per protocol; a type the kernel adds shows up here.
 
-import { SchemaIndex, describe, schemaText, type Schema } from './schema';
+import { SchemaIndex, addEnumTitles, describe, schemaText, type Schema } from './schema';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -236,11 +236,7 @@ export function inputKind(
     if ('const' in r) choices.push(r.const);
     if (Array.isArray(r.enum)) {
       choices.push(...r.enum);
-      const names = r['x-rivulet-enum-titles'];
-      if (Array.isArray(names))
-        r.enum.forEach((v, i) => {
-          if (typeof names[i] === 'string') titles[JSON.stringify(v)] = schemaText(names[i]);
-        });
+      addEnumTitles(r, titles);
     }
     if (r.type === 'array' && isObj(index.resolve(r.items as Schema))) {
       const it = index.resolve(r.items as Schema) as Obj;
