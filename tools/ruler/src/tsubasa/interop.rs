@@ -23,20 +23,20 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 #[test]
 #[ignore = "downloads pinned Tsubasa releases and needs Linux root and TUN in a disposable VM"]
 fn official_servers() -> Result<()> {
-    // GitHub release asset digests, also in SHA256SUMS-314.67.
-    let (arch, baseline, current) = match std::env::consts::ARCH {
-        "x86_64" => (
-            "amd64",
-            SERVER_AMD64,
+    // GitHub release asset digests, also in each release's SHA256SUMS-<version>.
+    let releases = [
+        (VERSION, SERVER_AMD64, SERVER_ARM64),
+        (
+            "314.67",
             "a439c6a53f8eefae12d12689581eded398e61914ad8ba9dae3129459c531b96b",
-        ),
-        "aarch64" => (
-            "arm64",
-            SERVER_ARM64,
             "e234823b2472107fb69ce969772b3f3ed025d541894e75b3ca8e6bb338da4d82",
         ),
-        _ => return Err("requires Linux amd64 or arm64".into()),
-    };
+        (
+            "314.72",
+            "bcc472dbf219d10934611d89e6c391d8be172ca5b1e88cf2ae5b0167898cba02",
+            "e8f24b5ca67adb77c8077b4b294d94bb2d01314bb66eb0179b3b001b8f555644",
+        ),
+    ];
     let root = util::workspace_root();
     let target = std::env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| "target".into());
     let client = Rivulet::new(&root, Some(root.join(target).join("debug/rivulet")), false)?;
@@ -45,7 +45,12 @@ fn official_servers() -> Result<()> {
         client.program().version,
         client.program().sha256
     );
-    for (version, hash) in [(VERSION, baseline), ("314.67", current)] {
+    for (version, amd64, arm64) in releases {
+        let (arch, hash) = match std::env::consts::ARCH {
+            "x86_64" => ("amd64", amd64),
+            "aarch64" => ("arm64", arm64),
+            _ => return Err("requires Linux amd64 or arm64".into()),
+        };
         let dir = tempfile::tempdir()?;
         let url = format!(
             "https://github.com/AFK-in-RL/tsubasa/releases/download/v{version}/tsubasa-{version}-linux-{arch}.tar.gz"
