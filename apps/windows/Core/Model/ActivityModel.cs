@@ -10,6 +10,8 @@ public sealed class ActivityModel
     private IReadOnlyList<TimelineEntry> _timeline = [];
     private IReadOnlyList<HistoryEntry> _history = [];
     private IReadOnlyList<AttentionItem> _held = [];
+    private ManagedStatus? _provider;
+    public NoticeArrivals Arrivals { get; } = new();
     private ulong _seen;
     private int _asked;
 
@@ -29,6 +31,10 @@ public sealed class ActivityModel
             Changed?.Invoke();
         };
         store.Reopened += Load;
+        store.Received += notice =>
+        {
+            if (notice is Notice.ManagedPending or Notice.ManagedFailed or Notice.ConfigApplied or Notice.ProfileChanged) Load();
+        };
     }
 
     public async void Load()
@@ -37,13 +43,29 @@ public sealed class ActivityModel
         var conclusions = _store.Try(Methods.ConclusionsList, new ConclusionsQuery());
         var timeline = _store.Try(Methods.InsightTimeline, new InsightTimelineQuery { SinceMs = Clock.Now - Activity.WindowMs });
         var history = _store.Try(Methods.ConfigHistory);
-        await Task.WhenAll(conclusions, timeline, history);
+        var provider = _store.Try(Methods.ManagedStatus);
+        await Task.WhenAll(conclusions, timeline, history, provider);
         // Asked again meanwhile: that answer is the newer one, whichever comes first.
         if (asked != _asked) return;
         _conclusions = await conclusions ?? _conclusions;
         _history = await history ?? _history;
+        _provider = await provider;
         if (await timeline is { } read) (_timeline, Loaded) = (read.Entries, true);
         Changed?.Invoke();
+    }
+
+    /// <summary>Use the home page's periodic report too, without re-reading or formatting the timeline.</summary>
+    public void Report(IReadOnlyList<Conclusion> conclusions)
+    {
+        _conclusions = conclusions;
+        Changed?.Invoke();
+    }
+
+    public List<ActivityItem> Notices(SoftwareUpdate update)
+    {
+        if (!_store.Status.IsOpen) return [];
+        var live = Activity.Of(_conclusions, _store.Attention, [], _store.CaptureLook, _store.Info?.Network?.Id, _store.NetworkName, Clock.Now);
+        return HomeNotices.Of(live with { Changes = _store.AgentChanges }, _provider, update);
     }
 
     public Activity Now

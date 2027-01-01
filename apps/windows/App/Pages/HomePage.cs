@@ -21,7 +21,9 @@ public sealed partial class HomePage : Page
     private readonly Grid _figures;
     private HomeLayout _layout;
     private readonly Arrival _arrival;
-    private bool _watching, _open;
+    private readonly Ticker _late, _patience;
+    private readonly ProgressRing _reading = new() { Width = 22, Height = 22, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+    private bool _watching, _open, _waiting = true;
 
     public HomePage(AppContext app) : base(app)
     {
@@ -32,6 +34,7 @@ public sealed partial class HomePage : Page
         _services = new(app, _model, services: true);
         _footer = new(app, _model);
         _model.Changed += Fill;
+        _model.Reported += app.Activity.Report;
         _model.TrafficChanged += Tick;
         _figures = Build.Rows("auto,auto", 0, _traffic, _totals);
         _panels.ColumnDefinitions.Add(new());
@@ -54,19 +57,37 @@ public sealed partial class HomePage : Page
         _panels.PointerExited += (_, _) => _model.Held = [];
         SizeChanged += (_, e) => Arrange(new(e.NewSize.Width, e.NewSize.Height));
         this.Painted(Fill);
-        _arrival = new(_traffic, _totals, _nodes, _services, _footer);
+        _arrival = new(_traffic, _totals, _panels, _footer);
+        Children.Add(_reading.Named(L.Get("Loading")));
+        _late = new(TimeSpan.FromMilliseconds(500), () =>
+        {
+            _reading.IsActive = true;
+            _reading.Visibility = Visibility.Visible;
+            Motion.Fade(_reading, 1, 0.2, from: 0);
+        }, once: true);
+        _patience = new(TimeSpan.FromSeconds(2), () => Arrive(true), once: true);
         Loaded += (_, _) => Arrive();
         Unloaded += (_, _) => _arrival.Settle();
     }
 
     /// <summary>The window went: opened again, the page arrives again.</summary>
-    public void Renew() => _arrival.Wait();
+    public void Renew() => _waiting = true;
 
-    private void Arrive()
+    private void Arrive(bool timedOut = false)
     {
-        // Out of sight until there is something to show, each part has its place already.
-        if (Store.State != RunState.Running) _arrival.Wait();
-        else if (_open && IsLoaded && _model.Ready && _layout.RowLimit > 0) _arrival.Play();
+        if (!_waiting || !_open || !IsLoaded || _layout.RowLimit == 0 || Store.State != RunState.Running) return;
+        if (!timedOut && (!_model.Ready || _model.Reading)) return;
+        _waiting = false;
+        _late.Stop();
+        _patience.Stop();
+        if (_reading.IsActive) Motion.Fade(_reading, 0, 0.12, HideReading);
+        _arrival.Play();
+    }
+
+    private void HideReading()
+    {
+        _reading.IsActive = false;
+        _reading.Visibility = Visibility.Collapsed;
     }
 
     protected override void Open(object? target)
@@ -93,7 +114,7 @@ public sealed partial class HomePage : Page
         if (Store.State != RunState.Running || App.First.Covers)
         {
             Rest();
-            _arrival.Wait();
+            Renew();
             return;
         }
         if (_open)
@@ -102,6 +123,12 @@ public sealed partial class HomePage : Page
             return;
         }
         _open = true;
+        if (_waiting)
+        {
+            _arrival.Wait();
+            _late.Start();
+            _patience.Start();
+        }
         // Left by a click on a row, the page is not told that the pointer went.
         _model.Held = [];
         Store.LatencyChanged += Fill;
@@ -113,6 +140,9 @@ public sealed partial class HomePage : Page
     {
         if (!_open) return;
         _open = false;
+        _late.Stop();
+        _patience.Stop();
+        HideReading();
         Store.LatencyChanged -= Fill;
         _model.Dispose();
     }

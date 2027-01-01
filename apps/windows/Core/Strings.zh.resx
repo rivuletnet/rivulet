@@ -486,6 +486,11 @@
   <data name="History" xml:space="preserve"><value>历史</value></data>
   <data name="HitCount" xml:space="preserve"><value>命中 {0}</value></data>
   <data name="Home" xml:space="preserve"><value>首页</value></data>
+  <data name="HomeNoticeActivity" xml:space="preserve"><value>设备活动</value></data>
+  <data name="HomeNoticeClose" xml:space="preserve"><value>收起提醒</value></data>
+  <data name="HomeNoticeCountFew" xml:space="preserve"><value>{0} 条提醒</value></data>
+  <data name="HomeNoticeCountOne" xml:space="preserve"><value>{0} 条提醒</value></data>
+  <data name="HomeNoticeCountOther" xml:space="preserve"><value>{0} 条提醒</value></data>
   <data name="HourSuffix" xml:space="preserve"><value> 起的一小时</value></data>
   <data name="Hours" xml:space="preserve"><value>{0} 小时</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>{0} 小时前</value></data>

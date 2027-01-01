@@ -486,6 +486,11 @@
   <data name="History" xml:space="preserve"><value>History</value></data>
   <data name="HitCount" xml:space="preserve"><value>Matches: {0}</value></data>
   <data name="Home" xml:space="preserve"><value>Home</value></data>
+  <data name="HomeNoticeActivity" xml:space="preserve"><value>Device activity</value></data>
+  <data name="HomeNoticeClose" xml:space="preserve"><value>Collapse notices</value></data>
+  <data name="HomeNoticeCountFew" xml:space="preserve"><value>{0} notices</value></data>
+  <data name="HomeNoticeCountOne" xml:space="preserve"><value>{0} notice</value></data>
+  <data name="HomeNoticeCountOther" xml:space="preserve"><value>{0} notices</value></data>
   <data name="HourSuffix" xml:space="preserve"><value> (1 hour)</value></data>
   <data name="Hours" xml:space="preserve"><value>{0} h</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>{0} h ago</value></data>

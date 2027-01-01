@@ -39,7 +39,7 @@ public sealed partial class MainWindow : Window
     private readonly Toolbar _toolbar;
     private readonly Unavailable _unavailable;
     private readonly Foot _foot;
-    private readonly Newcomer _arrived;
+    private readonly NoticeLayer _notices;
     private Page? _shown;
     /// <summary>What the page is to show when it opens with the window.</summary>
     private object? _target;
@@ -74,8 +74,7 @@ public sealed partial class MainWindow : Window
             _other?.SetError(null);
         });
         _toolbar = new(_app);
-        _arrived = new(Symbol.Download, L.Get("Update"), _app.ShowUpdate);
-        _toolbar.HistoryOpens += _arrived.Go;
+        _notices = new(_app, _toolbar.Activity, () => !_ended && !_host.Quitting && _frame.IsInFront && _frame.InSight && IsFree);
         _unavailable = new(app, first.Resume, () => Go(PageKind.Config, null));
 
         _toggle = Build.IconButton(Symbol.Sidebar, L.Get("Sidebar"), ToggleSidebar, 15, 36);
@@ -100,13 +99,13 @@ public sealed partial class MainWindow : Window
         _content.Children.Add(Build.Columns("*,auto", 16, titles, _toolbar));
         _splitter.Margin = new(-4, 0, 0, 0);
         Grid.SetRowSpan(_foot, 2);
-        Grid.SetRowSpan(_arrived, 2);
+        Grid.SetColumnSpan(_notices, 2);
         foreach (var part in new FrameworkElement[]
         {
-            _frame.Side, _frame.Ground.At(column: 1), _sidebar.At(row: 1), _frame.Bar, _brand, _content.At(column: 1), _splitter.At(row: 1, column: 1), _foot.At(column: 1), _arrived.At(column: 1),
+            _frame.Side, _frame.Ground.At(column: 1), _sidebar.At(row: 1), _frame.Bar, _brand, _content.At(column: 1), _splitter.At(row: 1, column: 1), _foot.At(column: 1), _notices.At(row: 1),
         }) _root.Children.Add(part);
         _root.Children.Add(_toggle.Align(HorizontalAlignment.Left).Margin((Sidebar.Rail - 36) / 2, 0, 0, 0));
-        _usual = [.. _root.Children.Where(c => c != _frame.Bar && c != _foot && c != _arrived)];
+        _usual = [.. _root.Children.Where(c => c != _frame.Bar && c != _foot && c != _notices)];
         _guide = new(_app) { Visibility = Visibility.Collapsed };
         Grid.SetRowSpan(_guide, 2);
         Grid.SetColumnSpan(_guide, 2);
@@ -135,13 +134,16 @@ public sealed partial class MainWindow : Window
         ArrangeSidebar();
         life.Hears<TypedEventHandler<AppWindow, AppWindowClosingEventArgs>>(Closing, on => AppWindow.Closing += on, on => AppWindow.Closing -= on);
         life.Hears<TypedEventHandler<AppWindow, AppWindowChangedEventArgs>>((_, _) => Watch(), on => AppWindow.Changed += on, on => AppWindow.Changed -= on);
-        life.Hears(Arrive, on => app.Update.Changed += on, on => app.Update.Changed -= on);
-        life.Hears(Arrive, on => first.Changed += on, on => first.Changed -= on);
         // The one in front is told of a moment after this.
         life.Hears<TypedEventHandler<object, WindowActivatedEventArgs>>((_, e) =>
         {
             if (_reading && e.WindowActivationState != WindowActivationState.Deactivated && _shown is SettingsPage settings) settings.RefreshPermission();
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Arrive);
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (_ended) return;
+                if (_frame.IsInFront) _notices.Activated();
+                else _notices.Close();
+            });
         }, on => Activated += on, on => Activated -= on);
         Go(left.Page, left.Target);
         _stood = left.Stood;
@@ -191,16 +193,6 @@ public sealed partial class MainWindow : Window
 
     // A newer version of the app
 
-    /// <summary>Tells that it is here, once, with the window in front of the user.</summary>
-    private void Arrive()
-    {
-        var update = _app.Update;
-        if (update.Release is null) _arrived.Go();
-        if (_host.Quitting || !update.IsNews || !_frame.IsInFront || _app.First.Covers || !_app.First.Known) return;
-        _arrived.Come(UpdateLook.New(update.Release!.Version));
-        update.Tell();
-    }
-
     /// <param name="go">The user wants it already; only a page had to ask first.</param>
     public async void ShowUpdate(bool go)
     {
@@ -212,7 +204,7 @@ public sealed partial class MainWindow : Window
             Pass(more, () => ShowUpdate(true));
             return;
         }
-        _arrived.Go();
+        _notices.Close();
         _app.Update.Tell();
         Remember();
         // Edits are asked about on their page, so this leaves the screen for them.
@@ -225,6 +217,7 @@ public sealed partial class MainWindow : Window
         if (_ended) return;
         _app.Nearby.Place(_frame.IsOpen, _frame.InSight);
         _unavailable.Watch(_frame.InSight);
+        if (!_frame.InSight) _notices.Close();
         if (!_frame.InSight) _counting.Stop(); else if (!_counting.Runs) _counting.Start();
         if (_shown is null || _frame.InSight == _reading) return;
         _reading = !_reading;
@@ -520,10 +513,33 @@ public sealed partial class MainWindow : Window
             {
                 if (at == _place) _sidebar.Take();
             }
-            _place.Children.Clear();
-            _place.Children.Add(showing);
+            var before = _place.Children.FirstOrDefault();
+            bool turn = _reading && Motion.IsOn && (before is HomePage && showing == _unavailable || before == _unavailable && showing is HomePage);
+            // A quick restart can reverse a fade before the old page has left.
+            while (_place.Children.Count > 1)
+            {
+                Motion.Rest(_place.Children[1]);
+                _place.Children.RemoveAt(1);
+            }
+            if (!turn) _place.Children.Clear();
+            _place.Children.Insert(0, showing);
+            if (showing is HomePage or Unavailable) showing.IsHitTestVisible = true;
+            if (turn)
+            {
+                before!.IsHitTestVisible = false;
+                Motion.Fade(before, 0, 0.12, () =>
+                {
+                    _place.Children.Remove(before);
+                    Motion.Rest(before);
+                });
+                if (showing == _unavailable) Motion.Appear(showing, 0.28);
+            }
         }
-        if (state != RunState.Running) _sidebar.SetBadge(PageKind.Insight, "");
+        if (state != RunState.Running)
+        {
+            _sidebar.SetBadge(PageKind.Insight, "");
+            (_made.GetValueOrDefault(PageKind.Home) as HomePage)?.Renew();
+        }
         _subtitle.Text = state == RunState.Running && _other is null ? _store.CaptureLook?.Status(_store.CaptureBusy) ?? "" : "";
         _subtitle.Visibility = _subtitle.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         // The guide says what is wrong in its own place.
@@ -539,9 +555,15 @@ public sealed partial class MainWindow : Window
         keys[VirtualKey.F] = () => _shown?.Find();
         keys[VirtualKey.Z] = () => _shown?.Undo();
         keys[VirtualKey.B] = ToggleSidebar;
+        keys[VirtualKey.J] = _notices.Toggle;
+        _root.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Escape && !Composing.IsActive && IsFree && _notices.Close()) e.Handled = true;
+        };
         keys[VirtualKey.W] = () => Native.PostClose(AppWindow);
         _frame.Keys(keys.ToDictionary(k => k.Key, k => (Action)(() =>
         {
+            if (k.Key != VirtualKey.J) _notices.Close();
             var shown = _shown;
             k.Value();
             // From a flyout the focus would go back to a button of the page that went away.

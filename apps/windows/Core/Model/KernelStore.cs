@@ -22,7 +22,7 @@ public sealed partial class KernelStore
         EventKind.OverlayInvalidated, EventKind.CaptureChanged, EventKind.SubscriptionUpdated, EventKind.SubscriptionFailed,
         EventKind.ProfileChanged, EventKind.ProfileListChanged, EventKind.NetworkChanged, EventKind.NetworkNamed,
         EventKind.AttentionRaised, EventKind.AttentionUpdated, EventKind.AttentionResolved,
-        EventKind.AgentChanges, EventKind.LinkChanged, EventKind.FollowChanged, EventKind.UpdateChanged,
+        EventKind.ManagedPending, EventKind.ManagedFailed, EventKind.AgentChanges, EventKind.LinkChanged, EventKind.FollowChanged, EventKind.UpdateChanged,
     ];
 
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;

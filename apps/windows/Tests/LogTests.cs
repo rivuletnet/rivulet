@@ -226,7 +226,7 @@ public sealed class LogTests
         Assert.True(model.Loaded);
         Assert.Equal(["us-naive", "ads", "airport"], now.Pending.Select(p => p.About?.Name is "proxy" ? "us-naive" : p.About?.Name));
         Assert.All(now.Pending, p => Assert.NotEmpty(p.Buttons));
-        Assert.Equal("tokyo-naive", Assert.Single(now.Current).About!.Name);
+        Assert.Equal(["tokyo-naive", "youtube.com"], now.Current.Select(item => item.About!.Name));
         // What still holds stands above and is not said again among what happened.
         Assert.DoesNotContain(now.Recent, r => r.Text == now.Current[0].Text);
         Assert.Contains(now.Recent, r => r.Text.StartsWith("自动选择 从 sg-naive 换成 hk-naive", StringComparison.Ordinal));
