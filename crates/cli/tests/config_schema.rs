@@ -128,8 +128,12 @@ fn check_document_examples(
             config.push('\n');
         }
         checked += 1;
-        // The one placeholder of a value whose format is checked.
-        let config = config.replace("<服务端的公钥>", &"A".repeat(43));
+        // The REALITY key is validated even in a partial node example.
+        let key = "A".repeat(43);
+        let config = config
+            .replace("<服务端的公钥>", &key)
+            .replace("<server public key>", &key)
+            .replace("<открытый ключ сервера>", &key);
         // A block shows a whole configuration, some fields of one of its
         // objects, or one such object.
         let piece = if config.trim_start().starts_with(['{', '/']) {
