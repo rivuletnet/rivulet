@@ -55,8 +55,8 @@ package final class LinkInvestigation {
 
         package var title: String {
             switch self {
-            case .source: TextTable.text(.objectKind, "app")
-            case .site: TextTable.text(.objectKind, "site")
+            case .source: L("应用标题")
+            case .site: L("网站标题")
             case .host: L("目标")
             case .exit: L("出口")
             }

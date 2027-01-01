@@ -162,7 +162,7 @@ private struct NodesRoot: View {
                         .contextMenu {
                             if !store.followed { Button(phoneText("Edit group…"), systemImage: "slider.horizontal.3") { model.selection = g } }
                             if store.runs {
-                                Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test([g]) }
+                                Button(LatencyText.testAction, systemImage: "speedometer") { store.test([g]) }
                                     .disabled(!store.status.isOpen)
                             }
                         }
@@ -365,7 +365,7 @@ struct MemberPage: View {
         .toolbar {
             if store.runs { ToolbarItem(placement: .primaryAction) {
                 let targets = NodeDirectory.probeTargets(group: group, shown: shown, filtered: filtered)
-                Button(filtered ? phoneText("Test (\(targets?.count ?? 0))") : TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") {
+                Button(filtered ? phoneText("Test (\(targets?.count ?? 0))") : LatencyText.testAction, systemImage: "speedometer") {
                     if let targets { store.test(targets) }
                 }
                 .disabled(!store.status.isOpen || targets == nil)

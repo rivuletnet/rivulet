@@ -415,7 +415,7 @@ enum NodeMenus {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(TextTable.text(.word, "group_switch_reason.probe")) { store.test([group]) })
+        menu.addItem(ClosureMenuItem(LatencyText.testAction) { store.test([group]) })
     }
 
     /// Where a site can go, the way it goes now checked.

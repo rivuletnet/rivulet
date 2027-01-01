@@ -454,7 +454,7 @@ public struct SourceNodes: View {
                     Text(L("节点列表标题"))
                     Spacer()
                     if store.runs {
-                        Button(TextTable.text(.word, "group_switch_reason.probe")) {
+                        Button(LatencyText.testAction) {
                             if !members.isEmpty { store.test(store.isManual(tag) ? [tag] : members) }
                         }
                         .buttonStyle(.borderless)

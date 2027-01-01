@@ -250,7 +250,7 @@ private struct MemberSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test(members) }
+                    Button(LatencyText.testAction, systemImage: "speedometer") { store.test(members) }
                 }
                 SheetDone()
             }

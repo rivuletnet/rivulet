@@ -12,8 +12,8 @@ extension LinkKey.Axis {
         case .exit: L("实际出口")
         case .host: L("目标")
         case .target: L("目标")
-        case .site: TextTable.text(.objectKind, "site")
-        case .network: TextTable.text(.objectKind, "network")
+        case .site: L("网站标题")
+        case .network: L("网络标题")
         case .failureStage: L("失败阶段")
         }
     }

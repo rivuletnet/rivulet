@@ -209,7 +209,7 @@ struct MemberCard: View {
     }
 
     private func testButton(_ targets: [String]?, filtered: Bool, iconOnly: Bool) -> some View {
-        let label = filtered ? L("测 %@ 个", targets?.count ?? 0) : TextTable.text(.word, "group_switch_reason.probe")
+        let label = filtered ? L("测 %@ 个", targets?.count ?? 0) : LatencyText.testAction
         return Button {
             if let targets { model.store.test(targets) }
         } label: {

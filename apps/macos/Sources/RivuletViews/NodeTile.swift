@@ -447,7 +447,7 @@ package struct NodeActions: View {
         }
         Divider()
         if store.runs && role != .block {
-            Button(TextTable.text(.word, "group_switch_reason.probe"), systemImage: "speedometer") { store.test([tag]) }
+            Button(LatencyText.testAction, systemImage: "speedometer") { store.test([tag]) }
                 .disabled(!store.status.isOpen || store.isTesting(tag))
         }
         Button(L("拷贝名称"), systemImage: "doc.on.doc") { copy([tag]) }

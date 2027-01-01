@@ -13,9 +13,9 @@ public struct RuleAdding: Equatable, Sendable {
 
         public var label: String {
             switch self {
-            case .site: TextTable.text(.objectKind, "site")
-            case .app: TextTable.text(.objectKind, "app")
-            case .ruleSet: TextTable.text(.objectKind, "rule_set")
+            case .site: L("网站标题")
+            case .app: L("应用标题")
+            case .ruleSet: L("规则集标题")
             case .proto: L("协议")
             case .other: ""
             }

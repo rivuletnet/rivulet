@@ -800,6 +800,7 @@
 "已存为「%@」" = "Saved as “%@”";
 "已安装" = "Installed";
 "已展开" = "Expanded";
+"应用标题" = "App";
 "恢复状态" = "Recovered";
 "已打开" = "On";
 "已找回" = "Recovered";
@@ -1419,6 +1420,7 @@
 "测速中" = "Testing";
 "测速和诊断" = "Tests and diagnostics";
 "测速失败" = "Test failed";
+"测速操作" = "Test";
 "测速设置" = "test settings";
 "测速设置变了" = "Test settings changed";
 "测量中" = "Measuring";
@@ -1628,6 +1630,7 @@
 "网卡缺失" = "Missing interface";
 "网址" = "URL";
 "网站图标" = "Site icons";
+"网站标题" = "Site";
 "网络不是 %@" = "Network differs from %@";
 "网络与 Wi-Fi 名称" = "Network and Wi-Fi names";
 "网络与地址" = "Network and addresses";
@@ -1696,6 +1699,7 @@
 "规则集列表" = "Rule sets";
 "规则集已变更或有临时修改，请先核对配置。" = "Rule set changed or temporary changes exist. Check the configuration.";
 "规则集更新失败，正在使用缓存" = "Rule set update failed. Using the cached copy.";
+"规则集标题" = "Rule set";
 "规则集目录变了" = "Rule set directory changed";
 "规则集：" = "Rule sets: ";
 "规则集：无" = "Rule sets: none";

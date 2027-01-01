@@ -26,6 +26,8 @@ public enum LatencyTone: Equatable, Sendable {
 }
 
 public enum LatencyText {
+    public static var testAction: String { L("测速操作") }
+
     /// `8.4 ms`, `42 ms`, `<1 ms`, or the failure in a word or two: `连接超时`, `状态码 503`.
     public static func short(_ r: LatencyResult?) -> String {
         guard let r else { return "—" }
