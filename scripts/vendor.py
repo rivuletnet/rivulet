@@ -109,15 +109,18 @@ def patch_build(build):
         apply_patch(config, "boring-pq.patch")?;
     }'''
     original = build.read_text() if build.is_file() else ""
-    matches = original.count(before)
-    if matches == 1 and after not in original:
+    # An extra call can omit the log line or span several lines. Require the
+    # patch name to occur only in the exact block we know how to replace.
+    matches = original.count("boring-pq.patch")
+    if matches == 1 and before in original:
         build.write_text(original.replace(before, after))
         print("build/main.rs: applies")
         return True
-    if original.count(after) == 1 and before not in original:
+    if matches == 1 and after in original:
         print("build/main.rs: replacement already present. Review and test.")
     else:
-        print(f"build/main.rs: conflict, expected one unmodified boring-pq.patch call site, found {matches}")
+        print("build/main.rs: conflict, expected the original call and exactly one "
+              f"reference to boring-pq.patch (found {matches})")
     return False
 
 
@@ -172,6 +175,31 @@ def compare(destination, vendor):
     print(f"Rebuild matches all {len(actual)} vendored files")
 
 
+def install(destination, vendor):
+    # A failed rollback must survive cleanup of the temporary build directory.
+    # Reserve a sibling directory so a retry cannot overwrite an old backup.
+    backup = destination.with_name(f".{destination.name}.previous")
+    try:
+        backup.mkdir()
+    except FileExistsError:
+        raise SystemExit(f"Check existing backup before retrying: {backup}")
+    previous = backup / destination.name
+    try:
+        destination.rename(previous)
+        vendor.rename(destination)
+    except BaseException:
+        if previous.exists() and not destination.exists():
+            try:
+                previous.rename(destination)
+            except OSError as error:
+                raise SystemExit(f"Restore failed. Original tree saved at {previous}: {error}") from error
+        if not previous.exists():
+            backup.rmdir()
+        raise
+    shutil.rmtree(previous)
+    backup.rmdir()
+
+
 def main(crate, args):
     parser = argparse.ArgumentParser(
         prog=f"scripts/vendor-{crate}.sh", allow_abbrev=False,
@@ -208,13 +236,7 @@ def main(crate, args):
         if options.check:
             compare(destination, vendor)
         if write:
-            previous = work / "previous"
-            destination.rename(previous)
-            try:
-                vendor.rename(destination)
-            finally:
-                if not destination.exists():
-                    previous.rename(destination)
+            install(destination, vendor)
         if options.probe:
             print("Candidate not installed. Behavior still needs review and tests.")
 

@@ -63,6 +63,39 @@ class Vendor(unittest.TestCase):
         self.assertEqual((self.tree / "max-data").read_text(), "after\n")
         self.assertIn(digest, (self.tree / "README.md").read_text())
 
+    def test_interrupt_after_moving_original_restores_it(self):
+        rename = Path.rename
+
+        def interrupt(path, target):
+            result = rename(path, target)
+            if path == self.tree:
+                raise KeyboardInterrupt
+            return result
+
+        with patch.object(Path, "rename", interrupt), self.assertRaises(KeyboardInterrupt):
+            vendor.install(self.tree, self.root / "candidate")
+        self.assertTrue((self.tree / "max-data.patch").is_file())
+        self.assertEqual(list(self.tree.parent.iterdir()), [self.tree])
+
+    def test_failed_install_and_rollback_preserve_original_outside_staging(self):
+        rename = Path.rename
+
+        def fail(path, target):
+            if target == self.tree:
+                raise PermissionError("locked")
+            return rename(path, target)
+
+        with tempfile.TemporaryDirectory(dir=self.tree.parent) as work:
+            candidate = Path(work) / "candidate"
+            candidate.mkdir()
+            with patch.object(Path, "rename", fail), self.assertRaisesRegex(SystemExit, "Original tree saved"):
+                vendor.install(self.tree, candidate)
+        original = self.tree.parent / ".quinn-proto.previous" / "quinn-proto"
+        with self.assertRaisesRegex(SystemExit, "existing backup"):
+            vendor.install(self.tree, self.root / "retry")
+        self.assertTrue((original / "max-data.patch").is_file())
+        self.assertFalse(self.tree.exists())
+
     def test_check_detects_local_changes_without_replacing_them(self):
         digest = self.archive()
 
@@ -108,17 +141,33 @@ class Vendor(unittest.TestCase):
         self.files["../../outside"] = "unsafe"
         self.assertIn("Unexpected archive entry", self.invoke("--probe", "1.2.3", self.archive()))
 
-    def test_build_step_conflict_after_both_patches_apply(self):
+    def boring_archive(self, build):
         self.tree = self.tree.with_name("boring-sys")
         self.tree.mkdir()
-        patch = "--- a/file\n+++ b/file\n@@ -1 +1 @@\n-{}\n+{}\n"
-        (self.tree / "boringssl-reality.patch").write_text(patch.format("second", "third"))
+        diff = "--- a/file\n+++ b/file\n@@ -1 +1 @@\n-{}\n+{}\n"
+        (self.tree / "boringssl-reality.patch").write_text(diff.format("second", "third"))
         self.files = {
             "deps/boringssl/file": "first\n",
-            "patches/boring-pq.patch": patch.format("first", "second"),
-            "build/main.rs": "different build step\n",
+            "patches/boring-pq.patch": diff.format("first", "second"),
+            "build/main.rs": build,
+            "README.md": "upstream",
         }
-        report = self.invoke("--probe", "1.2.3", self.archive())
+        return self.archive()
+
+    def test_extra_pq_call_without_log_blocks_probe_and_install(self):
+        digest = self.boring_archive(
+            '    println!("cargo:warning=applying post quantum crypto patch to boringssl");\n'
+            '    apply_patch(config, "boring-pq.patch")?;\n'
+            '    apply_patch(config, "boring-pq.patch")?;\n'
+        )
+        for args in (["--probe"], []):
+            report = self.invoke(*args, "1.2.3", digest)
+            self.assertIn("build/main.rs: conflict", report)
+            self.assertFalse((self.tree / "build").exists())
+
+    def test_build_step_conflict_after_both_patches_apply(self):
+        digest = self.boring_archive("different build step\n")
+        report = self.invoke("--probe", "1.2.3", digest)
         self.assertIn("boring-pq.patch: applies", report)
         self.assertIn("boringssl-reality.patch: applies", report)
         self.assertIn("build/main.rs: conflict", report)
