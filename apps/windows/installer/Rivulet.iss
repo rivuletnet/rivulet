@@ -195,6 +195,25 @@ begin
   if Assigned(DesktopIcon) then Result := DesktopIcon.Checked;
 end;
 
+// Updates leave the desktop alone, so the new uninstall log has no entry for
+// a shortcut created by a previous installer. Don't remove a repurposed link.
+procedure RemoveDesktopIcon;
+var
+  Path: String;
+  Shell, Shortcut: Variant;
+begin
+  Path := ExpandConstant('{autodesktop}\Rivulet.lnk');
+  if not FileExists(Path) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(Path);
+    if (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\App\RivuletApp.exe')) = 0)
+      and (Shortcut.Arguments = '') then DeleteFile(Path);
+  except
+    Log('Could not check the desktop shortcut: ' + GetExceptionMessage);
+  end;
+end;
+
 // A service update extracts to a staging directory while the installed
 // service and App are still running. Only the worker switches them over.
 function ServiceUpdate: Boolean;
@@ -446,7 +465,8 @@ var
 begin
   Result := UninstallSilent;
   if Result then Exit;
-  case TaskDialogMsgBox(CustomMessage('RemoveQuestion'), CustomMessage('RemoveDetails'), mbConfirmation, MB_YESNOCANCEL, [CustomMessage('KeepData'), CustomMessage('PurgeData')], 0) of
+  case TaskDialogMsgBox(CustomMessage('RemoveQuestion'), CustomMessage('RemoveDetails'), mbConfirmation,
+    MB_YESNOCANCEL, [CustomMessage('KeepData'), CustomMessage('PurgeData'), SetupMessage(msgButtonCancel)], 0) of
     IDYES: What := 'remove';
     IDNO: What := 'purge';
   else
@@ -573,6 +593,7 @@ begin
     Abort;
   end;
   AllowSharing(False);
+  RemoveDesktopIcon;
   Exec(ExpandConstant('{app}\App\RivuletApp.exe'), '--forget', '', SW_HIDE, ewWaitUntilTerminated, Code);
   // The users who are logged on; what others have points at files that are gone.
   if RegGetSubkeyNames(HKU, '', Users) then
