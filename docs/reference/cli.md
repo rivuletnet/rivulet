@@ -495,6 +495,8 @@ rivulet tailscale file get --wait ~/Downloads
 
 收到的文件先放在收件箱，由 `file get` 取出，配置了 `taildrop_directory` 时直接写入该目录。目标目录有同名文件时，默认跳过并以 1 退出，文件仍留在收件箱，可以用 `--conflict=rename` 或 `--conflict=overwrite` 处理。
 
+如果取出后无法保存到指定文件名，`file get` 会保留临时文件并打印路径。没收到内核回执时，临时文件可能不完整，请先检查收件箱。
+
 ## 更新和升级
 
 ### 检查软件更新

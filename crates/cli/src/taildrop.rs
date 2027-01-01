@@ -269,81 +269,86 @@ async fn cp(
     Ok(())
 }
 
-/// A file created next to `dir/name` for the copy, removed if it is left.
-struct Temporary {
-    path: PathBuf,
-    keep: bool,
+/// Never let a remote name choose a Windows device or an alias of another file.
+#[cfg(any(windows, test))]
+fn windows_filename(name: &str) -> bool {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    !name.contains('?')
+        && !name.ends_with('.')
+        && !matches!(
+            stem.as_str(),
+            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+        )
+        && !matches!(
+            stem.strip_prefix("LPT")
+                .or_else(|| stem.strip_prefix("COM")),
+            Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+        )
 }
 
-impl Drop for Temporary {
-    fn drop(&mut self) {
-        if !self.keep {
-            let _ = std::fs::remove_file(&self.path);
-        }
-    }
-}
-
-/// Creates a new hidden file in `dir` for a copy.
-fn temporary(dir: &Path, name: &str) -> Result<(File, Temporary), Failure> {
-    for attempt in 0..100u32 {
-        let path = dir.join(format!(".{name}.rivulet-{}-{attempt}", std::process::id()));
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(file) => return Ok((file, Temporary { path, keep: false })),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => {
-                return Err(Failure::new(format!(
-                    "cannot create a file in {}: {e}",
-                    dir.display()
-                )));
-            }
-        }
-    }
-    Err(Failure::new(format!(
-        "cannot create a file in {}",
-        dir.display()
-    )))
-}
-
-/// Moves `tmp` into place as `name` (or the next free name, for
-/// `rename`), never replacing a file unless `overwrite`. Answers with the
-/// final path, or `None` when `skip` found the name taken.
-fn place(
-    tmp: &mut Temporary,
-    dir: &Path,
-    name: &str,
-    conflict: Conflict,
-) -> Result<Option<PathBuf>, Failure> {
+/// Once the daemon has taken a file it may be the only copy. Never unlink it
+/// on a failed move, even on a volume that does not support hard links.
+fn place(tmp: &Path, dir: &Path, name: &str, conflict: Conflict) -> std::io::Result<PathBuf> {
     let mut wanted = name.to_owned();
     for _ in 0..1000 {
         let path = dir.join(&wanted);
         if conflict == Conflict::Overwrite {
-            std::fs::rename(&tmp.path, &path)
-                .map_err(|e| Failure::new(format!("cannot write {}: {e}", path.display())))?;
-            tmp.keep = true;
-            return Ok(Some(path));
+            std::fs::rename(tmp, &path)?;
+            return Ok(path);
         }
-        // A hard link never replaces anything.
-        match std::fs::hard_link(&tmp.path, &path) {
-            Ok(()) => return Ok(Some(path)),
+        #[cfg(windows)]
+        let placed = rivulet_windows::fs::rename_new(tmp, &path);
+        #[cfg(not(windows))]
+        let placed = std::fs::hard_link(tmp, &path);
+        match placed {
+            Ok(()) => {
+                #[cfg(not(windows))]
+                let _ = std::fs::remove_file(tmp);
+                return Ok(path);
+            }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                if conflict == Conflict::Skip {
-                    return Ok(None);
-                }
+                // Even with --conflict=skip the name can be taken after the
+                // check below. Keep both files in that case.
                 wanted = rivulet_proto_tailscale::taildrop_next_name(&wanted);
             }
-            Err(e) => {
-                return Err(Failure::new(format!(
-                    "cannot write {}: {e}",
-                    path.display()
-                )));
-            }
+            Err(e) => return Err(e),
         }
     }
-    Err(Failure::new(format!("no free name for {name}")))
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "no free name",
+    ))
+}
+
+fn finish_take(
+    result: Result<rivulet_control::types::TaildropTaken, ClientError>,
+    tmp: &Path,
+    dir: &Path,
+    name: &str,
+    conflict: Conflict,
+) -> Result<PathBuf, Failure> {
+    match result {
+        Ok(_) => place(tmp, dir, name, conflict).map_err(|e| {
+            Failure::new(format!(
+                "cannot save {name}: {e}. File kept at {}",
+                tmp.display()
+            ))
+        }),
+        Err(e @ ClientError::Remote(_)) => {
+            // A rejected take leaves the original in the inbox.
+            let _ = std::fs::remove_file(tmp);
+            Err(rpc(e))
+        }
+        Err(e) => Err(Failure::new(format!(
+            "could not confirm receipt of {name}: {e}. Check the inbox and the possibly incomplete file at {}",
+            tmp.display()
+        ))),
+    }
 }
 
 /// Takes one waiting file into `dir`; answers where it went.
@@ -353,26 +358,37 @@ async fn take(
     file: &TaildropFile,
     conflict: Conflict,
 ) -> Result<Option<PathBuf>, Failure> {
+    if !rivulet_proto_tailscale::taildrop_valid_name(&file.name) {
+        return Err(Failure::new("invalid file name in the inbox"));
+    }
+    #[cfg(windows)]
+    if !windows_filename(&file.name) {
+        return Err(Failure::new(format!(
+            "{} is not a Windows file name. Left in the inbox.",
+            file.name
+        )));
+    }
     if conflict == Conflict::Skip && dir.join(&file.name).symlink_metadata().is_ok() {
         return Ok(None);
     }
-    let (out, mut tmp) = temporary(dir, &file.name)?;
+    // A short independent name also works when the incoming name is 255 bytes.
+    // Disarm automatic cleanup before sending: cancellation or a lost reply
+    // does not mean the daemon still has its copy.
+    let (out, tmp) = tempfile::Builder::new()
+        .prefix(".rivulet-")
+        .tempfile_in(dir)
+        .and_then(|f| f.keep().map_err(|e| e.error))
+        .map_err(|e| Failure::new(format!("cannot create a file in {}: {e}", dir.display())))?;
     let params = TaildropTake {
         tag: Some(file.tag.clone()),
         name: file.name.clone(),
         ..TaildropTake::default()
     };
-    client
+    let result = client
         .call_with_file::<TailscaleFileTake>(&params, Some(&out))
-        .await
-        .map_err(rpc)?;
-    let placed = place(&mut tmp, dir, &file.name, conflict)?;
-    if placed.is_none() {
-        // The name got taken meanwhile: keep the copy rather than lose it.
-        let fallback = place(&mut tmp, dir, &file.name, Conflict::Rename)?;
-        return Ok(fallback);
-    }
-    Ok(placed)
+        .await;
+    drop(out);
+    finish_take(result, &tmp, dir, &file.name, conflict).map(Some)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -479,5 +495,90 @@ async fn get(
         Ok(())
     } else {
         Err(skipped_error(&skipped))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rivulet_control::types::TaildropTaken;
+
+    #[test]
+    fn windows_devices_are_not_file_names() {
+        for name in [
+            "con",
+            "nUl.txt",
+            "COM2.dat",
+            "LPT³.dat",
+            "aux .bin",
+            "CONOUT$",
+            "photo.",
+            "file?.zip",
+        ] {
+            assert!(!windows_filename(name), "{name}");
+        }
+        for name in ["config", "com10.log", ".env", "photo.jpg", "文档.txt"] {
+            assert!(windows_filename(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn collision_after_listing_keeps_both_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("tmp");
+        let original = dir.path().join("photo.jpg");
+        std::fs::write(&tmp, b"new").unwrap();
+        std::fs::write(&original, b"old").unwrap();
+        let saved = finish_take(
+            Ok(TaildropTaken { size: 3 }),
+            &tmp,
+            dir.path(),
+            "photo.jpg",
+            Conflict::Skip,
+        )
+        .unwrap();
+        assert_eq!(saved, dir.path().join("photo (1).jpg"));
+        assert_eq!(std::fs::read(saved).unwrap(), b"new");
+        assert_eq!(std::fs::read(original).unwrap(), b"old");
+        assert!(!tmp.exists());
+    }
+
+    #[test]
+    fn rejected_take_removes_staging_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("tmp");
+        std::fs::write(&tmp, b"partial").unwrap();
+        let rejected = rivulet_control::RpcError::new(rivulet_control::ErrorCode::NotFound, "gone");
+        finish_take(
+            Err(ClientError::Remote(rejected)),
+            &tmp,
+            dir.path(),
+            "photo.jpg",
+            Conflict::Rename,
+        )
+        .unwrap_err();
+        assert!(dir.path().read_dir().unwrap().next().is_none());
+    }
+
+    #[test]
+    fn failed_move_and_lost_reply_keep_the_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("tmp");
+        std::fs::write(&tmp, b"file").unwrap();
+        for result in [
+            Ok(TaildropTaken { size: 4 }),
+            Err(ClientError::Protocol("lost reply".into())),
+        ] {
+            let error = finish_take(
+                result,
+                &tmp,
+                &dir.path().join("gone"),
+                "photo.jpg",
+                Conflict::Overwrite,
+            )
+            .unwrap_err();
+            assert!(error.message().unwrap().contains(&*tmp.to_string_lossy()));
+            assert_eq!(std::fs::read(&tmp).unwrap(), b"file");
+        }
     }
 }

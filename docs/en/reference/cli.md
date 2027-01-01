@@ -495,6 +495,8 @@ A colon is required after the device name. By default, transfers work only betwe
 
 Incoming files go to the inbox for `file get` unless `taildrop_directory` is set, in which case they go directly there. Existing names in the destination directory cause a skip and exit status 1 by default. The file stays in the inbox. Use `--conflict=rename` or `--conflict=overwrite` to resolve conflicts.
 
+If `file get` cannot move the file to its final name, it keeps the temporary copy and prints its path. If the daemon did not reply, the copy may be incomplete. Check the inbox first.
+
 ## Updates and upgrades
 
 ### Checking for updates
