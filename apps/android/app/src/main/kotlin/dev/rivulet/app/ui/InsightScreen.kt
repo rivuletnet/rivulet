@@ -5,6 +5,7 @@ import dev.rivulet.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -198,9 +200,11 @@ internal fun InsightPage(models: PageModels, nav: NavHostController) {
 /** 连接 or 发现, with how many problems there are now. */
 @Composable
 private fun ModeSwitch(model: InsightModel) {
-    Box(Modifier.horizontalScroll(rememberScrollState())) {
+    BoxWithConstraints {
+        val narrow = maxWidth < 228.dp * LocalDensity.current.fontScale
         Segments(
-            InsightMode.entries, model.mode, { it.title }, height = BarControl - 6.dp,
+            InsightMode.entries, model.mode, { it.title }, Modifier.horizontalScroll(rememberScrollState()),
+            height = BarControl - 6.dp, compact = narrow, labelInset = if (narrow) 3.dp else 12.dp,
             badge = {
                 val count = if (it == InsightMode.Discoveries) model.discovery.pressing else 0
                 if (count > 0) Box(

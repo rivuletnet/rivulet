@@ -263,7 +263,7 @@ internal fun NodesPanel(readings: HomeReadings, open: (HomeTarget) -> Unit) {
     val shown = readings.nodes.take(HomeReadings.SHOWN)
     Panel {
         PanelTitle(
-            if (readings.global) tr(S.global_node) else Phrase.kind("node"), ObjectIcons.Node, metric = tr(S.round_trip).takeIf { shown.isNotEmpty() },
+            if (readings.global) tr(S.global_node) else tr(S.nodes), ObjectIcons.Node, metric = tr(S.round_trip).takeIf { shown.isNotEmpty() },
         ) { open(HomeTarget.Nodes) }
         if (shown.isEmpty()) Empty()
         Readings(shown, readings.limit, HomeInset, open = open)

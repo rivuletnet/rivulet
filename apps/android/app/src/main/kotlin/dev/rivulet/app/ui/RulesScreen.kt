@@ -194,7 +194,7 @@ internal fun RulesControls(model: RulesModel, sets: Boolean, show: (Boolean) -> 
     if (!model.store.shows) return
     val segments: @Composable () -> Unit = {
         Segments(
-            listOf(false, true), sets, { if (it) Phrase.kind("rule_set") else Phrase.rule },
+            listOf(false, true), sets, { if (it) tr(S.rule_sets) else Phrase.rule },
             count = if (model.loaded) ({ (if (it) model.ruleSets.size else model.list.size).toLong() }) else null, select = show,
         )
     }

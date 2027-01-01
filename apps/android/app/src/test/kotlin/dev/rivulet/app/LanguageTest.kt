@@ -7,6 +7,7 @@ import dev.rivulet.app.logic.FieldInput
 import dev.rivulet.app.logic.Format
 import dev.rivulet.app.logic.Notices
 import dev.rivulet.app.logic.PatchChange
+import dev.rivulet.app.logic.Phrase
 import dev.rivulet.app.logic.RuleText
 import dev.rivulet.app.logic.choiceTitle
 import dev.rivulet.app.logic.input
@@ -58,7 +59,8 @@ class LanguageTest {
         val manager = app.getSystemService(android.app.NotificationManager::class.java)
         assertEquals("Узлы и группы", manager.getNotificationChannel(Notices.Channel.Nodes.id).name.toString())
         assertEquals("Аналитика", Page.Insight.title)
-        assertEquals("Узел", Page.Nodes.title)
+        assertEquals("Узлы", Page.Nodes.title)
+        assertEquals("Узел", Phrase.kind("node"))
         assertEquals("Правила", Page.Rules.title)
         assertEquals("Домен", RuleText.field("domain")?.label)
         assertEquals("1,25 МБ/с", Format.rate(1_250_000.0))
@@ -69,6 +71,8 @@ class LanguageTest {
         assertEquals("https://rivuletnet.github.io/rivulet/ru/", Language.manual)
         Language.select(app, "en")
         assertEquals("Configuration", MorePage.Config.title)
+        assertEquals("Nodes", Page.Nodes.title)
+        assertEquals("Node", Phrase.kind("node"))
         assertEquals("1 node · 2 rules", contentsLine(null, 1, 0, 2))
         assertEquals("https://rivuletnet.github.io/rivulet/en/", Language.manual)
         Language.select(app, "system")

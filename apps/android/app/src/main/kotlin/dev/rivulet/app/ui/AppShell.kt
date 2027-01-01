@@ -125,7 +125,7 @@ import kotlinx.serialization.Serializable
 @Keep
 enum class Page(private val localized: () -> String, val icon: ImageVector) {
     Home({ tr(S.home) }, ObjectIcons.Home),
-    Nodes({ Phrase.kind("node") }, ObjectIcons.Node),
+    Nodes({ tr(S.nodes) }, ObjectIcons.Node),
     Insight({ tr(S.insights) }, ObjectIcons.Insight),
     Rules({ Phrase.rule }, ObjectIcons.Rule),
     More({ tr(S.more) }, RivuletIcons.More);

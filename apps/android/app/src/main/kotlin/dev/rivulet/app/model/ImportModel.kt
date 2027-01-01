@@ -443,10 +443,12 @@ class ImportModel(
      * the address. */
     val title: String
         get() = when (val p = preview) {
-            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) Phrase.kind("node") else tr(S.configuration)
-            is Preview.Nodes -> p.name ?: called ?: (p.nodes as? ImportPlan.Nodes.Source)?.let { ImportPlan.host(it.url) } ?: Phrase.kind("node")
+            is Preview.Config -> p.name ?: called ?: p.url?.let(ImportPlan::host) ?: if (p.nodesOnly) nodesTitle(p.counts.nodes) else tr(S.configuration)
+            is Preview.Nodes -> p.name ?: called ?: (p.nodes as? ImportPlan.Nodes.Source)?.let { ImportPlan.host(it.url) } ?: nodesTitle(p.count)
             null -> ""
         }
+
+    private fun nodesTitle(count: Int) = if (count == 1) Phrase.kind("node") else tr(S.nodes)
 
     /** Groups the nodes can go into. */
     val groupChoices: List<String>

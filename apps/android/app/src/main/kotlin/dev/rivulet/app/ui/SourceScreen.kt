@@ -144,7 +144,7 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
     LazyColumn(contentPadding = contentPadding) {
         item(key = "state") {
             FormSection {
-                FormValueRow(Phrase.kind("node"), "${s?.nodes ?: members.size}")
+                FormValueRow(tr(S.nodes), "${s?.nodes ?: members.size}")
                 val cached = s?.cachedDownload(now)
                 if (cached != null) { FormDivider(); FormRow { Text(cached, color = Data.colors.t3) } }
                 else s?.currentMs?.let { FormDivider(); FormValueRow(tr(S.updated), Format.ago(it, now)) }
@@ -184,7 +184,7 @@ private fun SourceNodes(model: SourcesModel, tag: String, contentPadding: Paddin
         item(key = "gap") { Spacer(Modifier.height(20.dp)) }
         item(key = "members") {
             FormSection(
-                header = Phrase.kind("node"),
+                header = tr(S.nodes),
                 headerTrailing = {
                     if (store.runs) TextButton(onClick = { store.test(listOf(tag)) }, enabled = store.status.isOpen && members.isNotEmpty()) { Text(Phrase.test) }
                 },

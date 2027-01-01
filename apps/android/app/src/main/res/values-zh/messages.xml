@@ -109,7 +109,13 @@
     <string name="mode">模式</string>
     <string name="hide_peak">收起峰值</string>
     <string name="show_peak">显示峰值</string>
-    <string name="average">均速</string>
+    <string name="vpn_system_settings">系统设置</string>
+    <string name="rule_sets">规则集</string>
+    <string name="nodes">节点</string>
+    <string name="download_label">下载</string>
+    <string name="upload_label">上传</string>
+    <string name="average_download">下载均速</string>
+    <string name="average_upload">上传均速</string>
     <string name="traffic_today">今日流量</string>
     <string name="active_connections">活动连接</string>
     <string name="proxy">代理</string>
