@@ -6,6 +6,11 @@ use std::{
 };
 use tokio::time::Instant;
 
+pub(super) const SHORT_REPORTS: u64 = 1 << 25;
+const FULL: u8 = 1;
+const SHORT: u8 = 5;
+const MASK: u64 = (1 << 24) - 1;
+
 const FIELDS: u8 = 0x80;
 const REPORT: u8 = 0x40;
 const KEEPALIVE: u8 = 3;
@@ -23,6 +28,7 @@ pub(super) struct Control {
     repairs: bool,
     sizes: bool,
     request_reports: bool,
+    report_tag: u8,
     pub(super) reports: Vec<Report>,
     carry: Option<u8>,
     pub(super) mtu: mtu::Sizes,
@@ -33,13 +39,18 @@ pub(super) struct Control {
 }
 
 impl Control {
-    pub(super) fn new(local: Addresses, fec: bool) -> Self {
+    pub(super) fn new(local: Addresses, fec: bool, capabilities: u64) -> Self {
         Self {
             address: Some(local.v4),
             address6: local.v6,
             repairs: fec,
             sizes: true,
             request_reports: false,
+            report_tag: if capabilities & SHORT_REPORTS != 0 {
+                SHORT
+            } else {
+                FULL
+            },
             reports: Vec::new(),
             carry: None,
             mtu: mtu::Sizes::new(mtu::DEFAULT, 0),
@@ -125,9 +136,9 @@ impl Control {
             let (&[tag, len], tail) = rest.split_first_chunk::<2>()?;
             let (value, tail) = tail.split_at_checked(len as usize)?;
             rest = tail;
-            if tag == 1 {
+            if tag == self.report_tag {
                 if self.reports.len() < 16
-                    && let Some(report) = Report::parse(value)
+                    && let Some(report) = Report::parse(tag, value)
                 {
                     self.reports.push(report);
                 }
@@ -174,22 +185,51 @@ impl Control {
             }
         }
         self.mtu = mtu;
-        let mut reply = Vec::new();
-        if !seen.is_empty() {
-            reply.extend([SEEN, seen.len() as u8]);
-            reply.extend(seen);
-        }
         stats.record(&packet);
         // Ordinary STREAM receipts are cumulative within one read burst.
         // Explicit probes and control fields still get an immediate response.
         stats.stream |= body[0] == 15;
-        if ty & REPORT != 0
-            || (body[0] == 15 && !reply.is_empty())
-            || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)))
-        {
-            stats.report(&mut reply, packet.now);
+        let report = ty & REPORT != 0
+            || (body[0] == 15 && !seen.is_empty())
+            || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)));
+        if !report && seen.is_empty() {
+            return Some((body, None));
         }
-        Some((body, (!reply.is_empty()).then(|| wrap(0, reply))))
+        let seen_len = if seen.is_empty() { 0 } else { seen.len() + 2 };
+        let fields = seen_len + if report { self.report_len() } else { 0 };
+        let mut reply = Vec::with_capacity(fields + 3);
+        reply.push(FIELDS);
+        if !seen.is_empty() {
+            reply.extend([SEEN, seen.len() as u8]);
+            reply.extend(seen);
+        }
+        if report {
+            stats.report(&mut reply, packet.now, self.report_tag);
+        }
+        reply.extend((fields as u16).to_be_bytes());
+        Some((body, Some(reply)))
+    }
+
+    fn report_len(&self) -> usize {
+        if self.report_tag == SHORT { 19 } else { 39 }
+    }
+
+    pub(super) fn stream_receipt(
+        &self,
+        stats: &mut Stats,
+        ack: Option<Vec<u8>>,
+    ) -> Option<Vec<u8>> {
+        if !stats.stream {
+            return ack;
+        }
+        let mut out = ack.unwrap_or_else(|| Vec::with_capacity(self.report_len() + 3));
+        if out.is_empty() {
+            out.push(0);
+        }
+        out[0] |= FIELDS;
+        stats.report(&mut out, Instant::now(), self.report_tag);
+        out.extend((self.report_len() as u16).to_be_bytes());
+        Some(out)
     }
 }
 
@@ -201,27 +241,64 @@ fn wrap(ty: u8, fields: Vec<u8>) -> Vec<u8> {
     out
 }
 
-// Full reports (§5.3). The optional trailing receipt bitmap does not
-// change the cumulative counters. Short reports require capability 25.
+// Only the cumulative counters and held time feed the estimator (§5.3).
+// Neither format needs a copy of the optional 128-bit receipt bitmap.
 #[derive(Clone, Copy)]
 pub(super) struct Report {
     pub(super) path: usize,
+    pub(super) short: bool,
     pub(super) counter: u64,
     pub(super) packets: u64,
     pub(super) held: Duration,
 }
 
 impl Report {
-    fn parse(value: &[u8]) -> Option<Self> {
+    fn parse(tag: u8, value: &[u8]) -> Option<Self> {
+        if tag == SHORT {
+            if !matches!(value.len(), 17 | 33) || value[0] >= 16 {
+                return None;
+            }
+            let read =
+                |i: usize| u32::from_be_bytes([0, value[i], value[i + 1], value[i + 2]]) as u64;
+            let held = read(14);
+            return (held != MASK).then(|| Self {
+                path: usize::from(value[0]),
+                short: true,
+                counter: read(1),
+                packets: read(4),
+                held: Duration::from_micros(held),
+            });
+        }
         if !matches!(value.len(), 37 | 53) || value[0] != value[1] & 0x7f {
             return None;
         }
         Some(Self {
             path: usize::from(value[0]),
+            short: false,
             counter: u64::from_be_bytes(value[1..9].try_into().ok()?),
             packets: u64::from_be_bytes(value[9..17].try_into().ok()?),
             held: Duration::from_micros(u32::from_be_bytes(value[33..37].try_into().ok()?).into()),
         })
+    }
+
+    pub(super) fn counts(&self, sent: u64, previous: Option<(u64, u64)>) -> Option<(u64, u64)> {
+        if !self.short {
+            return Some((self.counter & ((1 << 56) - 1), self.packets));
+        }
+        // The latest sent number with this suffix, even across a wrap.
+        let last = sent.checked_sub(1)?;
+        let number = last.checked_sub(last.wrapping_sub(self.counter) & MASK)?;
+        // Predict the count assuming no new loss, then take the closest
+        // count with the reported suffix. Use the reported path's history.
+        let (n, count) = previous.unwrap_or_default();
+        let expected = number.checked_sub(n)? + count;
+        let delta = self.packets.wrapping_sub(expected) & MASK;
+        let packets = if delta >= 1 << 23 {
+            expected.checked_sub((MASK + 1) - delta)?
+        } else {
+            expected + delta
+        };
+        Some((number, packets))
     }
 }
 
@@ -271,41 +348,32 @@ impl Stats {
             && (self.bytes - self.reported >= 3200 || elapsed >= Duration::from_millis(250))
     }
 
-    pub(super) fn stream_receipt(&mut self, ack: Option<Vec<u8>>) -> Option<Vec<u8>> {
-        if !self.stream {
-            return ack;
-        }
-        let mut out = ack.unwrap_or_else(|| Vec::with_capacity(42));
-        if out.is_empty() {
-            out.push(0);
-        }
-        out[0] |= FIELDS;
-        let start = out.len();
-        self.report(&mut out, Instant::now());
-        out.extend(((out.len() - start) as u16).to_be_bytes());
-        Some(out)
-    }
-
-    fn report(&mut self, out: &mut Vec<u8>, now: Instant) {
+    fn report(&mut self, out: &mut Vec<u8>, now: Instant, tag: u8) {
         self.stream = false;
-        out.extend([1, 37, ((self.counter >> 56) as u8) & 0x7f]);
-        for n in [
-            self.counter,
-            self.packets,
-            self.bytes,
-            self.latest.duration_since(self.start).as_micros() as u64,
-        ] {
-            out.extend(n.to_be_bytes());
+        let path = ((self.counter >> 56) as u8) & 0x7f;
+        let received = self.latest.duration_since(self.start).as_micros() as u64;
+        let held = now.duration_since(self.latest).as_micros();
+        if tag == SHORT {
+            out.extend([SHORT, 17, path]);
+            out.extend_from_slice(&self.counter.to_be_bytes()[5..]);
+            out.extend_from_slice(&self.packets.to_be_bytes()[5..]);
+            out.extend((self.bytes as u32).to_be_bytes());
+            out.extend_from_slice(&received.to_be_bytes()[5..]);
+            out.extend_from_slice(&(held.min(MASK as u128) as u32).to_be_bytes()[1..]);
+        } else {
+            out.extend([FULL, 37, path]);
+            for n in [self.counter, self.packets, self.bytes, received] {
+                out.extend(n.to_be_bytes());
+            }
+            out.extend((held.min(u32::MAX as u128) as u32).to_be_bytes());
         }
-        let held = now
-            .duration_since(self.latest)
-            .as_micros()
-            .min(u32::MAX as u128) as u32;
-        out.extend(held.to_be_bytes());
         self.last_report = now;
         self.reported = self.bytes;
     }
 }
+
+#[cfg(test)]
+mod short_tests;
 
 #[cfg(test)]
 mod tests {
@@ -315,7 +383,7 @@ mod tests {
     fn declarations_are_retried_only_until_acknowledged() {
         let now = Instant::now();
         let mut stats = Stats::new(now);
-        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), true);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), true, 0);
         let pkt = || Packet {
             counter: 0,
             bytes: 64,
@@ -335,7 +403,7 @@ mod tests {
     fn ipv6_has_its_own_declaration_and_acknowledgement_and_stays_off_the_relay() {
         let local = Addresses::parse("10.9.0.2/24,fd09::2/64").unwrap();
         let now = Instant::now();
-        let mut c = Control::new(local, false);
+        let mut c = Control::new(local, false, 0);
         let mut stats = Stats::new(now);
         let first = c.announce(now);
         assert_eq!(&first[10..14], &[ADDRESS6, 19, 0, 1]);
@@ -354,14 +422,14 @@ mod tests {
         c.accept(&mut ack, &mut stats, pkt()).unwrap();
         assert!(c.next.is_none());
 
-        let mut relay = Control::new(local, false);
+        let mut relay = Control::new(local, false, 0);
         relay.omit_address();
         assert_eq!(relay.announce(now)[1], SIZES);
     }
 
     #[test]
     fn sizes_are_advertised_per_session_and_only_applied_after_a_complete_declaration() {
-        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false, 0);
         c.mtu = mtu::Sizes::new(1232, 0);
         let now = Instant::now();
         let mut stats = Stats::new(now);
@@ -383,7 +451,7 @@ mod tests {
     #[test]
     fn measurement_request_is_acknowledged_separately() {
         let now = Instant::now();
-        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false, 0);
         c.measure();
         let mut stats = Stats::new(now);
         let pkt = || Packet {
@@ -408,7 +476,7 @@ mod tests {
 
     #[test]
     fn burst_receipt_keeps_the_latest_counter_and_flushes_even_without_inner_data() {
-        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false, 0);
         let now = Instant::now();
         let mut stats = Stats::new(now);
         let pkt = |counter| Packet {
@@ -419,30 +487,30 @@ mod tests {
         for n in [1, 3, 2] {
             assert!(c.accept(&mut [15], &mut stats, pkt(n)).unwrap().1.is_none());
         }
-        let receipt = stats.stream_receipt(Some(vec![15, 1, 2])).unwrap();
+        let receipt = c.stream_receipt(&mut stats, Some(vec![15, 1, 2])).unwrap();
         assert_eq!(&receipt[..6], &[FIELDS | 15, 1, 2, 1, 37, 0]);
         assert_eq!(&receipt[6..14], &3u64.to_be_bytes());
         assert_eq!(&receipt[14..22], &3u64.to_be_bytes());
         assert_eq!(&receipt[22..30], &3600u64.to_be_bytes());
         assert_eq!(&receipt[42..], &[0, 39]);
-        assert!(stats.stream_receipt(None).is_none());
+        assert!(c.stream_receipt(&mut stats, None).is_none());
         c.accept(&mut [15], &mut stats, pkt(4)).unwrap();
-        assert_eq!(stats.stream_receipt(None).unwrap()[0], FIELDS);
+        assert_eq!(c.stream_receipt(&mut stats, None).unwrap()[0], FIELDS);
         assert!(
             c.accept(&mut [REPORT | 15], &mut stats, pkt(5))
                 .unwrap()
                 .1
                 .is_some()
         );
-        assert!(stats.stream_receipt(None).is_none());
-        assert_eq!(stats.stream_receipt(Some(vec![15])), Some(vec![15]));
+        assert!(c.stream_receipt(&mut stats, None).is_none());
+        assert_eq!(c.stream_receipt(&mut stats, Some(vec![15])), Some(vec![15]));
     }
 
     #[test]
     fn reports_track_the_highest_number_and_do_not_echo() {
         let now = Instant::now();
         let mut stats = Stats::new(now);
-        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false);
+        let mut c = Control::new(Addresses::parse("10.9.0.2/24").unwrap(), false, 0);
         let pkt = |n: u64| Packet {
             counter: (1 << 63) | (2 << 56) | n,
             bytes: 100,

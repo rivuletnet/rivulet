@@ -267,7 +267,7 @@ impl Peer {
         fec: bool,
         obfs: bool,
     ) -> Self {
-        let mut control = Control::new(settings.address, fec);
+        let mut control = Control::new(settings.address, fec, session.capabilities());
         if paths.len() > 1 || fec {
             control.measure();
         }
@@ -377,7 +377,7 @@ impl Peer {
         };
         for report in &self.control.reports {
             if report.path < self.paths.len()
-                && report.counter >> 63 == self.session.capabilities() & PQ
+                && (report.short || report.counter >> 63 == self.session.capabilities() & PQ)
             {
                 self.feedback
                     .observe(*report, self.session.sent(report.path), index, now);
@@ -567,7 +567,7 @@ impl Peer {
                         }
                     }
                     let ack = link.streams.as_mut().and_then(|s| s.take_report());
-                    if let Some(reply) = self.paths[index].stats.stream_receipt(ack) {
+                    if let Some(reply) = self.control.stream_receipt(&mut self.paths[index].stats, ack) {
                         self.write(index, &reply).await?;
                     }
                 }

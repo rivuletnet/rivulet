@@ -18,10 +18,8 @@ fn floor_can_retire_a_gap_even_on_a_duplicate() {
 fn reports_encode_short_and_truncated_long_sections() {
     let (_duplex, mut s) = pair();
     s.input(&s.frame(&[1, 0, 11, 0, 0]));
-    assert_eq!(
-        s.take_report().unwrap(),
-        s.frame(&[0, 8, 13, 1, 0, 0, 2, 0, 2, 0])
-    );
+    let small = s.take_report().unwrap();
+    assert_eq!(small, s.frame(&[0, 8, 13, 1, 0, 0, 2, 0, 2, 0]));
     for i in 1..=32 {
         let mut body = Vec::new();
         put(&mut body, 1 + i * 128);
@@ -38,6 +36,10 @@ fn reports_encode_short_and_truncated_long_sections() {
     assert_eq!(&frame[7..17], &[0, 135, 1, 13, 129, 32, 0, 128, 32, 65]);
     assert_eq!(&frame[17..21], &[128, 32, 2, 0]);
     assert_eq!(&frame[21..], [128, 1, 2, 0].repeat(31));
+    assert!(small.capacity() < frame.capacity());
+    for ack in [small, frame] {
+        assert!(ack.capacity() - ack.len() >= 41);
+    }
 }
 
 #[test]

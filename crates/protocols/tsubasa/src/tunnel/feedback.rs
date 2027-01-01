@@ -21,8 +21,11 @@ struct Estimate {
 
 impl Estimate {
     fn observe(&mut self, report: Report, sent: u64, same_path: bool, now: Instant) -> bool {
-        let number = report.counter & ((1 << 56) - 1);
-        let received = report.packets;
+        let Some((number, received)) =
+            report.counts(sent, self.last.map(|(n, count, _)| (n, count)))
+        else {
+            return false;
+        };
         if number >= sent || received == 0 || received > number + 1 {
             return false;
         }
@@ -166,6 +169,7 @@ mod tests {
     fn report(path: usize, n: u64, packets: u64) -> Report {
         Report {
             path,
+            short: false,
             counter: ((path as u64) << 56) | n,
             packets,
             held: Duration::ZERO,
@@ -194,6 +198,26 @@ mod tests {
         assert_eq!(f.loss(later), None);
         f.observe(report(0, 300, 285), 301, 0, later);
         assert_eq!(f.loss(later), None);
+    }
+
+    #[test]
+    fn short_reports_cross_a_wrap_on_the_reported_path_only() {
+        let mut f = Feedback::new(2);
+        let now = Instant::now();
+        let wrap = 1 << 24;
+        let short = |counter, packets| Report {
+            short: true,
+            counter,
+            ..report(1, 0, packets)
+        };
+        assert!(!f.observe(short(wrap - 64, wrap - 64), wrap + 65, 0, now));
+        assert!(f.observe(short(64, 48), wrap + 65, 0, now));
+        assert!(!f.observe(short(wrap - 32, wrap - 32), wrap + 65, 0, now));
+        assert!(!f.observe(short(65, 67), wrap + 66, 0, now));
+        assert_eq!(f.paths[1].last, Some((wrap + 64, wrap + 48, now)));
+        assert_eq!(f.paths[1].loss, Some(125));
+        assert_eq!(f.paths[1].rtt_ms, None);
+        assert_eq!(f.paths[0].last, None);
     }
 
     #[test]

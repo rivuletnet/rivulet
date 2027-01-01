@@ -234,12 +234,14 @@ impl Caps {
         use crate::streams::CAP;
         // §3.3 bit 7 advertises a reader. Even forced Streams accepts
         // older servers that only send truncated 32-stripe reports.
+        // Bit 25 shortens path reports independently. Bit 15 would also
+        // promise every stream-layer frame, unspecified in §3.3 of 314.72.
         Self {
             offered: required
                 | if streams == Some(false) {
                     0
                 } else {
-                    CAP | (1 << 7)
+                    CAP | (1 << 7) | crate::control::SHORT_REPORTS
                 },
             required: required | if streams == Some(true) { CAP } else { 0 },
         }
@@ -322,7 +324,10 @@ mod tests {
         let forced = Caps::new(PQ, Some(true));
         let packets = Caps::new(PQ, Some(false));
         let relay = Caps::new(PQ | CARRY, Some(false));
-        assert_eq!(auto.offered, PQ | CAP | (1 << 7));
+        assert_eq!(
+            auto.offered,
+            PQ | CAP | (1 << 7) | crate::control::SHORT_REPORTS
+        );
         assert_eq!(forced.offered, auto.offered);
         assert_eq!(packets.offered, PQ);
         assert_eq!(relay.offered, PQ | CARRY);
@@ -333,5 +338,74 @@ mod tests {
         assert!(auto.check(PQ).is_ok());
         assert!(forced.check(PQ | (1 << 7)).is_err());
         assert!(forced.check(PQ | CAP).is_ok());
+    }
+
+    #[tokio::test]
+    async fn negotiated_reports_share_the_stream_ack_and_leave_stream_headers_long() {
+        use crate::{control::SHORT_REPORTS, settings::Addresses, streams};
+        let psk = Psk(zeroize::Zeroizing::new([18; 32]));
+        let caps = Caps::new(0, Some(true));
+        let forms_312 = 1 << 15;
+        let forms_314 = CAP | (1 << 7) | forms_312 | SHORT_REPORTS;
+        for (peer, negotiated, tag, size) in [
+            (CAP, CAP, 1, 83),
+            (CAP | forms_312, CAP, 1, 83),
+            (forms_314, forms_314 & !forms_312, 5, 63),
+            (
+                forms_314 | (1 << 29) | (1 << 31) | (1 << 32),
+                forms_314 & !forms_312,
+                5,
+                63,
+            ),
+        ] {
+            let (hello, init) = psk.initiate(false, caps.offered).unwrap();
+            let mut session = hello.finish(&psk.test_reply(&init, peer)).unwrap();
+            caps.check(session.capabilities()).unwrap();
+            assert_eq!(session.capabilities(), negotiated);
+            let mut control = Control::new(
+                Addresses::parse("10.9.0.2/24").unwrap(),
+                false,
+                session.capabilities(),
+            );
+            let (handle, mut driver) = streams::channel(BufPool::new(1 << 20));
+            let (connection, open) = tokio::join!(
+                handle.connect("192.0.2.1:80".parse().unwrap()),
+                driver.next()
+            );
+            let _connection = connection.unwrap();
+            let mut frame = open.unwrap();
+            assert_eq!(frame[0], 15);
+            frame.truncate(7);
+            frame[1..3].copy_from_slice(&3u16.to_be_bytes());
+            frame.extend([1, 0, 6]);
+            let now = Instant::now();
+            let mut stats = Stats::new(now);
+            let packet = Packet {
+                counter: 0,
+                bytes: frame.len() + crate::crypto::OVERHEAD,
+                now,
+            };
+            let (body, reply) = control.accept(&mut frame, &mut stats, packet).unwrap();
+            assert!(reply.is_none());
+            driver.input(body);
+            let ack = driver.take_report().unwrap();
+            let buffer = ack.as_ptr();
+            assert_eq!(ack.len(), 14);
+            let mut receipt = control.stream_receipt(&mut stats, Some(ack)).unwrap();
+            assert_eq!(receipt.as_ptr(), buffer);
+            assert_eq!(receipt[0], 0x8f);
+            assert_eq!(receipt[14], tag);
+            assert_eq!(session.seal(0, &receipt).unwrap().len(), size);
+
+            let meta = Packet {
+                counter: 1,
+                bytes: size,
+                now,
+            };
+            let (body, _) = control.accept(&mut receipt, &mut stats, meta).unwrap();
+            assert_eq!(body.len(), 14);
+            assert_eq!(&body[3..7], &frame[3..7]);
+            assert_eq!(control.reports[0].counts(1, None), Some((0, 1)));
+        }
     }
 }

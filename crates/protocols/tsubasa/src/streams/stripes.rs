@@ -14,6 +14,7 @@ use tokio::task::{JoinError, JoinHandle};
 
 const MAX_SYMBOL: usize = 1024;
 const MAX_GROUPS: usize = 128;
+const REPORT_LIMIT: usize = 32;
 const MAX_ROWS: usize = 4096;
 const MIN_BATCH: usize = 16;
 // Keep small gaps on the receive path. At 32 missing packets even
@@ -236,6 +237,12 @@ impl Stripes {
         Ok(out)
     }
 
+    pub fn report_hint(&self) -> usize {
+        // Allow a two-byte delta and one byte each for state and repairs.
+        // Wider varints can still grow the buffer.
+        4 * self.groups.len().min(REPORT_LIMIT)
+    }
+
     pub fn report(&self, next: u64, last: u64, out: &mut Vec<u8>) {
         let mut prev = None;
         let header = out.len();
@@ -246,7 +253,7 @@ impl Stripes {
             if first > last || s.shape.is_some_and(|(span, _, _)| first + span < next) {
                 continue;
             }
-            if count == 32 {
+            if count == REPORT_LIMIT {
                 more = true;
                 break;
             }
@@ -260,7 +267,7 @@ impl Stripes {
             }
             count += 1;
         }
-        out[header] = count * 2 + u8::from(more);
+        out[header] = count as u8 * 2 + u8::from(more);
     }
 }
 impl Batch {

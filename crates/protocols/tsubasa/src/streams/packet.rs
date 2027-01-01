@@ -277,8 +277,9 @@ impl Received {
         true
     }
     pub fn ack(&self, stripes: &super::stripes::Stripes, token: [u8; 4]) -> Vec<u8> {
-        // Reserve the common one-byte length, and room for the path report.
-        let mut out = Vec::with_capacity(160);
+        // Leave room for the ACK prefix and even a full path report (41
+        // bytes including the trailer) without sizing every ACK for 32 stripes.
+        let mut out = Vec::with_capacity(64 + stripes.report_hint());
         out.extend([15, 0, 0]);
         out.extend(token);
         out.extend([0, 0, 13]);
