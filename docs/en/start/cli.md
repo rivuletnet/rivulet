@@ -1,6 +1,6 @@
 # Command line
 
-This guide installs Rivulet on Linux, starts a local proxy, and sets it up as a system service. The macOS and Windows apps bundle the same command. Enable Command Line in Settings to use it.
+The command-line interface is in English. This guide installs Rivulet on Linux, starts a local proxy, and sets it up as a system service. The macOS and Windows apps bundle the same command. Enable Command Line in Settings to use it.
 
 By default, only root can control the system service. After installation, prefix `rivulet` with `sudo` for both queries and changes. To grant access to other users, see [Control interface](../reference/device.md#control-interface).
 

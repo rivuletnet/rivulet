@@ -26,7 +26,7 @@ When omitted, the port defaults to the following values.
 | --- | --- |
 | SOCKS | 1080 |
 | HTTP | 80, or 443 with TLS |
-| Naive、AnyTLS、Hysteria2、Trojan、TUIC、MASQUE、TrustTunnel | 443 |
+| Naive, AnyTLS, Hysteria2, Trojan, TUIC, MASQUE, TrustTunnel | 443 |
 | VLESS, VMess | 443 with TLS, otherwise required |
 | Snell, Shadowsocks, Tsubasa | Required |
 
