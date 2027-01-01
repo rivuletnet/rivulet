@@ -2,7 +2,7 @@
 
 Tsubasa connects over UDP by default. Rivulet implements [protocol v2](https://github.com/AFK-in-RL/tsubasa/blob/v314.72/PROTOCOL.md), introduced in `tsubasa-tun` build 310, with IPv4 and dual-stack tunnels. By default, if the server enables `-streams`, it opens each TCP connection on your behalf. Otherwise the tunnel carries TCP as IP packets.
 
-If you have a [`tsubasa://` link](#share-links), [import it](../../../guide/import.md) and add the node to an existing group. To send only certain sites through Tsubasa, set that node as their destination in [Rules](../rules/index.md) and leave the remaining rules in place. Open a site and check [Connections](../../../guide/connections.md) to see which rule matched and which node handled it.
+[Import](../../../guide/import.md) a [`tsubasa://` link](#share-links) directly.
 
 ```jsonc
 "nodes": [
