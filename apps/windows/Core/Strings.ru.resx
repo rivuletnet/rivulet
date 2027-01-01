@@ -20,6 +20,7 @@
   <data name="AddAccountDialog" xml:space="preserve"><value>Добавить запись…</value></data>
   <data name="AddAnother" xml:space="preserve"><value>Добавить ещё</value></data>
   <data name="AddCondition" xml:space="preserve"><value>Добавить условие</value></data>
+  <data name="AddDevice" xml:space="preserve"><value>Добавить устройство</value></data>
   <data name="AddGroup" xml:space="preserve"><value>Добавить группу</value></data>
   <data name="AddNamedRule" xml:space="preserve"><value>Добавить правило «{0}»</value></data>
   <data name="AddNode" xml:space="preserve"><value>Добавить узел</value></data>
@@ -103,6 +104,7 @@
   <data name="BypassedSuffix" xml:space="preserve"><value> в обход</value></data>
   <data name="Call" xml:space="preserve"><value>Вызов</value></data>
   <data name="CanBeAnExitNode" xml:space="preserve"><value>Может быть выходным узлом</value></data>
+  <data name="CanViewDevice" xml:space="preserve"><value>Доступно для просмотра</value></data>
   <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
   <data name="CannotAccessTheLocalNetwork" xml:space="preserve"><value>Нет доступа к локальной сети</value></data>
   <data name="CannotChangeTheControlInterfaceHTTPPort" xml:space="preserve"><value>Не удалось сменить порт HTTP управления. Сохранён прежний порт.</value></data>
@@ -364,6 +366,7 @@
   <data name="DonTAdd" xml:space="preserve"><value>Не добавлять</value></data>
   <data name="DonTSave" xml:space="preserve"><value>Не сохранять</value></data>
   <data name="Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Download" xml:space="preserve"><value>Получение</value></data>
   <data name="DownloadVia" xml:space="preserve"><value>Загружать через</value></data>
   <data name="DownloadedAFreshCopy" xml:space="preserve"><value>Загружена полная копия</value></data>
   <data name="DrainingConnections" xml:space="preserve"><value>Завершаемые подключения</value></data>
@@ -471,6 +474,7 @@
   <data name="GlobalNode" xml:space="preserve"><value>Глобальный узел</value></data>
   <data name="GoToHome" xml:space="preserve"><value>На главную</value></data>
   <data name="Gradient" xml:space="preserve"><value>Градиент</value></data>
+  <data name="GradientOff" xml:space="preserve"><value>Выкл.</value></data>
   <data name="Graphite" xml:space="preserve"><value>Графитовый</value></data>
   <data name="Group" xml:space="preserve"><value>Группа…</value></data>
   <data name="GroupName" xml:space="preserve"><value>Групп: {0}</value></data>
@@ -579,6 +583,7 @@
   <data name="ListenOn" xml:space="preserve"><value>Слушать</value></data>
   <data name="Loading" xml:space="preserve"><value>Загрузка…</value></data>
   <data name="Local" xml:space="preserve"><value>Локальный</value></data>
+  <data name="LocalAreaNetwork" xml:space="preserve"><value>Локальная сеть</value></data>
   <data name="LocalFile" xml:space="preserve"><value>Локальный файл</value></data>
   <data name="LocalNetwork" xml:space="preserve"><value>Локальная сеть</value></data>
   <data name="LocalNetworkDetails" xml:space="preserve"><value>Сведения о сети</value></data>
@@ -644,8 +649,10 @@
   <data name="Nearby" xml:space="preserve"><value>Рядом</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>Устройства рядом могут отправлять данные на это устройство</value></data>
   <data name="NearbyImportHint" xml:space="preserve"><value>Попросите получателя нажать «+» в разделе «Конфигурация» и выбрать «Импорт».</value></data>
+  <data name="NeedsAttention" xml:space="preserve"><value>Требуется ваше участие</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>Сначала разрешите домен</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>Не выполняется: </value></data>
+  <data name="Network" xml:space="preserve"><value>Сеть</value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>Сеть и адреса</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>Сетевые узлы</value></data>
   <data name="NetworkName" xml:space="preserve"><value>Имя сети</value></data>
@@ -709,6 +716,7 @@
   <data name="NodeSourceOne" xml:space="preserve"><value> {0} источник узлов</value></data>
   <data name="NodeSourceOther" xml:space="preserve"><value> {0} источников узлов</value></data>
   <data name="NodeSources" xml:space="preserve"><value>Источники узлов</value></data>
+  <data name="Nodes" xml:space="preserve"><value>Узлы</value></data>
   <data name="NodesAndGroups" xml:space="preserve"><value>Узлы и группы</value></data>
   <data name="NodesAndSelectors" xml:space="preserve"><value>Узлы и группы</value></data>
   <data name="None" xml:space="preserve"><value>Нет</value></data>
@@ -918,6 +926,7 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} набор правил</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} наборов правил</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>Не удалось обновить набор правил</value></data>
+  <data name="RuleSets" xml:space="preserve"><value>Наборы правил</value></data>
   <data name="Rules" xml:space="preserve"><value>Правила</value></data>
   <data name="Running" xml:space="preserve"><value>Работает</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>Используемая версия отличается от файла</value></data>
@@ -984,7 +993,9 @@
   <data name="SkippedLabel" xml:space="preserve"><value>Пропущено</value></data>
   <data name="SkippedResources" xml:space="preserve"><value>{0} {1} — пропущено: {2} ({3}), {4}</value></data>
   <data name="SleepNotificationsUnavailableUsingClockInstead" xml:space="preserve"><value>Нет уведомлений о сне. Используются часы.</value></data>
+  <data name="SlowdownsAndFailures" xml:space="preserve"><value>Замедления и сбои</value></data>
   <data name="SlowerSites" xml:space="preserve"><value>Замедлившиеся сайты</value></data>
+  <data name="SoftwareUpdate" xml:space="preserve"><value>Обновление программы</value></data>
   <data name="SomeConditionsAreIncomplete" xml:space="preserve"><value>Заполнены не все условия</value></data>
   <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Не хватает файлов Rivulet. Переустановите приложение.</value></data>
   <data name="Sort" xml:space="preserve"><value>Сортировка</value></data>
@@ -1023,6 +1034,7 @@
   <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>Адрес подписки, ссылка на узел или текст конфигурации</value></data>
   <data name="SubscriptionUpdate" xml:space="preserve"><value>Обновление подписки</value></data>
   <data name="SubscriptionUpdateFailed" xml:space="preserve"><value>Ошибка обновления подписки: {0}</value></data>
+  <data name="Subscriptions" xml:space="preserve"><value>Подписки</value></data>
   <data name="SurgeDomainList" xml:space="preserve"><value>Surge · Список доменов</value></data>
   <data name="SwitchAfterExistingConnectionsEnd" xml:space="preserve"><value>Переключить после закрытия подключений</value></data>
   <data name="SwitchAllOf" xml:space="preserve"><value>Переключить целиком: {0}</value></data>
@@ -1168,6 +1180,7 @@
   <data name="UpgradeComplete" xml:space="preserve"><value>Обновление завершено, {0}</value></data>
   <data name="UpgradeFailedCurrentProcessStillRunning" xml:space="preserve"><value>Сбой обновления. Текущий процесс продолжает работу.</value></data>
   <data name="UpgradeIncompleteCurrentProcessStillRunning" xml:space="preserve"><value>Обновление не завершено. Текущий процесс продолжает работу.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Отправка</value></data>
   <data name="Uptime" xml:space="preserve"><value>Время работы</value></data>
   <data name="UptimePrefix" xml:space="preserve"><value>Работает </value></data>
   <data name="Use" xml:space="preserve"><value>Использовать</value></data>

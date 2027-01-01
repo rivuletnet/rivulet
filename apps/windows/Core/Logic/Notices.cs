@@ -24,15 +24,15 @@ public static class NoticeTopics
     public static string Title(NoticeTopic topic) => topic switch
     {
         NoticeTopic.Nodes => L.Get("NodesAndGroups"),
-        NoticeTopic.Network => Words.Kind(ConclusionObjectKind.Network),
+        NoticeTopic.Network => L.Get("Network"),
         NoticeTopic.Capture => L.Get("TrafficCapture"),
-        NoticeTopic.Subscriptions => Words.Subscription,
-        NoticeTopic.RuleSets => Words.RuleSet,
+        NoticeTopic.Subscriptions => L.Get("Subscriptions"),
+        NoticeTopic.RuleSets => L.Get("RuleSets"),
         NoticeTopic.Tailscale => "Tailscale",
-        NoticeTopic.TellsWhy => Words.Level(ConclusionLevel.TellsWhy),
+        NoticeTopic.TellsWhy => L.Get("SlowdownsAndFailures"),
         NoticeTopic.Devices => L.Get("DeviceViewingThisPC"),
         NoticeTopic.Taildrop => L.Get("FilesReceived"),
-        NoticeTopic.Update => Words.Text(TextTable.Message, "update.title"),
+        NoticeTopic.Update => L.Get("SoftwareUpdate"),
         _ => L.Get("RivuletDisconnected"),
     };
 

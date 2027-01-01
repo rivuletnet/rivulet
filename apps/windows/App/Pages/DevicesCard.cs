@@ -27,7 +27,7 @@ public sealed partial class DevicesCard : Grid
     public DevicesCard(AppContext app)
     {
         _app = app;
-        _add = Build.Quiet(Build.Text(Words.Text(TextTable.Message, "link_add"), 13, Theme.AccentText), null, 6);
+        _add = Build.Quiet(Build.Text(L.Get("AddDevice"), 13, Theme.AccentText), null, 6);
         _add.Height = 28;
         _add.Margin = new(0);
         _add.Click += (_, _) => new MenuFlyout

@@ -55,7 +55,7 @@ public sealed partial class HomePanel : Grid
     {
         if (!_services && _app.Store.IsBlank)
         {
-            _name.Text = Words.Node;
+            _name.Text = L.Get("Nodes");
             _count.Text = _metric.Text = "";
             _import.Content = _app.First.Fresh ? L.Get("ContinueSetup") : L.Get("ImportConfiguration");
             Fill([_import]);
@@ -67,7 +67,7 @@ public sealed partial class HomePanel : Grid
             return;
         }
         var entries = _services ? readings.Services : readings.Nodes;
-        _name.Text = _services ? L.Get("FrequentServices") : readings.Global ? L.Get("GlobalNode") : Words.Node;
+        _name.Text = _services ? L.Get("FrequentServices") : readings.Global ? L.Get("GlobalNode") : L.Get("Nodes");
         _count.Text = readings.ServiceCount > 0 ? readings.ServiceCount.ToString() : "";
         _metric.Text = entries.Count == 0 ? "" : _services ? L.Get("TimeToFirstByte") : L.Get("RoundTripTime");
         while (_made.Count < entries.Count) _made.Add(new(_app, _model, _services));

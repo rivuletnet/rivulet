@@ -206,8 +206,8 @@ public static class ConfigContents
 {
     public static string Title(ConfigPart part) => part switch
     {
-        ConfigPart.Subscriptions => L.Get("NodeSources"), ConfigPart.Nodes => Words.Node, ConfigPart.Groups => L.Language == "zh" ? Words.Kind(ConclusionObjectKind.Group) : L.Get("Groups"), ConfigPart.Rules => Words.Rule,
-        ConfigPart.RuleSets => Words.RuleSet, ConfigPart.Dns => "DNS", ConfigPart.Endpoints => L.Get("NetworkEndpoints"), ConfigPart.Final => L.Get("DefaultOutbound"), ConfigPart.Managed => L.Get("SubscriptionURL"), _ => L.Get("OtherSettings"),
+        ConfigPart.Subscriptions => L.Get("NodeSources"), ConfigPart.Nodes => L.Get("Nodes"), ConfigPart.Groups => L.Language == "zh" ? Words.Kind(ConclusionObjectKind.Group) : L.Get("Groups"), ConfigPart.Rules => L.Get("Rules"),
+        ConfigPart.RuleSets => L.Get("RuleSets"), ConfigPart.Dns => "DNS", ConfigPart.Endpoints => L.Get("NetworkEndpoints"), ConfigPart.Final => L.Get("DefaultOutbound"), ConfigPart.Managed => L.Get("SubscriptionURL"), _ => L.Get("OtherSettings"),
     };
 
     internal static string Key(ConfigPart part) => part switch

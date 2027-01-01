@@ -20,6 +20,7 @@
   <data name="AddAccountDialog" xml:space="preserve"><value>添加账户…</value></data>
   <data name="AddAnother" xml:space="preserve"><value>再加一条</value></data>
   <data name="AddCondition" xml:space="preserve"><value>添加条件</value></data>
+  <data name="AddDevice" xml:space="preserve"><value>添加设备</value></data>
   <data name="AddGroup" xml:space="preserve"><value>添加分组</value></data>
   <data name="AddNamedRule" xml:space="preserve"><value>新增规则「{0}」</value></data>
   <data name="AddNode" xml:space="preserve"><value>添加节点</value></data>
@@ -103,6 +104,7 @@
   <data name="BypassedSuffix" xml:space="preserve"><value> 已绕过</value></data>
   <data name="Call" xml:space="preserve"><value>调用</value></data>
   <data name="CanBeAnExitNode" xml:space="preserve"><value>可当出口节点</value></data>
+  <data name="CanViewDevice" xml:space="preserve"><value>可以查看</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="CannotAccessTheLocalNetwork" xml:space="preserve"><value>不能访问本地网络</value></data>
   <data name="CannotChangeTheControlInterfaceHTTPPort" xml:space="preserve"><value>控制接口的 HTTP 端口没能更改，沿用原端口</value></data>
@@ -364,6 +366,7 @@
   <data name="DonTAdd" xml:space="preserve"><value>不添加</value></data>
   <data name="DonTSave" xml:space="preserve"><value>不保存</value></data>
   <data name="Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Download" xml:space="preserve"><value>下载</value></data>
   <data name="DownloadVia" xml:space="preserve"><value>下载出口</value></data>
   <data name="DownloadedAFreshCopy" xml:space="preserve"><value>已重新完整下载</value></data>
   <data name="DrainingConnections" xml:space="preserve"><value>待结束连接</value></data>
@@ -471,6 +474,7 @@
   <data name="GlobalNode" xml:space="preserve"><value>全局节点</value></data>
   <data name="GoToHome" xml:space="preserve"><value>进入首页</value></data>
   <data name="Gradient" xml:space="preserve"><value>渐变</value></data>
+  <data name="GradientOff" xml:space="preserve"><value>关</value></data>
   <data name="Graphite" xml:space="preserve"><value>石墨</value></data>
   <data name="Group" xml:space="preserve"><value>分组…</value></data>
   <data name="GroupName" xml:space="preserve"><value>{0} 组</value></data>
@@ -579,6 +583,7 @@
   <data name="ListenOn" xml:space="preserve"><value>监听</value></data>
   <data name="Loading" xml:space="preserve"><value>读取中…</value></data>
   <data name="Local" xml:space="preserve"><value>本地</value></data>
+  <data name="LocalAreaNetwork" xml:space="preserve"><value>局域网</value></data>
   <data name="LocalFile" xml:space="preserve"><value>本地文件</value></data>
   <data name="LocalNetwork" xml:space="preserve"><value>本地网络</value></data>
   <data name="LocalNetworkDetails" xml:space="preserve"><value>本机网络详情</value></data>
@@ -644,8 +649,10 @@
   <data name="Nearby" xml:space="preserve"><value>附近</value></data>
   <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>附近的人可以分享给这台设备</value></data>
   <data name="NearbyImportHint" xml:space="preserve"><value>让对方在「配置」里点「+」，打开「导入」</value></data>
+  <data name="NeedsAttention" xml:space="preserve"><value>要你处理</value></data>
   <data name="NeedsResolution" xml:space="preserve"><value>要先解析域名</value></data>
   <data name="NegatedPrefix" xml:space="preserve"><value>不满足：</value></data>
+  <data name="Network" xml:space="preserve"><value>网络</value></data>
   <data name="NetworkAndAddresses" xml:space="preserve"><value>网络与地址</value></data>
   <data name="NetworkEndpoints" xml:space="preserve"><value>网络端点</value></data>
   <data name="NetworkName" xml:space="preserve"><value>网络名称</value></data>
@@ -709,6 +716,7 @@
   <data name="NodeSourceOne" xml:space="preserve"><value> {0} 个节点来源</value></data>
   <data name="NodeSourceOther" xml:space="preserve"><value> {0} 个节点来源</value></data>
   <data name="NodeSources" xml:space="preserve"><value>节点来源</value></data>
+  <data name="Nodes" xml:space="preserve"><value>节点</value></data>
   <data name="NodesAndGroups" xml:space="preserve"><value>节点和组</value></data>
   <data name="NodesAndSelectors" xml:space="preserve"><value>节点和选择组</value></data>
   <data name="None" xml:space="preserve"><value>无</value></data>
@@ -918,6 +926,7 @@
   <data name="RuleSetOne" xml:space="preserve"><value> {0} 个规则集</value></data>
   <data name="RuleSetOther" xml:space="preserve"><value> {0} 个规则集</value></data>
   <data name="RuleSetUpdateFailed" xml:space="preserve"><value>更新规则集失败</value></data>
+  <data name="RuleSets" xml:space="preserve"><value>规则集</value></data>
   <data name="Rules" xml:space="preserve"><value>规则</value></data>
   <data name="Running" xml:space="preserve"><value>正在运行</value></data>
   <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>运行的不是文件里的版本</value></data>
@@ -984,7 +993,9 @@
   <data name="SkippedLabel" xml:space="preserve"><value>跳过</value></data>
   <data name="SkippedResources" xml:space="preserve"><value>{0} {1} 跳过 {2} 个{3}，{4}</value></data>
   <data name="SleepNotificationsUnavailableUsingClockInstead" xml:space="preserve"><value>收不到睡眠通知，改看时钟</value></data>
+  <data name="SlowdownsAndFailures" xml:space="preserve"><value>变慢或失败变多</value></data>
   <data name="SlowerSites" xml:space="preserve"><value>变慢的网站</value></data>
+  <data name="SoftwareUpdate" xml:space="preserve"><value>软件更新</value></data>
   <data name="SomeConditionsAreIncomplete" xml:space="preserve"><value>有条件没有填</value></data>
   <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Rivulet 的文件不完整，请重新安装。</value></data>
   <data name="Sort" xml:space="preserve"><value>排序</value></data>
@@ -1023,6 +1034,7 @@
   <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>订阅地址、节点链接或配置文本</value></data>
   <data name="SubscriptionUpdate" xml:space="preserve"><value>订阅更新</value></data>
   <data name="SubscriptionUpdateFailed" xml:space="preserve"><value>更新订阅失败：{0}</value></data>
+  <data name="Subscriptions" xml:space="preserve"><value>订阅</value></data>
   <data name="SurgeDomainList" xml:space="preserve"><value>Surge · 域名列表</value></data>
   <data name="SwitchAfterExistingConnectionsEnd" xml:space="preserve"><value>已有连接结束后切换</value></data>
   <data name="SwitchAllOf" xml:space="preserve"><value>换整个 {0}</value></data>
@@ -1168,6 +1180,7 @@
   <data name="UpgradeComplete" xml:space="preserve"><value>升级完成，{0}</value></data>
   <data name="UpgradeFailedCurrentProcessStillRunning" xml:space="preserve"><value>升级失败，本进程继续运行</value></data>
   <data name="UpgradeIncompleteCurrentProcessStillRunning" xml:space="preserve"><value>升级没有完成，本进程继续运行</value></data>
+  <data name="Upload" xml:space="preserve"><value>上传</value></data>
   <data name="Uptime" xml:space="preserve"><value>已运行</value></data>
   <data name="UptimePrefix" xml:space="preserve"><value>已运行 </value></data>
   <data name="Use" xml:space="preserve"><value>使用</value></data>

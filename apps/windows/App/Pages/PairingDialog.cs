@@ -25,7 +25,7 @@ public sealed partial class PairingDialog : ContentDialog
         (_store, _model) = (store, new(store));
         _follow = Switch("link_allow_follow", store.LetFollow);
         _look = Switch("link_lets_look", store.LetLook);
-        Title = Words.Text(TextTable.Message, "link_add");
+        Title = L.Get("AddDevice");
         Content = _body;
         PrimaryButtonClick += async (_, e) =>
         {
