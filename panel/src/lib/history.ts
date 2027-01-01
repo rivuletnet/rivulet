@@ -13,7 +13,7 @@ import type {
 import type { Catalog } from './catalog';
 import { REROUTE } from './insight/subjects';
 import { fieldOf } from './rule-edit';
-import { fill, message } from './text.gen';
+import { fill, message } from './text';
 import { WORDS } from './words';
 
 /** `removal`: a temporary modification undone by hand, shown grey like an expiry. */

@@ -18,7 +18,7 @@
   import { ago, size, span } from '../format';
   import { buttonText, detail, headline, line, panelPlaces } from '../conclusions';
   import { conclusionTarget, runButton } from '../conclusion-actions';
-  import { level as levelWords } from '../text.gen';
+  import { level as levelWords } from '../text';
   import Latency from '../components/Latency.svelte';
   import { networkIcon } from '../networks';
   import { flowsPerGroup } from '../nodes';

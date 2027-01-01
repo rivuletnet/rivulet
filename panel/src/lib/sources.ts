@@ -1,3 +1,4 @@
+import { locale, language, plural, tr } from './locale';
 // How node subscriptions and the managed configuration's provider read on the
 // configuration page, and the subscription cleaning steps (`process`) as rows to edit. The
 // words follow the Apps (`Sources.kt`, `ConfigText.kt`).
@@ -14,7 +15,7 @@ import type {
   UserInfo,
 } from './api/schema.gen';
 import { ago, planSize, span } from './format';
-import * as text from './text.gen';
+import * as text from './text';
 import { bare } from './words';
 
 const CATEGORIES: Record<RuleSetErrorKind, string> = {
@@ -24,17 +25,17 @@ const CATEGORIES: Record<RuleSetErrorKind, string> = {
   tls: bare('download.tls'),
   http: bare('download.http'),
   status: bare('download.status/unknown'),
-  redirect: '重定向',
+  redirect: tr('重定向', 'Redirect', 'Перенаправление'),
   too_large: bare('download.too_large'),
   invalid_content: bare('rule_set.invalid_content'),
   read: bare('resource.read'),
-  cache: '缓存出错',
+  cache: tr('缓存出错', 'Cache error', 'Ошибка кеша'),
 };
 
 /** A failure in a few words: its category, else the kernel's text shortened. */
 export function shortError(error: string | null | undefined, category?: RuleSetErrorKind | null): string {
   if (category) return CATEGORIES[category] ?? category;
-  if (!error) return '原因不明';
+  if (!error) return tr('原因不明', 'Unknown cause', 'Причина неизвестна');
   return error.length <= 16 ? error : `${error.slice(0, 16)}…`;
 }
 
@@ -52,6 +53,8 @@ export function skipReason(r: SkipReason): string {
 function date(ms: number): string {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
+  if (language !== 'zh')
+    return d.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
@@ -67,8 +70,9 @@ export function quota(u: UserInfo | null | undefined): Quota | null {
   const total = u?.total ?? 0;
   if (!u || total <= 0) return null;
   const usedBytes = (u.upload ?? 0) + (u.download ?? 0);
-  let text = `剩余 ${planSize(Math.max(0, total - usedBytes))}`;
-  if (u.expire && u.expire > 0) text += ` · 到期 ${date(u.expire * 1000)}`;
+  let text = tr('剩余 $1', '$1 left', 'Осталось $1', planSize(Math.max(0, total - usedBytes)));
+  if (u.expire && u.expire > 0)
+    text += tr(' · 到期 $1', ' · expires $1', ' · истекает $1', date(u.expire * 1000));
   return { used: Math.min(1, usedBytes / total), text };
 }
 
@@ -78,9 +82,16 @@ export function plan(u: UserInfo | null | undefined): string | null {
   const parts: string[] = [];
   if (u && total > 0)
     parts.push(
-      `剩余 ${planSize(Math.max(0, total - (u.upload ?? 0) - (u.download ?? 0)))} / ${planSize(total)}`,
+      tr(
+        '剩余 $1 / $2',
+        '$1 left / $2',
+        'Осталось $1 из $2',
+        planSize(Math.max(0, total - (u.upload ?? 0) - (u.download ?? 0))),
+        planSize(total),
+      ),
     );
-  if (u?.expire && u.expire > 0) parts.push(`${date(u.expire * 1000)} 到期`);
+  if (u?.expire && u.expire > 0)
+    parts.push(tr('$1 到期', 'Expires $1', 'Истекает $1', date(u.expire * 1000)));
   return parts.length ? parts.join(' · ') : null;
 }
 
@@ -122,7 +133,10 @@ export function cachedDownload(
 ): string | null {
   if (updated == null || !downloadRefused(code)) return null;
   const age = now - updated;
-  const time = age >= 86_400_000 ? `${Math.floor(age / 86_400_000)} 天前` : ago(updated, now);
+  const time =
+    age >= 86_400_000
+      ? tr('$1 天前', '$1 d ago', '$1 дн. назад', Math.floor(age / 86_400_000))
+      : ago(updated, now);
   return text.fill(text.message['download.cached'] ?? '', { time });
 }
 
@@ -131,14 +145,27 @@ export function subscriptionView(s: SubscriptionStatus, now: number): Subscripti
   const cached = cachedDownload(s.code, s.updated_ms, now);
   const failed = !!(s.category || s.error || s.code);
   const at = currentMs(s.checked_ms, s.updated_ms, failed);
-  const updated = at ? `更新于 ${ago(at, now)}` : bare('rule_set.not_downloaded');
+  const updated = at
+    ? tr('更新于 $1', 'Updated $1', 'Обновлено $1', ago(at, now))
+    : bare('rule_set.not_downloaded');
   return {
-    kind: s.type === 'local' ? '本地' : '远程',
-    nodes: `${s.nodes} 个节点${skippedCount ? ` · 跳过 ${skippedCount}` : ''}`,
-    status: cached ?? (failed ? `更新失败：${shortError(s.error, s.category)}` : updated),
+    kind: s.type === 'local' ? tr('本地', 'Local', 'Локальный') : tr('远程', 'Remote', 'Удалённый'),
+    nodes:
+      plural(s.nodes, '个节点', ['node', 'nodes'], ['узел', 'узла', 'узлов']) +
+      (skippedCount ? tr(' · 跳过 $1', ' · skipped $1', ' · пропущено: $1', skippedCount) : ''),
+    status:
+      cached ??
+      (failed
+        ? tr('更新失败：$1', 'Update failed: $1', 'Ошибка обновления: $1', shortError(s.error, s.category))
+        : updated),
     tone: cached ? 'muted' : failed ? 'danger' : at ? 'ok' : 'muted',
-    next: s.type === 'remote' && s.next_update_ms ? `下次 ${span(s.next_update_ms - now)}后` : null,
-    interval: s.update_interval_ms ? `每 ${span(s.update_interval_ms)}更新` : null,
+    next:
+      s.type === 'remote' && s.next_update_ms
+        ? tr('下次 $1后', 'Next in $1', 'Далее через $1', span(s.next_update_ms - now))
+        : null,
+    interval: s.update_interval_ms
+      ? tr('每 $1更新', 'Updates every $1', 'Обновление каждые $1', span(s.update_interval_ms))
+      : null,
     skipped: s.skipped.map((x) => ({ text: `${skipReason(x.reason)} ${x.count}`, example: x.example })),
     quota: quota(s.userinfo),
     plan: plan(s.userinfo),
@@ -167,7 +194,13 @@ export function host(url: string): string {
 
 /** `更新失败：超时 · 25 分钟后重试`. */
 export function managedFailureText(f: ManagedFailure, now: number): string {
-  return `更新失败：${shortError(f.error, f.category)} · ${span(Math.max(0, f.next_attempt_ms - now))}后重试`;
+  return tr(
+    '更新失败：$1 · $2后重试',
+    'Update failed: $1 · retry in $2',
+    'Ошибка обновления: $1 · повтор через $2',
+    shortError(f.error, f.category),
+    span(Math.max(0, f.next_attempt_ms - now)),
+  );
 }
 
 /** Items of the provider's profile that could not be taken. */
@@ -185,11 +218,11 @@ export function managedSkipped(m: ManagedStatus): number {
 export type StepKind = 'include' | 'exclude' | 'rename' | 'dedupe' | 'sort';
 
 export const STEP_KINDS: { kind: StepKind; label: string }[] = [
-  { kind: 'include', label: '保留' },
-  { kind: 'exclude', label: '去掉' },
-  { kind: 'rename', label: '改名' },
-  { kind: 'dedupe', label: '去重' },
-  { kind: 'sort', label: '排序' },
+  { kind: 'include', label: tr('保留', 'Keep', 'Оставить') },
+  { kind: 'exclude', label: tr('去掉', 'Remove', 'Убрать') },
+  { kind: 'rename', label: tr('改名', 'Rename', 'Переименовать') },
+  { kind: 'dedupe', label: tr('去重', 'Deduplicate', 'Убрать дубликаты') },
+  { kind: 'sort', label: tr('排序', 'Sort', 'Порядок') },
 ];
 
 /** One step as the form edits it. */
@@ -242,8 +275,9 @@ export function stepProblem(r: StepRow): string | null {
       : r.kind === 'rename'
         ? r.renames.map((x) => x.pattern)
         : [];
-  if (r.kind === 'rename' && patterns.length === 0) return '缺正则';
-  for (const p of patterns) if (!p) return '缺正则';
+  if (r.kind === 'rename' && patterns.length === 0)
+    return tr('缺正则', 'Missing regex', 'Нет регулярного выражения');
+  for (const p of patterns) if (!p) return tr('缺正则', 'Missing regex', 'Нет регулярного выражения');
   return null;
 }
 
@@ -265,12 +299,18 @@ export function subscriptionEntry(config: unknown, name: string): Record<string,
 
 /** What a step did, in a few words: `去掉 4`, `改名 12`, `移动 3`. */
 export function effectText(e: ProcessEffect): string {
-  if ('include' in e) return `去掉 ${e.include}`;
-  if ('exclude' in e) return `去掉 ${e.exclude}`;
-  if ('dedupe' in e) return `去掉 ${e.dedupe}`;
+  if ('include' in e) return tr('去掉 $1', 'Remove $1', 'Убрать $1', e.include);
+  if ('exclude' in e) return tr('去掉 $1', 'Remove $1', 'Убрать $1', e.exclude);
+  if ('dedupe' in e) return tr('去掉 $1', 'Remove $1', 'Убрать $1', e.dedupe);
   if ('rename' in e)
-    return `改名 ${e.rename.changed.length}${e.rename.errors ? ` · 跳过 ${e.rename.errors}` : ''}`;
-  return `移动 ${e.sort.moved}`;
+    return tr(
+      '改名 $1$2',
+      'Rename $1$2',
+      'Переименовать $1$2',
+      e.rename.changed.length,
+      e.rename.errors ? tr(' · 跳过 $1', ' · skipped $1', ' · пропущено: $1', e.rename.errors) : '',
+    );
+  return tr('移动 $1', 'Move $1', 'Переместить $1', e.sort.moved);
 }
 
 /** The names before and after a rename step. */

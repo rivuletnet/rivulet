@@ -14,7 +14,7 @@ import type {
 import { planSize } from './format';
 import { phrase } from './reasons';
 import { shortError } from './sources';
-import * as text from './text.gen';
+import * as text from './text';
 
 const LEVELS: readonly ConclusionLevel[] = ['record_only', 'passing', 'handled', 'tells_why', 'needs_you'];
 

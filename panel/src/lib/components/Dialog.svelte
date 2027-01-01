@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // Something short to answer over the page: the browser's own dialog, which keeps the focus.
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
@@ -33,7 +35,7 @@
         size="sm"
         variant="ghost"
         icon="close"
-        label="关闭"
+        label={tr('关闭', 'Close', 'Закрыть')}
         disabled={locked}
         onclick={() => box?.close()}
       />

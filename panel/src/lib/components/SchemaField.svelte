@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // One field of a form generated from the configuration schema: a list of choices, a
   // switch, a number, text, a masked secret with a button to show it, a list of names, a
   // choice of outbound, nested settings (`tls`) as their own fields, or JSON for anything
@@ -37,7 +39,7 @@
   );
   let hint = $derived(
     field.default !== undefined && field.default !== null && !isObj(field.default)
-      ? `默认 ${choiceLabel(k.titles, field.default)}`
+      ? tr('默认 $1', 'Default: $1', 'По умолчанию: $1', choiceLabel(k.titles, field.default))
       : '',
   );
 
@@ -73,12 +75,14 @@
       checked={value === undefined ? field.default === true : value === true}
       onchange={(e) => onchange(e.currentTarget.checked)}
     />
-    {field.title}{#if hint}<span class="default">（{hint}）</span>{/if}
+    {field.title}{#if hint}<span class="default">{tr('（$1）', ' ($1)', ' ($1)', hint)}</span>{/if}
   </label>
 {:else}
   <div class="field">
     <label class="label" for={id} title={plain(field.description)}>
-      {field.title}{#if field.required}<span class="req" aria-label="必填">*</span>{/if}
+      {field.title}{#if field.required}<span class="req" aria-label={tr('必填', 'Required', 'Обязательно')}>
+          *
+        </span>{/if}
     </label>
     {#if kind === 'select'}
       <select
@@ -88,7 +92,10 @@
           onchange(e.currentTarget.value === '' ? undefined : JSON.parse(e.currentTarget.value))}
       >
         {#if !field.required || value === undefined}
-          <option value="">{hint || (field.required ? '选择…' : '不设置')}</option>
+          <option value="">
+            {hint ||
+              (field.required ? tr('选择…', 'Choose…', 'Выбрать…') : tr('不设置', 'Unset', 'Не задавать'))}
+          </option>
         {/if}
         {#each k.choices as c (JSON.stringify(c))}<option value={JSON.stringify(c)}>
             {choiceLabel(k.titles, c)}
@@ -100,7 +107,9 @@
         value={typeof value === 'string' ? value : ''}
         onchange={(e) => text(e.currentTarget.value)}
       >
-        <option value="">不经过别的出站</option>
+        <option value="">
+          {tr('不经过别的出站', 'No intermediate outbound', 'Без промежуточного выхода')}
+        </option>
         {#each references as t (t)}<option value={t}>{t}</option>{/each}
         {#if typeof value === 'string' && value && !references.includes(value)}
           <option {value}>{value}</option>
@@ -136,10 +145,12 @@
             type="button"
             class="show"
             aria-pressed={shown}
-            aria-label={shown ? `隐藏${field.title}` : `显示${field.title}`}
+            aria-label={shown
+              ? tr('隐藏$1', 'Hide $1', 'Скрыть $1', field.title)
+              : tr('显示$1', 'Show $1', 'Показать $1', field.title)}
             onclick={() => (shown = !shown)}
           >
-            {shown ? '隐藏' : '显示'}
+            {shown ? tr('隐藏', 'Hide', 'Скрыть') : tr('显示', 'Show', 'Показать')}
           </button>
         {/if}
       </span>
@@ -169,7 +180,7 @@
             onchange(JSON.parse(t));
             jsonError = '';
           } catch {
-            jsonError = '不是合法的 JSON';
+            jsonError = tr('不是合法的 JSON', 'Invalid JSON', 'Неверный JSON');
           }
         }}></textarea>
       {#if jsonError}<span class="bad">{jsonError}</span>{/if}

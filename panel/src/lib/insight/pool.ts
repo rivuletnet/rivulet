@@ -10,7 +10,7 @@ export const SHOWS: readonly [Show, string][] = [
   ['all', tr('全部', 'All', 'Все')],
   ['active', tr('活动', 'Active', 'Активные')],
   ['failed', tr('失败', 'Failed', 'Сбой')],
-  ['rejected', tr('拦截', 'Block', 'Блокировать')],
+  ['rejected', tr('拦截', 'Blocked', 'Блок')],
 ];
 
 /** Minutes the list looks back. */

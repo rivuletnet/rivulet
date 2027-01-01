@@ -6,7 +6,7 @@ import type { Role } from '../catalog';
 import { ruleFromSummary } from '../explain';
 import { splitHostPort } from '../format';
 import { reasonText } from '../reasons';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { bare, WORDS } from '../words';
 import type {
   Flow,
@@ -263,7 +263,7 @@ function build(
     ? {
         axis: 'exit',
         key: kind === 'rejected' ? REFUSED : outbound,
-        title: tr('拦截', 'Block', 'Блокировать'),
+        title: tr('拦截', 'Block', 'Блок'),
       }
     : {
         axis: 'exit',

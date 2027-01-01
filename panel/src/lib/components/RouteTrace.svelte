@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import type { OutboundView } from '../config-model';
   import type { Explanation } from '../explain';
   import Button from './Button.svelte';
@@ -48,19 +50,33 @@
     const host = e.destination.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
     const isName = !/^[\d.]+$/.test(host) && !host.includes(':');
     if (!isName || !leaf) return '';
-    if (leaf.role === 'direct') return '直连：由本机按 DNS 规则解析域名后连接';
+    if (leaf.role === 'direct')
+      return tr(
+        '直连：由本机按 DNS 规则解析域名后连接',
+        'Direct: this device resolves the domain using DNS rules before connecting',
+        'Напрямую: перед подключением устройство разрешает домен по правилам DNS',
+      );
     if (leaf.role === 'block') return '';
-    return '域名交给节点解析，本地没有发出 DNS 查询';
+    return tr(
+      '域名交给节点解析，本地没有发出 DNS 查询',
+      'The node resolves the domain. No local DNS query was sent.',
+      'Домен разрешает узел. Локальный DNS-запрос не отправлялся.',
+    );
   });
 </script>
 
 {#snippet trace()}
   <div class="block">
-    <h3>为什么走这里</h3>
+    <h3>{tr('为什么走这里', 'Why this route', 'Почему выбран этот маршрут')}</h3>
     {#if explanation && explanation.rows.length}
       {#if folded}
         <button type="button" class="unfold num" onclick={() => (expanded = true)}>
-          <Icon name="chevron-down" />前面 {folded} 条规则没有命中，展开
+          <Icon name="chevron-down" />{tr(
+            '前面 $1 条规则没有命中，展开',
+            'Show earlier rules that did not match ($1)',
+            'Показать предыдущие правила без совпадения ($1)',
+            folded,
+          )}
         </button>
       {/if}
       <ol class="rules">
@@ -80,7 +96,11 @@
               <span class="why">{row.why}</span>
             </span>
             <span class="n num">
-              {row.index === null ? (row.inferred ? '推导' : 'final') : `#${row.index + 1}`}
+              {row.index === null
+                ? row.inferred
+                  ? tr('推导', 'Inferred', 'Вычислено')
+                  : 'final'
+                : `#${row.index + 1}`}
             </span>
           </li>
         {/each}
@@ -94,7 +114,7 @@
 {#snippet exit()}
   {#if explanation?.verdict}
     <div class="block">
-      <h3>出口</h3>
+      <h3>{tr('出口', 'Outbounds', 'Выходы')}</h3>
       <div class="chain">
         {#if explanation.verdict.kind === 'route'}
           {@const chain = explanation.verdict.chain.length
@@ -103,7 +123,7 @@
           <span class="chip">
             {explanation.matched?.index === null
               ? explanation.matched.name
-              : `规则 ${explanation.matched?.name ?? ''}`}
+              : tr('规则 $1', 'Rule $1', 'Правило $1', explanation.matched?.name ?? '')}
           </span>
           {#each chain as tag, i (i)}
             <span class="sep"><Icon name="chevron-right" /></span>
@@ -112,11 +132,21 @@
             </span>
           {/each}
         {:else if explanation.verdict.kind === 'reject'}
-          <span class="chip">规则 {explanation.matched?.name ?? ''}</span>
+          <span class="chip">{tr('规则 $1', 'Rule $1', 'Правило $1', explanation.matched?.name ?? '')}</span>
           <span class="sep"><Icon name="chevron-right" /></span>
-          <span class="chip reject">{explanation.verdict.method === 'drop' ? '静默丢弃' : '拦截'}</span>
+          <span class="chip reject">
+            {explanation.verdict.method === 'drop'
+              ? tr('静默丢弃', 'Drop silently', 'Отбросить без ответа')
+              : tr('拦截', 'Block', 'Блокировать')}
+          </span>
         {:else if explanation.verdict.kind === 'pending'}
-          <span class="chip">还没有结论：下一条规则要解析域名</span>
+          <span class="chip">
+            {tr(
+              '还没有结论：下一条规则要解析域名',
+              'Undecided. The next rule needs DNS resolution.',
+              'Решение не принято. Следующему правилу нужен DNS-запрос.',
+            )}
+          </span>
           {#if resolve}
             <span class="resolve">
               <Button
@@ -124,15 +154,36 @@
                 icon="dns"
                 onclick={resolve.run}
                 disabled={!resolve.allowed || resolve.busy}
-                title={resolve.allowed ? undefined : '这个账号不能产生测试流量'}
+                title={resolve.allowed
+                  ? undefined
+                  : tr(
+                      '这个账号不能产生测试流量',
+                      'This account cannot generate test traffic',
+                      'Нет прав на создание тестового трафика',
+                    )}
               >
-                {resolve.busy ? '正在解析…' : '真的解析一次'}
+                {resolve.busy
+                  ? tr('正在解析…', 'Resolving…', 'Разрешение имени…')
+                  : tr('真的解析一次', 'Run DNS lookup', 'Выполнить DNS-запрос')}
               </Button>
-              <span class="note">会按 DNS 规则发出一次查询，算作测试流量</span>
+              <span class="note">
+                {tr(
+                  '会按 DNS 规则发出一次查询，算作测试流量',
+                  'Sends one query using your DNS rules. This counts as test traffic.',
+                  'Отправляет один запрос по правилам DNS. Это тестовый трафик.',
+                )}
+              </span>
             </span>
           {/if}
         {:else}
-          <span class="chip reject">出口不可用：{explanation.verdict.message}</span>
+          <span class="chip reject">
+            {tr(
+              '出口不可用：$1',
+              'Outbound unavailable: $1',
+              'Выход недоступен: $1',
+              explanation.verdict.message,
+            )}
+          </span>
         {/if}
       </div>
       {#if dnsNote}<p class="note">{dnsNote}</p>{/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   // What a change does before it is saved: `config.plan` for the patch, the lines of the
   // configuration file that change (when writing), the components rebuilt and the flows
   // affected. Confirming writes it into the file or adds it as a temporary modification.
@@ -57,13 +59,25 @@
     diagnostics = [];
     if (e instanceof RpcError && e.code === ErrorCode.InvalidConfig) {
       diagnostics = (e.data as { diagnostics?: ConfigDiagnostic[] } | undefined)?.diagnostics ?? [];
-      problem = '内核检查没有通过';
+      problem = tr('内核检查没有通过', 'The core rejected the changes', 'Ядро отклонило изменения');
     } else if (e instanceof RpcError && e.code === ErrorCode.GenerationConflict) {
-      problem = '配置刚被改过，已经按最新的配置重新预览';
+      problem = tr(
+        '配置刚被改过，已经按最新的配置重新预览',
+        'The configuration changed. Preview refreshed with the latest version.',
+        'Конфигурация изменилась. Предпросмотр обновлён по последней версии.',
+      );
     } else if (e instanceof RpcError && e.code === ErrorCode.FileChanged) {
-      problem = '配置文件在读入之后被别处改过，先在配置页重新读入';
+      problem = tr(
+        '配置文件在读入之后被别处改过，先在配置页重新读入',
+        'The file changed on disk. Reload it under Configuration first.',
+        'Файл изменился на диске. Перечитайте его в разделе «Конфигурация».',
+      );
     } else if (e instanceof RpcError && e.code === ErrorCode.Forbidden) {
-      problem = '这个账号的操作级别不够';
+      problem = tr(
+        '这个账号的操作级别不够',
+        'Your account lacks permission for this operation',
+        'У вашей учётной записи недостаточно прав',
+      );
     } else problem = e instanceof Error ? e.message : String(e);
   }
 
@@ -80,7 +94,11 @@
         expected &&
         (p.base_generation !== expected.generation || expected.file.path !== app.config?.file.path)
       ) {
-        problem = '配置已更改，请重新打开这条规则';
+        problem = tr(
+          '配置已更改，请重新打开这条规则',
+          'Configuration changed. Reopen this rule.',
+          'Конфигурация изменилась. Снова откройте правило.',
+        );
         return;
       }
       before = app.config?.file.text ?? '';
@@ -111,7 +129,11 @@
           ...(expected?.file.path && { base_path: expected.file.path }),
         });
         app.toast(
-          '已写进配置文件并应用',
+          tr(
+            '已写进配置文件并应用',
+            'Saved to the configuration file and applied',
+            'Записано в файл конфигурации и применено',
+          ),
           'info',
           !expected ? undefined : { before: expected.generation, made: r.generation, restore },
         );
@@ -125,7 +147,7 @@
           connection_policy,
         });
         app.toast(
-          `已临时应用${expiryLabel(expires)}`,
+          tr('已临时应用$1', 'Applied temporarily: $1', 'Применено временно: $1', expiryLabel(expires)),
           'info',
           !expected ? undefined : { remove: r.id, made: r.generation },
         );
@@ -148,8 +170,16 @@
     <p class="warn" role="alert">
       <Icon name="warning" />
       {app.config?.file.path
-        ? '生效的配置和文件不一致，先在配置页重新读入配置文件'
-        : '内核没有从文件读配置，没有可写的文件'}
+        ? tr(
+            '生效的配置和文件不一致，先在配置页重新读入配置文件',
+            'The active configuration differs from the file. Reload it under Configuration first.',
+            'Действующая конфигурация отличается от файла. Сначала перечитайте файл в разделе «Конфигурация».',
+          )
+        : tr(
+            '内核没有从文件读配置，没有可写的文件',
+            'The core did not load a configuration file. No file is available to write.',
+            'Ядро запущено без файла конфигурации. Запись недоступна.',
+          )}
     </p>
   {:else if problem}
     <div class="warn" role="alert">
@@ -158,45 +188,63 @@
         <p>{problem}</p>
         {#each diagnostics as d, i (i)}
           <p class="diag num" title={d.message}>
-            第 {d.line} 行第 {d.column} 列{d.path ? `（${d.path}）` : ''}：{said(d)}
+            {tr(
+              '第 $1 行第 $2 列$3：$4',
+              'Line $1, column $2$3: $4',
+              'Строка $1, столбец $2$3: $4',
+              d.line,
+              d.column,
+              d.path ? tr('（$1）', ' ($1)', ' ($1)', d.path) : '',
+              said(d),
+            )}
           </p>
         {/each}
       </div>
     </div>
   {:else if !preview}
-    <p class="muted">正在检查…</p>
+    <p class="muted">{tr('正在检查…', 'Checking…', 'Проверка…')}</p>
   {:else}
-    <p class="what">{changes || '没有实际变化'}</p>
+    <p class="what">{changes || tr('没有实际变化', 'No effective changes', 'Изменений нет')}</p>
     {#if mode === 'write' && preview.file != null}
       <ConfigDiff {before} after={preview.file} context={2} />
     {/if}
     <dl class="impact num">
       <div>
-        <dt>需要重建</dt>
+        <dt>{tr('需要重建', 'Rebuild required', 'Нужно пересоздать')}</dt>
         <dd>
           {preview.rebuilt?.length
-            ? preview.rebuilt.map((r) => `${kindLabel(r.kind)} ${r.name}`).join('、')
-            : '无'}
+            ? preview.rebuilt.map((r) => `${kindLabel(r.kind)} ${r.name}`).join(tr('、', ', ', ', '))
+            : tr('无', 'None', 'Нет')}
         </dd>
       </div>
       <div>
-        <dt>受影响的连接</dt>
-        <dd>{preview.affected_flows ? `${preview.affected_flows} 条` : '无'}</dd>
+        <dt>{tr('受影响的连接', 'Affected connections', 'Затронутые подключения')}</dt>
+        <dd>
+          {preview.affected_flows ? tr('$1 条', '$1', '$1', preview.affected_flows) : tr('无', 'None', 'Нет')}
+        </dd>
       </div>
     </dl>
     {#if preview.invalidated?.length}
       <p class="warn">
         <Icon name="warning" />
-        {preview.invalidated.length} 条临时修改会因此失效：{preview.invalidated
-          .map((i) => i.reason)
-          .join('；')}
+        {tr(
+          '$1 条临时修改会因此失效：$2',
+          'Temporary changes that will become invalid ($1): $2',
+          'Временные изменения, которые утратят силу ($1): $2',
+          preview.invalidated.length,
+          preview.invalidated.map((i) => i.reason).join(tr('；', '; ', '; ')),
+        )}
       </p>
     {/if}
   {/if}
   <div class="actions">
     {#if ondiscard}
-      <Button variant="ghost" disabled={busy} onclick={ondiscard}>不保存</Button>
-      <Button disabled={busy} onclick={oncancel}>继续编辑</Button>
+      <Button variant="ghost" disabled={busy} onclick={ondiscard}>
+        {tr('不保存', 'Don’t save', 'Не сохранять')}
+      </Button>
+      <Button disabled={busy} onclick={oncancel}>
+        {tr('继续编辑', 'Keep editing', 'Продолжить правку')}
+      </Button>
     {/if}
     <Button
       variant="primary"
@@ -206,18 +254,26 @@
         (mode === 'write' ? !canWrite || !app.can('config.write') : !app.can('overlay.add'))}
     >
       {busy
-        ? '正在应用…'
+        ? tr('正在应用…', 'Applying…', 'Применение…')
         : ondiscard && mode === 'write'
-          ? '保存'
+          ? tr('保存', 'Save', 'Сохранить')
           : mode === 'write'
-            ? '确认写进配置文件'
-            : '确认临时应用'}
+            ? tr('确认写进配置文件', 'Confirm saving to file', 'Подтвердить запись в файл')
+            : tr('确认临时应用', 'Confirm temporary change', 'Подтвердить временное изменение')}
     </Button>
     {#if mode === 'overlay'}<ExpirySelect bind:value={expires} disabled={busy} />{/if}
-    {#if !ondiscard}<Button disabled={busy} variant="ghost" onclick={() => oncancel?.()}>返回</Button>{/if}
+    {#if !ondiscard}<Button disabled={busy} variant="ghost" onclick={() => oncancel?.()}>
+        {tr('返回', 'Back', 'Назад')}
+      </Button>{/if}
   </div>
   {#if mode === 'write' && !ondiscard}
-    <span class="hint">只改这几行，别处的注释和格式不动。</span>
+    <span class="hint">
+      {tr(
+        '只改这几行，别处的注释和格式不动。',
+        'Only these lines will change. Other comments and formatting are preserved.',
+        'Изменятся только эти строки. Остальные комментарии и форматирование сохранятся.',
+      )}
+    </span>
   {/if}
 </div>
 

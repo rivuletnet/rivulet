@@ -1,7 +1,7 @@
 import { tr } from '../locale';
 // What a connection's details list, in a fixed order so that two records stay aligned.
 import { decimal, ms, size, timeOfDay } from '../format';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { WORDS } from '../words';
 import { legName } from './problems';
 import { FELL_BACK, refusalWords, statusWords, timesOf, transportOf, type Point, type Row } from './rows';

@@ -54,3 +54,34 @@ it('keeps the current tab usable when both storage operations are denied', async
   vi.resetModules();
   expect((await import('./locale')).language).toBe('ru');
 });
+
+it.each([
+  ['zh', '节点', '直连', '强制使用可靠流', '只用 IP 包'],
+  ['en', 'Node', 'Direct', 'Require reliable streams', 'IP packets only'],
+  ['ru', 'Узел', 'Напрямую', 'Требовать надёжные потоки', 'Только IP-пакеты'],
+] as const)(
+  'selects shared terms and schema options for %s without changing the submitted values',
+  async (choice, node, direct, reliable, packets) => {
+    vi.resetModules();
+    localStorage.setItem('rivulet.language', choice);
+    const { WORDS } = await import('./words');
+    expect([WORDS.node, WORDS.direct]).toEqual([node, direct]);
+    const { loadSchemaText, schemaText } = await import('./schema');
+    await loadSchemaText();
+    const { Catalog, inputKind, choiceLabel } = await import('./catalog');
+    const { default: schema } = await import('../../../crates/config/schema/config.json');
+    const catalog = new Catalog(schema);
+    expect(catalog.label('direct')).toBe(direct);
+    expect(schemaText('名字 (custom)')).toBe('名字 (custom)');
+    const field = catalog.spec('tsubasa')?.fields.get('streams');
+    if (!field || !catalog.index) throw Error('missing streams');
+    expect(field.title).toBe('Streams');
+    expect(field.description).toContain('UDP');
+    expect(/[\p{Script=Han}]/u.test(field.description)).toBe(choice === 'zh');
+    const k = inputKind(catalog.index, field.schema, false);
+    expect(k.choices.map((c) => [JSON.stringify(c), choiceLabel(k.titles, c)])).toEqual([
+      ['true', reliable],
+      ['false', packets],
+    ]);
+  },
+);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { plural, tr } from '../locale';
+
   import { WORDS } from '../words';
   // The configuration as a form, over the same text as the text editor: every change is
   // an edit at that value's place in the text, so comments and formatting elsewhere stay
@@ -86,9 +88,9 @@
   /** Replaces a value with text the user wrote, kept as written. */
   function replaceSource(path: Path, source: string): string {
     const { errors } = parse(source);
-    if (errors.length) return errors[0]?.message ?? '格式不对';
+    if (errors.length) return errors[0]?.message ?? tr('格式不对', 'Invalid format', 'Неверный формат');
     const node = nodeAt(parsed.root, path);
-    if (!node) return '找不到这一项';
+    if (!node) return tr('找不到这一项', 'Item not found', 'Элемент не найден');
     const indent = indentOf(node);
     const insert = source
       .trim()
@@ -143,7 +145,7 @@
     const spec = catalog.spec(type);
     if (!spec) return;
     const n = nodes.length;
-    set(['nodes', n], newComponent(spec, `新节点 ${n + 1}`, schema));
+    set(['nodes', n], newComponent(spec, tr('新节点 $1', 'New node $1', 'Новый узел $1', n + 1), schema));
     open = `nodes/${n}`;
   }
   function addGroup() {
@@ -151,7 +153,11 @@
     const n = groups.length;
     const first = nodes[0]?.o.name;
     // A group without a type is a selector.
-    const { type: _type, ...value } = newComponent(groupType, `新选择组 ${n + 1}`, schema);
+    const { type: _type, ...value } = newComponent(
+      groupType,
+      tr('新选择组 $1', 'New group $1', 'Новая группа $1', n + 1),
+      schema,
+    );
     value.members = first ? [first] : [];
     set(['groups', n], value);
     open = `groups/${n}`;
@@ -161,12 +167,12 @@
     subscriptions: WORDS.subscription,
     endpoints: WORDS.endpoint,
     rules: WORDS.rule,
-    final: '默认出口',
+    final: tr('默认出口', 'Default outbound', 'Выход по умолчанию'),
     rule_sets: WORDS.ruleSet,
     dns: 'DNS',
     managed: WORDS.subscription,
     latency_test: WORDS.latencyTest,
-    $schema: '结构定义',
+    $schema: tr('结构定义', 'Schema', 'Схема'),
   };
 </script>
 
@@ -176,7 +182,7 @@
   {@const problem = problemAt(path)}
   <div class="field" class:wide={k.kind === 'json' || k.kind === 'list'}>
     <label for={id} title={plain(description)}>
-      {name}{#if required}<span class="req" aria-label="必填">*</span>{/if}
+      {name}{#if required}<span class="req" aria-label={tr('必填', 'Required', 'Обязательно')}>*</span>{/if}
     </label>
     {#if k.kind === 'select'}
       <select
@@ -184,7 +190,9 @@
         value={JSON.stringify(value)}
         onchange={(e) => set(path, JSON.parse(e.currentTarget.value))}
       >
-        {#if value === undefined}<option value={JSON.stringify(undefined)}>（未设置）</option>{/if}
+        {#if value === undefined}<option value={JSON.stringify(undefined)}>
+            {tr('（未设置）', '(unset)', '(не задано)')}
+          </option>{/if}
         {#each k.choices as c (JSON.stringify(c))}<option value={JSON.stringify(c)}>
             {choiceLabel(k.titles, c)}
           </option>{/each}
@@ -236,7 +244,7 @@
   {@const lines = Math.min(16, Math.max(2, source.split('\n').length))}
   <textarea
     class="json mono"
-    aria-label="{label}（JSON）"
+    aria-label={tr('$1（JSON）', '$1 (JSON)', '$1 (JSON)', label)}
     rows={lines}
     spellcheck="false"
     value={source}
@@ -258,10 +266,17 @@
       onclick={() => (open = open === key ? null : key)}
     >
       <Icon name={open === key ? 'chevron-down' : 'chevron-right'} size={14} />
-      <span class="tag ellipsis">{String(item.o.name ?? '（没有名字）')}</span>
+      <span class="tag ellipsis">
+        {String(item.o.name ?? tr('（没有名字）', '(unnamed)', '(без имени)'))}
+      </span>
       <span class="type">
         {kind === 'group'
-          ? `${(item.o.members as unknown[] | undefined)?.length ?? 0} 个成员`
+          ? plural(
+              (item.o.members as unknown[] | undefined)?.length ?? 0,
+              '个成员',
+              ['member', 'members'],
+              ['участник', 'участника', 'участников'],
+            )
           : catalog.labelOf(item.o)}
       </span>
       {#if catalog.address(item.o)}<span class="server mono ellipsis">{catalog.address(item.o)}</span>{/if}
@@ -274,7 +289,7 @@
         {/each}
         {#if missing(path, item.o).length}
           <label class="more">
-            <span>添加字段</span>
+            <span>{tr('添加字段', 'Add field', 'Добавить поле')}</span>
             <select
               value=""
               onchange={(e) => {
@@ -284,13 +299,13 @@
                 e.currentTarget.value = '';
               }}
             >
-              <option value="">选择…</option>
+              <option value="">{tr('选择…', 'Choose…', 'Выбрать…')}</option>
               {#each missing(path, item.o) as m (m)}<option value={m}>{m}</option>{/each}
             </select>
           </label>
         {/if}
         <button type="button" class="remove" onclick={() => set(path, undefined)}>
-          删除这个{kind === 'group' ? WORDS.group : WORDS.node}
+          {tr('删除这个$1', 'Remove $1', 'Удалить: $1', kind === 'group' ? WORDS.group : WORDS.node)}
         </button>
       </div>
     {/if}
@@ -299,16 +314,22 @@
 
 <div class="form">
   {#if !doc}
-    <p class="empty">文本里有语法错误，切回"文本"修好之后才能用表单。</p>
+    <p class="empty">
+      {tr(
+        '文本里有语法错误，切回"文本"修好之后才能用表单。',
+        'Fix syntax errors in Text view before using the form.',
+        'Исправьте синтаксические ошибки в режиме «Текст», чтобы открыть форму.',
+      )}
+    </p>
   {:else}
     <section>
       <div class="section-head">
-        <h3>{WORDS.node}</h3>
+        <h3>{tr(WORDS.node, 'Nodes', 'Узлы')}</h3>
         <span class="count num">{nodes.length}</span>
         <span class="grow"></span>
         {#if nodeTypes.length}
           <label class="add">
-            <span class="sr-only">添加哪种节点</span>
+            <span class="sr-only">{tr('添加哪种节点', 'Node type to add', 'Тип нового узла')}</span>
             <select
               value=""
               onchange={(e) => {
@@ -316,7 +337,7 @@
                 e.currentTarget.value = '';
               }}
             >
-              <option value="">+ 添加节点…</option>
+              <option value="">{tr('+ 添加节点…', '+ Add node…', '+ Добавить узел…')}</option>
               {#each nodeTypes as t (t.type)}<option value={t.type}>{t.title}</option>{/each}
             </select>
           </label>
@@ -328,10 +349,12 @@
     </section>
     <section>
       <div class="section-head">
-        <h3>{WORDS.group}</h3>
+        <h3>{tr(WORDS.group, 'Groups', 'Группы')}</h3>
         <span class="count num">{groups.length}</span>
         <span class="grow"></span>
-        {#if groupType}<button type="button" class="link" onclick={addGroup}>+ 添加选择组</button>{/if}
+        {#if groupType}<button type="button" class="link" onclick={addGroup}>
+            {tr('+ 添加选择组', '+ Add group', '+ Добавить группу')}
+          </button>{/if}
       </div>
       <ul>
         {#each groups as g (g.i)}{@render component(g, 'group')}{/each}
@@ -347,7 +370,13 @@
         {#if problemAt([key])}<span class="problem">{problemAt([key])}</span>{/if}
       </section>
     {/each}
-    <p class="hint">表单和文本是同一份配置：这里的每个改动只改那一个值，别处的注释和格式不变。</p>
+    <p class="hint">
+      {tr(
+        '表单和文本是同一份配置：这里的每个改动只改那一个值，别处的注释和格式不变。',
+        'The form and text edit the same configuration. Each edit changes only that value and preserves other formatting and comments.',
+        'Форма и текст меняют одну конфигурацию. Меняется только выбранное значение. Остальные комментарии и форматирование сохраняются.',
+      )}
+    </p>
   {/if}
 </div>
 

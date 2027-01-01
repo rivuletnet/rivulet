@@ -69,5 +69,5 @@ export function plural(n: number, zh: string, en: [string, string], ru: [string,
     en[category === 'one' ? 0 : 1],
     ru[category === 'one' ? 0 : category === 'few' ? 1 : 2],
   );
-  return n + ' ' + word;
+  return n.toLocaleString(locale) + ' ' + word;
 }

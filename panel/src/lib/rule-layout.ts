@@ -1,3 +1,4 @@
+import { tr } from './locale';
 import type { RuleBlock, RuleComment, RuleSetStatus } from './api/schema.gen';
 import { describeConditions, type RuleOrigin } from './rule-edit';
 
@@ -22,12 +23,20 @@ function source(rule: RuleOrigin['rule'], sets: RuleSetStatus[]) {
   if (names.length !== 1 || !names[0]) return '';
   const set = sets.find((s) => s.name === names[0]);
   if (!set) return '';
-  const origin = set.type === 'remote' ? '远程' : '本地';
+  const origin = set.type === 'remote' ? tr('远程', 'Remote', 'Удалённый') : tr('本地', 'Local', 'Локальный');
   const i = set.items;
   if (!i) return origin;
   const domains = i.domain + i.domain_keyword + i.domain_regex + i.domain_suffix;
   const ip = i.ip_cidr + i.source_ip_cidr;
-  return domains || ip ? origin + ' · ' + (domains && ip ? '域名和 IP' : domains ? '域名' : 'IP') : origin;
+  return domains || ip
+    ? origin +
+        ' · ' +
+        (domains && ip
+          ? tr('域名和 IP', 'Domains and IPs', 'Домены и IP')
+          : domains
+            ? tr('域名', 'Domain', 'Домен')
+            : 'IP')
+    : origin;
 }
 
 export function ruleLines(o: RuleOrigin, comment: RuleComment | undefined, sets: RuleSetStatus[]) {

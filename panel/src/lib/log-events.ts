@@ -5,7 +5,7 @@ import { locale, plural, tr } from './locale';
 // kind `other`. Every event kind and lifecycle step has its sentence here; the switches end
 // in `never`, so a new kind fails the type check.
 import { networkName } from './networks';
-import * as text from './text.gen';
+import * as text from './text';
 import type {
   AttentionItem,
   AttentionResolution,

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { plural, tr } from '../locale';
+
   import { WORDS, lineNumber } from '../words';
   // Editing the configuration file: as text (CodeMirror, loaded on demand) or as a form
   // over the same text. Changes are checked here at once and by the kernel after a pause.
@@ -128,7 +130,11 @@
       }
       if (cancelled || t !== text || !same(target, current) || patchOnly !== byPatch) return;
       if (preview && preview.base_generation !== target.generation) {
-        failure = '检查期间版本已变，请等待最新配置再试';
+        failure = tr(
+          '检查期间版本已变，请等待最新配置再试',
+          'Version changed during validation. Wait for the latest configuration and retry.',
+          'Во время проверки версия изменилась. Дождитесь обновления и повторите попытку.',
+        );
         preview = null;
         file = null;
       }
@@ -158,13 +164,23 @@
   /** Why the edit cannot be a temporary modification, which only takes a patch. */
   let noOverlay = $derived(
     patchPlan?.unsupported.length
-      ? `${patchPlan.unsupported.join('、')} 的改动只能写进文件，不能临时应用`
+      ? tr(
+          '$1 的改动只能写进文件，不能临时应用',
+          'Changes to $1 must be saved to the file and cannot be temporary',
+          'Изменения в $1 нужно записать в файл. Их нельзя применить временно',
+          patchPlan.unsupported.join(tr('、', ', ', ', ')),
+        )
       : '',
   );
   /** Why a write after the file changed cannot carry the whole edit. */
   let noPatchWrite = $derived(
     byPatch && patchPlan?.unsupported.length
-      ? `文件已经变了，${patchPlan.unsupported.join('、')} 的改动没法只写改动部分；先载入最新的再改`
+      ? tr(
+          '文件已经变了，$1 的改动没法只写改动部分；先载入最新的再改',
+          'The file changed and edits to $1 cannot be applied separately. Load the latest version and edit again.',
+          'Файл изменился, а правки в $1 нельзя внести отдельно. Загрузите последнюю версию и повторите правку.',
+          patchPlan.unsupported.join(tr('、', ', ', ', ')),
+        )
       : '',
   );
   let canWrite = $derived(!!app.config?.file.path && app.config.file.from_file);
@@ -186,10 +202,11 @@
       out[c.change].push(`${noun(c.kind, c.name)} ${c.name}`);
     }
     const d = preview?.diff;
-    if (d?.route_rules_changed) out.modified.push('路由规则');
-    if (d?.route_settings_changed) out.modified.push('路由设置');
-    if (d?.dns_rules_changed) out.modified.push('DNS 规则');
-    if (d?.dns_settings_changed) out.modified.push('DNS 设置');
+    if (d?.route_rules_changed) out.modified.push(tr('路由规则', 'Routing rules', 'Правила маршрутизации'));
+    if (d?.route_settings_changed)
+      out.modified.push(tr('路由设置', 'Routing settings', 'Настройки маршрутизации'));
+    if (d?.dns_rules_changed) out.modified.push(tr('DNS 规则', 'DNS rules', 'Правила DNS'));
+    if (d?.dns_settings_changed) out.modified.push(tr('DNS 设置', 'DNS settings', 'Настройки DNS'));
     return out;
   });
 
@@ -209,7 +226,7 @@
         how === 'overlay'
           ? await rpc.call('overlay.add', {
               patch,
-              note: '在配置文本里的修改',
+              note: tr('在配置文本里的修改', 'Configuration text edits', 'Правки текста конфигурации'),
               expires_in_ms: expires,
               base_generation: generation,
             })
@@ -220,7 +237,15 @@
                 base_generation: generation,
                 base_path: source.path,
               });
-      app.toast(how === 'write' ? '已写进配置文件并应用' : `已临时应用${expiryLabel(expires)}`);
+      app.toast(
+        how === 'write'
+          ? tr(
+              '已写进配置文件并应用',
+              'Saved to the configuration file and applied',
+              'Записано в файл конфигурации и применено',
+            )
+          : tr('已临时应用$1', 'Applied temporarily: $1', 'Применено временно: $1', expiryLabel(expires)),
+      );
       patchFor = null;
       if (how === 'write' && written != null) {
         beforeSave = same(source, current) && r.generation !== generation ? source : null;
@@ -231,16 +256,32 @@
       }
     } catch (e) {
       if (e instanceof RpcError && [-32600, -32602, ErrorCode.Unsupported].includes(e.code)) {
-        failure = '内核不支持安全写入，请复制草稿，升级内核后重新载入。';
+        failure = tr(
+          '内核不支持安全写入，请复制草稿，升级内核后重新载入。',
+          'This core cannot save safely. Copy the draft, upgrade the core, then reload.',
+          'Ядро не поддерживает безопасную запись. Скопируйте черновик, обновите ядро и перезагрузите страницу.',
+        );
         return;
       }
       failure =
         e instanceof RpcError && e.code === ErrorCode.FileChanged
-          ? '配置文件在读入之后被别处改过，先在配置页重新读入'
+          ? tr(
+              '配置文件在读入之后被别处改过，先在配置页重新读入',
+              'The file changed on disk. Reload it under Configuration first.',
+              'Файл изменился на диске. Перечитайте его в разделе «Конфигурация».',
+            )
           : e instanceof RpcError && e.code === ErrorCode.GenerationConflict
-            ? '配置在你编辑时被改过了，先载入最新的再改'
+            ? tr(
+                '配置在你编辑时被改过了，先载入最新的再改',
+                'Configuration changed during editing. Load the latest version and edit again.',
+                'Конфигурация изменилась во время правки. Загрузите последнюю версию и повторите правку.',
+              )
             : e instanceof RpcError && e.code === ErrorCode.InvalidConfig
-              ? '内核检查没有通过，看左边标出的错误'
+              ? tr(
+                  '内核检查没有通过，看左边标出的错误',
+                  'The core rejected the changes. Check the highlighted errors.',
+                  'Ядро отклонило изменения. Проверьте отмеченные ошибки.',
+                )
               : e instanceof Error
                 ? e.message
                 : String(e);
@@ -266,129 +307,206 @@
 </script>
 
 <div class="page">
-  <PageHeader title="配置" meta={dirty ? '已修改' : ''}>
+  <PageHeader
+    title={tr('配置', 'Configuration', 'Конфигурация')}
+    meta={dirty ? tr('已修改', 'Modified', 'Изменено') : ''}
+  >
     {#snippet badges()}
       <Segmented
-        label="编辑方式"
+        label={tr('编辑方式', 'Editor mode', 'Режим редактора')}
         size="sm"
         value={view}
         onchange={(v) => router.go('config', v === 'form' ? 'form' : 'edit')}
         options={[
-          { value: 'text', label: '文本' },
-          { value: 'form', label: '表单' },
+          { value: 'text', label: tr('文本', 'Text', 'Текст') },
+          { value: 'form', label: tr('表单', 'Form', 'Форма') },
         ]}
       />
     {/snippet}
     {#snippet actions()}
-      {#if dirty}<Button variant="ghost" onclick={reload} disabled={busy || !current}>还原</Button>{/if}
-      <Button href={href('config')} variant="secondary" icon="chevron-left">返回</Button>
+      {#if dirty}<Button variant="ghost" onclick={reload} disabled={busy || !current}>
+          {tr('还原', 'Reset', 'Сбросить')}
+        </Button>{/if}
+      <Button href={href('config')} variant="secondary" icon="chevron-left">
+        {tr('返回', 'Back', 'Назад')}
+      </Button>
     {/snippet}
   </PageHeader>
 
   {#if !current && !dirty}
     <Card>
-      <p class="empty">内核没有从文件读配置，没有可以编辑的配置文件。</p>
+      <p class="empty">
+        {tr(
+          '内核没有从文件读配置，没有可以编辑的配置文件。',
+          'The core did not load a configuration file. No file is available to edit.',
+          'Ядро запущено без файла конфигурации. Нет файла для правки.',
+        )}
+      </p>
     </Card>
   {:else}
     {#if switched}
       <div class="stale" role="alert">
         <Icon name="warning" />
-        <span class="stale-text">当前配置已变。草稿属于 {base?.path}，不能将它应用到另一份配置。</span>
+        <span class="stale-text">
+          {tr(
+            '当前配置已变。草稿属于 $1，不能将它应用到另一份配置。',
+            'The active configuration changed. This draft belongs to $1 and cannot be applied to another configuration.',
+            'Текущая конфигурация изменилась. Черновик относится к $1 и неприменим к другой конфигурации.',
+            base?.path,
+          )}
+        </span>
         {#if current}
-          <Button size="sm" onclick={reload} disabled={busy}>放弃草稿并载入当前配置</Button>
+          <Button size="sm" onclick={reload} disabled={busy}>
+            {tr(
+              '放弃草稿并载入当前配置',
+              'Discard draft and load current configuration',
+              'Отбросить черновик и загрузить текущую конфигурацию',
+            )}
+          </Button>
         {/if}
       </div>
     {:else if undecided}
       <div class="stale" role="alert">
         <Icon name="warning" />
         <span class="stale-text">
-          配置文件或版本在你编辑时变了。整份写入会盖掉那边的修改，先选一种做法：
+          {tr(
+            '配置文件或版本在你编辑时变了。整份写入会盖掉那边的修改，先选一种做法：',
+            'The file or version changed during editing. Saving the full file would overwrite those changes. Choose how to proceed.',
+            'Файл или версия изменились во время правки. Полная запись затрёт чужие изменения. Выберите действие.',
+          )}
         </span>
         <span class="stale-actions">
-          <Button size="sm" onclick={reload}>载入最新的内容</Button>
+          <Button size="sm" onclick={reload}>
+            {tr('载入最新的内容', 'Load latest version', 'Загрузить последнюю версию')}
+          </Button>
           <Button size="sm" onclick={writeOnlyEdit} disabled={!!patchPlan?.unsupported.length}>
-            只写入自己的改动
+            {tr('只写入自己的改动', 'Save only my edits', 'Записать только мои изменения')}
           </Button>
         </span>
         <span class="stale-hint">
-          载入最新的内容会放弃你的修改。只写入自己的改动是把你改的部分写到最新的文件上，改动部分按内核的格式写。{patchPlan
-            ?.unsupported.length
-            ? `${patchPlan.unsupported.join('、')} 的改动没法只写改动部分，只能载入最新的再改。`
-            : ''}
+          {tr(
+            '载入最新的内容会放弃你的修改。只写入自己的改动是把你改的部分写到最新的文件上，改动部分按内核的格式写。$1',
+            'Loading the latest version discards your edits. Saving only your edits applies them to the latest file using the core’s formatting.$1',
+            'Загрузка последней версии отменит ваши изменения. При записи только ваших изменений ядро внесёт их в последний файл в своём формате.$1',
+            patchPlan?.unsupported.length
+              ? tr(
+                  '$1 的改动没法只写改动部分，只能载入最新的再改。',
+                  'Changes to $1 cannot be saved separately. Load the latest version and edit again.',
+                  'Изменения в $1 нельзя записать отдельно. Загрузите последнюю версию и повторите правку.',
+                  patchPlan.unsupported.join(tr('、', ', ', ', ')),
+                )
+              : '',
+          )}
         </span>
       </div>
     {:else if byPatch && dirty}
       <p class="stale stale-chosen" role="status">
         <Icon name="warning" />
-        配置文件在你编辑时变了，写进文件时只写你改的部分。
-        <button type="button" onclick={reload}>放弃修改，载入最新的</button>
+        {tr(
+          '配置文件在你编辑时变了，写进文件时只写你改的部分。',
+          'The configuration file changed while you were editing. Only your edits will be written.',
+          'Файл конфигурации изменился во время правки. Запишутся только ваши изменения.',
+        )}
+        <button type="button" onclick={reload}>
+          {tr('放弃修改，载入最新的', 'Discard edits and load latest', 'Отбросить изменения и обновить')}
+        </button>
       </p>
     {/if}
     <div class="split">
-      <Card flush label="配置文件">
+      <Card flush label={tr('配置文件', 'Configuration file', 'Файл конфигурации')}>
         <div class="etabs">
           <span class="path mono ellipsis">{base?.path ?? ''}</span>
           <span class="grow"></span>
           {#if problems.length}
-            <Tag tone="reject" size="xs">{problems.length} 个错误</Tag>
+            <Tag tone="reject" size="xs">
+              {plural(problems.length, '个错误', ['error', 'errors'], ['ошибка', 'ошибки', 'ошибок'])}
+            </Tag>
           {:else if checking}
-            <Tag size="xs">正在检查</Tag>
+            <Tag size="xs">{tr('正在检查', 'Checking', 'Проверка')}</Tag>
           {:else if dirty && preview}
-            <Tag tone="ok" size="xs">检查通过</Tag>
+            <Tag tone="ok" size="xs">{tr('检查通过', 'Checks passed', 'Проверка пройдена')}</Tag>
           {/if}
         </div>
         {#if view === 'text'}
           {#await Editor}
-            <p class="empty">正在载入编辑器…</p>
+            <p class="empty">{tr('正在载入编辑器…', 'Loading editor…', 'Загрузка редактора…')}</p>
           {:then mod}
             <mod.default {text} {problems} {schema} {tags} {reveal} onchange={(t: string) => (text = t)} />
           {:catch}
-            <p class="empty">编辑器载入失败，刷新页面再试</p>
+            <p class="empty">
+              {tr(
+                '编辑器载入失败，刷新页面再试',
+                'Could not load the editor. Refresh to retry.',
+                'Не удалось загрузить редактор. Обновите страницу.',
+              )}
+            </p>
           {/await}
         {:else}
           <ConfigForm bind:text {schema} catalog={app.catalog} {problems} />
         {/if}
       </Card>
 
-      <Card label="应用之前">
+      <Card label={tr('应用之前', 'Before applying', 'Перед применением')}>
         <div class="check">
-          <h2>应用之前</h2>
+          <h2>{tr('应用之前', 'Before applying', 'Перед применением')}</h2>
           <dl class="kv num">
-            <dt>检查</dt>
+            <dt>{tr('检查', 'Check', 'Проверка')}</dt>
             <dd>
               {#if !dirty}
-                <span class="muted">还没有修改</span>
+                <span class="muted">{tr('还没有修改', 'No changes yet', 'Изменений пока нет')}</span>
               {:else if problems.length}
                 <button
                   type="button"
                   class="bad"
                   onclick={() => (reveal = { offset: problems[0]?.from ?? 0 })}
                 >
-                  {problems.length} 个错误，第 {firstLine} 行
+                  {tr(
+                    '$1 个错误，第 $2 行',
+                    'Errors: $1, line $2',
+                    'Ошибок: $1, строка $2',
+                    problems.length,
+                    firstLine,
+                  )}
                 </button>
               {:else if undecided}
-                <span class="muted">请先确认当前配置</span>
+                <span class="muted">
+                  {tr(
+                    '请先确认当前配置',
+                    'Confirm the current configuration first',
+                    'Сначала подтвердите текущую конфигурацию',
+                  )}
+                </span>
               {:else if checking || !preview}
                 <span class="muted">
-                  {kernel?.failure ? `检查失败：${kernel.failure}` : '正在请内核检查…'}
+                  {kernel?.failure
+                    ? tr('检查失败：$1', 'Check failed: $1', 'Ошибка проверки: $1', kernel.failure)
+                    : tr('正在请内核检查…', 'Checking with the core…', 'Проверка в ядре…')}
                 </span>
               {:else}
-                <span class="ok">通过</span>
+                <span class="ok">{tr('通过', 'Passed', 'Успешно')}</span>
               {/if}
             </dd>
             {#if preview}
               <dt>{WORDS.added}</dt>
-              <dd>{groups.added.join('、') || '无'}</dd>
-              <dt>修改</dt>
-              <dd>{groups.modified.join('、') || '无'}</dd>
+              <dd>{groups.added.join(tr('、', ', ', ', ')) || tr('无', 'None', 'Нет')}</dd>
+              <dt>{tr('修改', 'Edit', 'Изменить')}</dt>
+              <dd>{groups.modified.join(tr('、', ', ', ', ')) || tr('无', 'None', 'Нет')}</dd>
               {#if groups.removed.length}
-                <dt>删除</dt>
-                <dd>{groups.removed.join('、')}</dd>
+                <dt>{tr('删除', 'Delete', 'Удалить')}</dt>
+                <dd>{groups.removed.join(tr('、', ', ', ', '))}</dd>
               {/if}
-              <dt>需要重建</dt>
-              <dd>{preview.rebuilt?.length ? preview.rebuilt.map((r) => r.name).join('、') : '无'}</dd>
-              <dt>受影响的连接</dt>
-              <dd>{preview.affected_flows ? `${preview.affected_flows} 条` : '无'}</dd>
+              <dt>{tr('需要重建', 'Rebuild required', 'Нужно пересоздать')}</dt>
+              <dd>
+                {preview.rebuilt?.length
+                  ? preview.rebuilt.map((r) => r.name).join(tr('、', ', ', ', '))
+                  : tr('无', 'None', 'Нет')}
+              </dd>
+              <dt>{tr('受影响的连接', 'Affected connections', 'Затронутые подключения')}</dt>
+              <dd>
+                {preview.affected_flows
+                  ? tr('$1 条', '$1', '$1', preview.affected_flows)
+                  : tr('无', 'None', 'Нет')}
+              </dd>
             {/if}
           </dl>
           {#if problems.length}
@@ -397,12 +515,16 @@
                 <li>
                   <button type="button" onclick={() => (reveal = { offset: p.from })}>
                     <span class="num">{lineNumber(p.line)}</span>
-                    {p.source === 'kernel' ? `内核：${p.message}` : p.message}
+                    {p.source === 'kernel' ? tr('内核：$1', 'Core: $1', 'Ядро: $1', p.message) : p.message}
                     {#if p.message.includes(PLACEHOLDER)}
                       <span class="explain">
-                        这个隐去的值在当前配置里找不到原来的值（改了用户名、规则集的 tag
-                        或地址，或者是新加的）：要写真实的值，密码哈希用
-                        <code>rivulet passwd</code> 生成。
+                        {tr(
+                          '这个隐去的值在当前配置里找不到原来的值（改了用户名、规则集的 tag 或地址，或者是新加的）：要写真实的值，密码哈希用',
+                          'The original value is unavailable. The username, rule set tag or address changed, or this is a new field. Enter the actual value. Generate a password hash with',
+                          'Исходное значение скрытого поля недоступно. Изменилось имя пользователя, тег или адрес набора правил либо поле новое. Введите настоящее значение. Для хеша пароля используйте',
+                        )}
+                        <code>rivulet passwd</code>
+                        {tr('生成。', '.', '.')}
                       </span>
                     {/if}
                   </button>
@@ -412,9 +534,13 @@
           {/if}
           {#if placeholders}
             <p class="note">
-              文本里的 <code>"(redacted)"</code> 和 <code>?(redacted)</code>
-              是内核隐去的值（账号的密码哈希、规则集地址里的参数）。原样留着，写入时内核会换回原来的值；改了账号的用户名、规则集的
-              tag 或地址时，原来的值对不上，要写真实的值。
+              {tr('文本里的', 'In this text,', 'В тексте')} <code>"(redacted)"</code>
+              {tr('和', 'and', 'и')} <code>?(redacted)</code>
+              {tr(
+                '是内核隐去的值（账号的密码哈希、规则集地址里的参数）。原样留着，写入时内核会换回原来的值；改了账号的用户名、规则集的 tag 或地址时，原来的值对不上，要写真实的值。',
+                'are redacted password hashes and rule set URL parameters. Leave them unchanged to restore the originals when saving. If you change the username, rule set tag or URL, enter the actual values.',
+                'скрывают хеши паролей и параметры адресов наборов правил. Оставьте их как есть, чтобы при записи восстановить исходные значения. При смене имени пользователя, тега или адреса набора правил введите настоящие значения.',
+              )}
             </p>
           {/if}
           {#if dirty && (noOverlay || noPatchWrite)}
@@ -423,7 +549,13 @@
           {#if dirty && !undecided && kernel?.file != null && base !== null}
             <ConfigDiff before={current?.text ?? base.text} after={kernel.file} context={2} />
             {#if reformatted}
-              <p class="hint">改动的部分按内核的格式写回：你在改动的组件或规则里新写的注释不会保留。</p>
+              <p class="hint">
+                {tr(
+                  '改动的部分按内核的格式写回：你在改动的组件或规则里新写的注释不会保留。',
+                  'The core formats changed sections. New comments inside modified components or rules will be lost.',
+                  'Ядро форматирует изменённые разделы. Новые комментарии в изменённых компонентах и правилах не сохранятся.',
+                )}
+              </p>
             {/if}
           {/if}
           {#if failure}<p class="warn" role="alert">{failure}</p>{/if}
@@ -432,7 +564,7 @@
               onclick={() => apply('overlay')}
               disabled={busy || blocked || !!noOverlay || !app.can('overlay.add')}
             >
-              临时应用
+              {tr('临时应用', 'Apply temporarily', 'Применить временно')}
             </Button>
             <ExpirySelect bind:value={expires} disabled={busy || blocked || !!noOverlay} />
             <span class="grow"></span>
@@ -446,13 +578,22 @@
                 !canWrite ||
                 !app.can('config.write')}
             >
-              写进配置文件并应用
+              {tr('写进配置文件并应用', 'Save to file and apply', 'Записать в файл и применить')}
             </Button>
           </div>
           <span class="hint">
-            写进文件时文本原样保存，注释、缩进和字段顺序都是你写的样子。临时应用不写进文件，到时间自动撤销。{problems.length
-              ? '修好错误之后才能应用。'
-              : ''}
+            {tr(
+              '写进文件时文本原样保存，注释、缩进和字段顺序都是你写的样子。临时应用不写进文件，到时间自动撤销。$1',
+              'Saving to the file preserves all text, comments, indentation and field order. Temporary changes do not modify the file and expire automatically.$1',
+              'При записи сохраняются текст, комментарии, отступы и порядок полей. Временные изменения не затрагивают файл и отменяются автоматически.$1',
+              problems.length
+                ? tr(
+                    '修好错误之后才能应用。',
+                    'Fix the errors before applying.',
+                    'Перед применением исправьте ошибки.',
+                  )
+                : '',
+            )}
           </span>
         </div>
       </Card>

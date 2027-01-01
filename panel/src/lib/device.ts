@@ -1,3 +1,4 @@
+import { tr } from './locale';
 // This device's settings (`device.get`): the local proxy, TUN, the endpoints' identities on
 // this machine, and the control section the panel may only read. Forms come from the
 // configuration schema's `$defs/device`; an endpoint setting says which types it applies to
@@ -84,7 +85,7 @@ export function shownValue(
   value: unknown,
 ): { value: unknown; placeholder: string | undefined } {
   return name === 'listen_port' && value === 0
-    ? { value: undefined, placeholder: '自动' }
+    ? { value: undefined, placeholder: tr('自动', 'Automatic', 'Авто') }
     : { value, placeholder: undefined };
 }
 
@@ -169,10 +170,10 @@ export interface PanelFacts {
 }
 
 function duration(s: number): string {
-  if (s % 86_400 === 0) return `${s / 86_400} 天`;
-  if (s % 3600 === 0) return `${s / 3600} 小时`;
-  if (s % 60 === 0) return `${s / 60} 分钟`;
-  return `${s} 秒`;
+  if (s % 86_400 === 0) return tr('$1 天', '$1 d', '$1 дн.', s / 86_400);
+  if (s % 3600 === 0) return tr('$1 小时', '$1 h', '$1 ч', s / 3600);
+  if (s % 60 === 0) return tr('$1 分钟', '$1 min', '$1 мин', s / 60);
+  return tr('$1 秒', '$1 s', '$1 с', s);
 }
 
 /** What the control section says about the panel, read only. */

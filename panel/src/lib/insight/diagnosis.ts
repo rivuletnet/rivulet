@@ -12,7 +12,7 @@ import type {
 import { captureLabel, captureLook } from '../capture';
 import { ms } from '../format';
 import { reasonText } from '../reasons';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { bare } from '../words';
 import { legName } from './problems';
 

@@ -58,7 +58,7 @@
   <h2>
     {title}
     {#if all}<a class="num" href={all}>
-        {tr('全部$1', 'All: $1', 'Все: $1', count ? ` ${count}` : '')}<Icon name="chevron-right" size={14} />
+        {tr('全部$1', 'All$1', 'Все$1', count ? ` ${count}` : '')}<Icon name="chevron-right" size={14} />
       </a>{/if}
   </h2>
 {/snippet}
@@ -160,6 +160,7 @@
   }
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;

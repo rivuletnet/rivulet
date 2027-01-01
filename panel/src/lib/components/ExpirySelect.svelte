@@ -1,17 +1,22 @@
 <script lang="ts" module>
+  import { tr } from '../locale';
+
   /** How long a temporary modification lasts by default. */
   export const DEFAULT_EXPIRY = 3_600_000;
 
   const CHOICES: [number | null, string][] = [
-    [30 * 60_000, '30 分钟'],
-    [3_600_000, '1 小时'],
-    [24 * 3_600_000, '1 天'],
-    [null, '直到撤销'],
+    [30 * 60_000, tr('30 分钟', '30 min', '30 мин')],
+    [3_600_000, tr('1 小时', '1 hr', '1 ч')],
+    [24 * 3_600_000, tr('1 天', '1 day', '1 день')],
+    [null, tr('直到撤销', 'Until undone', 'До отмены')],
   ];
 
   /** `1 小时`, `直到撤销`: for buttons and messages. */
   export function expiryLabel(ms: number | null): string {
-    return CHOICES.find(([v]) => v === ms)?.[1] ?? `${Math.round((ms ?? 0) / 60_000)} 分钟`;
+    return (
+      CHOICES.find(([v]) => v === ms)?.[1] ??
+      tr('$1 分钟', '$1 min', '$1 мин', Math.round((ms ?? 0) / 60_000))
+    );
   }
 </script>
 
@@ -25,7 +30,7 @@
 </script>
 
 <label class="expiry">
-  <span class="sr-only">临时应用多久</span>
+  <span class="sr-only">{tr('临时应用多久', 'Apply temporarily for', 'Срок действия')}</span>
   <select
     value={String(value)}
     {disabled}

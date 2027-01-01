@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { countChanges, diffLines, hunks } from '../diff';
 
   interface Props {
@@ -13,20 +15,40 @@
   let counts = $derived(countChanges(lines));
 </script>
 
-<div class="diff mono" role="region" aria-label="配置差异：新增 {counts.added} 行，删除 {counts.removed} 行">
+<div
+  class="diff mono"
+  role="region"
+  aria-label={tr(
+    '配置差异：新增 $1 行，删除 $2 行',
+    'Configuration diff: added lines: $1, removed lines: $2',
+    'Изменения конфигурации: добавлено строк: $1, удалено: $2',
+    counts.added,
+    counts.removed,
+  )}
+>
   {#if parts.length === 0}
-    <p class="none">配置文件的内容没有变化</p>
+    <p class="none">
+      {tr('配置文件的内容没有变化', 'Configuration file unchanged', 'Файл конфигурации не изменён')}
+    </p>
   {/if}
   {#each parts as h, hi (hi)}
     {#if h.skippedBefore > 0}
-      <div class="skip num">⋯ {h.skippedBefore} 行未改动</div>
+      <div class="skip num">
+        {tr('⋯ $1 行未改动', '⋯ Unchanged lines: $1', '⋯ Строк без изменений: $1', h.skippedBefore)}
+      </div>
     {/if}
     {#each h.lines as l, li (li)}
       <div class="line {l.kind}">
         <span class="ln num" aria-hidden="true">{l.old ?? ''}</span>
         <span class="ln num" aria-hidden="true">{l.new ?? ''}</span>
         <span class="sign" aria-hidden="true">{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ''}</span>
-        <span class="sr-only">{l.kind === 'add' ? '新增：' : l.kind === 'del' ? '删除：' : ''}</span>
+        <span class="sr-only">
+          {l.kind === 'add'
+            ? tr('新增：', 'Added: ', 'Добавлено: ')
+            : l.kind === 'del'
+              ? tr('删除：', 'Removed: ', 'Удалено: ')
+              : ''}
+        </span>
         <span class="code">{l.text}</span>
       </div>
     {/each}

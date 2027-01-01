@@ -252,7 +252,7 @@ export type Span = 'day' | 'days';
 const LENGTH: Record<Span, number> = { day: DAY, days: 10 * DAY };
 export const SPANS: readonly { value: Span; label: string }[] = [
   { value: 'day', label: tr('24 小时', '24 hours', '24 часа') },
-  { value: 'days', label: '10 天' },
+  { value: 'days', label: tr('10 天', '10 days', '10 дней') },
 ];
 /** Quarter hours, or three hours at a time. */
 const BARS: Record<Span, number> = { day: 96, days: 80 };
@@ -617,7 +617,7 @@ export class SubjectReport {
     const { app } = this.insight;
     const done = await app.run(
       () => app.kernel.rpc.call('selector.select', { group, member: to }),
-      `切换 ${group} 失败`,
+      tr('切换 $1 失败', 'Could not switch $1', 'Не удалось переключить $1', group),
     );
     if (done === undefined) return;
     if (app.runtime) app.runtime.selectors[group] = to;

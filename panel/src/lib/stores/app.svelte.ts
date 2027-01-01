@@ -56,7 +56,8 @@ import {
   when,
   type Names,
 } from '../conclusions';
-import * as text from '../text.gen';
+import * as text from '../text';
+import { loadSchemaText } from '../schema';
 import { WORDS } from '../words';
 import { applyUpdate } from '../tailscale';
 import { captureActivity, type CaptureWay } from '../capture';
@@ -565,10 +566,12 @@ export class AppState {
   private schemaRequest: Promise<unknown> | null = null;
   /** The configuration's JSON Schema (`config.schema`), asked once per page. */
   schema(): Promise<unknown> {
-    this.schemaRequest ??= this.kernel.rpc.call('config.schema', {}).catch((e: unknown) => {
-      this.schemaRequest = null;
-      throw e;
-    });
+    this.schemaRequest ??= Promise.all([this.kernel.rpc.call('config.schema', {}), loadSchemaText()])
+      .then(([schema]) => schema)
+      .catch((e: unknown) => {
+        this.schemaRequest = null;
+        throw e;
+      });
     return this.schemaRequest;
   }
 

@@ -1,6 +1,6 @@
 // How the hosts that some connections went to are doing, by the rule the kernel tells at
 // `FlowTiming.failed_stage`: a host tried many times is one, and one that works again none.
-import * as text from '../text.gen';
+import * as text from '../text';
 import { legName } from './problems';
 import { UNKNOWN_PROCESS, type Point, type Row } from './rows';
 

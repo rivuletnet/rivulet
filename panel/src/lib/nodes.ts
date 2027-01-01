@@ -3,7 +3,7 @@ import { tr } from './locale';
 import type { Flow, LatencyErrorKind, LatencyResult } from './api/schema.gen';
 import type { DotTone } from './components/Dot.svelte';
 import { ago, timeOfDay } from './format';
-import * as text from './text.gen';
+import * as text from './text';
 import { bare, latencyStage } from './words';
 
 /** Flows per selector group they went through (`RouteSummary.selectors`), nested groups included. */
@@ -48,7 +48,7 @@ const ERROR_LABELS: Record<LatencyErrorKind, string> = {
   blocked: bare('latency.blocked'),
 };
 
-const ms = (n: number) => (n < 1 ? '<1 ms' : `${n} ms`);
+const ms = (n: number) => `${n < 1 ? '<1' : n} ${tr('ms', 'ms', 'мс')}`;
 
 /** `42 ms`, `<1 ms` (milliseconds are rounded down, so 0 is a real result), or the failure. */
 export function latencyText(r: LatencyResult | undefined): string {
@@ -73,7 +73,7 @@ export function latencyStages(r: LatencyResult | undefined): string {
   const s = r?.segments;
   if (!s) return '';
   const parts = STAGES.flatMap(([key, label]) => (s[key] == null ? [] : [`${label} ${s[key]}`]));
-  return parts.length ? `${parts.join(' · ')} ms` : '';
+  return parts.length ? `${parts.join(' · ')} ${tr('ms', 'ms', 'мс')}` : '';
 }
 
 /**

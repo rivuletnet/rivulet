@@ -1,3 +1,4 @@
+import { tr } from '../locale';
 // The configuration text editor: CodeMirror 6 with only the modules it uses, JSONC
 // highlighting from a small stream tokenizer, and completion, hover help and error marks
 // driven by the kernel's JSON Schema. Loaded on demand; the rest of the panel never
@@ -161,7 +162,11 @@ const placeholderMarks = new MatchDecorator({
   decoration: Decoration.mark({
     class: 'cm-hidden-value',
     attributes: {
-      title: '内核隐去的值：原样留着，写入时换回原来的值；改了用户名、规则集的 tag 或地址就要写真实的值',
+      title: tr(
+        '内核隐去的值：原样留着，写入时换回原来的值；改了用户名、规则集的 tag 或地址就要写真实的值',
+        'Redacted by the core. Leave unchanged to restore the original value when saving. If you change the username, rule set tag or address, enter the actual value.',
+        'Ядро скрыло значение. Оставьте как есть для восстановления при записи. При изменении имени пользователя, тега или адреса набора правил введите настоящее значение.',
+      ),
     },
   }),
 });
@@ -231,7 +236,7 @@ function completions(ctx: EditorContext) {
       const fields = schema.fields(at.path, doc).filter((f) => !present.has(f.name) || f.name === current);
       const options: Completion[] = fields.map((f) => ({
         label: f.name,
-        detail: f.required ? '必填' : undefined,
+        detail: f.required ? tr('必填', 'Required', 'Обязательно') : undefined,
         info: plain(f.description) || undefined,
         apply: applyKey(f.name),
         boost: f.required ? 1 : 0,
@@ -248,7 +253,11 @@ function completions(ctx: EditorContext) {
       for (const t of ctx.tags()[ref])
         values.push({
           label: JSON.stringify(t),
-          detail: { outbounds: '出口', ruleSets: WORDS.ruleSet, inbounds: '入站' }[ref],
+          detail: {
+            outbounds: tr('出口', 'Outbounds', 'Выходы'),
+            ruleSets: WORDS.ruleSet,
+            inbounds: tr('入站', 'Inbound', 'Вход'),
+          }[ref],
         });
     }
     if (!values.length) return null;

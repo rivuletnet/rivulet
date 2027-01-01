@@ -5,7 +5,7 @@ import { tr } from './locale';
 import type { GroupStatus, GroupSwitch, RuntimeState, SubscriptionNode } from './api/schema.gen';
 import { ago } from './format';
 import { phrase } from './reasons';
-import * as text from './text.gen';
+import * as text from './text';
 
 const GROUP_RECOVERED = text.word['group_switch_reason.recovered'] ?? 'recovered';
 

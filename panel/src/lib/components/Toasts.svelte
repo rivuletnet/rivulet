@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tr } from '../locale';
+
   import { useApp } from '../stores/context';
   import { router } from '../stores/router.svelte';
   import Icon from './Icon.svelte';
@@ -18,7 +20,7 @@
             if (!router.guard?.(() => void app.undo(t))) void app.undo(t);
           }}
         >
-          撤销
+          {tr('撤销', 'Undo', 'Отменить')}
         </button>
       {/if}
     </div>

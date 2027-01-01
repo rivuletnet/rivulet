@@ -1,7 +1,7 @@
 import { tr } from '../locale';
 // The problems the kernel found, in words, and where they stand on the chart of a day.
 import { ms as latency, timeOfDay } from '../format';
-import * as text from '../text.gen';
+import * as text from '../text';
 import { WORDS } from '../words';
 import type {
   InsightBar,
