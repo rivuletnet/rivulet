@@ -89,6 +89,8 @@ Tsubasa 默认通过 UDP 连接服务器。Rivulet 使用 `tsubasa-tun` 构建�
 
 省略时，服务端支持可靠流就用它转发 TCP，否则用 IP 包。`true` 要求服务端支持可靠流，`false` 只用 IP 包。UDP 始终使用 IP 包。
 
+在 Linux x86_64 上，Rivulet 与官方服务端 314.03、314.67 和 314.72 均通过了 TCP 自动协商、可靠流、IP 包和 UDP 转发测试。强制使用可靠流时，如果服务端没有开启 `-streams`，TCP 连接会失败。
+
 ### 通用参数
 
 另有 `name`、`server`，见[通用参数](common.md)。不支持 `detour`。
