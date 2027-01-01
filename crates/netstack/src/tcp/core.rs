@@ -281,11 +281,14 @@ pub(crate) enum TcpDrop {
 impl TcpCore {
     pub(crate) fn new(
         config: TcpConfig,
-        em: Emitter,
+        mut em: Emitter,
         counters: Arc<Counters>,
         waker: Arc<dyn handoff::LoopWake>,
         mailbox_capacity: usize,
     ) -> Self {
+        if let Some(mtu) = config.segment_mtu {
+            em.mtu = em.mtu.min(mtu);
+        }
         let (data_tx, data_rx) = handoff::mailbox(mailbox_capacity, waker.clone());
         let (control_tx, control_rx) = handoff::mailbox_unbounded(waker);
         let global = Arc::new(TcpGlobal {

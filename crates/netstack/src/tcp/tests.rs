@@ -2098,6 +2098,40 @@ mod active {
     }
 
     #[test]
+    fn negotiated_mss_fits_tunnel_frames_and_the_device() {
+        for (client, server, limit, expected) in [
+            ("10.0.0.2:40000", "192.0.2.1:443", 1178, 1138),
+            ("[2001:db8::2]:40000", "[2001:db8::1]:443", 1178, 1118),
+            ("10.0.0.2:40000", "192.0.2.1:443", 1600, 1340),
+        ] {
+            let mut t = T::with(
+                TcpConfig {
+                    segment_mtu: Some(limit),
+                    ..TcpConfig::default()
+                },
+                OffloadCaps::default(),
+                1380,
+                client,
+                server,
+            );
+            let (mut connect, syn) = dial(&mut t);
+            assert_eq!(syn.mss, Some(expected));
+            let mut reply = Seg::new(IRS, S1, SYN | ACK).ts(77, syn.ts.unwrap().0);
+            reply.mss = Some(1460);
+            t.send(reply);
+            t.one();
+            let Poll::Ready(Ok(mut d)) = poll_connect(&mut connect) else {
+                panic!("not established")
+            };
+            send(&mut t, &mut d, &[1; 4000]);
+            t.step();
+            let sent = t.out();
+            assert_eq!(sent[0].payload.len(), usize::from(expected) - 12);
+            assert!(sent.iter().all(|s| s.len <= limit.min(1380)));
+        }
+    }
+
+    #[test]
     fn active_upload_spaces_bursts_without_holding_acks() {
         for gso in [false, true] {
             let mut caps = OffloadCaps::default();

@@ -19,6 +19,9 @@ const FRAG_HEADER: usize = 13;
 const SOURCE_HEADER: usize = 7;
 const REPAIR_HEADER: usize = 13;
 
+/// Keep a full TCP segment in one data frame, even with repair enabled.
+pub(super) const TCP_MTU: usize = MAX_FRAME - REPAIR_HEADER - 2 - DATA_HEADER;
+
 pub(crate) struct Frames {
     sequence: u32,
     pub(super) compact: bool,

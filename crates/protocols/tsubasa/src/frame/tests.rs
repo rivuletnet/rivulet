@@ -1,6 +1,24 @@
 use super::*;
 
 #[test]
+fn tcp_packets_fit_one_source_frame_with_or_without_repair() {
+    for fec in [false, true] {
+        let mut tx = Frames::new(fec);
+        let mut rx = Frames::new(fec);
+        let packet = vec![0x45; TCP_MTU];
+        let frames = tx.send(&packet);
+        assert_eq!(frames.len(), 1);
+        assert_eq!(rx.receive(&frames[0]), [packet]);
+        assert!(
+            frames
+                .iter()
+                .chain(tx.flush().iter())
+                .all(|f| f.len() <= MAX_FRAME)
+        );
+    }
+}
+
+#[test]
 fn plain_frames_reassemble_out_of_order_and_ignore_padding() {
     let mut tx = Frames::new(false);
     tx.set_loss(Some(1000));
