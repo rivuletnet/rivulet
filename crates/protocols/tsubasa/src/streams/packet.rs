@@ -1,4 +1,4 @@
-//! Long-form stream packets. Validate both sections before applying either.
+//! Reliable stream packets. Validate both sections before applying either.
 use std::collections::BTreeSet;
 
 pub(super) fn put(out: &mut Vec<u8>, mut value: u64) {
@@ -54,6 +54,8 @@ pub(super) struct Ack {
 }
 pub(super) struct Packet<'a> {
     pub ack: Option<Ack>,
+    pub gone: bool,
+    pub priority: bool,
     pub number: u64,
     pub floor: u64,
     first: Option<Event<'a>>,
@@ -79,6 +81,8 @@ impl<'a> Packet<'a> {
 
 pub(super) struct Repair<'a> {
     pub first: u64,
+    pub whole: bool,
+    pub priority: bool,
     pub span: u64,
     pub count: usize,
     pub seed: u32,
@@ -86,11 +90,7 @@ pub(super) struct Repair<'a> {
 }
 const MAX: u64 = (1 << 62) - 1;
 
-fn report(bytes: &[u8]) -> Option<Ack> {
-    let mut c = Cursor(bytes);
-    if c.byte()? != 13 {
-        return None;
-    }
+fn tally(c: &mut Cursor<'_>) -> Option<Ack> {
     let last = c.number()?;
     if last > MAX {
         return None;
@@ -130,7 +130,7 @@ fn report(bytes: &[u8]) -> Option<Ack> {
         // number of original members. It is not a receipt bitmap.
         stripes.push((first, state as u16));
     }
-    c.0.is_empty().then_some(Ack {
+    Some(Ack {
         last,
         next,
         truncated: count & 1 != 0,
@@ -146,16 +146,109 @@ fn report(bytes: &[u8]) -> Option<Ack> {
     })
 }
 
-pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
+fn reports(bytes: &[u8], short: bool, priority: bool) -> Option<(Option<Ack>, bool)> {
     let mut c = Cursor(bytes);
-    let ack = if c.0.first() == Some(&0) {
-        c.byte()?;
-        Some(report(c.blob()?)?)
+    let mut ack = None;
+    let mut gone = false;
+    if bytes.is_empty() {
+        return None;
+    }
+    while !c.0.is_empty() {
+        match c.byte()? {
+            13 if ack.is_none() => ack = Some(tally(&mut c)?),
+            15 => gone = true,
+            0x12 if priority && c.number()? <= 1000 => (),
+            0x13 if short => {
+                // We use the conservative global settlement boundary. A
+                // per-path boundary cannot establish a gap on other paths.
+                let last = ack.as_ref()?.last;
+                let count = c.number()?;
+                if count > 16 {
+                    return None;
+                }
+                for _ in 0..count {
+                    if c.byte()? >= 16 || c.number()? > last + 1 {
+                        return None;
+                    }
+                }
+            }
+            0x15 if short => (), // COPY shares the original packet number.
+            _ => return None,
+        }
+    }
+    Some((ack, gone))
+}
+
+fn repair<'a>(c: &mut Cursor<'a>, n: u64, kind: u8) -> Option<Repair<'a>> {
+    let (first, span, count, seed, data, whole, priority) = if kind >= 0x1c {
+        let &[a, b, d, e, f, k, h, l] = c.take(8)?.first_chunk()?;
+        let back = u32::from_be_bytes([0, a, b, d]);
+        let first = n.checked_sub(u64::from(back))?;
+        let span = u64::from(u16::from_be_bytes([e, f]));
+        let seed = crate::coding::repair_seed(0, u16::from_be_bytes([h, l]));
+        (
+            first,
+            span,
+            u64::from(k) + 1,
+            seed,
+            c.take(c.0.len())?,
+            kind & 1 != 0,
+            kind & 2 != 0,
+        )
     } else {
-        None
+        let first = c.number()?;
+        let span = c.number()?;
+        let k = c.number()?;
+        let seed = u32::from_be_bytes(c.take(4)?.try_into().ok()?);
+        let priority = kind == 0x11;
+        let whole = kind == 0x14 || (priority && k & 1 != 0);
+        (
+            first,
+            span,
+            if priority { k >> 1 } else { k },
+            seed,
+            c.blob()?,
+            whole,
+            priority,
+        )
+    };
+    if first == 0
+        || first >= n
+        || span >= 1024
+        || first + span >= n
+        || !(1..=256).contains(&count)
+        || count > span + 1
+        || data.is_empty()
+    {
+        return None;
+    }
+    Some(Repair {
+        first,
+        span,
+        count: count as usize,
+        seed,
+        data,
+        whole,
+        priority,
+    })
+}
+
+pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
+    decode(bytes, true, true)
+}
+
+pub(super) fn decode(bytes: &[u8], short: bool, priority: bool) -> Option<Packet<'_>> {
+    let mut c = Cursor(bytes);
+    let (ack, gone) = if c.0.first() == Some(&0) {
+        c.byte()?;
+        reports(c.blob()?, short, priority)?
+    } else {
+        (None, false)
     };
     let mut p = Packet {
         ack,
+        gone,
+        priority: false,
         number: 0,
         floor: 0,
         first: None,
@@ -165,7 +258,7 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
         numbered: c.0,
     };
     if c.0.is_empty() {
-        return p.ack.is_some().then_some(p);
+        return (p.ack.is_some() || p.gone).then_some(p);
     }
     let n = c.number()?;
     let d = c.number()?;
@@ -190,36 +283,35 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Packet<'_>> {
                 c.byte()?;
             }
             6 => (),
-            7 if p.repair.is_none() => {
-                let first = c.number()?;
-                let span = c.number()?;
-                let count = c.number()?;
-                if first == 0
-                    || first >= n
-                    || span >= 1024
-                    || !(1..=256).contains(&count)
-                    || count > span + 1
-                {
+            kind @ (7 | 0x11 | 0x14 | 0x1c..=0x1f)
+                if p.repair.is_none() && (kind == 7 || short || (priority && kind == 0x11)) =>
+            {
+                p.repair = Some(repair(&mut c, n, kind)?);
+            }
+            kind @ 0x18..=0x1b if short && p.member.is_none() => {
+                let id = c.number()?;
+                let offset = c.number()?;
+                let (data, &[index, hi, lo]) = c.0.split_last_chunk::<3>()?;
+                let back = u64::from(u16::from_be_bytes([hi, lo]));
+                if back > d || back >= 1024 || u64::from(index) > back {
                     return None;
                 }
-                let seed = u32::from_be_bytes(c.take(4)?.try_into().ok()?);
-                p.repair = Some(Repair {
-                    first,
-                    span,
-                    count: count as usize,
-                    seed,
-                    data: c.blob()?,
-                });
+                offset.checked_add(data.len() as u64)?;
+                p.push(Event::Data(id, offset, data, kind & 1 != 0));
+                p.member = Some((n - back, usize::from(index)));
+                p.priority = kind & 2 != 0;
+                c.0 = &[];
             }
             9 => {
                 c.number()?;
                 c.number()?;
                 c.number()?;
             }
-            11 if p.member.is_none() => {
+            kind @ (11 | 0x10) if p.member.is_none() && (kind == 11 || priority) => {
+                p.priority = kind == 0x10;
                 let index = c.number()?;
                 let back = c.number()?;
-                if index >= 256 || back > 1023 || back > d || index > back {
+                if !c.0.is_empty() || index >= 256 || back > 1023 || back > d || index > back {
                     return None;
                 }
                 p.member = Some((n - back, index as usize));
@@ -298,4 +390,37 @@ impl Received {
         out[1..3].copy_from_slice(&size.to_be_bytes());
         out
     }
+}
+
+// Shrink an outgoing, single-DATA packet in place. The payload stays at its
+// original address. A retry starts from the retained canonical long encoding.
+pub(super) fn compact(bytes: &mut [u8]) -> Option<usize> {
+    let mut c = Cursor(bytes);
+    if c.number()? == 0 {
+        return None;
+    }
+    c.number()?;
+    let kind = bytes.len() - c.0.len();
+    if c.byte()? != 1 {
+        return None;
+    }
+    let fin = c.byte()?;
+    c.number()?;
+    c.number()?;
+    let length = bytes.len() - c.0.len();
+    let size = usize::try_from(c.number()?).ok()?;
+    let payload = bytes.len() - c.0.len();
+    c.take(size)?;
+    let &[11, index, distance] = c.0 else {
+        return None;
+    };
+    if distance >= 128 || index >= 128 {
+        return None;
+    }
+    let skip = 1 + payload - length;
+    bytes.copy_within(kind + 2..length, kind + skip + 1);
+    bytes.copy_within(..kind, skip);
+    bytes[kind + skip] = 0x18 | (fin & 1);
+    bytes[payload + size..].copy_from_slice(&[index, 0, distance]);
+    Some(skip)
 }

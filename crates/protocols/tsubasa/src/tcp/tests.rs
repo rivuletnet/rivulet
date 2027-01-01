@@ -16,6 +16,7 @@ fn pair(capacity: usize) -> (Tcp, DuplexStream) {
         pool,
         &Psk(Zeroizing::new([0; 32])),
         [1, 2, 3, 4],
+        12,
     )
     .unwrap();
     (tcp, peer)
@@ -146,7 +147,7 @@ async fn cancelling_a_backpressured_send_does_not_put_it_on_the_wire() {
         tcp.send(&packet()).await.unwrap();
     }
     let mut cancelled = packet();
-    cancelled[HEADER] ^= 1;
+    cancelled[12] ^= 1;
     {
         let mut next = pin!(tcp.send(&cancelled));
         assert!(
@@ -216,4 +217,38 @@ async fn dropping_tcp_stops_a_blocked_writer() {
         .unwrap()
         .unwrap();
     assert!(rest.len() < wire().len() - 1);
+}
+
+#[tokio::test]
+async fn coalesced_short_records_keep_independent_masks() {
+    let pool = BufPool::new(64 << 10);
+    let (io, mut peer) = duplex(4096);
+    let mut tcp = Tcp::new(
+        compat::from_tokio(io, pool.clone()),
+        pool,
+        &Psk(Zeroizing::new([0; 32])),
+        [1, 2, 3, 4],
+        8,
+    )
+    .unwrap();
+    let mut short = packet();
+    short.drain(5..9);
+    tcp.send(&short).await.unwrap();
+    let mut record = vec![0; 30];
+    peer.read_exact(&mut record).await.unwrap();
+    assert_eq!(
+        record[..13],
+        [
+            23, 3, 3, 0, 25, 0x90, 0xbb, 0x91, 0x04, 0x8f, 0x24, 0xaf, 0x31
+        ]
+    );
+    assert_eq!(&record[13..], &short[8..]);
+    peer.write_all(&[wire(), record.clone(), record].concat())
+        .await
+        .unwrap();
+    let mut buf = [0; 64];
+    for _ in 0..2 {
+        let n = tcp.recv(&mut buf).await.unwrap();
+        assert_eq!(&buf[..n], short);
+    }
 }

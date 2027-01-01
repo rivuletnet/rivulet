@@ -1,4 +1,4 @@
-//! Tsubasa v2 QUIC carrier (§8), first connection, single path, long data header.
+//! Tsubasa v2 QUIC carrier (§8), first connection, single path.
 use crate::crypto::{Hybrid, Psk, Session};
 use rivulet_tls::{
     crypto::{AesBlock, hmac_sha256, random, random_u64},
@@ -22,7 +22,6 @@ use initial::Keys;
 use response::Responses;
 
 pub(super) const SIZE: usize = 1250;
-const HEADER: usize = 12;
 
 fn invalid() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid Tsubasa QUIC packet")
@@ -40,24 +39,28 @@ fn aes(psk: &Psk, info: &[&[u8]]) -> io::Result<AesBlock> {
 }
 
 pub(crate) struct Look {
+    header: usize,
     cid: [u8; 8],
     hp: Box<AesBlock>,
 }
 
 impl Look {
-    fn new(psk: &Psk, id: [u8; 4]) -> io::Result<Self> {
+    fn new(psk: &Psk, id: [u8; 4], header: usize) -> io::Result<Self> {
         let mut block = [0; 16];
         block[..4].copy_from_slice(&id);
         // Single path: path number and the remaining eleven bytes are zero.
         aes(psk, &[b"tsubasa quic data cid v1"])?.encrypt_block(&mut block);
         Ok(Self {
+            header,
             cid: *block.first_chunk().unwrap(),
             hp: Box::new(aes(psk, &[b"tsubasa quic data hp v1"])?),
         })
     }
 
     fn mask(&self, packet: &mut [u8]) -> io::Result<()> {
-        let (header, sealed) = packet.split_at_mut_checked(HEADER).ok_or_else(invalid)?;
+        let (header, sealed) = packet
+            .split_at_mut_checked(self.header)
+            .ok_or_else(invalid)?;
         let mut sample = *sealed.first_chunk().ok_or_else(invalid)?;
         self.hp.encrypt_block(&mut sample);
         for (byte, mask) in header.iter_mut().zip(sample) {
@@ -126,7 +129,7 @@ pub(crate) async fn handshake(
             };
             // The Initial's source CID is public. Derive the same CID from
             // the authenticated session ID instead of trusting the wire.
-            let look = Look::new(psk, session.id())?;
+            let look = Look::new(psk, session.id(), session.header_len())?;
             socket
                 .send(&client.seal(&look.cid, pn, &initial::ack(ack))?)
                 .await?;

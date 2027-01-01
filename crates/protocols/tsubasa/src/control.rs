@@ -131,7 +131,8 @@ impl Control {
     ) -> Option<(&'a [u8], Option<Vec<u8>>)> {
         self.reports.clear();
         let ty = *buf.first()?;
-        if ty & 0x3f == 15 && self.wanted_version.is_none() {
+        let stream = matches!(ty & 0x3f, 15 | 0x13);
+        if stream && self.wanted_version.is_none() {
             self.interval = Some(Duration::from_millis(250));
         }
         let (body, fields) = if ty & FIELDS != 0 {
@@ -206,9 +207,9 @@ impl Control {
         stats.record(&packet);
         // Ordinary STREAM receipts are cumulative within one read burst.
         // Explicit probes and control fields still get an immediate response.
-        stats.stream |= body[0] == 15;
+        stats.stream |= stream;
         let report = ty & REPORT != 0
-            || (body[0] == 15 && !seen.is_empty())
+            || (stream && !seen.is_empty())
             || (body[0] != 0 && self.interval.is_some_and(|i| stats.due(i, packet.now)));
         if !report && seen.is_empty() {
             return Some((body, None));
@@ -267,6 +268,7 @@ pub(super) struct Report {
     pub(super) short: bool,
     pub(super) counter: u64,
     pub(super) packets: u64,
+    pub(super) bytes: u32,
     pub(super) held: Duration,
 }
 
@@ -284,6 +286,7 @@ impl Report {
                 short: true,
                 counter: read(1),
                 packets: read(4),
+                bytes: u32::from_be_bytes(value[7..11].try_into().unwrap()),
                 held: Duration::from_micros(held),
             });
         }
@@ -295,6 +298,7 @@ impl Report {
             short: false,
             counter: u64::from_be_bytes(value[1..9].try_into().ok()?),
             packets: u64::from_be_bytes(value[9..17].try_into().ok()?),
+            bytes: u32::from_be_bytes(value[21..25].try_into().ok()?),
             held: Duration::from_micros(u32::from_be_bytes(value[33..37].try_into().ok()?).into()),
         })
     }

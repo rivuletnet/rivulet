@@ -28,6 +28,19 @@ impl Sizes {
         }
     }
 
+    pub(super) fn overhead(&self) -> usize {
+        self.overhead
+    }
+
+    pub(super) fn short(&mut self) {
+        self.overhead -= 4;
+    }
+
+    pub(super) fn needs_padding(&self, size: usize) -> bool {
+        self.high < self.largest
+            && (usize::from(self.low)..=usize::from(self.high)).contains(&(self.overhead + size))
+    }
+
     pub(super) fn accept(&mut self, value: &[u8]) -> bool {
         let &[a, b, c, d, e, f, g, h] = value else {
             return false;
@@ -87,10 +100,7 @@ impl Sizes {
     // Pad only after coding the source symbols, and before any trailing
     // fields. Padding is outside the numbered bytes of a stream retry.
     pub(super) fn pad<'a>(&self, frame: &'a [u8]) -> Cow<'a, [u8]> {
-        let len = self.overhead + frame.len();
-        if self.high >= self.largest
-            || !(usize::from(self.low)..=usize::from(self.high)).contains(&len)
-        {
+        if !self.needs_padding(frame.len()) {
             return Cow::Borrowed(frame);
         }
         let fields = if frame[0] & 0x80 != 0 {

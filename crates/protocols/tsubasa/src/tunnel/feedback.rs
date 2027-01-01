@@ -179,6 +179,7 @@ mod tests {
     fn report(path: usize, n: u64, packets: u64) -> Report {
         Report {
             path,
+            bytes: 0,
             short: false,
             counter: ((path as u64) << 56) | n,
             packets,

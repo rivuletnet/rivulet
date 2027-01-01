@@ -226,3 +226,74 @@ impl Psk {
         )
     }
 }
+
+// Independent AES-GCM and AES-256 mask vectors. The nonce includes bit
+// 24 of the packet number, while the authenticated header omits it.
+#[test]
+fn short_nonce_reconstruction_survives_wrap_reordering_and_forgery() {
+    for wrapped in [false, true] {
+        let mut session = Session {
+            id: [0x11, 0x22, 0x33, 0x44],
+            capabilities: SHORT | PQ,
+            kem: None,
+            send: Aes256Gcm::new(&[2; 32]).unwrap(),
+            recv: Aes256Gcm::new(&[2; 32]).unwrap(),
+            next: [0; PATHS],
+            received: Default::default(),
+            obfs: Obfs::new(&[0; 32], wrapped).unwrap(),
+        };
+        session.next[3] = 0xff_fffe;
+        let late = session.seal(3, &[3]).unwrap();
+        session.next[3] = 0x100_0002;
+        let packet = session.seal(3, &[3]).unwrap();
+        let header = if wrapped {
+            [0x5a, 0xb6, 0x0d, 0x3c, 0x25, 0x00, 0x6f, 0xcc]
+        } else {
+            [0x11, 0x22, 0x33, 0x44, 0x83, 0, 0, 2]
+        };
+        assert_eq!(packet[..8], header);
+        assert_eq!(
+            packet[8..],
+            [
+                0x7f, 0x7a, 0x27, 0xdd, 0xf8, 0x32, 0xff, 0x67, 0x35, 0x7f, 0x5d, 0x3e, 0x99, 0x78,
+                0x4e, 0x18, 0xbd
+            ]
+        );
+        assert!(session.open(&packet).is_err());
+        assert!(session.received[3].is_none());
+        session.received[3]
+            .get_or_insert_default()
+            .accept(0xff_ffff);
+        let mut forged = packet.clone();
+        forged[5] ^= 0x70;
+        assert!(session.open(&forged).is_err());
+        assert_eq!(session.received[3].as_ref().unwrap().next(), 0x100_0000);
+        let prefixed = [&[23, 3, 3, 0, 25][..], &packet].concat();
+        assert_eq!(
+            session
+                .open(if wrapped { &prefixed } else { &packet })
+                .unwrap(),
+            (3, 0x100_0002, vec![3])
+        );
+        assert!(session.open(&packet).is_err());
+        assert_eq!(session.open(&late).unwrap(), (3, 0xff_fffe, vec![3]));
+        let other = session.seal(2, &[3]).unwrap();
+        assert_eq!(session.open(&other).unwrap(), (2, 0, vec![3]));
+        for i in 0..packet.len() {
+            assert!(session.open(&packet[..i]).is_err());
+        }
+    }
+}
+
+#[test]
+fn short_phase_zero_key_exchange_keeps_the_handshake_size_range() {
+    let psk = Psk(Zeroizing::new([7; 32]));
+    let (handshake, init) = psk.initiate(false, PQ | SHORT).unwrap();
+    let mut session = handshake
+        .finish(&psk.test_reply(&init, PQ | SHORT))
+        .unwrap();
+    for (i, packet) in session.kem_flight().unwrap().iter().enumerate() {
+        assert!((128..=280).contains(&packet.len()));
+        assert_eq!(&packet[4..8], &(i as u32).to_be_bytes());
+    }
+}

@@ -241,14 +241,14 @@ impl Caps {
         use crate::streams::CAP;
         // §3.3 bit 7 advertises a reader. Even forced Streams accepts
         // older servers that only send truncated 32-stripe reports.
-        // Bit 25 shortens path reports independently. Bit 15 would also
-        // promise every stream-layer frame, unspecified in §3.3 of 314.72.
+        // Bits 7 and 8 also let pre-312 peers use striped reports.
+        // Short headers and short path reports negotiate independently.
         Self {
             offered: required
                 | if streams == Some(false) {
                     0
                 } else {
-                    CAP | (1 << 7) | crate::control::SHORT_REPORTS
+                    CAP | (1 << 7) | (1 << 8) | crate::crypto::SHORT | crate::control::SHORT_REPORTS
                 },
             required: required | if streams == Some(true) { CAP } else { 0 },
         }
@@ -340,7 +340,7 @@ mod tests {
         let relay = Caps::new(PQ | CARRY, Some(false));
         assert_eq!(
             auto.offered,
-            PQ | CAP | (1 << 7) | crate::control::SHORT_REPORTS
+            PQ | CAP | (1 << 7) | (1 << 8) | crate::crypto::SHORT | crate::control::SHORT_REPORTS
         );
         assert_eq!(forced.offered, auto.offered);
         assert_eq!(packets.offered, PQ);
@@ -355,7 +355,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn negotiated_reports_share_the_stream_ack_and_leave_stream_headers_long() {
+    async fn negotiated_reports_share_the_stream_ack_with_both_header_widths() {
         use crate::{control::SHORT_REPORTS, settings::Addresses, streams};
         let psk = Psk(zeroize::Zeroizing::new([18; 32]));
         let caps = Caps::new(0, Some(true));
@@ -363,13 +363,14 @@ mod tests {
         let forms_314 = CAP | (1 << 7) | forms_312 | SHORT_REPORTS;
         for (peer, negotiated, tag, size) in [
             (CAP, CAP, 1, 83),
-            (CAP | forms_312, CAP, 1, 83),
-            (forms_314, forms_314 & !forms_312, 5, 63),
+            (CAP | forms_312, CAP | forms_312, 1, 79),
+            (CAP | SHORT_REPORTS, CAP | SHORT_REPORTS, 5, 63),
+            (forms_314, forms_314, 5, 59),
             (
                 forms_314 | (1 << 29) | (1 << 31) | (1 << 32),
-                forms_314 & !forms_312,
+                forms_314,
                 5,
-                63,
+                59,
             ),
         ] {
             let (hello, init) = psk.initiate(false, caps.offered).unwrap();

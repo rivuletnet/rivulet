@@ -18,6 +18,7 @@ use tokio::{
 };
 mod entry;
 mod feedback;
+mod probe;
 mod resume;
 mod rotation;
 mod wire;
@@ -257,7 +258,8 @@ impl Link {
 
 struct Peer {
     carry: bool,
-    obfs: bool,
+    envelope: crate::streams::Envelope,
+    probes: Vec<probe::Probe>,
     session: Session,
     retention: Option<resume::Retention>,
     paths: Vec<Path>,
@@ -290,7 +292,7 @@ impl Peer {
             .filter_map(|path| path.wire.udp_payload())
             .min()
         {
-            let wrapper = if obfs {
+            let wrapper = if obfs && !session.short() {
                 17
             } else if matches!(paths[0].wire, Wire::Look(..)) {
                 9
@@ -299,13 +301,25 @@ impl Peer {
             };
             control.mtu = crate::mtu::Sizes::new(payload, wrapper);
         }
+        let mut frames = Frames::new(fec);
+        if session.short() {
+            control.mtu.short();
+            control.measure();
+            frames.compact = true;
+        }
         if carry {
             control.omit_address();
         } else if !settings.also.is_empty() {
             control.multiple_addresses(paths.len() as u8);
         }
+        let probes = if session.short() {
+            (0..paths.len()).map(|_| probe::Probe::new()).collect()
+        } else {
+            Vec::new()
+        };
         Self {
             retention: resume::Retention::new(&session, &paths[0].wire),
+            probes,
             session,
             feedback: Feedback::new(paths.len()),
             rotation: rotation::Rotation::new(if matches!(paths[0].wire, Wire::Datagram(_)) {
@@ -315,8 +329,8 @@ impl Peer {
             }),
             paths,
             carry,
-            obfs,
-            frames: Frames::new(fec),
+            envelope: Default::default(),
+            frames,
             control,
         }
     }
@@ -329,15 +343,27 @@ impl Peer {
         }
     }
 
+    fn prepare<'a>(&mut self, frame: &'a mut [u8]) -> &'a [u8] {
+        if self.session.short() && !self.carry {
+            self.envelope.prepare(frame, &self.control.mtu)
+        } else {
+            frame
+        }
+    }
+
     fn seal(&mut self, path: u8, frame: &[u8]) -> io::Result<Vec<u8>> {
-        self.session.seal(path, &self.control.mtu.pad(frame))
+        let bytes = self.session.seal(path, &self.control.mtu.pad(frame))?;
+        if let Some(probe) = self.probes.get_mut(usize::from(path)) {
+            probe.sent(self.session.sent(usize::from(path)) - 1, bytes.len());
+        }
+        Ok(bytes)
     }
 
     async fn write(&mut self, index: usize, frame: &[u8]) -> io::Result<()> {
         let bytes = self.seal(index as u8, frame)?;
         self.feedback
             .sent(index, self.session.sent(index) - 1, frame[0] & 0x7f != 0);
-        if frame[0] & 0x3f == 15
+        if matches!(frame[0] & 0x3f, 15 | 0x13)
             && let Wire::Relay(pipe) = &self.paths[index].wire
         {
             // Section 10: the inner reliable layer repairs its own traffic.
@@ -365,10 +391,11 @@ impl Peer {
     }
 
     async fn send(&mut self, frames: Vec<Vec<u8>>) -> io::Result<()> {
-        for frame in frames {
+        for mut frame in frames {
+            let frame = self.prepare(&mut frame);
             let now = Instant::now();
             while let Some(index) = self.feedback.choose(|i| self.paths[i].live(), now) {
-                self.write(index, &frame).await?;
+                self.write(index, frame).await?;
                 if !self.paths[index].failed {
                     break;
                 }
@@ -387,13 +414,15 @@ impl Peer {
         let Ok((path, number, mut plain)) = self.session.open(data) else {
             return Ok(());
         };
-        if usize::from(path) != index {
+        if usize::from(path) != index
+            || (!self.session.short() && matches!(plain[0] & 0x3f, 0x13..=0x16))
+        {
             return Ok(());
         }
         let now = Instant::now();
         let meta = Packet {
             counter: ((self.session.capabilities() & PQ) << 63) | (u64::from(path) << 56) | number,
-            bytes: data.len() - if self.obfs { 17 } else { 0 },
+            bytes: self.session.header_len() + 16 + plain.len(),
             now,
         };
         let limit = self.control.mtu.frame_limit();
@@ -410,18 +439,33 @@ impl Peer {
             self.promote(index, wire).await;
         }
         self.rotation.record(index, number, body, now);
+        let mut signal = None;
         for report in &self.control.reports {
             if report.path < self.paths.len()
                 && (report.short || report.counter >> 63 == self.session.capabilities() & PQ)
             {
-                self.feedback
-                    .observe(*report, self.session.sent(report.path), index, now);
+                let sent = self.session.sent(report.path);
+                self.feedback.observe(*report, sent, index, now);
+                if let Some(probe) = self.probes.get_mut(report.path)
+                    && let Some(size) = probe.observe(*report, sent)
+                {
+                    let wrapper = self.control.mtu.overhead() - 24;
+                    signal = Some((report.path, probe::signal(size + wrapper as u16)));
+                }
             }
         }
         self.paths[index].last = now;
         self.paths[index].confirmed = true;
         if self.control.mtu.frame_limit() != limit {
             self.apply_sizes(link);
+        }
+        if let Some((path, frame)) = signal {
+            self.write(path, &frame).await?;
+        }
+        if self.session.short() && body[0] == 4 {
+            for frame in probe::answer(body, &self.control.mtu) {
+                self.write(index, &frame).await?;
+            }
         }
         if body.starts_with(&[3, 2]) {
             // An authenticated release is final. A local UDP socket can
@@ -433,26 +477,30 @@ impl Peer {
         }
         // Piggyback the path report on the inner acknowledgment. Keep
         // the outer path number even when several paths are in use.
-        if body[0] == 15
+        if matches!(body[0], 15 | 0x13)
             && let Some(driver) = &mut link.streams
         {
-            driver.input(body);
+            self.envelope
+                .input(driver, body, self.session.capabilities());
             if let Some(fields) = &reply
                 && let Some(mut ack) = driver.take_report()
             {
                 if ack.len() + fields.len() - 1 <= self.control.mtu.frame_limit() {
                     ack[0] |= 0x80;
                     ack.extend_from_slice(&fields[1..]);
-                    return self.write(index, &ack).await;
+                    let ack = self.prepare(&mut ack);
+                    return self.write(index, ack).await;
                 }
-                self.write(index, &ack).await?;
+                let ack = self.prepare(&mut ack);
+                self.write(index, ack).await?;
             }
         }
         if let Some(reply) = reply {
             self.write(index, &reply).await?;
         }
-        if body.first() == Some(&15) {
+        if matches!(body[0], 15 | 0x13) {
             if self.carry
+                && body[0] == 15
                 && let Some((&[_, a, b, 0, 0, c, d], bytes)) = body.split_first_chunk::<7>()
                 && [c, d] == CHANNEL
                 && let Some(payload) = bytes.get(..u16::from_be_bytes([a, b]) as usize)
@@ -475,11 +523,12 @@ impl Peer {
 
     async fn receipt(&mut self, link: &mut Link, index: usize) -> io::Result<()> {
         let ack = link.streams.as_mut().and_then(|s| s.take_report());
-        if let Some(reply) = self
+        if let Some(mut reply) = self
             .control
             .stream_receipt(&mut self.paths[index].stats, ack)
         {
-            self.write(index, &reply).await?;
+            let reply = self.prepare(&mut reply);
+            self.write(index, reply).await?;
         }
         Ok(())
     }
@@ -523,17 +572,19 @@ impl Peer {
             // it is a one-shot UDP datagram with no TCP retransmit to follow.
             if let Some(packet) = first.take() {
                 match (packet, &mut link.streams) {
-                    (Payload::Stream(frame), Some(driver))
+                    (Payload::Stream(mut frame), Some(driver))
                         if self.paths.len() == 1
                             && matches!(self.paths[0].wire, Wire::Datagram(_)) =>
                     {
                         let mut packets = Vec::with_capacity(8);
-                        packets.push(self.seal(0, &frame)?);
+                        let frame = self.prepare(&mut frame);
+                        packets.push(self.seal(0, frame)?);
                         for _ in 1..8 {
-                            let Some(frame) = driver.try_data() else {
+                            let Some(mut frame) = driver.try_data() else {
                                 break;
                             };
-                            packets.push(self.seal(0, &frame)?);
+                            let frame = self.prepare(&mut frame);
+                            packets.push(self.seal(0, frame)?);
                         }
                         // A failed burst can have sent a prefix. Never replay it.
                         if let Err(e) = self.paths[0].wire.send_burst(&packets).await

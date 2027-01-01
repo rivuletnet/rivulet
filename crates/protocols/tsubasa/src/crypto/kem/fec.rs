@@ -143,7 +143,14 @@ mod tests {
         let mut decoder = Decoder::default();
         for i in 0..N as u32 + 4 {
             let seed = i.wrapping_mul(0x9e37_79b9);
-            let packet = frame(4, N as u8, 0, seed, &repair(&encoded, seed));
+            let packet = frame(
+                crate::crypto::OVERHEAD,
+                4,
+                N as u8,
+                0,
+                seed,
+                &repair(&encoded, seed),
+            );
             if let Some(result) = decoder.receive(&packet).unwrap() {
                 assert_eq!(result, ct);
                 return;
