@@ -2098,6 +2098,33 @@ mod active {
     }
 
     #[test]
+    fn active_download_grows_only_when_a_window_drains_quickly() {
+        for (spacing_ms, grows) in [(10, true), (100, false)] {
+            let mut t = T::new(TcpConfig::default().with_recv_buffer(8192, 32768));
+            let (mut connect, syn) = dial(&mut t);
+            t.advance(Duration::from_millis(180));
+            let mut reply = Seg::new(IRS, S1, SYN | ACK);
+            reply.wscale = Some(0);
+            t.send(reply);
+            t.one();
+            let Poll::Ready(Ok(mut d)) = poll_connect(&mut connect) else {
+                panic!("not established")
+            };
+            let mut max = 0;
+            for n in 0..40 {
+                t.advance(Duration::from_millis(spacing_ms));
+                t.send(Seg::new(C1 + n * 1024, S1, ACK).data(&[0; 1024]));
+                assert_eq!(recv_bytes(&mut d).len(), 1024);
+                for ack in t.out() {
+                    max = max.max(u32::from(ack.window) << syn.wscale.unwrap());
+                }
+            }
+            assert!(max <= 32768);
+            assert_eq!(max > 8192, grows, "spacing {spacing_ms}ms: {max}");
+        }
+    }
+
+    #[test]
     fn reset_refuses_the_connection() {
         let mut t = T::new(TcpConfig::default());
         let (mut connect, _) = dial(&mut t);

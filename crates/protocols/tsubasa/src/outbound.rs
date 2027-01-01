@@ -430,7 +430,7 @@ impl Packets {
             let channel = bridge::channel_config(MTU).with_capacity(capacity);
             let mut config = StackConfig::default().with_pool(pool);
             if self.compact {
-                config = config.with_compact_memory();
+                config = config.with_compact_tunnel_memory();
             }
             let (stack, port) = ChannelStack::new(channel, config);
             let handle = stack.handle();

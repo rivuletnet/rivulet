@@ -138,6 +138,15 @@ impl StackConfig {
         self
     }
 
+    /// A tunnel dialer has a remote TCP peer. Let a busy flow use up
+    /// to half the compact receive budget without raising the shared
+    /// limit or the initial window on new connections.
+    pub fn with_compact_tunnel_memory(self) -> Self {
+        let mut config = self.with_compact_memory();
+        config.tcp.recv_buffer_max = config.tcp.recv_buffer_total / 2;
+        config
+    }
+
     /// Sets the UDP settings.
     pub fn with_udp(mut self, udp: UdpConfig) -> Self {
         self.udp = udp;
