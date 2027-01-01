@@ -17,7 +17,7 @@ public enum FlowOutcome
 /// <summary>What a connection's ends are called: what a second of traffic leaves alone.</summary>
 public sealed record FlowNames(LinkPoint Source, LinkPoint Site, LinkPoint Exit)
 {
-    private static readonly LinkPoint Refused = new(LinkKey.Refused, Words.Blocked);
+    private static readonly LinkPoint Refused = new(LinkKey.Refused, L.Get("BlockedFilter"));
 
     public static FlowNames Of(Flow f, FlowOutcome outcome)
     {
@@ -161,8 +161,8 @@ public static partial class Flows
     /// <summary>`rule 4 (AI 服务), …` is that rule's name; `rule 4` its number; `final` the default.</summary>
     public static string Rule(string reason)
     {
-        if (reason.StartsWith("inferred route.lan_direct ", StringComparison.Ordinal)) return "局域网直连";
-        if (reason.StartsWith("final", StringComparison.Ordinal)) return "默认";
+        if (reason.StartsWith("inferred route.lan_direct ", StringComparison.Ordinal)) return L.Get("DirectLAN");
+        if (reason.StartsWith("final", StringComparison.Ordinal)) return L.Get("Default");
         if (Numbered.Match(reason) is not { Success: true } m) return reason;
         return m.Groups[2].Length > 0 ? m.Groups[2].Value : $"{Words.Rule} {m.Groups[1].Value}";
     }
@@ -185,19 +185,19 @@ public static partial class Flows
         _ => key,
     };
 
-    private const string Unknown = "未知进程";
+    private static readonly string Unknown = L.Get("UnknownProcess");
 
     /// <summary>What the kernel's own connections were for.</summary>
     private static string Purpose(string key) => key.ToLowerInvariant() switch
     {
         "endpoints" => Words.Kind(ConclusionObjectKind.Endpoint),
-        "icons" => "网站图标",
+        "icons" => L.Get("SiteIcon"),
         "subscriptions" => Words.Subscription,
         "rule_sets" => Words.RuleSet,
-        "diagnostics" => "测速和诊断",
+        "diagnostics" => L.Get("TestsAndDiagnostics"),
         "dns" => "DNS",
-        "nodes" => "节点连接",
-        "other" => "其他",
+        "nodes" => L.Get("NodeConnection"),
+        "other" => L.Get("Other"),
         _ => key,
     };
 
@@ -232,18 +232,18 @@ public static partial class Flows
             RejectCause.Unsupported => Words.Reason("outbound.unsupported"),
             _ => r.Reason,
         };
-        return r.Method == RejectMethod.Drop ? why + "（丢弃）" : why;
+        return r.Method == RejectMethod.Drop ? why + L.Get("Dropped") : why;
     }
 
     /// <summary>`850 ms`, `4.2 秒`, `2 分 28 秒`, `1 小时 5 分`.</summary>
     public static string Duration(ulong ms) => ms switch
     {
-        < 1 => "<1 ms",
-        < 1000 => $"{ms} ms",
-        < 9950 => (ms / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " 秒",
-        < 60_000 => $"{ms / 1000} 秒",
-        < 3_600_000 => $"{ms / 60_000} 分 {ms / 1000 % 60} 秒",
-        _ => $"{ms / 3_600_000} 小时 {ms / 60_000 % 60} 分",
+        < 1 => "<1 " + L.Get("Millisecond"),
+        < 1000 => $"{ms} {L.Get("Millisecond")}",
+        < 9950 => (ms / 1000.0).ToString("0.0", L.Current) + L.Get("SecondSuffix"),
+        < 60_000 => L.F("Seconds", ms / 1000),
+        < 3_600_000 => L.F("MinutesSeconds", ms / 60_000, ms / 1000 % 60),
+        _ => L.F("HoursMinutes", ms / 3_600_000, ms / 60_000 % 60),
     };
 
     /// <summary>The site whose icon stands for a target; none for an address or an unnamed host.</summary>
@@ -273,7 +273,7 @@ public static partial class Flows
     public sealed record Section(string Title, IReadOnlyList<(string Name, string Value)> Facts);
 
     /// <summary>What the rule is called that a connection went by.</summary>
-    public const string RuleFact = "命中规则";
+    public static readonly string RuleFact = L.Get("MatchedRule");
 
     /// <summary>What the kernel recorded of a connection, in blocks; what it did not see is left out.</summary>
     /// <param name="rule">What its rule asked for then, where it has only a number.</param>
@@ -288,26 +288,26 @@ public static partial class Flows
         }
         string? Ms(double? v) => v is { } ms ? Format.Ms(ms) : null;
         bool refused = row.TurnedAway;
-        Add("本次连接",
-            ("开始", f.StartedMs > 0 ? Format.Clock(f.StartedMs) : null),
-            ("时长", row.Length(now) is { } length ? Duration(length) : null),
+        Add(L.Get("ThisConnection"),
+            (L.Get("StartTime"), f.StartedMs > 0 ? Format.Clock(f.StartedMs) : null),
+            (L.Get("DurationLabel"), row.Length(now) is { } length ? Duration(length) : null),
             (Words.Download, refused ? null : Format.Bytes(f.DownloadedBytes)),
             (Words.Upload, refused ? null : Format.Bytes(f.UploadedBytes)),
-            ("结果", row.Ending),
-            (row.Outcome == FlowOutcome.FellBack ? FellBack : "失败", Tried(row)));
-        Add("路径",
-            ("进程", f.Detail?.ProcessPath ?? f.Process), ("入站", f.Inbound), (RuleFact, Words.Join(row.Rule, rule)), ("出口", f.Route.Outbound.Length == 0 ? null : row.Way),
-            ("协议", Words.Join(f.Network.Name().ToUpperInvariant(), f.Sniff?.Protocol?.ToUpperInvariant())));
+            (L.Get("Result"), row.Ending),
+            (row.Outcome == FlowOutcome.FellBack ? FellBack : L.Get("Failed"), Tried(row)));
+        Add(L.Get("Path"),
+            (L.Get("Process"), f.Detail?.ProcessPath ?? f.Process), (L.Get("Inbound"), f.Inbound), (RuleFact, Words.Join(row.Rule, rule)), (L.Get("Outbound"), f.Route.Outbound.Length == 0 ? null : row.Way),
+            (L.Get("Protocol"), Words.Join(f.Network.Name().ToUpperInvariant(), f.Sniff?.Protocol?.ToUpperInvariant())));
         var t = f.Timing;
         var wait = t?.Wait;
         // They follow one another and add up to the first byte.
-        Add("用时",
-            ("首字节", Ms(t?.FirstDownloadMs)), ("匹配规则", Ms(wait?.RoutingMs)), (ProblemWords.Leg(InsightLeg.Dns), Ms(wait?.DnsMs)), (ProblemWords.Leg(InsightLeg.Node), Ms(wait?.NodeMs)),
+        Add(L.Get("Elapsed"),
+            (L.Get("FirstByte"), Ms(t?.FirstDownloadMs)), (L.Get("RuleMatching"), Ms(wait?.RoutingMs)), (ProblemWords.Leg(InsightLeg.Dns), Ms(wait?.DnsMs)), (ProblemWords.Leg(InsightLeg.Node), Ms(wait?.NodeMs)),
             (ProblemWords.Leg(InsightLeg.Site), wait?.SiteMs is { } site ? (t?.SiteEstimated == true && !direct ? "≈ " : "") + Format.Ms(site) : null),
-            (ProblemWords.Leg(InsightLeg.Processing), Ms(wait?.ProcessingMs)), ("等待 App", Ms(wait?.AppMs)));
-        Add("网络与地址",
+            (ProblemWords.Leg(InsightLeg.Processing), Ms(wait?.ProcessingMs)), (L.Get("WaitingForApp"), Ms(wait?.AppMs)));
+        Add(L.Get("NetworkAndAddresses"),
             (Words.Kind(ConclusionObjectKind.Network), f.NetworkId is { } id ? network(id) : null),
-            ("源地址", f.Source), ("目的地址", f.Destination), ("实际对端", f.Detail?.Remote == f.Destination ? null : f.Detail?.Remote));
+            (L.Get("SourceAddress"), f.Source), (L.Get("DestinationAddress"), f.Destination), (L.Get("ActualPeer"), f.Detail?.Remote == f.Destination ? null : f.Detail?.Remote));
         return sections;
     }
 }

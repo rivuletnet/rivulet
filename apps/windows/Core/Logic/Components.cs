@@ -121,28 +121,28 @@ public static class ComponentChange
         foreach (var rule in DeviceShape.List(config, "rules"))
         {
             i++;
-            if (DeviceShape.Text(rule, "to") == name) yield return $"第 {i} 条规则" + (RuleText.Name(rule) is { } named ? $"「{named}」" : "");
+            if (DeviceShape.Text(rule, "to") == name) yield return L.F("RuleNumber", i) + (RuleText.Name(rule) is { } named ? L.F("QuotedName", named) : "");
         }
-        if (DeviceShape.Text(config, "final") == name) yield return "默认走向";
+        if (DeviceShape.Text(config, "final") == name) yield return L.Get("DefaultRoute");
         foreach (string section in new[] { "nodes", "endpoints", "subscriptions", "rule_sets", "dns.servers" })
             foreach (var c in section == "dns.servers" ? DeviceShape.List(DeviceShape.Get(config, "dns"), "servers") : DeviceShape.List(config, section))
             {
                 if (Name(c) is not { } other || other == name) continue;
                 var hit = Detours(c, section, catalog).Where(f => DeviceShape.Text(c, f.Key) == name).ToList();
-                if (hit.Count > 0) yield return Words.Whose(other, string.Join("、", hit.Select(f => f.Title)));
+                if (hit.Count > 0) yield return Words.Whose(other, string.Join(L.Get("ListSeparator"), hit.Select(f => f.Title)));
             }
     }
 
     /// <summary>The fields of a component that name an outbound it goes through.</summary>
     internal static IEnumerable<(string Key, string Title)> Detours(JsonElement c, string section, Catalog catalog) => section is "nodes" or "endpoints"
         ? catalog.Spec(DeviceShape.Text(c, "type") ?? "")?.Fields.Where(f => f.Reference).Select(f => (f.Name, f.Title)) ?? []
-        : [section == "dns.servers" ? ("detour", "出口") : ("download_detour", "下载出口")];
+        : [section == "dns.servers" ? ("detour", L.Get("Outbound")) : ("download_detour", L.Get("DownloadVia"))];
 
     /// <summary>Everything that names a component, in words: what a new name for it changes.</summary>
     public static IReadOnlyList<string> Mentions(string name, JsonElement config, Catalog catalog) =>
     [
         .. DeviceShape.List(config, "groups").Where(g => Name(g) != name && DeviceShape.List(g, "members").Any(m => RuleText.Plain(m) == name || DeviceShape.Text(m, "subscription") == name) || Name(g) != name && DeviceShape.Text(g, "default") == name)
-            .Select(g => $"组「{Nodes.GroupLabel(Name(g)!)}」"),
+            .Select(g => L.F("NamedGroup", Nodes.GroupLabel(Name(g)!))),
         .. Uses(name, config, catalog),
     ];
 
@@ -166,15 +166,15 @@ public static class ComponentChange
     public static string? Problem(JsonObject value, IReadOnlySet<string> taken, Catalog catalog)
     {
         string name = FieldText.Text(value["name"]).Trim(), type = FieldText.Text(value["type"]);
-        if (name.Length == 0) return "没有名称";
-        if (name.Any(char.IsControl) || name.Contains('/')) return "这个名称不能用";
-        if (taken.Contains(name)) return $"已经有「{name}」";
-        if (catalog.Spec(type) is not { } spec) return $"不认识的类型 {type}";
-        if (spec.Role == Role.Group) return Bare(value) ? "没有成员" : null;
+        if (name.Length == 0) return L.Get("NameIsMissing");
+        if (name.Any(char.IsControl) || name.Contains('/')) return L.Get("ThisNameIsNotAllowed");
+        if (taken.Contains(name)) return L.F("AlreadyExists", name);
+        if (catalog.Spec(type) is not { } spec) return L.F("UnknownType", type);
+        if (spec.Role == Role.Group) return Bare(value) ? L.Get("NoMembers") : null;
         foreach (var f in spec.Fields)
         {
-            if ((f.Required || f.Name == spec.Server) && FieldText.Empty(value[f.Name])) return $"没有填{f.Title}";
-            if (value[f.Name] is { } v && v.GetValueKind() == JsonValueKind.String && catalog.Input(f).Kind == Catalog.InputKind.Number) return $"{f.Title}要填数字";
+            if ((f.Required || f.Name == spec.Server) && FieldText.Empty(value[f.Name])) return L.F("MissingValue", f.Title);
+            if (value[f.Name] is { } v && v.GetValueKind() == JsonValueKind.String && catalog.Input(f).Kind == Catalog.InputKind.Number) return L.F("MustBeANumber", f.Title);
         }
         return null;
     }
@@ -246,13 +246,13 @@ public sealed class ComponentRemoval
     }
 
     /// <summary>What is asked before.</summary>
-    public string Says => Places.Count > 0 ? Empty + Say("remove_first", "places", string.Join("、", Places))
+    public string Says => Places.Count > 0 ? Empty + Say("remove_first", "places", string.Join(L.Get("ListSeparator"), Places))
         : (_nodes ? Words.Text(TextTable.Message, "remove_nodes") : "") + Empty + Groups("remove_leaves", Leaving);
 
     /// <summary>What it says of the groups that go with it; empty when none does.</summary>
     public string Empty => Groups("remove_empty", Emptied);
 
-    private string Groups(string key, IReadOnlyList<string> names) => names.Count == 0 ? "" : Say(key, "groups", string.Join("」、「", names.Select(_label)));
+    private string Groups(string key, IReadOnlyList<string> names) => names.Count == 0 ? "" : Say(key, "groups", string.Join(L.Get("QuotedListSeparator"), names.Select(_label)));
     private static string Say(string key, string name, string value) => Words.Text(TextTable.Message, key, new Dictionary<string, string> { [name] = value });
 
     /// <summary>A group without what is `gone` among its members, after them and as the one used first; null when it has none of it.</summary>

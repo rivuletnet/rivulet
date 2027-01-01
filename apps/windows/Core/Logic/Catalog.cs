@@ -32,6 +32,18 @@ public sealed class Catalog
 
     public bool IsEmpty => _types.Count == 0;
 
+    private static readonly Lazy<JsonElement> Translations = new(() =>
+    {
+        using var stream = typeof(Catalog).Assembly.GetManifestResourceStream("schema-text.json");
+        return stream is null ? default : JsonSerializer.Deserialize<JsonElement>(stream);
+    });
+
+    private static string Caption(string source) => L.Language == "zh" ? source
+        : DeviceShape.Text(DeviceShape.Get(Translations.Value, source), L.Language) ?? source;
+
+    private static string? Caption(JsonElement schema, string field) =>
+        DeviceShape.Text(schema, field) is { } source ? Caption(source) : null;
+
     public Catalog(JsonElement schema)
     {
         _root = schema;
@@ -45,7 +57,7 @@ public sealed class Catalog
                 var fields = Fields(b).Where(f => f.Name is not ("type" or "name")).ToList();
                 var first = DeviceShape.List(b, "x-rivulet-primary").Select(n => fields.Find(f => f.Name == n.GetString())).OfType<Field>().ToList();
                 first.AddRange(fields.Where(f => f.Required && !first.Contains(f)));
-                _types[type] = new(type, DeviceShape.Text(b, "title") is { Length: > 0 } title ? title : type, role, DeviceShape.Text(b, "x-rivulet-tls-title"),
+                _types[type] = new(type, Caption(b, "title") is { Length: > 0 } title ? title : type, role, DeviceShape.Text(b, "x-rivulet-tls-title"),
                     DeviceShape.Text(b, "x-rivulet-server") is { } field && DeviceShape.Get(properties, field) is not null ? field : null, kind + "s", first, [.. fields.Except(first)]);
             }
     }
@@ -64,7 +76,7 @@ public sealed class Catalog
         {
             var own = Resolve(p.Value);
             if (p.Name != "type" && (DeviceShape.Get(own, "const") is not null || DeviceShape.List(own, "enum").Count() == 1)) continue;
-            found.Add(new(p.Name, DeviceShape.Text(own, "title") ?? p.Name, DeviceShape.Text(own, "description") ?? "", required.Contains(p.Name),
+            found.Add(new(p.Name, Caption(own, "title") ?? p.Name, Caption(own, "description") ?? "", required.Contains(p.Name),
                 DeviceShape.Get(own, "x-rivulet-secret") is { ValueKind: JsonValueKind.True }, DeviceShape.Text(own, "x-rivulet-reference") == "outbound", own));
         }
         return found;
@@ -102,7 +114,7 @@ public sealed class Catalog
             foreach (var t in DeviceShape.List(s, "type")) types.Add(t.GetString()!);
             if (DeviceShape.Get(s, "const") is { } only) choices.Add((only, RuleText.Plain(only)));
             var titles = DeviceShape.List(s, "x-rivulet-enum-titles").Select(RuleText.Plain).ToList();
-            choices.AddRange(DeviceShape.List(s, "enum").Select((v, i) => (v, i < titles.Count ? titles[i] : FieldText.Of(v))));
+            choices.AddRange(DeviceShape.List(s, "enum").Select((v, i) => (v, i < titles.Count ? Caption(titles[i]) : FieldText.Of(v))));
             if (DeviceShape.Text(s, "type") == "array" && DeviceShape.Get(s, "items") is { } items)
             {
                 items = Resolve(items);
@@ -132,7 +144,7 @@ public sealed class Catalog
     {
         if (Default(field) is not { } value || value.ValueKind == JsonValueKind.Object) return null;
         string title = Input(field).Choices.FirstOrDefault(c => JsonElement.DeepEquals(c.Value, value)).Title ?? FieldText.Of(value);
-        return "默认 " + title;
+        return L.Get("DefaultPrefix") + title;
     }
 
     /// <summary>Follows `$ref` to the definition it names, the keywords beside it winning.</summary>

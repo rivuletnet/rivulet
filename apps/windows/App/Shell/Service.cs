@@ -51,7 +51,7 @@ public sealed class WindowsService(PipeTransport pipe) : IServiceHost
         Process helper;
         try
         {
-            helper = await Task.Run(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"{Elevated.Switch} {name}") { UseShellExecute = true, Verb = "runas" })) ?? throw new IOException("没有启动");
+            helper = await Task.Run(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"{Elevated.Switch} {name} {L.Language}") { UseShellExecute = true, Verb = "runas" })) ?? throw new IOException(L.Get("FailedToStart"));
         }
         catch (Win32Exception e) when (e.NativeErrorCode == Cancelled)
         {
@@ -68,11 +68,11 @@ public sealed class WindowsService(PipeTransport pipe) : IServiceHost
             }
             catch (OperationCanceledException)
             {
-                return new("管理员任务没有启动");
+                return new(L.Get("AdministratorTaskDidNotStart"));
             }
             await server.WriteAsync(Encoding.UTF8.GetBytes(ServiceWire.Write(task) + "\n"));
             using var reader = new StreamReader(server, Encoding.UTF8, leaveOpen: true);
-            return ServiceWire.Result(await reader.ReadLineAsync()) ?? new("管理员任务中断了");
+            return ServiceWire.Result(await reader.ReadLineAsync()) ?? new(L.Get("AdministratorTaskWasInterrupted"));
         }
     }
 }
@@ -136,7 +136,7 @@ public static class Elevated
     private static ServiceResult Kernel(params string[] args)
     {
         // Uninstalling works with the installed kernel too.
-        if ((KernelProgram.Bundled ?? KernelProgram.Path) is not { } program) return new("找不到 rivulet.exe");
+        if ((KernelProgram.Bundled ?? KernelProgram.Path) is not { } program) return new(L.Get("CannotFindRivuletExe"));
         var (output, exit) = KernelProgram.Run(program, ["--json", "service", .. args]).GetAwaiter().GetResult();
         return ServiceResult.Of(output, exit);
     }
@@ -167,7 +167,7 @@ public static class Elevated
         var there = folder.GetAccessControl();
         if (folder.LinkTarget is not null || !Trusted(there.GetOwner(typeof(SecurityIdentifier))) || !there.AreAccessRulesProtected
             || there.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().Any(r => r.AccessControlType == AccessControlType.Allow && !Trusted(r.IdentityReference)))
-            throw new UnauthorizedAccessException($"{Folder} 别的用户也能改，删掉它再安装");
+            throw new UnauthorizedAccessException(L.F("UnsafeInstallationFile", Folder));
     }
 }
 
@@ -257,7 +257,7 @@ public static partial class ServiceManager
             while (State(service) is var state && state != goal)
             {
                 // A start that ends stopped has failed.
-                if (until.Elapsed > limit || goal == Running && state == Stopped) throw new TimeoutException(goal == Running ? "服务没有启动" : "服务没有停下");
+                if (until.Elapsed > limit || goal == Running && state == Stopped) throw new TimeoutException(goal == Running ? L.Get("ServiceFailedToStart") : L.Get("ServiceFailedToStop"));
                 Thread.Sleep(200);
             }
             return true;

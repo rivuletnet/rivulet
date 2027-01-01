@@ -285,9 +285,9 @@ public sealed class RuleDraft
     public string? Problem(IEnumerable<string> names)
     {
         // Left in, it would say nothing, and a rule without conditions takes every connection.
-        if (Rows.Exists(r => r.Values.Count == 0 && RuleText.Find(r.Field)?.Kind != RuleText.Kind.Bool)) return "有条件没有填";
-        if (Rows.Find(r => RuleText.Find(r.Field)?.Kind == RuleText.Kind.Port && !r.Values.All(v => ushort.TryParse(v, out _))) is not null) return "端口不对";
-        if (!Reject && Outbound.Length == 0) return "没有走向";
-        return Name.Trim() is { Length: > 0 } name && names.Contains(name) ? $"已经有「{name}」" : null;
+        if (Rows.Exists(r => r.Values.Count == 0 && RuleText.Find(r.Field)?.Kind != RuleText.Kind.Bool)) return L.Get("SomeConditionsAreIncomplete");
+        if (Rows.Find(r => RuleText.Find(r.Field)?.Kind == RuleText.Kind.Port && !r.Values.All(v => ushort.TryParse(v, out _))) is not null) return L.Get("InvalidPort");
+        if (!Reject && Outbound.Length == 0) return L.Get("RouteNotSet");
+        return Name.Trim() is { Length: > 0 } name && names.Contains(name) ? L.F("AlreadyExists", name) : null;
     }
 }

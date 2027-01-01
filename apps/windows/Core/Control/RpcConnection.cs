@@ -40,7 +40,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
             }
             catch (JsonException e)
             {
-                Fail(new(-32700, $"{method} 的返回无法解析：{e.Message}"));
+                Fail(new(-32700, L.F("CannotParseResponseTo", method, e.Message)));
             }
         }
 
@@ -83,7 +83,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
             _running = null;
         }
         SetStatus(new ConnectionStatus.Stopped());
-        FailAll(sentOnly: false, "连接已关闭");
+        FailAll(sentOnly: false, L.Get("ConnectionClosed"));
     }
 
     public void Subscribe(IReadOnlySet<EventKind> kinds)
@@ -113,7 +113,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         }
         catch (TimeoutException)
         {
-            throw new RpcException(ErrorCode.Timeout, $"{method.Name} 超时");
+            throw new RpcException(ErrorCode.Timeout, L.F("RequestTimeout", method.Name));
         }
         finally
         {
@@ -156,7 +156,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         while (!cancel.IsCancellationRequested)
         {
             SetStatus(new ConnectionStatus.Connecting());
-            string reason = "连接已断开";
+            string reason = L.Get("ConnectionLost");
             try
             {
                 await using var channel = await transport.Open(cancel).ConfigureAwait(false);
@@ -185,7 +185,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
                 lock (_lock) _channel = null;
             }
             // Requests already on the wire will never be answered by this connection.
-            FailAll(sentOnly: true, "与内核的连接断开了");
+            FailAll(sentOnly: true, L.Get("LostConnectionToCore"));
             SetStatus(new ConnectionStatus.Retrying(reason));
             double wait = Math.Min(_settings.RetryMax.TotalMilliseconds, _settings.RetryMin.TotalMilliseconds * Math.Pow(2, Math.Min(attempts++, 10)));
             try
@@ -251,7 +251,7 @@ public sealed partial class RpcConnection(IKernelTransport transport, RpcConnect
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException)
         {
-            if (id is { } request) Fail(request, "与内核的连接断开了");
+            if (id is { } request) Fail(request, L.Get("LostConnectionToCore"));
         }
         finally
         {

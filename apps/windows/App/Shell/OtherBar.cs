@@ -41,7 +41,7 @@ public sealed partial class OtherBar : Grid
             _text.Foreground = Theme.T1.Brush;
         };
         _use.Left += Leave;
-        _done.Content = "完成";
+        _done.Content = L.Get("Done");
         _done.Click += (_, _) => done();
         Children.Add(Build.Columns("auto,*,auto,auto", 10, Symbol.Edit.View(14, Theme.AccentText), _text, _use, _done));
         Visibility = Visibility.Collapsed;

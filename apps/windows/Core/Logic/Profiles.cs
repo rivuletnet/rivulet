@@ -53,28 +53,28 @@ public static class ConfigText
     /// <summary>What made a version.</summary>
     public static string Source(HistorySource? source) => source switch
     {
-        HistorySource.Startup => "启动",
-        HistorySource.StartupChanged => "启动时配置变了",
-        HistorySource.Apply => "重新读取配置文件",
-        HistorySource.Write => "改了配置文件",
-        HistorySource.Rollback => "回到以前的版本",
+        HistorySource.Startup => L.Get("Start"),
+        HistorySource.StartupChanged => L.Get("ConfigurationChangedAtStartup"),
+        HistorySource.Apply => L.Get("ReloadConfigurationFile"),
+        HistorySource.Write => L.Get("ChangedTheConfigurationFile"),
+        HistorySource.Rollback => L.Get("RestoredEarlierVersion"),
         HistorySource.OverlayAdded => Words.Word("state_store.overlays"),
-        HistorySource.OverlayRemoved => "撤销" + Words.Word("state_store.overlays"),
-        HistorySource.OverlayExpired => Words.Word("state_store.overlays") + "到期",
-        HistorySource.ManagedUpdate => "订阅更新",
-        HistorySource.FollowUpdate => "跟随更新",
-        HistorySource.Takeover => "改成自定义",
-        HistorySource.HandBack => "改回跟随机场",
-        HistorySource.Conversion => "转换旧格式",
-        HistorySource.Device => "本机设置",
-        HistorySource.ProfileSwitch => "切换配置",
-        _ => "已应用",
+        HistorySource.OverlayRemoved => L.F("UndidOverlays", Words.Word("state_store.overlays")),
+        HistorySource.OverlayExpired => L.F("ExpiredOverlays", Words.Word("state_store.overlays")),
+        HistorySource.ManagedUpdate => L.Get("SubscriptionUpdate"),
+        HistorySource.FollowUpdate => L.Get("FollowedConfigurationUpdate"),
+        HistorySource.Takeover => L.Get("SwitchedToCustom"),
+        HistorySource.HandBack => L.Get("ResumedFollowingProvider"),
+        HistorySource.Conversion => L.Get("ConvertedLegacyFormat"),
+        HistorySource.Device => L.Get("LocalSettings"),
+        HistorySource.ProfileSwitch => L.Get("SwitchConfiguration"),
+        _ => L.Get("Applied"),
     };
 
     /// <summary>Who made a version, when that says more than how.</summary>
     public static string? Who(HistoryEntry e) => e.Actor == "startup" ? null : LogWords.Who(e.Actor, e.Account) is { } who && who != Source(e.Source) ? who : null;
 
-    private const string Same = "没有实质变化";
+    private static readonly string Same = L.Get("NoEffectiveChanges");
 
     private static string Said(string key, params IEnumerable<(string, string)> values) => Words.Text(TextTable.Message, key, values.ToDictionary(v => v.Item1, v => v.Item2));
 
@@ -86,7 +86,7 @@ public static class ConfigText
     public static (string Title, string Detail) Version(HistoryEntry e)
     {
         string changes = Changes(e), source = Source(e.Source), temporary = Words.Word("state_store.overlays");
-        string? Notes(string key) => (e.Ended ?? []).Select(o => o.Note).OfType<string>().ToList() is { Count: > 0 } notes ? string.Join("，", notes.Select(n => Said(key, [("note", n)]))) : null;
+        string? Notes(string key) => (e.Ended ?? []).Select(o => o.Note).OfType<string>().ToList() is { Count: > 0 } notes ? string.Join(L.Get("Comma"), notes.Select(n => Said(key, [("note", n)]))) : null;
         (string, string?) said = e switch
         {
             { Switched: true, Profile: { } profile } => (Said("history_switched", [("profile", profile)]), e.Source == HistorySource.ProfileSwitch ? null : source),
@@ -103,7 +103,7 @@ public static class ConfigText
     /// <param name="first">There is none before it.</param>
     public static (string Title, string Detail) Kept(HistoryEntry e, bool first)
     {
-        if (first && e.Source is (null or HistorySource.Startup or HistorySource.ProfileSwitch)) return ("最早的内容", "");
+        if (first && e.Source is (null or HistorySource.Startup or HistorySource.ProfileSwitch)) return (L.Get("InitialContents"), "");
         return e.Source is null ? (Changes(e), Source(HistorySource.Write)) : Version(e);
     }
 
@@ -116,11 +116,11 @@ public static class ConfigText
         var (o, p) = (new List<string>(), e.Changes);
         if (e.Switched == true) o.Add(e.Profile is { } profile ? Said("history_switched", [("profile", profile)]) : Source(HistorySource.ProfileSwitch));
         o.AddRange(p.Items.Where(i => i.Kind == HistoryKind.Subscription).Select(SourceSaid));
-        foreach (var (change, verb) in new[] { (HistoryVerb.Added, Words.Reason("component.added")), (HistoryVerb.Modified, "修改"), (HistoryVerb.Removed, "去掉") })
+        foreach (var (change, verb) in new[] { (HistoryVerb.Added, Words.Reason("component.added")), (HistoryVerb.Modified, L.Get("EditAction")), (HistoryVerb.Removed, L.Get("Exclude")) })
         {
             var items = p.Items.Where(c => c.Change == change && c.Kind is not (HistoryKind.Rule or HistoryKind.Subscription)).ToList();
             ulong count = items.Aggregate(0UL, (sum, c) => sum + c.Count);
-            if (count > 0) o.Add($"{verb} {string.Join("、", items.SelectMany(c => c.Names).Take(3))}" + (count > 3 ? $" 等 {count} 个" : ""));
+            if (count > 0) o.Add($"{verb} {string.Join(L.Get("ListSeparator"), items.SelectMany(c => c.Names).Take(3))}" + (count > 3 ? L.F("TotalSuffix", count) : ""));
         }
         var rules = p.Items.Where(i => i.Kind == HistoryKind.Rule).SelectMany(RulesSaid).ToList();
         o.AddRange(rules);
@@ -130,28 +130,28 @@ public static class ConfigText
             o.Add(Said(key, [("first", (note.First + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), ("last", (note.Last + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))]));
         }
         if (p.RulesMoved) o.Add(Said("history_rules_moved"));
-        else if (p.RouteRulesChanged && rules.Count == 0) o.Add("路由规则变了");
+        else if (p.RouteRulesChanged && rules.Count == 0) o.Add(L.Get("RoutingRulesChanged"));
         if (p.Final is { } target) o.Add(Said("history_final", [("outbound", Nodes.Label(target))]));
-        else if (p.RouteSettingsChanged) o.Add("路由设置变了");
-        if (p.DnsRulesChanged || p.DnsSettingsChanged) o.Add("DNS 变了");
-        if (p.SubscriptionsChanged && !p.Items.Any(i => i.Kind == HistoryKind.Subscription)) o.Add(ConfigContents.Title(ConfigPart.Subscriptions) + "变了");
-        if (p.LatencyTestChanged) o.Add("测速设置变了");
-        if (p.ControlChanged) o.Add("控制接口的设置变了");
+        else if (p.RouteSettingsChanged) o.Add(L.Get("RoutingSettingsChanged"));
+        if (p.DnsRulesChanged || p.DnsSettingsChanged) o.Add(L.Get("DNSChanged"));
+        if (p.SubscriptionsChanged && !p.Items.Any(i => i.Kind == HistoryKind.Subscription)) o.Add(ConfigContents.Title(ConfigPart.Subscriptions) + L.Get("Changed"));
+        if (p.LatencyTestChanged) o.Add(L.Get("TestSettingsChanged"));
+        if (p.ControlChanged) o.Add(L.Get("ControlInterfaceSettingsChanged"));
         o.AddRange((e.Changed ?? []).Select(l => l switch
         {
-            HistoryLayer.Device => "本机设置变了",
-            HistoryLayer.Overlays => Words.Word("state_store.overlays") + "变了",
-            HistoryLayer.BaseDir => "规则集目录变了",
-            HistoryLayer.Managed => "订阅地址变了",
-            _ => "配置变了",
+            HistoryLayer.Device => L.Get("LocalSettingsChanged"),
+            HistoryLayer.Overlays => Words.Word("state_store.overlays") + L.Get("Changed"),
+            HistoryLayer.BaseDir => L.Get("RuleSetDirectoryChanged"),
+            HistoryLayer.Managed => L.Get("SubscriptionURLChanged"),
+            _ => L.Get("ConfigurationChanged"),
         }).Distinct());
-        return o.Count == 0 ? Same : string.Join("，", o);
+        return o.Count == 0 ? Same : string.Join(L.Get("Comma"), o);
     }
 
     /// <summary>`加了「远山网络」的 6 个节点`.</summary>
     private static string SourceSaid(HistoryChange c) =>
         Said($"history_source_{c.Change.Name()}" + (c.Nodes is null && c.Change != HistoryVerb.Modified ? "/unknown" : ""),
-            [("name", string.Join("」「", c.Names)), ("count", (c.Nodes ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+            [("name", string.Join(L.Get("QuoteSeparator"), c.Names)), ("count", (c.Nodes ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))]);
 
     /// <summary>What became of rules: of a few each, of more how many.</summary>
     private static IEnumerable<string> RulesSaid(HistoryChange c) =>
@@ -206,8 +206,8 @@ public static class ConfigContents
 {
     public static string Title(ConfigPart part) => part switch
     {
-        ConfigPart.Subscriptions => "节点来源", ConfigPart.Nodes => Words.Node, ConfigPart.Groups => Words.Kind(ConclusionObjectKind.Group), ConfigPart.Rules => Words.Rule,
-        ConfigPart.RuleSets => Words.RuleSet, ConfigPart.Dns => "DNS", ConfigPart.Endpoints => "网络端点", ConfigPart.Final => "默认去向", ConfigPart.Managed => "订阅地址", _ => "其他设置",
+        ConfigPart.Subscriptions => L.Get("NodeSources"), ConfigPart.Nodes => Words.Node, ConfigPart.Groups => L.Language == "zh" ? Words.Kind(ConclusionObjectKind.Group) : L.Get("Groups"), ConfigPart.Rules => Words.Rule,
+        ConfigPart.RuleSets => Words.RuleSet, ConfigPart.Dns => "DNS", ConfigPart.Endpoints => L.Get("NetworkEndpoints"), ConfigPart.Final => L.Get("DefaultOutbound"), ConfigPart.Managed => L.Get("SubscriptionURL"), _ => L.Get("OtherSettings"),
     };
 
     internal static string Key(ConfigPart part) => part switch
@@ -223,13 +223,13 @@ public static class ConfigContents
         ConfigCount Count(ConfigPart part, bool names, Func<JsonElement, bool>? keep = null)
         {
             var items = DeviceShape.List(config, Key(part)).Where(keep ?? (_ => true)).ToList();
-            return new(part, items.Count, names ? string.Join("、", items.Select(i => DeviceShape.Text(i, "name")).Where(n => n is not null).Take(4)) : "");
+            return new(part, items.Count, names ? string.Join(L.Get("ListSeparator"), items.Select(i => DeviceShape.Text(i, "name")).Where(n => n is not null).Take(4)) : "");
         }
         var own = Count(ConfigPart.Nodes, false, n => catalog.RoleOf(DeviceShape.Text(n, "type") ?? "") == Role.Node);
         var sources = Count(ConfigPart.Subscriptions, true);
         return
         [
-            provider is null ? sources : sources with { Count = sources.Count + 1, Names = sources.Count == 0 ? provider : $"{provider}、{sources.Names}" },
+            provider is null ? sources : sources with { Count = sources.Count + 1, Names = sources.Count == 0 ? provider : L.F("SourcePair", provider, sources.Names) },
             own with { Count = own.Count + DeviceShape.List(config, "subscriptions").Sum(s => brought?.Invoke(DeviceShape.Text(s, "name") ?? "") ?? 0) },
             Count(ConfigPart.Groups, true), Count(ConfigPart.Rules, false), Count(ConfigPart.RuleSets, true),
             new(ConfigPart.Dns, DeviceShape.List(DeviceShape.Get(config, "dns"), "servers").Count(), ""),
@@ -339,7 +339,7 @@ public static class ImportPlan
     public static string? Source(JsonElement file, string url) => DeviceShape.List(file, "subscriptions").FirstOrDefault(s => DeviceShape.Text(s, "url") == url) is { ValueKind: JsonValueKind.Object } s ? DeviceShape.Text(s, "name") : null;
 
     /// <summary>The group nodes of a text go into.</summary>
-    public const string NewGroup = "导入的节点";
+    public static readonly string NewGroup = L.Get("ImportedNodes");
 
     /// <summary>What the provider calls it, else `airport` for `sub.airport.example`, or the IP address, as long as nothing has that name.</summary>
     public static string SourceName(IReadOnlySet<string> taken, string url, string? called = null)
@@ -399,7 +399,7 @@ public static class ImportPlan
     }
 
     /// <summary>The provider without its path, which may carry a key.</summary>
-    public static string Host(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : "订阅地址";
+    public static string Host(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : L.Get("SubscriptionURL");
 
     /// <summary>What the kernel calls the configuration it is started with while that has no name.</summary>
     public const string First = "默认";
@@ -417,7 +417,7 @@ public static class ImportPlan
             while (Encoding.UTF8.GetByteCount(name) > 90) name = name[..^1];
             return name == First ? "" : name;
         }
-        return Unique(new[] { Clean(from), Clean(or) }.FirstOrDefault(n => n.Length > 0) ?? "导入的配置", taken);
+        return Unique(new[] { Clean(from), Clean(or) }.FirstOrDefault(n => n.Length > 0) ?? L.Get("ImportedConfiguration"), taken);
     }
 
     /// <summary>What could not be taken: what it is and where, and why.</summary>
@@ -435,7 +435,7 @@ public static class ImportPlan
 
     private static string Kind(string kind) => kind switch
     {
-        "node" => Words.Node, "group" => Words.Kind(ConclusionObjectKind.Group), "rule" => Words.Rule, "subscription" => "节点来源", "setting" => "设置",
+        "node" => Words.Node, "group" => Words.Kind(ConclusionObjectKind.Group), "rule" => Words.Rule, "subscription" => L.Get("NodeSources"), "setting" => L.Get("Settings"),
         "rule_set" or "rule-provider" => Words.RuleSet, "dns" => "DNS", _ => kind,
     };
 }

@@ -28,7 +28,7 @@ public static class DeviceLinks
     /// <summary>`已连接 · 局域网`, or when it last was and why it is away.</summary>
     public static string State(LinkedDevice d, ulong now)
     {
-        if (d.State == LinkState.Connected) return Words.Join("已连接", d.Via switch { LinkPath.Lan => Words.Word("link_path", "lan"), LinkPath.Tailnet => "Tailscale", _ => null });
+        if (d.State == LinkState.Connected) return Words.Join(L.Get("Connected"), d.Via switch { LinkPath.Lan => Words.Word("link_path", "lan"), LinkPath.Tailnet => "Tailscale", _ => null });
         string key = "link_state." + d.State.Name();
         // A computer has no VPN to turn off: its kernel stops.
         if (d.State == LinkState.Stopped && d.Platform is not (LinkPlatform.Ios or LinkPlatform.Android)) key += "/computer";
@@ -40,13 +40,13 @@ public static class DeviceLinks
 
     /// <summary>That a device may look at this computer, and that it does or when it last did, and whether it may change it too; null when it may not.</summary>
     public static string? May(LinkedDevice d, bool looks, ulong now) => d.Access is not { } access || d.State == LinkState.Removed ? null
-        : Words.Join(Said(access.Manage == true ? "link_lets_manage" : "link_lets_look"), looks ? Said("link_viewing") : access.ViewedAtMs is { } at ? $"最近查看 {Format.Ago(at, now)}" : null);
+        : Words.Join(Said(access.Manage == true ? "link_lets_manage" : "link_lets_look"), looks ? Said("link_viewing") : access.ViewedAtMs is { } at ? L.F("LastViewed", Format.Ago(at, now)) : null);
 
     /// <summary>`iPhone 在跟随`, `3 台设备在跟随`; null when nothing follows the configuration.</summary>
     public static string? Followed(string? profile, LinkStatus? links)
     {
         var by = profile is null ? [] : (links?.Devices ?? []).Where(d => d.Role == LinkRole.Guest && d.Follows == profile).ToList();
-        return by.Count switch { 0 => null, <= 2 => Said("link_followed", ("devices", string.Join("、", by.Select(d => d.Name)))), _ => Said("link_followed/many", ("count", $"{by.Count}")) };
+        return by.Count switch { 0 => null, <= 2 => Said("link_followed", ("devices", string.Join(L.Get("ListSeparator"), by.Select(d => d.Name)))), _ => Said("link_followed/many", ("count", $"{by.Count}")) };
     }
 
     /// <summary>`跟随「日常」`.</summary>

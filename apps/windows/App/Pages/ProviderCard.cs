@@ -155,7 +155,7 @@ public sealed partial class SourceRow : Grid
         _failure.Inlines.Clear();
         _failure.Inlines.Add(new Run { Text = failure });
         if (!correctable) return;
-        var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = Theme.AccentText.Brush, Inlines = { new Run { Text = "修改网址…" } } };
+        var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = Theme.AccentText.Brush, Inlines = { new Run { Text = L.Get("EditURL") } } };
         link.Click += (_, _) => _correct();
         _failure.Inlines.Add(new Run { Text = "   " });
         _failure.Inlines.Add(link);
@@ -166,7 +166,7 @@ public sealed partial class SourceRow : Grid
 public sealed partial class UpdateButton : Button
 {
     private static readonly TimeSpan Said = TimeSpan.FromSeconds(1.6);
-    private readonly TextBlock _word = new() { Text = "更新" };
+    private readonly TextBlock _word = new() { Text = L.Get("UpdateAction") };
     private readonly ProgressRing _busy = new() { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0, IsActive = false };
     private readonly FrameworkElement _check = Symbol.Check.View(14, Theme.Ok);
     private bool _updating;
@@ -195,7 +195,7 @@ public sealed partial class UpdateButton : Button
         int now = _done;
         _word.Opacity = _updating || done ? 0 : 1;
         _check.Opacity = done ? 1 : 0;
-        this.Named(_updating ? "正在更新" : done ? "已更新" : "更新");
+        this.Named(_updating ? L.Get("Updating") : done ? L.Get("Updated") : L.Get("UpdateAction"));
         if (!done) return;
         await Task.Delay(Said);
         if (now == _done) Say(false);
@@ -260,8 +260,8 @@ public sealed partial class ProfileStrip : UserControl
         var button = Build.Quiet(Build.Card(row, on ? "ChosenTile" : "Tile"), () => _pick(p.Name), 0);
         button.VerticalContentAlignment = VerticalAlignment.Stretch;
         (button.Width, button.Height, button.IsEnabled) = (208, 52 * Math.Max(1, Build.TextScale), enabled);
-        AutomationProperties.SetItemStatus(button, on ? "显示中" : "");
+        AutomationProperties.SetItemStatus(button, on ? L.Get("Showing") : "");
         button.Menu(() => _menu(p.Name));
-        return button.Named(string.Join("，", new[] { p.Name, Detail(p), p.Current ? _model.Store.State == RunState.Running ? "使用中" : "当前" : "" }.Where(t => t.Length > 0)));
+        return button.Named(string.Join(L.Get("Comma"), new[] { p.Name, Detail(p), p.Current ? _model.Store.State == RunState.Running ? L.Get("InUse") : L.Get("Current") : "" }.Where(t => t.Length > 0)));
     }
 }

@@ -28,7 +28,7 @@ public static class LogLines
 
     public static string Label(LogLevel level) => level switch
     {
-        LogLevel.Error => "错误", LogLevel.Warn => "警告", LogLevel.Info => "信息", LogLevel.Debug => "调试", LogLevel.Trace => "跟踪", _ => level.Name(),
+        LogLevel.Error => L.Get("Error"), LogLevel.Warn => L.Get("Warning"), LogLevel.Info => L.Get("Info"), LogLevel.Debug => L.Get("Debug"), LogLevel.Trace => L.Get("Trace"), _ => level.Name(),
     };
 
     /// <summary>Whether a level is at least as severe as another.</summary>
@@ -68,8 +68,8 @@ public static class LogLines
     private static string Title(DateOnly day, ulong now)
     {
         var today = DateOnly.FromDateTime(Format.Local(now));
-        if (day == today) return "今天";
-        return (day.Year == today.Year ? "" : $"{day.Year}年") + $"{day.Month}月{day.Day}日 " + new[] { "星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六" }[(int)day.DayOfWeek];
+        if (day == today) return L.Get("Today");
+        return day.ToString(L.Get(day.Year == today.Year ? "DateThisYear" : "DateWithYear"), L.Current);
     }
 
     /// <summary>A line as a reader pastes it: `2026-12-11 15:30:02 WARN …`.</summary>

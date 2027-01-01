@@ -43,7 +43,7 @@ public sealed partial class RulesPage : Page
         _model.Did += done => App.Say(done.Text, done.Act.Length > 0 ? done.Act : null, done.Act.Length > 0 ? () => Back(done) : null);
         // The rule that was changed is not under what is said of it.
         _model.Did += _ => DispatcherQueue.TryEnqueue(() => { if (_model.Editing?.Of is { } rule && _model.Layout.Key(rule.Index) is { } key) _rules!.Reveal(key, true); });
-        _search = new(Store.Runs ? "筛选或查询域名、IP" : "筛选", 220);
+        _search = new(Store.Runs ? L.Get("FilterOrLookUpDomainOrIP") : L.Get("Filter"), 220);
         _rules = new(() => new RuleLine(_model), r => r.Key, selection: ListViewSelectionMode.Extended) { Passive = r => r.Origin is null, CanMove = row => row.Origin is { } rule && _model.CanMove(rule), Stays = row => row.IsDefault, Lifted = row => row with { Parted = false }, Foot = Said };
         _sets = new(() => new RuleSetCells(_model), s => s.Name, selection: ListViewSelectionMode.Single) { Foot = Said };
         Menus(_rules, RuleMenu);
@@ -82,7 +82,7 @@ public sealed partial class RulesPage : Page
         {
             if (_views.Value == View.Rules) _model.Add(); else _model.ShowSet(null);
         }), 10);
-        _update = Build.Quiet(Build.Row(6, Symbol.Refresh.View(12, Theme.T2), Build.Text("全部更新", 12.5)), () => _ = _model.Update(), 10);
+        _update = Build.Quiet(Build.Row(6, Symbol.Refresh.View(12, Theme.T2), Build.Text(L.Get("UpdateAll"), 12.5)), () => _ = _model.Update(), 10);
         foreach (var button in new[] { _add, _update })
         {
             button.Margin = new(0);
@@ -173,7 +173,7 @@ public sealed partial class RulesPage : Page
     {
         await _model.Undo(done);
         // In the place of what was said of it, whether that was pressed there or by key.
-        if (Store.ActionError is null) App.Say("已" + done.Act, null, null);
+        if (Store.ActionError is null) App.Say(L.Get("CompletedPrefix") + done.Act, null, null);
     }
 
     // Leaving what is changed
@@ -208,10 +208,10 @@ public sealed partial class RulesPage : Page
             return;
         }
         bool note = _model.Noting?.Changed == true, set = _model.SetEditing is not null, added = !note && (set ? _model.SetEditing!.Name is null : _model.Editing?.IsNew == true);
-        string keep = note || set || _model.Usual == Life.Always ? added ? "添加" : "保存" : "临时 " + Life.Hour.Label();
+        string keep = note || set || _model.Usual == Life.Always ? added ? L.Get("Add") : L.Get("Save") : L.Get("Temporary") + Life.Hour.Label();
         var answer = await new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = _model.Question, PrimaryButtonText = keep, SecondaryButtonText = added ? "不添加" : "不保存", CloseButtonText = "继续编辑",
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = _model.Question, PrimaryButtonText = keep, SecondaryButtonText = added ? L.Get("DonTAdd") : L.Get("DonTSave"), CloseButtonText = L.Get("KeepEditing"),
             DefaultButton = ContentDialogButton.Primary, PrimaryButtonStyle = Build.Style("AccentButtonStyle"), IsPrimaryButtonEnabled = _model.Keepable,
         }.ShowAsync();
         if (answer == ContentDialogResult.Primary) await _model.Keep();
@@ -225,7 +225,7 @@ public sealed partial class RulesPage : Page
 
     private async Task<bool> TakeAll() => EditorDialog.CanOpen(this) && await new ContentDialog
     {
-        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = RuleWords.Of("all_prompt"), PrimaryButtonText = "继续", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close,
+        XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = RuleWords.Of("all_prompt"), PrimaryButtonText = L.Get("Continue"), CloseButtonText = L.Get("Cancel"), DefaultButton = ContentDialogButton.Close,
     }.ShowAsync() == ContentDialogResult.Primary;
 
     // The lists
@@ -254,7 +254,7 @@ public sealed partial class RulesPage : Page
     private void Turn()
     {
         bool rules = _views.Value == View.Rules;
-        _addLabel.Text = "添加" + (rules ? Words.Rule : Words.RuleSet);
+        _addLabel.Text = L.Get(rules ? "AddRule" : "AddRuleSet");
         AutomationProperties.SetName(_add, _addLabel.Text);
         _rules.Visibility = rules ? Visibility.Visible : Visibility.Collapsed;
         _sets.Visibility = rules ? Visibility.Collapsed : Visibility.Visible;
@@ -291,7 +291,7 @@ public sealed partial class RulesPage : Page
         _add.Visibility = Store.Followed && !showing ? Visibility.Collapsed : Visibility.Visible;
         _apart.Visibility = _add.Visibility;
         _answer.Show(showing);
-        _empty.Text = showing ? _model.Rules.Count == 0 || rules.Count > 0 ? "" : "没有匹配的规则" : !_model.SetsKnown || sets.Count > 0 ? "" : _model.SetCount > 0 ? "没有匹配的规则集" : "没有规则集";
+        _empty.Text = showing ? _model.Rules.Count == 0 || rules.Count > 0 ? "" : L.Get("NoMatchingRules") : !_model.SetsKnown || sets.Count > 0 ? "" : _model.SetCount > 0 ? L.Get("NoMatchingRuleSets") : L.Get("NoRuleSets");
         object? open = (object?)_model.Editing ?? _model.SetEditing;
         bool came = !ReferenceEquals(open, _open);
         _open = open;
@@ -347,7 +347,7 @@ public sealed partial class RulesPage : Page
         var menu = new MenuFlyout();
         if (row.Origin is not { } rule)
         {
-            if (row.IsDefault) menu.Items.Add(Build.Item("在上面添加规则", () => Then(() => _model.Add(_model.Rules.Count, true)), Symbol.Add));
+            if (row.IsDefault) menu.Items.Add(Build.Item(L.Get("AddRuleAbove"), () => Then(() => _model.Add(_model.Rules.Count, true)), Symbol.Add));
             return menu;
         }
         var chosen = _rules.Chosen.Select(r => r.Origin).OfType<RuleOrigin>().ToList();
@@ -358,21 +358,21 @@ public sealed partial class RulesPage : Page
             if (rule.Overlay is { } temporary)
             {
                 if (RerouteMenu.Keep(this, App, temporary) is { } keep) menu.Items.Add(keep);
-                menu.Items.Add(Build.Item("撤销这条临时规则", () => On(rule, () => _ = _model.End(rule)), Symbol.Undo));
+                menu.Items.Add(Build.Item(L.Get("UndoThisTemporaryRule"), () => On(rule, () => _ = _model.End(rule)), Symbol.Undo));
             }
             else
             {
                 bool off = RuleText.Disabled(rule.Rule);
-                if (_model.Owns(rule)) menu.Items.Add(Build.Item(off ? "启用" : "停用", () => On(rule, () => _ = _model.Turn(rule, off)), off ? Symbol.Play : Symbol.Pause));
-                if (_model.Owns(rule) || _model.Runs) menu.Items.Add(Build.Item("删除…", () => Remove(rule), Symbol.Delete));
+                if (_model.Owns(rule)) menu.Items.Add(Build.Item(off ? L.Get("Enable") : L.Get("Disable"), () => On(rule, () => _ = _model.Turn(rule, off)), off ? Symbol.Play : Symbol.Pause));
+                if (_model.Owns(rule) || _model.Runs) menu.Items.Add(Build.Item(L.Get("DeleteDialog"), () => Remove(rule), Symbol.Delete));
             }
             Part();
-            menu.Items.Add(Build.Item("在上面添加规则", () => Then(() => _model.Add(rule.Index)), Symbol.Add));
-            menu.Items.Add(Build.Item("在下面添加规则", () => Then(() => _model.Add(rule.Index + 1, true)), Symbol.Add));
+            menu.Items.Add(Build.Item(L.Get("AddRuleAbove"), () => Then(() => _model.Add(rule.Index)), Symbol.Add));
+            menu.Items.Add(Build.Item(L.Get("AddRuleBelow"), () => Then(() => _model.Add(rule.Index + 1, true)), Symbol.Add));
             if (_model.CanNote(chosen)) menu.Items.Add(Build.Item(RuleWords.Of(_model.IsTitled(chosen) ? "edit_above" : "note_above"), () => Then(() => _model.Note(chosen)), Symbol.Edit));
             if (_model.Owns(rule) && !_model.IsFiltered)
             {
-                MenuFlyoutItem up = Build.Item("上移", () => Move(rule, -1), Symbol.Up, _model.CanMove(rule) && _model.Layout.Step(rule.Index, -1) is not null), down = Build.Item("下移", () => Move(rule, 1), Symbol.Down, _model.CanMove(rule) && _model.Layout.Step(rule.Index, 1) is not null);
+                MenuFlyoutItem up = Build.Item(L.Get("MoveUp"), () => Move(rule, -1), Symbol.Up, _model.CanMove(rule) && _model.Layout.Step(rule.Index, -1) is not null), down = Build.Item(L.Get("MoveDown"), () => Move(rule, 1), Symbol.Down, _model.CanMove(rule) && _model.Layout.Step(rule.Index, 1) is not null);
                 (up.KeyboardAcceleratorTextOverride, down.KeyboardAcceleratorTextOverride) = ("Alt+↑", "Alt+↓");
                 menu.Items.Add(up);
                 menu.Items.Add(down);
@@ -384,7 +384,7 @@ public sealed partial class RulesPage : Page
             menu.Items.Add(Build.Item(RuleWords.Of(_model.IsTitled(chosen) ? "edit_above" : "note_group"), () => Then(() => _model.Note(chosen)), Symbol.Edit));
             Part();
         }
-        menu.Items.Add(Build.Item("复制规则", () => Build.Copy(string.Join('\n', chosen.OrderBy(r => r.Index).Select(r => r.Rule.GetRawText()))), Symbol.Copy));
+        menu.Items.Add(Build.Item(L.Get("CopyRule"), () => Build.Copy(string.Join('\n', chosen.OrderBy(r => r.Index).Select(r => r.Rule.GetRawText()))), Symbol.Copy));
         return menu;
     }
 
@@ -408,10 +408,10 @@ public sealed partial class RulesPage : Page
         }
         bool owns = _model.Owns(rule);
         if (!owns && !_model.Runs || !EditorDialog.CanOpen(this)) return;
-        string passing = "临时去掉 " + Life.Hour.Label();
+        string passing = L.Get("TemporarilyRemove") + Life.Hour.Label();
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = $"删除规则「{RuleText.Title(rule.Rule)}」？", PrimaryButtonText = owns ? "从配置文件删除" : passing, SecondaryButtonText = owns && _model.Runs ? passing : "", CloseButtonText = "取消",
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = L.F("DeleteRule", RuleText.Title(rule.Rule)), PrimaryButtonText = owns ? L.Get("DeleteFromConfigurationFile") : passing, SecondaryButtonText = owns && _model.Runs ? passing : "", CloseButtonText = L.Get("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         var answer = await dialog.ShowAsync();
@@ -426,11 +426,11 @@ public sealed partial class RulesPage : Page
     private MenuFlyout SetMenu(RuleSetStatus set)
     {
         var menu = new MenuFlyout();
-        if (Store.Runs) menu.Items.Add(Build.Item("更新", () => _ = _model.Update(set.Name), Symbol.Refresh, set.Type == RuleSetType.Remote && !_model.IsUpdating(set.Name)));
-        menu.Items.Add(Build.Item(set.Type == RuleSetType.Local ? "复制路径" : "复制地址", () => Build.Copy(set.Source), Symbol.Copy));
+        if (Store.Runs) menu.Items.Add(Build.Item(L.Get("UpdateAction"), () => _ = _model.Update(set.Name), Symbol.Refresh, set.Type == RuleSetType.Remote && !_model.IsUpdating(set.Name)));
+        menu.Items.Add(Build.Item(set.Type == RuleSetType.Local ? L.Get("CopyPath") : L.Get("CopyAddress"), () => Build.Copy(set.Source), Symbol.Copy));
         if (!_model.Writes) return menu;
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item("删除…", () => Then(() => _model.Leave(() => RemoveSet(set.Name))), Symbol.Delete));
+        menu.Items.Add(Build.Item(L.Get("DeleteDialog"), () => Then(() => _model.Leave(() => RemoveSet(set.Name))), Symbol.Delete));
         return menu;
     }
 }
@@ -450,7 +450,7 @@ public sealed partial class AnswerBar : Grid
         Background = Theme.Accent.Fade(0.07, 0.12).Brush;
         BorderBrush = Theme.Line.Brush;
         BorderThickness = new(0, 0, 0, 1);
-        _add = new() { Content = "改走…", FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
+        _add = new() { Content = L.Get("RerouteDialog"), FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
         _add.Click += (_, _) => _model.AddDestination();
         _resolve = new() { Content = Words.Text(TextTable.Stage, "resolve"), FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
         _resolve.Click += (_, _) => _ = _model.Resolve();

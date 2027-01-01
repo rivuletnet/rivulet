@@ -46,7 +46,7 @@ public abstract record ConnectionStatus
     /// <summary>Waiting before the next attempt; `Reason` says why the last one ended.</summary>
     public sealed record Retrying(string Reason) : ConnectionStatus;
     /// <summary>The reason when there is simply no kernel.</summary>
-    public const string Absent = "内核没有运行";
+    public static readonly string Absent = L.Get("CoreIsNotRunning");
 
     public bool IsOpen => this is Open;
 }

@@ -19,7 +19,7 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         Children.Clear();
         if (draft.Rows.Count > 1 && draft.Extra.Count == 0)
         {
-            var either = new Segments<bool>("条件", [(false, "全部满足"), (true, "任一满足")], draft.Either);
+            var either = new Segments<bool>(L.Get("Conditions"), [(false, L.Get("MatchAll")), (true, L.Get("MatchAny"))], draft.Either);
             either.Picked += on =>
             {
                 draft.Either = on;
@@ -28,9 +28,9 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
             Children.Add(either);
         }
         foreach (var row in draft.Rows) Children.Add(Line(row));
-        foreach (string kept in draft.Extra) Children.Add(Build.Wrapping(RuleText.Combined(kept, DeviceShape.Get(draft.Rule, kept)), 13, Theme.Caption).Tip("要改请到配置页"));
-        if (draft.Rows.Count == 0 && draft.Extra.Count == 0) Children.Add(Build.Text("所有连接"));
-        var add = Build.Quiet(Build.Row(6, Symbol.Add.View(11, Theme.AccentText), Build.Text("添加条件", 13, Theme.AccentText)), null, 8);
+        foreach (string kept in draft.Extra) Children.Add(Build.Wrapping(RuleText.Combined(kept, DeviceShape.Get(draft.Rule, kept)), 13, Theme.Caption).Tip(L.Get("EditOnTheConfigurationPage")));
+        if (draft.Rows.Count == 0 && draft.Extra.Count == 0) Children.Add(Build.Text(L.Get("AllConnections")));
+        var add = Build.Quiet(Build.Row(6, Symbol.Add.View(11, Theme.AccentText), Build.Text(L.Get("AddCondition"), 13, Theme.AccentText)), null, 8);
         add.Height = 28;
         add.HorizontalAlignment = HorizontalAlignment.Left;
         add.Click += (_, _) =>
@@ -78,13 +78,13 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         {
             row.Become(key, Network);
             Again(row);
-        }).Named("条件");
-        var not = SchemaForm.Pick(yes ? [("true", "是"), ("false", "否")] : [("false", "是"), ("true", "不是")], yes ? (row.Text != "false" != row.Negate ? "true" : "false") : row.Negate ? "true" : "false", key =>
+        }).Named(L.Get("Conditions"));
+        var not = SchemaForm.Pick(yes ? [("true", L.Get("Yes")), ("false", L.Get("No"))] : [("false", L.Get("Yes")), ("true", L.Get("IsNot"))], yes ? (row.Text != "false" != row.Negate ? "true" : "false") : row.Negate ? "true" : "false", key =>
         {
             if (yes) (row.Negate, row.Text) = (false, key); else row.Negate = key == "true";
             _changed();
-        }).Named("是否");
-        var drop = Build.IconButton(Symbol.Close, "去掉", () =>
+        }).Named(L.Get("Whether"));
+        var drop = Build.IconButton(Symbol.Close, L.Get("Exclude"), () =>
         {
             _draft.Rows.Remove(row);
             Again(null);
@@ -115,7 +115,7 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
     {
         if (model.Choices(row.Field) is { Count: > 0 } choices) return Listed(row, choices);
         bool many = RuleText.ByLine(row.Field);
-        var box = new TextBox { Text = row.Text, IsSpellCheckEnabled = false, PlaceholderText = RuleText.Example(row.Field), AcceptsReturn = many, TextWrapping = TextWrapping.Wrap, MaxHeight = 160 }.Watched().Named("值");
+        var box = new TextBox { Text = row.Text, IsSpellCheckEnabled = false, PlaceholderText = RuleText.Example(row.Field), AcceptsReturn = many, TextWrapping = TextWrapping.Wrap, MaxHeight = 160 }.Watched().Named(L.Get("Value"));
         box.TextChanged += (_, _) =>
         {
             string now = box.Text.ReplaceLineEndings("\n");
@@ -141,14 +141,14 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         }
         if (row.Field is "process_name" or "process_path")
         {
-            var pick = Build.IconButton(Symbol.Expand, "选应用", null, 10, 30);
+            var pick = Build.IconButton(Symbol.Expand, L.Get("ChooseApp"), null, 10, 30);
             pick.VerticalAlignment = VerticalAlignment.Top;
             pick.Flyout = AppPicker.Open(model, app => Put(row.Field == "process_path" ? app.Picture ?? app.Value : app.Value));
             return Build.Columns("*,auto", 2, box, pick);
         }
         if (row.Field == "wifi_ssid" && model.Store.Info?.Network?.WifiName is { Length: > 0 } wifi)
         {
-            var here = Build.Quiet(Build.Text("用当前 Wi-Fi", 12.5, Theme.AccentText), () => Put(wifi), 8);
+            var here = Build.Quiet(Build.Text(L.Get("UseCurrentWiFi"), 12.5, Theme.AccentText), () => Put(wifi), 8);
             here.Height = 28;
             here.HorizontalAlignment = HorizontalAlignment.Left;
             return Build.Column(3, box, here);
@@ -162,7 +162,7 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         var said = Build.Text().Whole();
         void Say()
         {
-            said.Text = row.Values.Count > 0 ? string.Join("、", row.Values.Select(v => RuleText.Shown(row.Field, v))) : "选一个";
+            said.Text = row.Values.Count > 0 ? string.Join(L.Get("ListSeparator"), row.Values.Select(v => RuleText.Shown(row.Field, v))) : L.Get("ChooseOne");
             said.Foreground = (row.Values.Count > 0 ? Theme.T1 : Theme.Caption).Brush;
         }
         Say();
@@ -182,7 +182,7 @@ public sealed partial class RuleConditions(RulesModel model, bool wide) : StackP
         {
             Content = said, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
             Flyout = Build.Flyout(240, ticks, Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft),
-        }.Named("值");
+        }.Named(L.Get("Value"));
     }
 }
 
@@ -196,10 +196,10 @@ public static class RuleParts
     {
         var summary = model.Store.Summary;
         var there = model.Outbounds.Where(o => summary.Find(o)?.Role != Role.Block).ToLookup(o => summary.Find(o)?.Role switch { Role.Group => 0, Role.Direct => 1, _ => 2 });
-        List<(string Key, string Title)> ways = [.. there[0].Concat(there[1]).Select(o => (o, model.OutboundLabel(o))), (Rejecting, Words.Blocked), (Dropping, "丢弃"), .. there[2].Select(o => (o, model.OutboundLabel(o)))];
+        List<(string Key, string Title)> ways = [.. there[0].Concat(there[1]).Select(o => (o, model.OutboundLabel(o))), (Rejecting, Words.Blocked), (Dropping, L.Get("Drop")), .. there[2].Select(o => (o, model.OutboundLabel(o)))];
         // Sent to the built-in `block`, it is refused as well.
         string now = draft.Reject ? draft.Drop ? Dropping : Rejecting : summary.Find(draft.Outbound)?.Role == Role.Block ? Rejecting : draft.Outbound;
-        if (ways.All(w => w.Key != now)) ways.Add((now, now.Length == 0 ? "选一个" : model.OutboundLabel(now)));
+        if (ways.All(w => w.Key != now)) ways.Add((now, now.Length == 0 ? L.Get("ChooseOne") : model.OutboundLabel(now)));
         return SchemaForm.Pick(ways, now, to =>
         {
             (draft.Reject, draft.Drop) = (to is Rejecting or Dropping, to == Dropping);
@@ -232,7 +232,7 @@ public sealed record AppLine(string Key, string Text, RuleChoice? App);
 public sealed partial class AppPicker : Grid
 {
     private readonly Rows<AppLine> _lines = new(() => new Cells(), l => l.Key) { Passive = l => l.App is null };
-    private readonly SearchBox _search = new("筛选", double.NaN);
+    private readonly SearchBox _search = new(L.Get("Filter"), double.NaN);
     private readonly TextBlock _none = Build.Text("", 13, Theme.Caption);
     private IReadOnlyList<(string Title, IReadOnlyList<RuleChoice> Choices)>? _found;
 
@@ -286,7 +286,7 @@ public sealed partial class AppPicker : Grid
             lines.AddRange(shown.Select(c => new AppLine(c.Value.ToLowerInvariant(), c.Title, c)));
         }
         _lines.Show(lines);
-        _none.Text = lines.Count > 0 ? "" : "没有匹配的应用";
+        _none.Text = lines.Count > 0 ? "" : L.Get("NoMatchingApps");
     }
 
     private sealed partial class Cells : Grid, IRow<AppLine>

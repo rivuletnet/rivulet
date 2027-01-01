@@ -33,7 +33,7 @@ public sealed class DiscoveryModel(KernelStore store)
     public event Action? Changed;
 
     public static ulong Length(DiscoverySpan span) => span == DiscoverySpan.Day ? Day : 10 * Day;
-    public static string Title(DiscoverySpan span) => span == DiscoverySpan.Day ? "24 小时" : "10 天";
+    public static string Title(DiscoverySpan span) => span == DiscoverySpan.Day ? L.Get("FullDay") : L.Get("TenDays");
     /// <summary>Bars asked for: quarter hours, or three hours at a time.</summary>
     private static uint Bars(DiscoverySpan span) => span == DiscoverySpan.Day ? 96u : 80u;
 

@@ -134,13 +134,13 @@ public sealed partial class TrafficChartView : UserControl
     }
 
     private string Described() => (Inspected ?? _slots.LastOrDefault(s => s is not null)) is { } p
-        ? $"{Stamp(p)}，{Words.Download} {Format.Rate(p.Down)}，{Words.Upload} {Format.Rate(p.Up)}" : "暂无数据";
+        ? L.F("TrafficSummary", Stamp(p), Words.Download, Format.Rate(p.Down), Words.Upload, Format.Rate(p.Up)) : L.Get("NoData");
 
     private string Stamp(RatePoint p) => _range switch
     {
         TrafficRange.Minute => Format.Clock(p.T),
         TrafficRange.Hour => Format.HourMinute(p.T),
-        _ => Format.HourMinute(p.T) + " 起的一小时",
+        _ => Format.HourMinute(p.T) + L.Get("HourSuffix"),
     };
 
     private void Draw(bool moved)
@@ -228,8 +228,8 @@ public sealed partial class TrafficChartView : UserControl
     private void DrawAxis(double width, double height)
     {
         double y = height + 4;
-        _start.Text = _range == TrafficRange.Day ? "00:00" : _range.Label() + "前";
-        _end.Text = _range == TrafficRange.Day ? "24:00" : "现在";
+        _start.Text = _range == TrafficRange.Day ? "00:00" : _range.Label() + L.Get("AgoSuffix");
+        _end.Text = _range == TrafficRange.Day ? "24:00" : L.Get("Now");
         _caption.Text = Caption();
         foreach (var label in new[] { _start, _end, _caption })
         {
@@ -245,7 +245,7 @@ public sealed partial class TrafficChartView : UserControl
         if (Inspected is not { } p) return "";
         string text = Stamp(p);
         if (_range != TrafficRange.Hour || _model.Minute(p.T) is not { } minute) return text;
-        if (minute.Partial == true) text += "（未结束）";
+        if (minute.Partial == true) text += L.Get("Ongoing");
         return text + $"    ↓ {Format.Bytes(minute.DownloadedBytes)}   ↑ {Format.Bytes(minute.UploadedBytes)}";
     }
 

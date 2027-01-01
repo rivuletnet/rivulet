@@ -35,17 +35,17 @@ public sealed partial class ConnectionsView : Grid
             new(FlowColumn.State, "", 12, Sorts: false),
             new(FlowColumn.Icon, "", 17, Sorts: false),
             new(FlowColumn.Source, Words.Kind(ConclusionObjectKind.App), 96, Rank: 3, Share: 0.6),
-            new(FlowColumn.Target, "目标", 128, Share: 2),
-            new(FlowColumn.Protocol, "协议", 42, Rank: 4),
-            new(FlowColumn.Rule, "命中规则", 84, Rank: 5, Share: 0.5),
-            new(FlowColumn.Exit, "出口", 88, Rank: 1, Share: 0.5),
-            new(FlowColumn.Reason, "原因", 130, Share: 0.7),
+            new(FlowColumn.Target, L.Get("Destination"), 128, Share: 2),
+            new(FlowColumn.Protocol, L.Get("Protocol"), L.Language == "zh" ? 42 : 70, Rank: 4),
+            new(FlowColumn.Rule, L.Get("MatchedRule"), 84, Rank: 5, Share: 0.5),
+            new(FlowColumn.Exit, L.Get("Outbound"), 88, Rank: 1, Share: 0.5),
+            new(FlowColumn.Reason, L.Get("Reason"), 130, Share: 0.7),
             new(FlowColumn.DownRate, "↓ " + Words.Download, 74, Right: true),
             new(FlowColumn.UpRate, "↑ " + Words.Upload, 74, Right: true),
-            new(FlowColumn.Bytes, "累计", 66, Rank: 6, Right: true),
-            new(FlowColumn.FirstByte, "首字节", 58, Rank: 2, Right: true),
-            new(FlowColumn.Length, "耗时", 76, Rank: 7, Right: true),
-            new(FlowColumn.Started, "开始", 58, Rank: 1, Right: true));
+            new(FlowColumn.Bytes, L.Get("Total"), 66, Rank: 6, Right: true),
+            new(FlowColumn.FirstByte, L.Get("FirstByte"), L.Language == "ru" ? 90 : 68, Rank: 2, Right: true),
+            new(FlowColumn.Length, L.Get("Time"), 76, Rank: 7, Right: true),
+            new(FlowColumn.Started, L.Get("StartTime"), 58, Rank: 1, Right: true));
         _head = new(layout, _model.Order, c => c is FlowColumn.Source or FlowColumn.Target or FlowColumn.Protocol or FlowColumn.Rule or FlowColumn.Exit or FlowColumn.Reason);
         _head.Sorted += _model.Sort;
         _table = new(layout, _head, () => new FlowCells(layout, () => _model.At, _model.ProgramOf, r => _model.Troubles.Of(r) is not null), r => r.Key, ListViewSelectionMode.Extended, NewRows.First);
@@ -106,7 +106,7 @@ public sealed partial class ConnectionsView : Grid
         _table.Hide(_model.Chosen(FlowAxis.Source) is null ? still : [.. still, FlowColumn.Icon, FlowColumn.Source]);
         _table.Body.Show(listing.Rows, still: _over);
         _table.Body.Refresh();
-        string? none = listing.Rows.Count > 0 || !_model.Loaded && _model.Evidence is null ? null : _model.IsNarrowed ? "没有匹配的连接" : "没有连接";
+        string? none = listing.Rows.Count > 0 || !_model.Loaded && _model.Evidence is null ? null : _model.IsNarrowed ? L.Get("NoMatchingConnections") : L.Get("NoConnections");
         string? host = none is null ? null : Flows.Host(_model.Search);
         var (testing, tested) = host is null ? default : (_model.Test.Testing == host, _model.Test.Of(host));
         _empty.Show((none, host, testing, tested), () => none is null ? null : Nothing(none, host, testing, tested));
@@ -140,7 +140,7 @@ public sealed partial class ConnectionsView : Grid
     {
         var column = Build.Column(8, Build.Text(text, 13, Theme.Caption).Align(HorizontalAlignment.Center));
         if (host is null) return column;
-        var link = Build.Link("测一下 " + host, () => _ = _model.Test.Run(host, host)).Align(HorizontalAlignment.Center);
+        var link = Build.Link(L.Get("TestPrefix") + host, () => _ = _model.Test.Run(host, host)).Align(HorizontalAlignment.Center);
         link.IsEnabled = !testing;
         column.Children.Add(link);
         if (testing) column.Children.Add(Build.Spinner(16).Align(HorizontalAlignment.Center));
@@ -166,8 +166,8 @@ public sealed partial class ConnectionsView : Grid
         int live = rows.Count(r => r.Active);
         if (rows is [var one])
         {
-            menu.Items.Add(Build.Item("复制目标", () => Build.Copy(one.Target), Symbol.Copy));
-            foreach (var (axis, text) in new[] { (FlowAxis.Source, "只看这个应用"), (FlowAxis.Site, "只看这个网站"), (FlowAxis.Exit, "只看这个出口") })
+            menu.Items.Add(Build.Item(L.Get("CopyDestination"), () => Build.Copy(one.Target), Symbol.Copy));
+            foreach (var (axis, text) in new[] { (FlowAxis.Source, L.Get("OnlyThisApp")), (FlowAxis.Site, L.Get("OnlyThisSite")), (FlowAxis.Exit, L.Get("OnlyThisOutbound")) })
             {
                 var point = one.Of(axis);
                 if (_model.IsChosen(point.Key)) continue;
@@ -180,16 +180,16 @@ public sealed partial class ConnectionsView : Grid
             if (RerouteMenu.Of(this, _app, one.Of(FlowAxis.Site), one) is { } ways) menu.Items.Add(ways);
             // The result stands in the connection's details.
             if (one.TestTarget is { } target)
-                menu.Items.Add(Build.Item("测一下", () =>
+                menu.Items.Add(Build.Item(L.Get("TestAction"), () =>
                 {
                     _table.Body.Select(one.Key);
                     Inspect(one.Key);
                     _ = _model.Test.Run(one.Key, target);
                 }, Symbol.Speed));
         }
-        else menu.Items.Add(Build.Item("复制目标", () => Build.Copy(string.Join("\r\n", rows.Select(r => r.Target).Distinct())), Symbol.Copy));
+        else menu.Items.Add(Build.Item(L.Get("CopyDestination"), () => Build.Copy(string.Join("\r\n", rows.Select(r => r.Target).Distinct())), Symbol.Copy));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Build.Item(live > 1 ? $"断开 {live} 个连接" : "断开连接", () => _ = _model.End(rows), Symbol.Close, live > 0));
+        menu.Items.Add(Build.Item(live > 1 ? L.Count("DisconnectConnection", live) : L.Get("DisconnectAction"), () => _ = _model.End(rows), Symbol.Close, live > 0));
         return menu;
     }
 }
@@ -199,7 +199,7 @@ public sealed partial class ConnectionsFoot : Grid
 {
     private readonly AppContext _app;
     private readonly ConnectionsModel _model;
-    private readonly TextBlock _active = Build.Text("", 12.5), _down = Build.Text("", 12.5), _up = Build.Text("", 12.5), _partial = Build.Text("部分记录", 12.5, Theme.Warning),
+    private readonly TextBlock _active = Build.Text("", 12.5), _down = Build.Text("", 12.5), _up = Build.Text("", 12.5), _partial = Build.Text(L.Get("PartialHistory"), 12.5, Theme.Warning),
         _place = Build.Text("", 12.5), _period = Build.Text("", 12.5);
     private readonly Button _pause, _network, _minutes;
     private readonly StackPanel _live;
@@ -211,13 +211,13 @@ public sealed partial class ConnectionsFoot : Grid
         Padding = new(8, 0, 8, 0);
         BorderBrush = Theme.Line.Brush;
         BorderThickness = new(0, 1, 0, 0);
-        _pause = Build.IconButton(Symbol.Pause, "暂停", () => model.Paused = !model.Paused, 13, 28);
+        _pause = Build.IconButton(Symbol.Pause, L.Get("Pause"), () => model.Paused = !model.Paused, 13, 28);
         var dot = new Border { Width = 7, Height = 7, CornerRadius = new(3.5), Background = Theme.Ok.Brush, VerticalAlignment = VerticalAlignment.Center };
         _live = Build.Row(16, _pause, Build.Row(7, dot, _active), Build.Row(5, Symbol.Down.View(11, Theme.Down), _down), Build.Row(5, Symbol.Up.View(11, Theme.Up), _up));
         _place.MaxWidth = 130;
         _network = Build.MenuButton(_place, () => new()
         {
-            Items = { Build.Radio(Current ?? "", !model.Everywhere, () => model.Everywhere = false), Build.Radio("全部网络", model.Everywhere, () => model.Everywhere = true) },
+            Items = { Build.Radio(Current ?? "", !model.Everywhere, () => model.Everywhere = false), Build.Radio(L.Get("AllNetworks"), model.Everywhere, () => model.Everywhere = true) },
         }, 28);
         _minutes = Build.MenuButton(_period, () =>
         {
@@ -228,7 +228,7 @@ public sealed partial class ConnectionsFoot : Grid
         Children.Add(Build.Columns("auto,*,auto,auto", 4, _live, _partial.Margin(12, 0, 0, 0), _network, _minutes));
     }
 
-    private static string Near(int minutes) => $"近 {minutes} 分钟";
+    private static string Near(int minutes) => L.F("LastMin", minutes);
     private string? Current => _app.Store.Info?.Network?.Id is { } id ? _app.Store.NetworkName(id) ?? Words.Word("scope.local_network") : null;
 
     public void Fill(FlowListing listing)
@@ -240,13 +240,13 @@ public sealed partial class ConnectionsFoot : Grid
         _network.Visibility = live && Current is not null ? Visibility.Visible : Visibility.Collapsed;
         _partial.Visibility = _model.Partial ? Visibility.Visible : Visibility.Collapsed;
         Visibility = live || _model.Partial ? Visibility.Visible : Visibility.Collapsed;
-        _place.Text = _model.Everywhere ? "全部网络" : Current ?? "";
+        _place.Text = _model.Everywhere ? L.Get("AllNetworks") : Current ?? "";
         _period.Text = Near(_model.Minutes);
-        _active.Text = $"{listing.Count(FlowScopeView.Active)} 活动";
+        _active.Text = L.F("Active", listing.Count(FlowScopeView.Active));
         Build.Figure(_down, Format.Rate(listing.Down), 11);
         Build.Figure(_up, Format.Rate(listing.Up), 11);
         ((FontIcon)_pause.Content).Glyph = (_model.Paused ? Symbol.Play : Symbol.Pause).Font;
-        _pause.Tip(_model.Paused ? "继续" : "暂停");
+        _pause.Tip(_model.Paused ? L.Get("Continue") : L.Get("Pause"));
     }
 }
 
@@ -291,7 +291,7 @@ public sealed partial class FlowCells : Grid, IRow<FlowRow>
         _state.Glyph = glyph;
         _state.FontSize = row.Active ? 8 : 11;
         _state.Foreground = tint.Brush;
-        _state.Tip(row.Ending ?? "活动");
+        _state.Tip(row.Ending ?? L.Get("ActiveFilter"));
         var f = row.Flow;
         bool refused = row.TurnedAway;
         _started.Text = f.StartedMs > 0 ? Format.Clock(f.StartedMs) : "—";
@@ -310,11 +310,11 @@ public sealed partial class FlowCells : Grid, IRow<FlowRow>
         Speed(_up, row, f.UploadRate, Theme.UpText);
         Figure(_bytes, refused ? null : Format.Bytes(row.Bytes), row.Bytes == 0);
         bool failed = row.Outcome == FlowOutcome.Failed && f.Timing?.FirstDownloadMs is null;
-        if (failed) (_first.Text, _first.Foreground) = ("失败", (alarm ? Theme.Danger : Theme.T2).Brush);
+        if (failed) (_first.Text, _first.Foreground) = (L.Get("Failed"), (alarm ? Theme.Danger : Theme.T2).Brush);
         else if (row.Outcome == FlowOutcome.FellBack) (_first.Text, _first.Foreground) = (Flows.FellBack, Theme.Caption.Brush);
         else Figure(_first, f.Timing?.FirstDownloadMs is { } ms ? Format.Ms(ms) : null, false);
         _length.Text = row.Length(_now()) is { } length ? Flows.Duration(length) : "—";
-        AutomationProperties.SetName(this, string.Join("，", row.Source, $"{row.Target} {row.Times}".TrimEnd(), row.Exit, row.Ending ?? "活动", $"{Words.Download} {Format.Bytes(f.DownloadedBytes)}"));
+        AutomationProperties.SetName(this, string.Join(L.Get("Comma"), row.Source, $"{row.Target} {row.Times}".TrimEnd(), row.Exit, row.Ending ?? L.Get("ActiveFilter"), $"{Words.Download} {Format.Bytes(f.DownloadedBytes)}"));
     }
 
     /// <summary>What it moves now. One that ended moves nothing, and nothing is said.</summary>

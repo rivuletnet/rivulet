@@ -20,7 +20,7 @@ public sealed class PortField
             Width = width, Height = 32, VerticalAlignment = VerticalAlignment.Center,
             InputScope = new InputScope { Names = { new InputScopeName(InputScopeNameValue.Number) } },
         };
-        Box.Named("端口");
+        Box.Named(L.Get("Port"));
         Box.TextChanging += (_, _) => { if (!_filling) editor.Draft = Box.Text; };
         Box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) Finish(); };
         // A pointer press can move focus before the switch toggles on release.

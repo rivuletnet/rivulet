@@ -18,9 +18,9 @@ public sealed partial class InsightColumn : Grid
     {
         _model = model;
         (_subjects, _problems) = (new(app, model), new(model.Discovery));
-        _pages.Add(InsightView.Connections, new SideRow(Symbol.List, "连接"));
-        _pages.Add(InsightView.Discoveries, Build.Columns("*,auto", 6, new SideRow(Signs.Insight, "发现"), _pressing));
-        _pages.Call(InsightView.Connections, "连接");
+        _pages.Add(InsightView.Connections, new SideRow(Symbol.List, L.Get("Connections")));
+        _pages.Add(InsightView.Discoveries, Build.Columns("*,auto", 6, new SideRow(Signs.Insight, L.Get("Findings")), _pressing));
+        _pages.Call(InsightView.Connections, L.Get("Connections"));
         _pages.Picked += model.Visit;
         _pages.Again += model.Visit;
         var line = Build.Rule();
@@ -44,7 +44,7 @@ public sealed partial class InsightColumn : Grid
         _pages.Value = _model.View;
         _pressing.Value = pressing;
         _pressing.Visibility = pressing > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _pages.Call(InsightView.Discoveries, pressing > 0 ? $"发现，{pressing} 个正在发生的问题" : "发现");
+        _pages.Call(InsightView.Discoveries, pressing > 0 ? L.F("FindingsActiveIssues", pressing) : L.Get("Findings"));
         _subjects.Visibility = links ? Visibility.Visible : Visibility.Collapsed;
         _problems.Visibility = links ? Visibility.Collapsed : Visibility.Visible;
         if (links) _subjects.Fill();
@@ -59,9 +59,9 @@ public sealed partial class SubjectList : Grid
 
     private readonly ConnectionsModel _model;
     private readonly InsightModel _insight;
-    private readonly Segments<FlowAxis> _axes = new("按对象查看", [(FlowAxis.Source, Words.Kind(ConclusionObjectKind.App)), (FlowAxis.Site, Words.Kind(ConclusionObjectKind.Site)), (FlowAxis.Exit, "出口")], FlowAxis.Source);
+    private readonly Segments<FlowAxis> _axes = new(L.Get("BrowseByObject"), [(FlowAxis.Source, Words.Kind(ConclusionObjectKind.App)), (FlowAxis.Site, Words.Kind(ConclusionObjectKind.Site)), (FlowAxis.Exit, L.Get("Outbound"))], FlowAxis.Source);
     private readonly Rows<LinkLine> _rows;
-    private readonly LinkPoint _all = new(new(FlowAxis.Source, "\0"), "全部");
+    private readonly LinkPoint _all = new(new(FlowAxis.Source, "\0"), L.Get("All"));
     /// <summary>The pointer is over the list: nothing moves under it.</summary>
     private bool _over;
     /// <summary>Other things are listed than before.</summary>
@@ -93,8 +93,8 @@ public sealed partial class SubjectList : Grid
             {
                 Items =
                 {
-                    Build.Item("只看它", () => _model.Follow([line.Point], _model.View), Symbol.Filter),
-                    Build.Item("复制名称", () => Build.Copy(line.Point.Title), Symbol.Copy),
+                    Build.Item(L.Get("ShowOnlyThis"), () => _model.Follow([line.Point], _model.View), Symbol.Filter),
+                    Build.Item(L.Get("CopyName"), () => Build.Copy(line.Point.Title), Symbol.Copy),
                 },
             };
             if (RerouteMenu.Of(this, app, line.Point, _model.Listing.Within.Where(r => r.Of(FlowAxis.Site).Key == line.Point.Key).MaxBy(r => r.Flow.StartedMs)) is { } ways) menu.Items.Insert(1, ways);
@@ -137,7 +137,7 @@ public sealed partial class SubjectList : Grid
     private sealed partial class SubjectRow : Grid, IRow<LinkLine>
     {
         private readonly LinkRow _row;
-        private readonly SideRow _all = new(Symbol.List, "全部");
+        private readonly SideRow _all = new(Symbol.List, L.Get("All"));
 
         public SubjectRow(AppContext app)
         {
@@ -156,7 +156,7 @@ public sealed partial class SubjectList : Grid
             _row.Visibility = all ? Visibility.Collapsed : Visibility.Visible;
             if (all) _all.Count = ulong.Parse(line.Value!, System.Globalization.CultureInfo.InvariantCulture);
             else _row.Show(line);
-            AutomationProperties.SetName(this, all ? "全部，" + line.Value : AutomationProperties.GetName(_row));
+            AutomationProperties.SetName(this, all ? L.Get("AllPrefix") + line.Value : AutomationProperties.GetName(_row));
         }
     }
 }
@@ -183,7 +183,7 @@ public sealed partial class ProblemList : Grid
     {
         ulong now = Clock.Now;
         var found = _model.Found;
-        _empty.Text = !_model.Loaded || found.Count > 0 ? "" : _model.Search.Trim().Length == 0 ? "没有问题" : "没有匹配的问题";
+        _empty.Text = !_model.Loaded || found.Count > 0 ? "" : _model.Search.Trim().Length == 0 ? L.Get("NoIssues") : L.Get("NoMatchingIssues");
         var days = Problems.ByDay(found, now);
         List<string> order = [.. days.SelectMany(d => d.Problems.Select(p => $"{p.Id}").Prepend(d.Title))];
         bool same = order.SequenceEqual(_order);
@@ -210,7 +210,7 @@ public sealed partial class ProblemList : Grid
         private readonly FontIcon _mark = new() { FontSize = 13, IsTextScaleFactorEnabled = false };
         private readonly TextBlock _title = Build.Text().Whole(), _when = Build.Text("", 12, Theme.Caption);
 
-        public string Said => $"{_title.Text}，{_when.Text}";
+        public string Said => L.F("CommaPair", _title.Text, _when.Text);
 
         public ProblemRow() => Children.Add(Build.Columns("18,*", 10, _mark, Build.Column(1, _title, _when)).Margin(0, 5, 0, 6));
 

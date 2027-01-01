@@ -79,7 +79,7 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
         if (capture is { Matches: false } && !held.Any(h => h is AttentionItem.CaptureExternal))
         {
             string which = CaptureLook.Label(!capture.SystemProxy.Matches, !capture.Tun.Matches);
-            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? "不一致"}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
+            pending.Add(new() { Key = "capture", Topic = NoticeTopic.Capture, Text = $"{which} {capture.Tag ?? L.Get("Mismatch")}", Detail = capture.Reason, Buttons = [ConclusionButton.RestoreCapture] });
         }
         return new(pending, current, Happened(timeline, [.. current.Select(c => c.Key)], network, names, now, history ?? [], role ?? (_ => null)));
     }
@@ -157,7 +157,7 @@ public sealed record Activity(IReadOnlyList<ActivityItem> Pending, IReadOnlyList
             if (e.EndedMs is null && (e.Level == ConclusionLevel.NeedsYou || holding.Contains(c0.Key)) || !seen.Add((c0.Key, c0.Since))) continue;
             string text = ConclusionText.Headline(c0.Kind.Name(), c0.Text, c0.Args, names);
             if (e.Level == ConclusionLevel.Handled) text = ConclusionText.Handled(text, c0.Action);
-            o.Add(new(c0.Since, e.EndedMs, text, e.EndedMs is null ? null : e.Ended is { } end ? Words.Text(TextTable.ConclusionEnd, end.Name()) : "已结束") { Place = ActivityPlace.Of(e, role) });
+            o.Add(new(c0.Since, e.EndedMs, text, e.EndedMs is null ? null : e.Ended is { } end ? Words.Text(TextTable.ConclusionEnd, end.Name()) : L.Get("Ended")) { Place = ActivityPlace.Of(e, role) });
         }
         return o;
     }

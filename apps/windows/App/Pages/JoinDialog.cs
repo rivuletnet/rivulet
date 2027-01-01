@@ -25,13 +25,13 @@ public sealed partial class JoinDialog : ContentDialog
         _model = model;
         PrimaryButtonStyle = Build.Style("AccentButtonStyle");
         _name.Text = model.Name;
-        _code.Named("配对码").TextChanged += (_, _) => model.Edit(_code.Text);
-        _name.Named("这台电脑的名字").TextChanged += (_, _) =>
+        _code.Named(L.Get("PairingCode")).TextChanged += (_, _) => model.Edit(_code.Text);
+        _name.Named(L.Get("NameOfThisPC")).TextChanged += (_, _) =>
         {
             model.Name = _name.Text;
             Update();
         };
-        var paste = new Button { Content = "粘贴" };
+        var paste = new Button { Content = L.Get("Paste") };
         paste.Click += async (_, _) =>
         {
             var there = Clipboard.GetContent();
@@ -39,7 +39,7 @@ public sealed partial class JoinDialog : ContentDialog
         };
         _from = Build.Columns("auto,*", 8, Signs.Laptop.View(15, Theme.AccentText), _whose);
         static StackPanel Labelled(string label, params UIElement[] parts) => Build.Column(6, [Build.Text(label, 12, Theme.Caption), .. parts]);
-        _asking = Build.Column(16, Labelled("配对码", Build.Columns("*,auto", 8, _code, paste), _from), Labelled("这台电脑的名字", _name));
+        _asking = Build.Column(16, Labelled(L.Get("PairingCode"), Build.Columns("*,auto", 8, _code, paste), _from), Labelled(L.Get("NameOfThisPC"), _name));
         _listed = Build.Gutter(new() { Content = _list });
         _problem.IsTextSelectionEnabled = _next.IsTextSelectionEnabled = true;
         _said = Build.Column(4, _sign, _problem, _next);
@@ -101,29 +101,29 @@ public sealed partial class JoinDialog : ContentDialog
         _said.Spacing = alone ? 10 : 4;
         Grid.SetRow(_said, alone ? 0 : 1);
         _said.VerticalAlignment = alone ? VerticalAlignment.Center : VerticalAlignment.Bottom;
-        PrimaryButtonText = asking ? "配对" : _model.Profiles is null && _model.Error is not null ? Words.Button(ConclusionButton.RetryManaged) : "";
+        PrimaryButtonText = asking ? L.Get("Pair") : _model.Profiles is null && _model.Error is not null ? Words.Button(ConclusionButton.RetryManaged) : "";
         IsPrimaryButtonEnabled = asking ? _model.Ready : !_model.Busy;
         DefaultButton = PrimaryButtonText.Length > 0 ? ContentDialogButton.Primary : ContentDialogButton.None;
-        CloseButtonText = _model.Profiles is null || _model.WasPaired ? "取消" : "完成";
+        CloseButtonText = _model.Profiles is null || _model.WasPaired ? L.Get("Cancel") : L.Get("Done");
         if (_model.Profiles is { } profiles) List(profiles);
     }
 
     private void List(IReadOnlyList<LinkProfile> profiles)
     {
         _list.Children.Clear();
-        if (profiles.Count == 0) _list.Children.Add(Build.Text("没有配置", 13, Theme.Caption));
+        if (profiles.Count == 0) _list.Children.Add(Build.Text(L.Get("NoConfiguration"), 13, Theme.Caption));
         foreach (var profile in profiles)
         {
             if (_list.Children.Count > 0) _list.Children.Add(Build.Rule());
             var words = Build.Column(1, Build.Text(profile.Name, 13.5).Whole());
-            if (profile.Current) words.Children.Add(Build.Text("使用中", 12, Theme.Caption));
+            if (profile.Current) words.Children.Add(Build.Text(L.Get("InUse"), 12, Theme.Caption));
             words.VerticalAlignment = VerticalAlignment.Center;
             FrameworkElement end;
             if (_model.Fetching == profile.Name) end = new ProgressRing { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0, IsActive = true };
-            else if (profile.FollowedBy is { } here) end = Build.Text(Words.Join("已跟随", here == profile.Name ? null : here), 13, Theme.Caption);
+            else if (profile.FollowedBy is { } here) end = Build.Text(Words.Join(L.Get("Following"), here == profile.Name ? null : here), 13, Theme.Caption);
             else
             {
-                var follow = new Button { Content = "跟随", IsEnabled = !_model.Busy }.Named(DeviceLinks.Follows(profile.Name));
+                var follow = new Button { Content = L.Get("Follow"), IsEnabled = !_model.Busy }.Named(DeviceLinks.Follows(profile.Name));
                 follow.Click += (_, _) => _ = _model.Follow(profile);
                 end = follow;
             }

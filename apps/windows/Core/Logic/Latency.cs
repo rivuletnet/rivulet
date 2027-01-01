@@ -44,10 +44,13 @@ public static class Latency
     public static string Short(LatencyResult? r)
     {
         if (r is null) return "—";
-        if (r.Error is not { } e) return Figure(r) is { } f ? f + " ms" : "—";
+        if (r.Error is not { } e) return Figure(r) is { } f ? f + " " + L.Get("Millisecond") : "—";
         // The stage that ran out of time, without the limit, to stay short.
         if (e.Code == ReasonCode.LatencyTimeout)
+        {
+            if (L.Language != "zh") return L.Get("Timeout");
             return (e.Params?.GetValueOrDefault("stage") is { ValueKind: JsonValueKind.String } s ? Words.Word("latency_stage", s.GetString()!) : "") + Words.Word("io_kind", "timed out");
+        }
         return ReasonText.Of(e.Code, e.Params, Label(e.Kind));
     }
 
@@ -68,6 +71,6 @@ public static class Latency
             (Words.Word("latency_stage.resolve"), s.ResolveMs, s.ResolveUs), (Words.Word("latency_stage.connect"), s.ConnectMs, s.ConnectUs),
             (Words.Word("latency_stage.tls"), s.HandshakeMs, s.HandshakeUs), (Words.Word("latency_stage.http"), s.RequestMs, s.RequestUs),
         ];
-        return [.. from x in all where x.Item2 is not null select (x.Item1, Format.MsFigure(x.Item3, x.Item2!.Value) + " ms")];
+        return [.. from x in all where x.Item2 is not null select (x.Item1, Format.MsFigure(x.Item3, x.Item2!.Value) + " " + L.Get("Millisecond"))];
     }
 }

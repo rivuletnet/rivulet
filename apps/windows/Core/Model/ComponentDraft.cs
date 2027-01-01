@@ -134,8 +134,8 @@ public sealed class ComponentDraft
             if (Original is not null && !(_idle && ComponentChange.Names(_store.Summary.Config).Contains(Original))) taken.Remove(Original);
             if (ComponentChange.Problem(Written, taken, _store.Catalog) is { } wrong) return wrong;
             if (!IsGroup) return null;
-            if (Group.Sources.Any(s => GroupPick.Passing([], s.Include.Pattern, s.Exclude.Pattern) is null)) return "名字的正则不对";
-            return Group.Names.Intersect(Barred).FirstOrDefault() is { } round ? $"「{round}」又会用到这个组" : null;
+            if (Group.Sources.Any(s => GroupPick.Passing([], s.Include.Pattern, s.Exclude.Pattern) is null)) return L.Get("InvalidNameRegex");
+            return Group.Names.Intersect(Barred).FirstOrDefault() is { } round ? L.F("RefersBackToThisGroup", round) : null;
         }
     }
 
@@ -161,7 +161,7 @@ public sealed class ComponentDraft
                 if (original is null ? ComponentChange.Names(config).Contains(Name.Trim()) : there is not { } now || !JsonElement.DeepEquals(now, _was!.Value)) return null;
                 return _added && file ? FollowedFile.Save(value, Section, original, members, config) : ComponentChange.Save(value, Section, original, members, config);
             }
-            return new($"{(Original is null ? Words.Reason("component.added") : "修改")}「{Original ?? Name.Trim()}」", view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null) { Renamed = Renamed is var (from, to) ? (Section, from, to) : null };
+            return new(L.F("NamedAction", (Original is null ? Words.Reason("component.added") : L.Get("EditAction")), Original ?? Name.Trim()), view => On(view.Config, false) is { } effective ? new(effective, On(view.File.Config, true)) : null) { Renamed = Renamed is var (from, to) ? (Section, from, to) : null };
         }
     }
 

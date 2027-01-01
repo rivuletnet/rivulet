@@ -42,7 +42,7 @@ public sealed class Rerouting(KernelStore store)
         var seen = await store.Try(Methods.InsightSite, new InsightSiteQuery { Site = site });
         if (Rule(site, [site, .. seen?.Domains ?? [], .. hosts], outbound) is not { } rule)
         {
-            store.SetError("临时修改失败：没有可用的域名或地址");
+            store.SetError(L.Get("NoRerouteTarget"));
             return null;
         }
         var before = Standing(site)?.Overlay;
@@ -89,7 +89,7 @@ public sealed class Rerouting(KernelStore store)
     }
 
     public Task<bool> Undo(Overlay overlay) =>
-        store.Perform("撤销失败", async () =>
+        store.Perform(L.Get("UndoFailed"), async () =>
         {
             await store.Connection.Call(Methods.OverlayRemove, new RemoveOverlay { Id = overlay.Id, Actor = KernelStore.Actor });
             await store.LoadConfig();
@@ -111,7 +111,7 @@ public sealed class Rerouting(KernelStore store)
         if (below - above != 2) return null;
         var was = DeviceShape.List(view.File.Config, "rules").ElementAt(above + 1);
         var changed = kept.Rule;
-        return new($"修改规则「{RuleText.Title(changed)}」", now => DeviceShape.List(now.File.Config, "rules").ElementAtOrDefault(above + 1) is { ValueKind: JsonValueKind.Object } there && JsonElement.DeepEquals(there, was)
+        return new(L.F("EditRule", RuleText.Title(changed)), now => DeviceShape.List(now.File.Config, "rules").ElementAtOrDefault(above + 1) is { ValueKind: JsonValueKind.Object } there && JsonElement.DeepEquals(there, was)
             ? RuleChange.Replace(new(rule.Index, was, above + 1, null), changed) : null);
     }
 

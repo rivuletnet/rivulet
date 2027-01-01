@@ -17,7 +17,7 @@ public sealed partial class FollowBar : Grid
     private readonly Ellipse _dot = new() { Width = 7, Height = 7, Fill = Theme.Ok.Brush, VerticalAlignment = VerticalAlignment.Center };
     private readonly FrameworkElement _warning = Symbol.Warning.View(12, Theme.Warning);
     private readonly ProgressRing _busy = new() { Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 };
-    private readonly Button _check = Small("检查"), _stop = Small("停止跟随…"), _left;
+    private readonly Button _check = Small(L.Get("Check")), _stop = Small(L.Get("StopFollowingDialog")), _left;
     private readonly TextBlock _leftText = Build.Text("", 12.5, Theme.Temporary.Mix(Theme.T1, 0.45, 0));
 
     private static Button Small(string text) => new() { Content = text, FontSize = 12.5, Height = 28, Padding = new(12, 0, 12, 0) };
@@ -54,7 +54,7 @@ public sealed partial class FollowBar : Grid
         _warning.Visibility = On(!quiet);
         _state.Text = problem ?? Words.Word("follow_state.current");
         _state.Foreground = (quiet ? Theme.T2 : Theme.Warning).Brush;
-        _when.Text = Words.Join(follow.Version is { } v ? $"{Format.Ago(v.ModifiedAtMs ?? v.ReceivedAtMs, now)}更新" : null, follow.CheckedAtMs is { } at ? $"{Format.Ago(at, now)}检查" : null);
+        _when.Text = Words.Join(follow.Version is { } v ? L.F("UpdatedAt", Format.Ago(v.ModifiedAtMs ?? v.ReceivedAtMs, now)) : null, follow.CheckedAtMs is { } at ? L.F("Checked", Format.Ago(at, now)) : null);
         string? next = DeviceLinks.Next(follow);
         _error.Text = _store.FollowError ?? next ?? "";
         _error.Foreground = (_store.FollowError is null ? Theme.T2 : Theme.Danger).Brush;
@@ -63,7 +63,7 @@ public sealed partial class FollowBar : Grid
         _check.IsEnabled = _stop.IsEnabled = !_store.FollowBusy && _store.Status.IsOpen;
         int left = follow.LeftOut?.Count ?? 0;
         _left.Visibility = On(left > 0);
-        _leftText.Text = $"没生效 {left} 项";
+        _leftText.Text = L.F("NotApplied", left);
     }
 
     private Flyout Left()

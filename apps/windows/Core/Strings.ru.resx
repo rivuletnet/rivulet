@@ -1,0 +1,1225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="AStepIsMissingARegularExpression" xml:space="preserve"><value>Для одного из шагов не задано регулярное выражение</value></data>
+  <data name="About" xml:space="preserve"><value>Справка</value></data>
+  <data name="AboutTheCommandLine" xml:space="preserve"><value>О командной строке</value></data>
+  <data name="Absent" xml:space="preserve"><value>Нет</value></data>
+  <data name="Accept" xml:space="preserve"><value>Принять</value></data>
+  <data name="Account" xml:space="preserve"><value>Учётная запись</value></data>
+  <data name="Accounts" xml:space="preserve"><value>Учётные записи</value></data>
+  <data name="ActionFailure" xml:space="preserve"><value>Ошибка ({0}): {1}</value></data>
+  <data name="Active" xml:space="preserve"><value>Активны: {0}</value></data>
+  <data name="ActiveConnections" xml:space="preserve"><value>Подключения</value></data>
+  <data name="ActiveConnectionsWillFinishNormally" xml:space="preserve"><value>Текущие подключения завершатся как обычно: {0}</value></data>
+  <data name="ActiveFilter" xml:space="preserve"><value>Активные</value></data>
+  <data name="ActiveSuffix" xml:space="preserve"><value> активен</value></data>
+  <data name="ActualPeer" xml:space="preserve"><value>Фактический адрес пира</value></data>
+  <data name="AdapterMissing" xml:space="preserve"><value>Нет адаптера</value></data>
+  <data name="Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="AddAccount" xml:space="preserve"><value>Добавить учётную запись</value></data>
+  <data name="AddAccountDialog" xml:space="preserve"><value>Добавить запись…</value></data>
+  <data name="AddAnother" xml:space="preserve"><value>Добавить ещё</value></data>
+  <data name="AddCondition" xml:space="preserve"><value>Добавить условие</value></data>
+  <data name="AddGroup" xml:space="preserve"><value>Добавить группу</value></data>
+  <data name="AddNamedRule" xml:space="preserve"><value>Добавить правило «{0}»</value></data>
+  <data name="AddNode" xml:space="preserve"><value>Добавить узел</value></data>
+  <data name="AddPeer" xml:space="preserve"><value>Добавить пир</value></data>
+  <data name="AddPrefix" xml:space="preserve"><value>Добавить </value></data>
+  <data name="AddRule" xml:space="preserve"><value>Добавить правило</value></data>
+  <data name="AddRuleAbove" xml:space="preserve"><value>Добавить правило выше</value></data>
+  <data name="AddRuleBelow" xml:space="preserve"><value>Добавить правило ниже</value></data>
+  <data name="AddRuleSet" xml:space="preserve"><value>Добавить набор правил</value></data>
+  <data name="AddStep" xml:space="preserve"><value>Добавить шаг</value></data>
+  <data name="AddToGroup" xml:space="preserve"><value>Добавить в группу</value></data>
+  <data name="AddUsingThisAsATemplate" xml:space="preserve"><value>Добавить по образцу…</value></data>
+  <data name="Added" xml:space="preserve"><value>Добавлено</value></data>
+  <data name="Address" xml:space="preserve"><value>Адрес</value></data>
+  <data name="AddressChangedFor" xml:space="preserve"><value>Изменился адрес адаптера {0}</value></data>
+  <data name="AddressContainsASpaceOrLineBreak" xml:space="preserve"><value>В адресе есть пробел или перенос строки</value></data>
+  <data name="AddressContainsCredentials" xml:space="preserve"><value>Адрес не должен содержать имя пользователя или пароль</value></data>
+  <data name="AddressMustStartWithHttpsOrHttp" xml:space="preserve"><value>Адрес должен начинаться с https:// или http://</value></data>
+  <data name="AdministratorApprovalWasNotGranted" xml:space="preserve"><value>Нет разрешения администратора</value></data>
+  <data name="AdministratorTaskDidNotStart" xml:space="preserve"><value>Задача администратора не запустилась</value></data>
+  <data name="AdministratorTaskWasInterrupted" xml:space="preserve"><value>Задача администратора прервана</value></data>
+  <data name="AffectedConnections" xml:space="preserve"><value>Затронуто подключений: {0}</value></data>
+  <data name="AffectedSites" xml:space="preserve"><value>Затронутые сайты</value></data>
+  <data name="AfterWake" xml:space="preserve"><value>После пробуждения</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>изменил</value></data>
+  <data name="AgoSuffix" xml:space="preserve"><value> назад</value></data>
+  <data name="All" xml:space="preserve"><value>Все</value></data>
+  <data name="AllCategories" xml:space="preserve"><value>Все категории</value></data>
+  <data name="AllConnections" xml:space="preserve"><value>Все подключения</value></data>
+  <data name="AllLevels" xml:space="preserve"><value>Все уровни</value></data>
+  <data name="AllNetworks" xml:space="preserve"><value>Все сети</value></data>
+  <data name="AllNodes" xml:space="preserve"><value>Все узлы</value></data>
+  <data name="AllPrefix" xml:space="preserve"><value>Все, </value></data>
+  <data name="Allowed" xml:space="preserve"><value>Разрешены</value></data>
+  <data name="AllowedIPs" xml:space="preserve"><value>Разрешённые адреса</value></data>
+  <data name="AllowedNameCharacters" xml:space="preserve"><value>От 1 до 64 символов — латинские буквы, цифры или . _ - @</value></data>
+  <data name="AlreadyExists" xml:space="preserve"><value>«{0}» уже существует</value></data>
+  <data name="AlreadyExpired" xml:space="preserve"><value>Срок истёк</value></data>
+  <data name="AlreadyInstalledAt" xml:space="preserve"><value>Уже установлено в {0}</value></data>
+  <data name="AlsoCheckIPConditionsForDomains" xml:space="preserve"><value>Проверять условия IP и для доменов</value></data>
+  <data name="AlsoUpdateReferenceFew" xml:space="preserve"><value>Также изменить {0} ссылки</value></data>
+  <data name="AlsoUpdateReferenceOne" xml:space="preserve"><value>Также изменить {0} ссылку</value></data>
+  <data name="AlsoUpdateReferenceOther" xml:space="preserve"><value>Также изменить {0} ссылок</value></data>
+  <data name="Amber" xml:space="preserve"><value>Янтарный</value></data>
+  <data name="And" xml:space="preserve"><value> и </value></data>
+  <data name="AndMore" xml:space="preserve"><value>{0} и другие</value></data>
+  <data name="AnotherAppChangedTheSystemProxy" xml:space="preserve"><value>Другое приложение изменило системный прокси</value></data>
+  <data name="Any" xml:space="preserve"><value>Любое: </value></data>
+  <data name="AppID" xml:space="preserve"><value>ID приложения</value></data>
+  <data name="AppMemory" xml:space="preserve"><value>Память {0}</value></data>
+  <data name="AppMemoryUsage" xml:space="preserve"><value>Память приложения</value></data>
+  <data name="AppMessages" xml:space="preserve"><value>Сообщения приложения</value></data>
+  <data name="AppNotificationsAreUnavailableInThisEnvironment" xml:space="preserve"><value>Уведомления приложений здесь недоступны</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Оформление</value></data>
+  <data name="ApplicationProtocol" xml:space="preserve"><value>Протокол приложения</value></data>
+  <data name="Applied" xml:space="preserve"><value>Применено</value></data>
+  <data name="AppliesToIpConnections" xml:space="preserve"><value>Действует только при обращении по IP</value></data>
+  <data name="ApplyFile" xml:space="preserve"><value>Применить файл</value></data>
+  <data name="AppsUsingTheNetworkAtTheTime" xml:space="preserve"><value>Приложения в сети в тот момент</value></data>
+  <data name="AssessmentEndedForAnUnknownReason" xml:space="preserve"><value>Анализ завершён по неизвестной причине</value></data>
+  <data name="AuthenticatedUser" xml:space="preserve"><value>Пользователь</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Авто</value></data>
+  <data name="Available" xml:space="preserve"><value>Доступен</value></data>
+  <data name="AverageRate" xml:space="preserve"><value>Среднее: {0}</value></data>
+  <data name="AwaitingDomainDetection" xml:space="preserve"><value>Ожидание определения домена</value></data>
+  <data name="AwaitingDomainResolution" xml:space="preserve"><value>Ожидание разрешения домена</value></data>
+  <data name="Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="BackToFindings" xml:space="preserve"><value>К обзору</value></data>
+  <data name="BeforeRule" xml:space="preserve"><value>Перед правилом {0} «{1}»</value></data>
+  <data name="BelongsTo" xml:space="preserve"><value>Входит в</value></data>
+  <data name="BlankConfiguration" xml:space="preserve"><value>Пустая конфигурация…</value></data>
+  <data name="BlankConfigurationTitle" xml:space="preserve"><value>Пустая конфигурация</value></data>
+  <data name="Block" xml:space="preserve"><value>Блокировать</value></data>
+  <data name="BlockedByPolicy" xml:space="preserve"><value>Запрещены политикой</value></data>
+  <data name="BlockedFilter" xml:space="preserve"><value>Блокировки</value></data>
+  <data name="Both" xml:space="preserve"><value>{0} и {1}</value></data>
+  <data name="BrowseByObject" xml:space="preserve"><value>По объектам</value></data>
+  <data name="ByName" xml:space="preserve"><value>По имени</value></data>
+  <data name="ByOutbound" xml:space="preserve"><value>По выходам </value></data>
+  <data name="ByRules" xml:space="preserve"><value>По правилам</value></data>
+  <data name="BypassedSuffix" xml:space="preserve"><value> в обход</value></data>
+  <data name="Call" xml:space="preserve"><value>Вызов</value></data>
+  <data name="CanBeAnExitNode" xml:space="preserve"><value>Может быть выходным узлом</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="CannotAccessTheLocalNetwork" xml:space="preserve"><value>Нет доступа к локальной сети</value></data>
+  <data name="CannotChangeTheControlInterfaceHTTPPort" xml:space="preserve"><value>Не удалось сменить порт HTTP управления. Сохранён прежний порт.</value></data>
+  <data name="CannotDeleteWhileInUse" xml:space="preserve"><value>Нельзя удалить во время использования</value></data>
+  <data name="CannotFind" xml:space="preserve"><value>Не найдено: {0}</value></data>
+  <data name="CannotFindNearbyDevices" xml:space="preserve"><value>Не удалось найти устройства поблизости</value></data>
+  <data name="CannotFindRivuletExe" xml:space="preserve"><value>Не найден rivulet.exe</value></data>
+  <data name="CannotOpen" xml:space="preserve"><value>Не удалось открыть: {0}</value></data>
+  <data name="CannotParseLine" xml:space="preserve"><value>Не удалось разобрать строку {0}</value></data>
+  <data name="CannotParseResponseTo" xml:space="preserve"><value>Не удалось разобрать ответ на {0}: {1}</value></data>
+  <data name="CannotReachTheCore" xml:space="preserve"><value>Нет связи с ядром</value></data>
+  <data name="CannotReachTheLocalRivuletCore" xml:space="preserve"><value>Не удалось подключиться к локальному ядру Rivulet</value></data>
+  <data name="CannotReadContents" xml:space="preserve"><value>Не удалось прочитать содержимое: {0}</value></data>
+  <data name="CannotReadIgnored" xml:space="preserve"><value>Не удалось прочитать {0} {1}, пропущено</value></data>
+  <data name="CannotSendUDPDroppingPacketsTo" xml:space="preserve"><value>Не удалось отправить UDP. Пакеты к {0} отброшены.</value></data>
+  <data name="CannotStartTheControlInterfaceHTTPListener" xml:space="preserve"><value>Не удалось открыть порт HTTP управления</value></data>
+  <data name="CannotUndoAfterAConfigurationUpdate" xml:space="preserve"><value>После обновления конфигурации отмена невозможна</value></data>
+  <data name="CannotUndoAfterSubsequentChanges" xml:space="preserve"><value>После других изменений отмена невозможна</value></data>
+  <data name="CaptureAnd" xml:space="preserve"><value> и </value></data>
+  <data name="CaptureStateMismatch" xml:space="preserve"><value>Состояние перехвата не совпадает</value></data>
+  <data name="Capturing" xml:space="preserve"><value>Перехват включён</value></data>
+  <data name="CategoryFew" xml:space="preserve"><value>{0} категории</value></data>
+  <data name="CategoryOne" xml:space="preserve"><value>{0} категория</value></data>
+  <data name="CategoryOther" xml:space="preserve"><value>{0} категорий</value></data>
+  <data name="Cellular" xml:space="preserve"><value>Мобильная</value></data>
+  <data name="Change" xml:space="preserve"><value>Изменить</value></data>
+  <data name="ChangeCount" xml:space="preserve"><value>{1}: {0}</value></data>
+  <data name="Changed" xml:space="preserve"><value> — изменено</value></data>
+  <data name="ChangedCount" xml:space="preserve"><value>Изменено: {0}</value></data>
+  <data name="ChangedGroupFew" xml:space="preserve"><value> {0} группы</value></data>
+  <data name="ChangedGroupOne" xml:space="preserve"><value> {0} группу</value></data>
+  <data name="ChangedGroupOther" xml:space="preserve"><value> {0} групп</value></data>
+  <data name="ChangedLocalSettings" xml:space="preserve"><value>изменил локальные настройки</value></data>
+  <data name="ChangedMember" xml:space="preserve"><value>переключил «{0}» на «{1}»</value></data>
+  <data name="ChangedModeTo" xml:space="preserve"><value>сменил режим на «{0}»</value></data>
+  <data name="ChangedNodeFew" xml:space="preserve"><value> {0} узла</value></data>
+  <data name="ChangedNodeOne" xml:space="preserve"><value> {0} узел</value></data>
+  <data name="ChangedNodeOther" xml:space="preserve"><value> {0} узлов</value></data>
+  <data name="ChangedNodeSelectionsInGroupFew" xml:space="preserve"><value>сменил узлы в {0} группах</value></data>
+  <data name="ChangedNodeSelectionsInGroupOne" xml:space="preserve"><value>сменил узлы в {0} группе</value></data>
+  <data name="ChangedNodeSelectionsInGroupOther" xml:space="preserve"><value>сменил узлы в {0} группах</value></data>
+  <data name="ChangedRuleFew" xml:space="preserve"><value> {0} правила</value></data>
+  <data name="ChangedRuleOne" xml:space="preserve"><value> {0} правило</value></data>
+  <data name="ChangedRuleOther" xml:space="preserve"><value> {0} правил</value></data>
+  <data name="ChangedTheConfigurationFile" xml:space="preserve"><value>изменил файл конфигурации</value></data>
+  <data name="Changes" xml:space="preserve"><value>Изменения</value></data>
+  <data name="ChangesThatWillExpire" xml:space="preserve"><value>Изменения, которые утратят силу ({1}): {0}</value></data>
+  <data name="Check" xml:space="preserve"><value>Проверить</value></data>
+  <data name="CheckEvery" xml:space="preserve"><value>Интервал проверки: {0}</value></data>
+  <data name="CheckFailed" xml:space="preserve"><value>Ошибка проверки</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Проверить обновления</value></data>
+  <data name="Checked" xml:space="preserve"><value>Проверено {0}</value></data>
+  <data name="Checking" xml:space="preserve"><value>Проверка</value></data>
+  <data name="Choose" xml:space="preserve"><value>Выбрать…</value></data>
+  <data name="ChooseApp" xml:space="preserve"><value>Выбрать приложение</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Выбрать файл…</value></data>
+  <data name="ChooseFileAction" xml:space="preserve"><value>Выбрать файл</value></data>
+  <data name="ChooseOne" xml:space="preserve"><value>Выберите</value></data>
+  <data name="Cleanup" xml:space="preserve"><value>Обработка</value></data>
+  <data name="ClearFilter" xml:space="preserve"><value>Сбросить фильтр</value></data>
+  <data name="Clipboard" xml:space="preserve"><value>Буфер обмена</value></data>
+  <data name="ClipboardCopied" xml:space="preserve"><value>Скопировано</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="CloseConnections" xml:space="preserve"><value>Закрыть подключения</value></data>
+  <data name="CloseDetails" xml:space="preserve"><value>Закрыть сведения</value></data>
+  <data name="CloseExistingConnections" xml:space="preserve"><value>Закрыть текущие подключения</value></data>
+  <data name="CloseFailed" xml:space="preserve"><value>Не удалось закрыть</value></data>
+  <data name="ClosingRemainingConnections" xml:space="preserve"><value>, закрываются оставшиеся подключения: {0}</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Свернуть</value></data>
+  <data name="Colon" xml:space="preserve"><value>: </value></data>
+  <data name="Comma" xml:space="preserve"><value>, </value></data>
+  <data name="CommaPair" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="CommaTriple" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="CommandLine" xml:space="preserve"><value>Командная строка</value></data>
+  <data name="Comment" xml:space="preserve"><value>Комментарий</value></data>
+  <data name="CommentAdded" xml:space="preserve"><value>Комментарий добавлен</value></data>
+  <data name="CommentRemoved" xml:space="preserve"><value>Комментарий удалён</value></data>
+  <data name="Compare" xml:space="preserve"><value>Сравнить…</value></data>
+  <data name="Completed" xml:space="preserve"><value>Готово</value></data>
+  <data name="CompletedPrefix" xml:space="preserve"><value>Готово: </value></data>
+  <data name="Conditions" xml:space="preserve"><value>Условия</value></data>
+  <data name="Configuration" xml:space="preserve"><value>Конфигурация</value></data>
+  <data name="ConfigurationChanged" xml:space="preserve"><value>Конфигурация изменена</value></data>
+  <data name="ConfigurationChangedAtStartup" xml:space="preserve"><value>Конфигурация изменена при запуске</value></data>
+  <data name="ConfigurationChangedElsewhere" xml:space="preserve"><value>Конфигурация изменена в другом месте</value></data>
+  <data name="ConfigurationChangedReopenBeforeEditing" xml:space="preserve"><value>Конфигурация изменена. Откройте заново для правки.</value></data>
+  <data name="ConfigurationFile" xml:space="preserve"><value>Файл конфигурации</value></data>
+  <data name="ConfigurationIsNotValidJSONCSkippingConversion" xml:space="preserve"><value>Конфигурация {0} содержит ошибку JSONC. Преобразование пропущено.</value></data>
+  <data name="ConfigurationNameAlreadyInUse" xml:space="preserve"><value>Это имя конфигурации уже занято</value></data>
+  <data name="ConfigurationNoLongerExistsUsingTheDefault" xml:space="preserve"><value>Конфигурация {0} больше не существует. Выбрана стандартная.</value></data>
+  <data name="ConfigurationOrder" xml:space="preserve"><value>Исходный порядок</value></data>
+  <data name="ConfigurationReloadFailed" xml:space="preserve"><value>Ошибка перечитывания конфигурации: </value></data>
+  <data name="ConfigurationSource" xml:space="preserve"><value>Текст конфигурации</value></data>
+  <data name="ConfigurationSwitched" xml:space="preserve"><value>Конфигурация сменилась</value></data>
+  <data name="ConfigurationSwitchedReopenBeforeEditing" xml:space="preserve"><value>Конфигурация сменилась. Откройте заново для изменения.</value></data>
+  <data name="ConfigurationWasJustUpdated" xml:space="preserve"><value>Конфигурация только что обновлена</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Удалить «{0}»?</value></data>
+  <data name="ConfirmMatchingNumbers" xml:space="preserve"><value>Принимайте, только если числа на обоих экранах совпадают</value></data>
+  <data name="Connect" xml:space="preserve"><value>Подключиться</value></data>
+  <data name="ConnectToNetwork" xml:space="preserve"><value>Подключиться к сети</value></data>
+  <data name="ConnectToTheNetwork" xml:space="preserve"><value>Подключение к сети</value></data>
+  <data name="Connected" xml:space="preserve"><value>Подключено</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Подключение</value></data>
+  <data name="ConnectingToCore" xml:space="preserve"><value>Подключение к ядру</value></data>
+  <data name="ConnectionClosed" xml:space="preserve"><value>Подключение закрыто</value></data>
+  <data name="ConnectionFew" xml:space="preserve"><value>{0} подключения</value></data>
+  <data name="ConnectionHistory" xml:space="preserve"><value>История подключений</value></data>
+  <data name="ConnectionLabel" xml:space="preserve"><value>Подключение</value></data>
+  <data name="ConnectionLatency" xml:space="preserve"><value>Задержка подключения</value></data>
+  <data name="ConnectionLimitReachedRejectingNewConnections" xml:space="preserve"><value>Достигнут лимит подключений ({0}). Новые подключения отклоняются.</value></data>
+  <data name="ConnectionLost" xml:space="preserve"><value>Соединение потеряно</value></data>
+  <data name="ConnectionOne" xml:space="preserve"><value>{0} подключение</value></data>
+  <data name="ConnectionOther" xml:space="preserve"><value>{0} подключений</value></data>
+  <data name="Connections" xml:space="preserve"><value>Подключения</value></data>
+  <data name="ConnectionsAreSlowerMostlyDuringSetup" xml:space="preserve"><value>Подключения замедлились, в основном на этапе установки связи</value></data>
+  <data name="ConnectionsByGroup" xml:space="preserve"><value>Подключения по группам</value></data>
+  <data name="ConnectionsClosedInTheLastMinutes" xml:space="preserve"><value>Завершённые подключения за 15 минут</value></data>
+  <data name="ConnectionsThatMatchNoneOfTheRules" xml:space="preserve"><value>Подключения, не попавшие под правила выше</value></data>
+  <data name="ConsecutiveFailures" xml:space="preserve"><value>Ошибки подряд</value></data>
+  <data name="ContentToImport" xml:space="preserve"><value>Данные для импорта</value></data>
+  <data name="Contents" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Continue" xml:space="preserve"><value>Продолжить</value></data>
+  <data name="ContinueImport" xml:space="preserve"><value>Продолжить импорт</value></data>
+  <data name="ContinueSetup" xml:space="preserve"><value>Продолжить настройку</value></data>
+  <data name="ControlInterface" xml:space="preserve"><value>Интерфейс управления</value></data>
+  <data name="ControlInterfaceErrorStopping" xml:space="preserve"><value>Ошибка интерфейса управления. Остановка.</value></data>
+  <data name="ControlInterfaceSettingsChanged" xml:space="preserve"><value>Параметры управления изменены</value></data>
+  <data name="ControlInterfaceStopped" xml:space="preserve"><value>Интерфейс управления остановлен</value></data>
+  <data name="ConvertedLegacyFormat" xml:space="preserve"><value>Преобразован старый формат</value></data>
+  <data name="Copied" xml:space="preserve"><value>Скопировано</value></data>
+  <data name="Copy" xml:space="preserve"><value>Копировать</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>Копировать адрес</value></data>
+  <data name="CopyAll" xml:space="preserve"><value>Копировать всё</value></data>
+  <data name="CopyDestination" xml:space="preserve"><value>Копировать цель</value></data>
+  <data name="CopyEndpoint" xml:space="preserve"><value>Копировать адрес пира</value></data>
+  <data name="CopyFullText" xml:space="preserve"><value>Копировать весь текст</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Копировать ссылку</value></data>
+  <data name="CopyName" xml:space="preserve"><value>Копировать имя</value></data>
+  <data name="CopyPath" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="CopyPublicKey" xml:space="preserve"><value>Копировать открытый ключ</value></data>
+  <data name="CopyRawText" xml:space="preserve"><value>Копировать исходный текст</value></data>
+  <data name="CopyRule" xml:space="preserve"><value>Копировать правило</value></data>
+  <data name="CopyVersionInfo" xml:space="preserve"><value>Копировать версии</value></data>
+  <data name="Core" xml:space="preserve"><value>Ядро</value></data>
+  <data name="CoreExitedWithCode" xml:space="preserve"><value>Ядро завершило работу с кодом {0}</value></data>
+  <data name="CoreIsNotRunning" xml:space="preserve"><value>Ядро не запущено</value></data>
+  <data name="CoreNotFoundCannotHashThePassword" xml:space="preserve"><value>Ядро не найдено. Невозможно вычислить хеш пароля.</value></data>
+  <data name="CoreResidentMemory" xml:space="preserve"><value>Резидентная память ядра</value></data>
+  <data name="CoreVersion" xml:space="preserve"><value>Версия ядра</value></data>
+  <data name="CouldNot" xml:space="preserve"><value>Не удалось выполнить «{0}»: {1}</value></data>
+  <data name="CouldNotAddTailscale" xml:space="preserve"><value>Не удалось добавить Tailscale: {0}</value></data>
+  <data name="CouldNotApply" xml:space="preserve"><value>Не удалось применить</value></data>
+  <data name="CouldNotChangeExitNode" xml:space="preserve"><value>Не удалось сменить выходной узел</value></data>
+  <data name="CouldNotChangeLogLevel" xml:space="preserve"><value>Не удалось изменить уровень журнала</value></data>
+  <data name="CouldNotChangeSettings" xml:space="preserve"><value>Не удалось изменить настройки</value></data>
+  <data name="CouldNotDisconnect" xml:space="preserve"><value>Не удалось отключить</value></data>
+  <data name="CouldNotEnableNetworkBlockingOnCrash" xml:space="preserve"><value>Не удалось включить отключение сети при сбое</value></data>
+  <data name="CouldNotEnableTryAgain" xml:space="preserve"><value>Не удалось включить {0}{1}. Повторите попытку.</value></data>
+  <data name="CouldNotHashThePassword" xml:space="preserve"><value>Не удалось вычислить хеш пароля</value></data>
+  <data name="CouldNotLoad" xml:space="preserve"><value>Ошибка чтения</value></data>
+  <data name="CouldNotRead" xml:space="preserve"><value>Ошибка чтения</value></data>
+  <data name="CouldNotReadWindowsNotificationSettings" xml:space="preserve"><value>Не удалось прочитать настройки уведомлений Windows</value></data>
+  <data name="CouldNotRestore" xml:space="preserve"><value>Не удалось восстановить: {0}</value></data>
+  <data name="CouldNotSave" xml:space="preserve"><value>Не удалось сохранить</value></data>
+  <data name="CouldNotSet" xml:space="preserve"><value>Не удалось настроить: {0}</value></data>
+  <data name="CouldNotSetARouteBypassing" xml:space="preserve"><value>Не удалось настроить маршрут в обход {0}</value></data>
+  <data name="CouldNotStop" xml:space="preserve"><value>Не удалось остановить</value></data>
+  <data name="CouldNotStopFollowing" xml:space="preserve"><value>Не удалось отписаться</value></data>
+  <data name="CouldNotSwitchMode" xml:space="preserve"><value>Не удалось сменить режим</value></data>
+  <data name="CouldNotSwitchNode" xml:space="preserve"><value>Не удалось сменить узел</value></data>
+  <data name="CouldNotSwitchTrafficCapture" xml:space="preserve"><value>Не удалось переключить перехват</value></data>
+  <data name="CouldNotTemporarilySwitchToDirect" xml:space="preserve"><value>Не удалось временно подключиться напрямую</value></data>
+  <data name="CouldNotUpdateTheFakeIPFallbackRoute" xml:space="preserve"><value>Не удалось обновить резервный маршрут FakeIP</value></data>
+  <data name="Count" xml:space="preserve"><value>Количество</value></data>
+  <data name="CreationFailed" xml:space="preserve"><value>Не удалось создать</value></data>
+  <data name="Current" xml:space="preserve"><value>Текущий</value></data>
+  <data name="CurrentConfiguration" xml:space="preserve"><value>Текущая конфигурация</value></data>
+  <data name="CurrentExitNode" xml:space="preserve"><value>Выходной узел, {0}</value></data>
+  <data name="CurrentUserSConfiguration" xml:space="preserve"><value>Конфигурация пользователя</value></data>
+  <data name="CurrentlyUsing" xml:space="preserve"><value>В работе</value></data>
+  <data name="Cut" xml:space="preserve"><value>Вырезать</value></data>
+  <data name="DNSBlocking" xml:space="preserve"><value>Блокировка DNS</value></data>
+  <data name="DNSChanged" xml:space="preserve"><value>DNS изменён</value></data>
+  <data name="Dark" xml:space="preserve"><value>Тёмное</value></data>
+  <data name="DateThisYear" xml:space="preserve"><value>d MMMM, dddd</value></data>
+  <data name="DateWithYear" xml:space="preserve"><value>d MMMM yyyy, dddd</value></data>
+  <data name="Day" xml:space="preserve"><value>1 день</value></data>
+  <data name="DayPattern" xml:space="preserve"><value>d MMM</value></data>
+  <data name="Days" xml:space="preserve"><value>{0} дн.</value></data>
+  <data name="DaysAgo" xml:space="preserve"><value>{0} дн. назад</value></data>
+  <data name="DaysHours" xml:space="preserve"><value>{0} дн. {1} ч</value></data>
+  <data name="Debug" xml:space="preserve"><value>Отладка</value></data>
+  <data name="Decline" xml:space="preserve"><value>Отклонить</value></data>
+  <data name="Default" xml:space="preserve"><value>По умолчанию</value></data>
+  <data name="DefaultAdapterAddressChanged" xml:space="preserve"><value>Изменился адрес основного адаптера</value></data>
+  <data name="DefaultAdapterChangedFromTo" xml:space="preserve"><value>Основной адаптер изменён с {0} на {1}</value></data>
+  <data name="DefaultAdapterChangedTo" xml:space="preserve"><value>Основным адаптером стал {0}</value></data>
+  <data name="DefaultAdapterDisconnected" xml:space="preserve"><value>Основной адаптер отключён</value></data>
+  <data name="DefaultDay" xml:space="preserve"><value>По умолчанию: 1 день</value></data>
+  <data name="DefaultDomain" xml:space="preserve"><value>Домен по умолчанию</value></data>
+  <data name="DefaultOutbound" xml:space="preserve"><value>Выход по умолчанию</value></data>
+  <data name="DefaultPrefix" xml:space="preserve"><value>По умолчанию: </value></data>
+  <data name="DefaultRoute" xml:space="preserve"><value>Маршрут по умолчанию</value></data>
+  <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="DeleteAccount" xml:space="preserve"><value>Удалить учётную запись {0}</value></data>
+  <data name="DeleteDialog" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="DeleteEndpoint" xml:space="preserve"><value>Удалить конечную точку…</value></data>
+  <data name="DeleteFailed" xml:space="preserve"><value>Ошибка удаления</value></data>
+  <data name="DeleteFromConfigurationFile" xml:space="preserve"><value>Удалить из файла конфигурации</value></data>
+  <data name="DeleteGroup" xml:space="preserve"><value>Удалить группу…</value></data>
+  <data name="DeleteNode" xml:space="preserve"><value>Удалить узел…</value></data>
+  <data name="DeletePeer" xml:space="preserve"><value>Удалить пир</value></data>
+  <data name="DeleteRule" xml:space="preserve"><value>Удалить правило «{0}»?</value></data>
+  <data name="DeleteSubscription" xml:space="preserve"><value>Удалить подписку…</value></data>
+  <data name="DeleteThisRule" xml:space="preserve"><value>Удалить правило…</value></data>
+  <data name="DeleteThisRuleSet" xml:space="preserve"><value>Удалить набор правил…</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Удалено</value></data>
+  <data name="Destination" xml:space="preserve"><value>Цель</value></data>
+  <data name="DestinationAddress" xml:space="preserve"><value>Адрес назначения</value></data>
+  <data name="Details" xml:space="preserve"><value>Подробности</value></data>
+  <data name="DeviceName" xml:space="preserve"><value>Имя устройства</value></data>
+  <data name="DeviceViewingThisPC" xml:space="preserve"><value>Просмотр с другого устройства</value></data>
+  <data name="Devices" xml:space="preserve"><value>Устройства</value></data>
+  <data name="DifferencesFrom" xml:space="preserve"><value>Отличия от «{0}»</value></data>
+  <data name="DirectConnectionsInTheLastMinutes" xml:space="preserve"><value>Прямые подключения за 15 минут</value></data>
+  <data name="DirectLAN" xml:space="preserve"><value>Локальная сеть напрямую</value></data>
+  <data name="DirectLatency" xml:space="preserve"><value>Задержка напрямую</value></data>
+  <data name="DirectLatencyPrefix" xml:space="preserve"><value>Задержка напрямую </value></data>
+  <data name="DirectOnly" xml:space="preserve"><value>Только напрямую</value></data>
+  <data name="DirectTrafficShare" xml:space="preserve"><value>Доля прямого трафика</value></data>
+  <data name="DirectTrafficShareInTheLastMinutes" xml:space="preserve"><value>Доля прямого трафика за 15 минут</value></data>
+  <data name="Disable" xml:space="preserve"><value>Отключить</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Отключено</value></data>
+  <data name="DisabledInApp" xml:space="preserve"><value>Отключены в приложении</value></data>
+  <data name="DisabledTrafficCapture" xml:space="preserve"><value>отключил перехват</value></data>
+  <data name="Discard" xml:space="preserve"><value>Сбросить</value></data>
+  <data name="DiscardChanges" xml:space="preserve"><value>Отменить изменения</value></data>
+  <data name="DiscardUnsavedChanges" xml:space="preserve"><value>Отменить несохранённые изменения?</value></data>
+  <data name="DiscardedLocalSettings" xml:space="preserve"><value>Локальные настройки отличаются от {0} и не сохранены</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>Отключить</value></data>
+  <data name="DisconnectAction" xml:space="preserve"><value>Отключить связь</value></data>
+  <data name="DisconnectConnectionFew" xml:space="preserve"><value>Отключить: {0} подключения</value></data>
+  <data name="DisconnectConnectionOne" xml:space="preserve"><value>Отключить: {0} подключение</value></data>
+  <data name="DisconnectConnectionOther" xml:space="preserve"><value>Отключить: {0} подключений</value></data>
+  <data name="Disconnected" xml:space="preserve"><value>Соединение прервано</value></data>
+  <data name="DoNotUse" xml:space="preserve"><value>Не использовать</value></data>
+  <data name="DoesNotSupportUDPDroppingPacketsTo" xml:space="preserve"><value> не поддерживает UDP. Пакеты к {0} отброшены.</value></data>
+  <data name="DomainFew" xml:space="preserve"><value>{0} домена</value></data>
+  <data name="DomainKeyword" xml:space="preserve"><value>Часть домена</value></data>
+  <data name="DomainName" xml:space="preserve"><value>Домен</value></data>
+  <data name="DomainOne" xml:space="preserve"><value>{0} домен</value></data>
+  <data name="DomainOrIP" xml:space="preserve"><value>Домен или IP</value></data>
+  <data name="DomainOther" xml:space="preserve"><value>{0} доменов</value></data>
+  <data name="DomainRegex" xml:space="preserve"><value>Регулярное выражение домена</value></data>
+  <data name="DomainSuffix" xml:space="preserve"><value>Суффикс домена</value></data>
+  <data name="DomainWildcard" xml:space="preserve"><value>Маска домена</value></data>
+  <data name="DomainsAndIPs" xml:space="preserve"><value>Домены и IP</value></data>
+  <data name="DomainsWithInterruptedTransfers" xml:space="preserve"><value>Домены с обрывами передачи</value></data>
+  <data name="DonTAdd" xml:space="preserve"><value>Не добавлять</value></data>
+  <data name="DonTSave" xml:space="preserve"><value>Не сохранять</value></data>
+  <data name="Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="DownloadVia" xml:space="preserve"><value>Загружать через</value></data>
+  <data name="DownloadedAFreshCopy" xml:space="preserve"><value>Загружена полная копия</value></data>
+  <data name="DrainingConnections" xml:space="preserve"><value>Завершаемые подключения</value></data>
+  <data name="Drop" xml:space="preserve"><value>Отбросить</value></data>
+  <data name="Dropped" xml:space="preserve"><value> (отброшено)</value></data>
+  <data name="DroppedOwnConnectionLoopingBackToInbound" xml:space="preserve"><value>Отброшено своё подключение, вернувшееся на вход {0} {1}</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Создать копию «{0}»…</value></data>
+  <data name="DuplicateConfiguration" xml:space="preserve"><value>Копия конфигурации</value></data>
+  <data name="Duration" xml:space="preserve"><value>Длительность: </value></data>
+  <data name="DurationLabel" xml:space="preserve"><value>Длительность</value></data>
+  <data name="Edit" xml:space="preserve"><value>Изменение</value></data>
+  <data name="EditAction" xml:space="preserve"><value>Изменить</value></data>
+  <data name="EditDialog" xml:space="preserve"><value>Изменить…</value></data>
+  <data name="EditFailed" xml:space="preserve"><value>Не удалось изменить</value></data>
+  <data name="EditFailure" xml:space="preserve"><value>Не удалось изменить: {0}</value></data>
+  <data name="EditNamed" xml:space="preserve"><value>Изменить «{0}»</value></data>
+  <data name="EditOnTheConfigurationPage" xml:space="preserve"><value>Измените на странице «Конфигурация»</value></data>
+  <data name="EditRule" xml:space="preserve"><value>Изменить правило «{0}»</value></data>
+  <data name="EditRuleComment" xml:space="preserve"><value>Изменить комментарий правила</value></data>
+  <data name="EditURL" xml:space="preserve"><value>Изменить адрес…</value></data>
+  <data name="Elapsed" xml:space="preserve"><value>Затрачено</value></data>
+  <data name="EligibleExitNodes" xml:space="preserve"><value>Доступные выходные узлы</value></data>
+  <data name="EmptyConfiguration" xml:space="preserve"><value>Пустая конфигурация</value></data>
+  <data name="Enable" xml:space="preserve"><value>Включить</value></data>
+  <data name="EnableCommandLine" xml:space="preserve"><value>Включить командную строку</value></data>
+  <data name="Enabled" xml:space="preserve"><value>включил </value></data>
+  <data name="EnabledState" xml:space="preserve"><value>Включено</value></data>
+  <data name="End" xml:space="preserve"><value>Конец</value></data>
+  <data name="Ended" xml:space="preserve"><value>Завершено</value></data>
+  <data name="EndedStandby" xml:space="preserve"><value>вывел ядро из режима ожидания</value></data>
+  <data name="EndpointChangedOrHasTemporaryChanges" xml:space="preserve"><value>Конечная точка изменена или есть временные правки</value></data>
+  <data name="EndpointChangedReopenBeforeEditing" xml:space="preserve"><value>Конечная точка изменена. Откройте заново для правки.</value></data>
+  <data name="EndpointFew" xml:space="preserve"><value> {0} конечные точки</value></data>
+  <data name="EndpointIsProvidedByASubscription" xml:space="preserve"><value>Конечная точка получена по подписке</value></data>
+  <data name="EndpointLocalSaveFailed" xml:space="preserve"><value>Конечная точка сохранена, но локальные настройки не сохранены: </value></data>
+  <data name="EndpointOne" xml:space="preserve"><value> {0} конечную точку</value></data>
+  <data name="EndpointOther" xml:space="preserve"><value> {0} конечных точек</value></data>
+  <data name="EndpointSettings" xml:space="preserve"><value>Параметры конечной точки</value></data>
+  <data name="EnterAnAddress" xml:space="preserve"><value>Введите адрес</value></data>
+  <data name="EnterManually" xml:space="preserve"><value>Ввести вручную…</value></data>
+  <data name="EnterTheServerAddress" xml:space="preserve"><value>Укажите адрес сервера</value></data>
+  <data name="EntryFew" xml:space="preserve"><value>{0} записи</value></data>
+  <data name="EntryOne" xml:space="preserve"><value>{0} запись</value></data>
+  <data name="EntryOther" xml:space="preserve"><value>{0} записей</value></data>
+  <data name="EntryType" xml:space="preserve"><value>Тип записей</value></data>
+  <data name="Error" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="ErrorStatus" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Errors" xml:space="preserve"><value>Ошибок: {0}</value></data>
+  <data name="ErrorsAndWarnings" xml:space="preserve"><value>Ошибки и предупреждения</value></data>
+  <data name="ErrorsOnly" xml:space="preserve"><value>Только ошибки</value></data>
+  <data name="Events" xml:space="preserve"><value>События</value></data>
+  <data name="EveryS" xml:space="preserve"><value>Каждые {0} с</value></data>
+  <data name="Evidence" xml:space="preserve"><value>Основание</value></data>
+  <data name="Example" xml:space="preserve"><value>Пример</value></data>
+  <data name="Exclude" xml:space="preserve"><value>Убрать</value></data>
+  <data name="ExcludeMatchingNames" xml:space="preserve"><value>Исключить совпадающие имена</value></data>
+  <data name="ExistingConfiguration" xml:space="preserve"><value>Текущая конфигурация</value></data>
+  <data name="ExistingConnectionsAreUnaffected" xml:space="preserve"><value>Текущие подключения сохранятся</value></data>
+  <data name="ExitNode" xml:space="preserve"><value>Выходной узел</value></data>
+  <data name="ExitNodeInUse" xml:space="preserve"><value>Текущий выходной узел</value></data>
+  <data name="Expand" xml:space="preserve"><value>Развернуть</value></data>
+  <data name="ExpiredChangesRemovalFailed" xml:space="preserve"><value>Не удалось удалить просроченные изменения. Попытка повторится позже.</value></data>
+  <data name="ExpiredOverlays" xml:space="preserve"><value>Срок истёк: {0}</value></data>
+  <data name="Expires" xml:space="preserve"><value>Истекает</value></data>
+  <data name="ExpiresOn" xml:space="preserve"><value>Срок до {0}</value></data>
+  <data name="Failed" xml:space="preserve"><value>Ошибки</value></data>
+  <data name="FailedRetryingVia" xml:space="preserve"><value>Сбой запроса {0}. Повторная попытка — {1}.</value></data>
+  <data name="FailedToResolveDuringRouting" xml:space="preserve"><value>Не удалось разрешить {0} при маршрутизации</value></data>
+  <data name="FailedToStart" xml:space="preserve"><value>Не удалось запустить</value></data>
+  <data name="FailureRate" xml:space="preserve"><value>Доля ошибок</value></data>
+  <data name="FailuresOutOf" xml:space="preserve"><value>Ошибки: {0} из {1}</value></data>
+  <data name="Fallback" xml:space="preserve"><value>Резерв</value></data>
+  <data name="FileChangesNotYetApplied" xml:space="preserve"><value>Изменения файла ещё не применены</value></data>
+  <data name="FileCountFew" xml:space="preserve"><value>{0} файла</value></data>
+  <data name="FileCountOne" xml:space="preserve"><value>{0} файл</value></data>
+  <data name="FileCountOther" xml:space="preserve"><value>{0} файлов</value></data>
+  <data name="FileDialog" xml:space="preserve"><value>Файл…</value></data>
+  <data name="FileLabel" xml:space="preserve"><value>Файл</value></data>
+  <data name="FileReceived" xml:space="preserve"><value>файл</value></data>
+  <data name="FilesReceived" xml:space="preserve"><value>Получение файлов</value></data>
+  <data name="Filter" xml:space="preserve"><value>Фильтр</value></data>
+  <data name="FilterByName" xml:space="preserve"><value>Фильтр по имени</value></data>
+  <data name="FilterDevices" xml:space="preserve"><value>Фильтр устройств</value></data>
+  <data name="FilterOrLookUpDomainOrIP" xml:space="preserve"><value>Поиск по домену или IP</value></data>
+  <data name="Find" xml:space="preserve"><value>Найти</value></data>
+  <data name="Findings" xml:space="preserve"><value>Обзор</value></data>
+  <data name="FindingsActiveIssues" xml:space="preserve"><value>Обзор, текущие проблемы: {0}</value></data>
+  <data name="FirstByte" xml:space="preserve"><value>Первый байт</value></data>
+  <data name="FirstSeen" xml:space="preserve"><value>Впервые</value></data>
+  <data name="Follow" xml:space="preserve"><value>Подписаться</value></data>
+  <data name="FollowConfiguration" xml:space="preserve"><value>Следить за конфигурацией…</value></data>
+  <data name="FollowProvider" xml:space="preserve"><value>По данным провайдера</value></data>
+  <data name="FollowedConfigurationUpdate" xml:space="preserve"><value>Обновление связанной конфигурации</value></data>
+  <data name="Following" xml:space="preserve"><value>Подписка активна</value></data>
+  <data name="Format" xml:space="preserve"><value>Формат</value></data>
+  <data name="FormatVersionIgnored" xml:space="preserve"><value>Версия формата {0}, пропущено</value></data>
+  <data name="FrequentServices" xml:space="preserve"><value>Частые сервисы</value></data>
+  <data name="FromNow" xml:space="preserve"><value>С этого момента: </value></data>
+  <data name="FromSender" xml:space="preserve"><value> от {0}</value></data>
+  <data name="FullControl" xml:space="preserve"><value>Полный доступ</value></data>
+  <data name="FullDay" xml:space="preserve"><value>24 часа</value></data>
+  <data name="Gateway" xml:space="preserve"><value>Шлюз</value></data>
+  <data name="GetStarted" xml:space="preserve"><value>Начать</value></data>
+  <data name="GlobalIPv" xml:space="preserve"><value>Глобальный IPv6</value></data>
+  <data name="GlobalNode" xml:space="preserve"><value>Глобальный узел</value></data>
+  <data name="GoToHome" xml:space="preserve"><value>На главную</value></data>
+  <data name="Gradient" xml:space="preserve"><value>Градиент</value></data>
+  <data name="Graphite" xml:space="preserve"><value>Графитовый</value></data>
+  <data name="Group" xml:space="preserve"><value>Группа…</value></data>
+  <data name="GroupName" xml:space="preserve"><value>Групп: {0}</value></data>
+  <data name="GroupWithTheSameName" xml:space="preserve"><value>Одноимённая группа</value></data>
+  <data name="Groups" xml:space="preserve"><value>Группы</value></data>
+  <data name="HTTPPortIsPubliclyAccessibleWithoutTLS" xml:space="preserve"><value>Порт HTTP {0} доступен извне без TLS</value></data>
+  <data name="HandoverCompleteAcceptingConnections" xml:space="preserve"><value>Управление получено. Приём подключений начат.</value></data>
+  <data name="HandoverCompleteAllConnectionsClosed" xml:space="preserve"><value>Управление передано. Все подключения закрыты.</value></data>
+  <data name="HandoverNotificationFailed" xml:space="preserve"><value>Не удалось уведомить прежний процесс о передаче управления</value></data>
+  <data name="HandoverTimedOut" xml:space="preserve"><value>Истекло время передачи управления</value></data>
+  <data name="HandshakeTime" xml:space="preserve"><value>Рукопожатие {0}</value></data>
+  <data name="Hide" xml:space="preserve"><value>Скрыть</value></data>
+  <data name="History" xml:space="preserve"><value>История</value></data>
+  <data name="HitCount" xml:space="preserve"><value>Совпадения: {0}</value></data>
+  <data name="Home" xml:space="preserve"><value>Главная</value></data>
+  <data name="HourSuffix" xml:space="preserve"><value> (1 час)</value></data>
+  <data name="Hours" xml:space="preserve"><value>{0} ч</value></data>
+  <data name="HoursAgo" xml:space="preserve"><value>{0} ч назад</value></data>
+  <data name="HoursMinutes" xml:space="preserve"><value>{0} ч {1} мин</value></data>
+  <data name="IPProtocol" xml:space="preserve"><value>Протокол IP</value></data>
+  <data name="IPRange" xml:space="preserve"><value>Диапазон IP</value></data>
+  <data name="IPhoneSentAPhoto" xml:space="preserve"><value>iPhone отправил фото</value></data>
+  <data name="IdenticalContents" xml:space="preserve"><value>Содержимое совпадает</value></data>
+  <data name="IdenticalToCurrentContents" xml:space="preserve"><value>Совпадает с текущим содержимым</value></data>
+  <data name="Idle" xml:space="preserve"><value>Простой</value></data>
+  <data name="IgnoreReloadAfterHandover" xml:space="preserve"><value>Управление передано новому процессу. Перечитывание пропущено.</value></data>
+  <data name="IgnoredNoResolve" xml:space="preserve"><value>Пропущено no-resolve</value></data>
+  <data name="IgnoredPrefix" xml:space="preserve"><value>Не импортировано: </value></data>
+  <data name="ImpactedSites" xml:space="preserve"><value>Затронутые сайты</value></data>
+  <data name="Import" xml:space="preserve"><value>Импорт</value></data>
+  <data name="ImportConfiguration" xml:space="preserve"><value>Импорт конфигурации…</value></data>
+  <data name="ImportConfigurationTitle" xml:space="preserve"><value>Импорт конфигурации</value></data>
+  <data name="ImportDialog" xml:space="preserve"><value>Импорт…</value></data>
+  <data name="ImportedConfiguration" xml:space="preserve"><value>Импортированная конфигурация</value></data>
+  <data name="ImportedNodes" xml:space="preserve"><value>Импортированные узлы</value></data>
+  <data name="InDays" xml:space="preserve"><value>через {0:0} дн.</value></data>
+  <data name="InHours" xml:space="preserve"><value>через {0} ч</value></data>
+  <data name="InMinutes" xml:space="preserve"><value>через {0:0} мин</value></data>
+  <data name="InUnderMin" xml:space="preserve"><value>меньше чем через 1 мин</value></data>
+  <data name="InUse" xml:space="preserve"><value>Используется</value></data>
+  <data name="InUseStatus" xml:space="preserve"><value>Активен</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Не действует</value></data>
+  <data name="Inbound" xml:space="preserve"><value>Вход</value></data>
+  <data name="IncludeMatchingNamesOnly" xml:space="preserve"><value>Только совпадающие имена</value></data>
+  <data name="Including" xml:space="preserve"><value>В том числе </value></data>
+  <data name="IncompleteContentAskTheSenderToResend" xml:space="preserve"><value>Данные неполные. Попросите отправить ещё раз.</value></data>
+  <data name="IncompleteTransfer" xml:space="preserve"><value>Передача не завершена. Попросите отправителя повторить попытку.</value></data>
+  <data name="IncorrectPassphrase" xml:space="preserve"><value>Неверная кодовая фраза</value></data>
+  <data name="Info" xml:space="preserve"><value>Сведения</value></data>
+  <data name="InheritedInboundIsNoLongerConfigured" xml:space="preserve"><value>Унаследованный вход {0} {1} удалён из конфигурации</value></data>
+  <data name="InitialContents" xml:space="preserve"><value>Начальное содержимое</value></data>
+  <data name="Initiator" xml:space="preserve"><value>Инициатор</value></data>
+  <data name="Insights" xml:space="preserve"><value>Аналитика</value></data>
+  <data name="Install" xml:space="preserve"><value>Установить…</value></data>
+  <data name="InstallAndStart" xml:space="preserve"><value>Установить и запустить…</value></data>
+  <data name="InstallAndStartAction" xml:space="preserve"><value>Установить и запустить</value></data>
+  <data name="InstallationFailedRecovery" xml:space="preserve"><value>Сбой установки. Повторите попытку. Если ошибка повторится, скачайте установщик заново.</value></data>
+  <data name="Installed" xml:space="preserve"><value>Установлена</value></data>
+  <data name="InstallerVerificationFailed" xml:space="preserve"><value>Ошибка проверки установщика</value></data>
+  <data name="Installing" xml:space="preserve"><value>Установка</value></data>
+  <data name="Intensity" xml:space="preserve"><value>Яркость</value></data>
+  <data name="InvalidAddress" xml:space="preserve"><value>Неверный адрес</value></data>
+  <data name="InvalidCacheDownloadingAFreshCopy" xml:space="preserve"><value>Кеш непригоден. Повторная загрузка целиком.</value></data>
+  <data name="InvalidConfiguration" xml:space="preserve"><value>Ошибка в конфигурации</value></data>
+  <data name="InvalidImportFile" xml:space="preserve"><value>Не удалось прочитать файл. Выберите текст в UTF-8 размером до 32 МиБ.</value></data>
+  <data name="InvalidJSON" xml:space="preserve"><value>Неверный JSON</value></data>
+  <data name="InvalidNameRegex" xml:space="preserve"><value>Неверное регулярное выражение имени</value></data>
+  <data name="InvalidPort" xml:space="preserve"><value>Неверный порт</value></data>
+  <data name="InvalidSavedConfigurationNameUsingTheDefault" xml:space="preserve"><value>Недопустимое имя сохранённой конфигурации. Выбрана стандартная.</value></data>
+  <data name="InvalidServiceCatalogCacheDownloadingAgain" xml:space="preserve"><value>Кеш каталога сервисов непригоден. Повторная загрузка.</value></data>
+  <data name="InvalidServiceCatalogURL" xml:space="preserve"><value>Неверный адрес каталога сервисов</value></data>
+  <data name="IsNoLongerAvailable" xml:space="preserve"><value>{0} больше недоступен</value></data>
+  <data name="IsNot" xml:space="preserve"><value>Не равно</value></data>
+  <data name="ItemCount" xml:space="preserve"><value>{0}</value></data>
+  <data name="ItemTotal" xml:space="preserve"><value>{0} (всего: {1})</value></data>
+  <data name="JustNow" xml:space="preserve"><value>Только что</value></data>
+  <data name="Keep" xml:space="preserve"><value>Оставить</value></data>
+  <data name="KeepEditing" xml:space="preserve"><value>Продолжить правку</value></data>
+  <data name="KeepExistingConnections" xml:space="preserve"><value>Сохранить подключения</value></data>
+  <data name="KeepInTrayWhenClosed" xml:space="preserve"><value>При закрытии сворачивать в трей</value></data>
+  <data name="KeepPreviousCertificate" xml:space="preserve"><value>Не удалось прочитать сертификат порта HTTP {0}. Сохранён текущий сертификат.</value></data>
+  <data name="Keepalive" xml:space="preserve"><value>Поддержание связи</value></data>
+  <data name="KeepingThePreviousConfiguration" xml:space="preserve"><value>, сохранена прежняя конфигурация</value></data>
+  <data name="KeptServiceSettings" xml:space="preserve"><value>Сохранены локальные настройки службы, настройки из {0} отброшены</value></data>
+  <data name="KeyExpires" xml:space="preserve"><value>Срок ключа</value></data>
+  <data name="Language" xml:space="preserve"><value>Язык</value></data>
+  <data name="Last" xml:space="preserve"><value>В конце</value></data>
+  <data name="LastConfiguration" xml:space="preserve"><value>Последняя конфигурация</value></data>
+  <data name="LastHandshake" xml:space="preserve"><value>Последнее рукопожатие</value></data>
+  <data name="LastHour" xml:space="preserve"><value>За час</value></data>
+  <data name="LastMin" xml:space="preserve"><value>За {0} мин</value></data>
+  <data name="LastOnline" xml:space="preserve"><value>Был в сети</value></data>
+  <data name="LastTime" xml:space="preserve"><value>Последний раз</value></data>
+  <data name="LastUpdated" xml:space="preserve"><value>Обновлено</value></data>
+  <data name="LastViewed" xml:space="preserve"><value>Последний просмотр: {0}</value></data>
+  <data name="Latency" xml:space="preserve"><value>Задержка</value></data>
+  <data name="Later" xml:space="preserve"><value>Позже</value></data>
+  <data name="Latest" xml:space="preserve"><value>Последние</value></data>
+  <data name="LeaveUnset" xml:space="preserve"><value>Не задавать</value></data>
+  <data name="LegacyCategory" xml:space="preserve"><value> (старая категория)</value></data>
+  <data name="LessThanMinute" xml:space="preserve"><value>Менее минуты</value></data>
+  <data name="LicenseTermsHaveChanged" xml:space="preserve"><value>Условия лицензии изменились</value></data>
+  <data name="Lifetime" xml:space="preserve"><value>Срок действия</value></data>
+  <data name="Light" xml:space="preserve"><value>Светлое</value></data>
+  <data name="ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="ListenOn" xml:space="preserve"><value>Слушать</value></data>
+  <data name="Loading" xml:space="preserve"><value>Загрузка…</value></data>
+  <data name="Local" xml:space="preserve"><value>Локальный</value></data>
+  <data name="LocalFile" xml:space="preserve"><value>Локальный файл</value></data>
+  <data name="LocalNetwork" xml:space="preserve"><value>Локальная сеть</value></data>
+  <data name="LocalNetworkDetails" xml:space="preserve"><value>Сведения о сети</value></data>
+  <data name="LocalProxy" xml:space="preserve"><value>Локальный прокси</value></data>
+  <data name="LocalPublicKey" xml:space="preserve"><value>Открытый ключ устройства</value></data>
+  <data name="LocalReloadFailed" xml:space="preserve"><value>Не удалось перечитать локальный файл. Используется прежняя версия.</value></data>
+  <data name="LocalSettings" xml:space="preserve"><value>Локальные настройки</value></data>
+  <data name="LocalSettingsChanged" xml:space="preserve"><value>Локальные настройки изменены</value></data>
+  <data name="LogLevelChangedFromTo" xml:space="preserve"><value>Уровень журнала изменён с {0} на {1}</value></data>
+  <data name="Logs" xml:space="preserve"><value>Журнал</value></data>
+  <data name="LostConnectionToCore" xml:space="preserve"><value>Потеряна связь с ядром</value></data>
+  <data name="Mail" xml:space="preserve"><value>Почта</value></data>
+  <data name="Manage" xml:space="preserve"><value>Управление устройством {0}</value></data>
+  <data name="Manual" xml:space="preserve"><value>Руководство</value></data>
+  <data name="MatchAll" xml:space="preserve"><value>Все сразу</value></data>
+  <data name="MatchAllPrefix" xml:space="preserve"><value>Все: </value></data>
+  <data name="MatchAny" xml:space="preserve"><value>Любое</value></data>
+  <data name="MatchedRule" xml:space="preserve"><value>Правило</value></data>
+  <data name="Matches" xml:space="preserve"><value>Совпадения</value></data>
+  <data name="Maximum" xml:space="preserve"><value>Макс.</value></data>
+  <data name="Members" xml:space="preserve"><value>Участники</value></data>
+  <data name="Memory" xml:space="preserve"><value>Память </value></data>
+  <data name="Mesh" xml:space="preserve"><value>Сеть</value></data>
+  <data name="Method" xml:space="preserve"><value>Способ</value></data>
+  <data name="MetricPair" xml:space="preserve"><value>{0} {1}, {2} {3}</value></data>
+  <data name="MetricWithDetail" xml:space="preserve"><value>{0} {1}, {2}</value></data>
+  <data name="MihomoText" xml:space="preserve"><value>Mihomo · Текст</value></data>
+  <data name="Millisecond" xml:space="preserve"><value>мс</value></data>
+  <data name="Minimum" xml:space="preserve"><value>Мин.</value></data>
+  <data name="MinuteSuffix" xml:space="preserve"><value> {0} мин</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="MinutesAgo" xml:space="preserve"><value>{0} мин назад</value></data>
+  <data name="MinutesSeconds" xml:space="preserve"><value>{0} мин {1} с</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>Несоответствие</value></data>
+  <data name="Missing" xml:space="preserve"><value>Нет: </value></data>
+  <data name="MissingDomainAfterHttps" xml:space="preserve"><value>Нет домена после https://</value></data>
+  <data name="MissingHttpsOrHttpPrefix" xml:space="preserve"><value>В начале нужен https:// или http://</value></data>
+  <data name="MissingNetworkMonitorInbound" xml:space="preserve"><value>Без входа {0} нельзя обнаружить изменения сети</value></data>
+  <data name="MissingValue" xml:space="preserve"><value>Нет значения: {0}</value></data>
+  <data name="Mixed" xml:space="preserve"><value>Смешанный</value></data>
+  <data name="Mode" xml:space="preserve"><value>Режим</value></data>
+  <data name="MomentsAgo" xml:space="preserve"><value>Только что</value></data>
+  <data name="More" xml:space="preserve"><value>Ещё {0}</value></data>
+  <data name="MoreItems" xml:space="preserve"><value>Ещё {0}</value></data>
+  <data name="MoreOptions" xml:space="preserve"><value>Ещё</value></data>
+  <data name="MoreSaveOptions" xml:space="preserve"><value>Варианты сохранения</value></data>
+  <data name="MoreSettings" xml:space="preserve"><value>Дополнительно</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Ниже</value></data>
+  <data name="MoveRuleToPosition" xml:space="preserve"><value>Переместить правило «{0}» на позицию {1}</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Выше</value></data>
+  <data name="Moved" xml:space="preserve"><value>Перемещено: {0}</value></data>
+  <data name="MovedToPosition" xml:space="preserve"><value>Перемещено на позицию {0}</value></data>
+  <data name="MustBeANumber" xml:space="preserve"><value>{0} — требуется число</value></data>
+  <data name="Name" xml:space="preserve"><value>Имя</value></data>
+  <data name="NameIsMissing" xml:space="preserve"><value>Не указано имя</value></data>
+  <data name="NameOfThisPC" xml:space="preserve"><value>Имя компьютера</value></data>
+  <data name="NamedAction" xml:space="preserve"><value>{0} «{1}»</value></data>
+  <data name="NamedAdapterDisconnected" xml:space="preserve"><value>Основной адаптер {0} отключён</value></data>
+  <data name="NamedConfiguration" xml:space="preserve"><value>Конфигурация {0}</value></data>
+  <data name="NamedGroup" xml:space="preserve"><value>Группа «{0}»</value></data>
+  <data name="NamedStartupConfiguration" xml:space="preserve"><value>Начальная конфигурация: {0}</value></data>
+  <data name="NavigateInLogOrder" xml:space="preserve"><value>Перейти по порядку записей</value></data>
+  <data name="Nearby" xml:space="preserve"><value>Рядом</value></data>
+  <data name="NearbyDevicesCanShareWithThisDevice" xml:space="preserve"><value>Устройства рядом могут отправлять данные на это устройство</value></data>
+  <data name="NearbyImportHint" xml:space="preserve"><value>Попросите получателя нажать «+» в разделе «Конфигурация» и выбрать «Импорт».</value></data>
+  <data name="NeedsResolution" xml:space="preserve"><value>Сначала разрешите домен</value></data>
+  <data name="NegatedPrefix" xml:space="preserve"><value>Не выполняется: </value></data>
+  <data name="NetworkAndAddresses" xml:space="preserve"><value>Сеть и адреса</value></data>
+  <data name="NetworkEndpoints" xml:space="preserve"><value>Сетевые узлы</value></data>
+  <data name="NetworkName" xml:space="preserve"><value>Имя сети</value></data>
+  <data name="NetworkType" xml:space="preserve"><value>Тип сети</value></data>
+  <data name="NeverExpires" xml:space="preserve"><value>Бессрочно</value></data>
+  <data name="NeverMatched" xml:space="preserve"><value>Нет совпадений</value></data>
+  <data name="New" xml:space="preserve"><value>Создать</value></data>
+  <data name="NewConnection" xml:space="preserve"><value>Новые подключения</value></data>
+  <data name="NewConnections" xml:space="preserve"><value>Новые подключения</value></data>
+  <data name="NewCoreCannotTakeOverInPlace" xml:space="preserve"><value>Новое ядро не поддерживает передачу управления. Перезапуск.</value></data>
+  <data name="NewExecutable" xml:space="preserve"><value>Новая программа</value></data>
+  <data name="NewOrImport" xml:space="preserve"><value>Создать или импортировать</value></data>
+  <data name="NewProcessStarted" xml:space="preserve"><value>Новый процесс запущен</value></data>
+  <data name="Next" xml:space="preserve"><value>Далее</value></data>
+  <data name="NextCheck" xml:space="preserve"><value>Следующая проверка</value></data>
+  <data name="No" xml:space="preserve"><value>Нет</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>Нет учётных записей</value></data>
+  <data name="NoConfiguration" xml:space="preserve"><value>Нет конфигурации</value></data>
+  <data name="NoConnections" xml:space="preserve"><value>Нет подключений</value></data>
+  <data name="NoConnectionsAreUsingThis" xml:space="preserve"><value>Нет активных подключений</value></data>
+  <data name="NoConnectionsToCompare" xml:space="preserve"><value>Нет подключений для сравнения</value></data>
+  <data name="NoData" xml:space="preserve"><value>Нет данных</value></data>
+  <data name="NoDataYet" xml:space="preserve"><value>Пока нет данных</value></data>
+  <data name="NoEffectiveChanges" xml:space="preserve"><value>Без существенных изменений</value></data>
+  <data name="NoEntriesYet" xml:space="preserve"><value>Пока пусто: {0}</value></data>
+  <data name="NoEventsInTheLastHour" xml:space="preserve"><value>За последний час событий нет</value></data>
+  <data name="NoFile" xml:space="preserve"><value>Нет файла</value></data>
+  <data name="NoIssues" xml:space="preserve"><value>Проблем нет</value></data>
+  <data name="NoLogEntries" xml:space="preserve"><value>Журнал пуст</value></data>
+  <data name="NoLongerNeeded" xml:space="preserve"><value>Больше не нужно</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Совпадений нет</value></data>
+  <data name="NoMatchingApps" xml:space="preserve"><value>Нет подходящих приложений</value></data>
+  <data name="NoMatchingConnections" xml:space="preserve"><value>Нет подходящих подключений</value></data>
+  <data name="NoMatchingEntries" xml:space="preserve"><value>Нет подходящих записей</value></data>
+  <data name="NoMatchingIssues" xml:space="preserve"><value>Нет подходящих проблем</value></data>
+  <data name="NoMatchingItems" xml:space="preserve"><value>Нет совпадений: {0}</value></data>
+  <data name="NoMatchingNodes" xml:space="preserve"><value>Нет подходящих узлов</value></data>
+  <data name="NoMatchingRuleSets" xml:space="preserve"><value>Нет подходящих наборов</value></data>
+  <data name="NoMatchingRules" xml:space="preserve"><value>Нет подходящих правил</value></data>
+  <data name="NoMembers" xml:space="preserve"><value>Нет участников</value></data>
+  <data name="NoNodes" xml:space="preserve"><value>Нет узлов</value></data>
+  <data name="NoNodesAvailableInTheAutomaticGroup" xml:space="preserve"><value>В автоматической группе нет доступных узлов</value></data>
+  <data name="NoNodesOrRulesFound" xml:space="preserve"><value>Узлы и правила не найдены</value></data>
+  <data name="NoPeers" xml:space="preserve"><value>Нет пиров</value></data>
+  <data name="NoPositionForItInTheConfiguration" xml:space="preserve"><value>В файле конфигурации нет подходящей позиции</value></data>
+  <data name="NoRecords" xml:space="preserve"><value>Нет записей</value></data>
+  <data name="NoRerouteTarget" xml:space="preserve"><value>Не удалось сменить маршрут. Нет подходящего домена или адреса</value></data>
+  <data name="NoResponseAfterAttemptFew" xml:space="preserve"><value>Нет ответа после {0} попыток</value></data>
+  <data name="NoResponseAfterAttemptOne" xml:space="preserve"><value>Нет ответа после {0} попытки</value></data>
+  <data name="NoResponseAfterAttemptOther" xml:space="preserve"><value>Нет ответа после {0} попыток</value></data>
+  <data name="NoResponseFromNode" xml:space="preserve"><value>Узел не отвечает</value></data>
+  <data name="NoRuleSets" xml:space="preserve"><value>Нет наборов правил</value></data>
+  <data name="NoSitesAffected" xml:space="preserve"><value>Сайты не затронуты</value></data>
+  <data name="NoTraffic" xml:space="preserve"><value>Нет трафика</value></data>
+  <data name="NoUsableTextOnTheClipboard" xml:space="preserve"><value>В буфере обмена нет подходящего текста</value></data>
+  <data name="NodeConnection" xml:space="preserve"><value>Связь с узлом</value></data>
+  <data name="NodeFew" xml:space="preserve"><value>{0} узла</value></data>
+  <data name="NodeOne" xml:space="preserve"><value>{0} узел</value></data>
+  <data name="NodeOther" xml:space="preserve"><value>{0} узлов</value></data>
+  <data name="NodeSourceFew" xml:space="preserve"><value> {0} источника узлов</value></data>
+  <data name="NodeSourceOne" xml:space="preserve"><value> {0} источник узлов</value></data>
+  <data name="NodeSourceOther" xml:space="preserve"><value> {0} источников узлов</value></data>
+  <data name="NodeSources" xml:space="preserve"><value>Источники узлов</value></data>
+  <data name="NodesAndGroups" xml:space="preserve"><value>Узлы и группы</value></data>
+  <data name="NodesAndSelectors" xml:space="preserve"><value>Узлы и группы</value></data>
+  <data name="None" xml:space="preserve"><value>Нет</value></data>
+  <data name="Normal" xml:space="preserve"><value>В норме</value></data>
+  <data name="Not" xml:space="preserve"><value>Не </value></data>
+  <data name="NotAWireGuardConfigurationFile" xml:space="preserve"><value>Это не файл конфигурации WireGuard</value></data>
+  <data name="NotAcceptedLocally" xml:space="preserve"><value> (не принято локально)</value></data>
+  <data name="NotApplied" xml:space="preserve"><value>Не применено: {0}</value></data>
+  <data name="NotConnected" xml:space="preserve"><value>Нет связи</value></data>
+  <data name="NotEnoughDiskSpace" xml:space="preserve"><value>Недостаточно места на диске</value></data>
+  <data name="NotImported" xml:space="preserve"><value>Не импортировано: {0}</value></data>
+  <data name="NotInTheConfigurationFile" xml:space="preserve"><value>Нет в файле конфигурации</value></data>
+  <data name="NotInUse" xml:space="preserve"><value>Не используется</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>Не установлена</value></data>
+  <data name="NotInstalledYetTryAgain" xml:space="preserve"><value>Пока не установлено. Повторите попытку.</value></data>
+  <data name="NotStarted" xml:space="preserve"><value>Не запущено</value></data>
+  <data name="NotStartedYetTryAgain" xml:space="preserve"><value>Пока не запущено. Повторите попытку.</value></data>
+  <data name="NotTestedYet" xml:space="preserve"><value>Ещё не проверено</value></data>
+  <data name="NotUsedByAnyGroup" xml:space="preserve"><value>Не используется группами</value></data>
+  <data name="NothingNeedsYourAttention" xml:space="preserve"><value>Всё в порядке</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Уведомления</value></data>
+  <data name="Now" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="NumberedRule" xml:space="preserve"><value>Правило {0}</value></data>
+  <data name="NumberedRuleTitle" xml:space="preserve"><value>Правило {0}{1}</value></data>
+  <data name="Off" xml:space="preserve"><value>Выкл.</value></data>
+  <data name="OffInWindows" xml:space="preserve"><value>Отключены</value></data>
+  <data name="Offline" xml:space="preserve"><value>Не в сети</value></data>
+  <data name="OneHour" xml:space="preserve"><value>1 ч</value></data>
+  <data name="OneMinute" xml:space="preserve"><value>1 мин</value></data>
+  <data name="Ongoing" xml:space="preserve"><value> (ещё идёт)</value></data>
+  <data name="OngoingSuffix" xml:space="preserve"><value> (продолжается)</value></data>
+  <data name="Online" xml:space="preserve"><value>В сети</value></data>
+  <data name="OnlineAt" xml:space="preserve"><value>В сети {0}</value></data>
+  <data name="OnlyThisApp" xml:space="preserve"><value>Только это приложение</value></data>
+  <data name="OnlyThisOutbound" xml:space="preserve"><value>Только этот выход</value></data>
+  <data name="OnlyThisSite" xml:space="preserve"><value>Только этот сайт</value></data>
+  <data name="Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="OpenAtSignIn" xml:space="preserve"><value>Запускать при входе</value></data>
+  <data name="OpenFailed" xml:space="preserve"><value>Не удалось открыть</value></data>
+  <data name="OpenFile" xml:space="preserve"><value>Открыть файл</value></data>
+  <data name="OpenInsightsInASeparateWindow" xml:space="preserve"><value>Открыть аналитику в отдельном окне</value></data>
+  <data name="OpenInstaller" xml:space="preserve"><value>Открыть установщик</value></data>
+  <data name="OpenParenthesis" xml:space="preserve"><value> (</value></data>
+  <data name="OpenRivulet" xml:space="preserve"><value>Открыть Rivulet</value></data>
+  <data name="OpenSeparateSuffix" xml:space="preserve"><value>, открыть в отдельном окне</value></data>
+  <data name="OpenSettings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="OpenWindowsSettingsSystemNotifications" xml:space="preserve"><value>Откройте Параметры Windows › Система › Уведомления</value></data>
+  <data name="OpenWithRivuletCopyTheEntireText" xml:space="preserve"><value>Откройте в Rivulet — скопируйте весь текст и вставьте в окно импорта.&#10;{0}</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>Ошибка: {0}</value></data>
+  <data name="Or" xml:space="preserve"><value> или </value></data>
+  <data name="OrderChanged" xml:space="preserve"><value>Порядок изменён</value></data>
+  <data name="OriginalOrder" xml:space="preserve"><value>Исходный порядок</value></data>
+  <data name="Other" xml:space="preserve"><value>Другое</value></data>
+  <data name="OtherColor" xml:space="preserve"><value>Другой цвет</value></data>
+  <data name="OtherSettings" xml:space="preserve"><value>Другие настройки</value></data>
+  <data name="Others" xml:space="preserve"><value>Остальные: {0}</value></data>
+  <data name="Outbound" xml:space="preserve"><value>Выход</value></data>
+  <data name="OutboundList" xml:space="preserve"><value>По выходам</value></data>
+  <data name="Overview" xml:space="preserve"><value>Обзор</value></data>
+  <data name="Pair" xml:space="preserve"><value>Связать</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>Код сопряжения</value></data>
+  <data name="Panel" xml:space="preserve"><value>Панель</value></data>
+  <data name="PanelAccounts" xml:space="preserve"><value>Учётные записи панели</value></data>
+  <data name="Parentheses" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="PartialHistory" xml:space="preserve"><value>Часть записей</value></data>
+  <data name="PartiallySelected" xml:space="preserve"><value>Выбрано частично</value></data>
+  <data name="Passphrase" xml:space="preserve"><value>Кодовая фраза</value></data>
+  <data name="Password" xml:space="preserve"><value>Пароль</value></data>
+  <data name="Paste" xml:space="preserve"><value>Вставить</value></data>
+  <data name="Path" xml:space="preserve"><value>Путь</value></data>
+  <data name="Pause" xml:space="preserve"><value>Пауза</value></data>
+  <data name="Peak" xml:space="preserve"><value>Пик </value></data>
+  <data name="PeakThisMinute" xml:space="preserve"><value>Пик за минуту </value></data>
+  <data name="Peer" xml:space="preserve"><value>Пир {0}</value></data>
+  <data name="PeerLabel" xml:space="preserve"><value>Пир</value></data>
+  <data name="PeerNeedsAPublicKey" xml:space="preserve"><value>У пира {0} нет открытого ключа</value></data>
+  <data name="PeerNeedsAllowedIPs" xml:space="preserve"><value>У пира {0} нет разрешённых адресов</value></data>
+  <data name="PeerSummary" xml:space="preserve"><value>{0}, {1}, {2} {3}</value></data>
+  <data name="PermissionUnknown" xml:space="preserve"><value>Доступ неизвестен</value></data>
+  <data name="Permissions" xml:space="preserve"><value>Права доступа</value></data>
+  <data name="PfMayPersistUntilRestart" xml:space="preserve"><value>Ссылка на включение pf может сохраниться до перезагрузки</value></data>
+  <data name="Port" xml:space="preserve"><value>Порт</value></data>
+  <data name="PortMapping" xml:space="preserve"><value>Проброс портов</value></data>
+  <data name="PortNumber" xml:space="preserve"><value>Порт {0}</value></data>
+  <data name="PortPrefix" xml:space="preserve"><value>Порт </value></data>
+  <data name="PortRange" xml:space="preserve"><value>Диапазон портов</value></data>
+  <data name="Position" xml:space="preserve"><value>Позиция</value></data>
+  <data name="PreSharedKey" xml:space="preserve"><value>Общий ключ</value></data>
+  <data name="Present" xml:space="preserve"><value>Есть</value></data>
+  <data name="Previous" xml:space="preserve"><value>Назад</value></data>
+  <data name="PreviousOccurrence" xml:space="preserve"><value>Назад — {0}</value></data>
+  <data name="PreviousValue" xml:space="preserve"><value>Ранее</value></data>
+  <data name="PreviousVersionRestored" xml:space="preserve"><value>Прежняя версия восстановлена</value></data>
+  <data name="Previously" xml:space="preserve"><value>Было</value></data>
+  <data name="PrimaryRelay" xml:space="preserve"><value>Основной ретранслятор</value></data>
+  <data name="PriorShortSleeps" xml:space="preserve"><value>Короткие периоды сна</value></data>
+  <data name="PrivateAddress" xml:space="preserve"><value>Частный адрес</value></data>
+  <data name="PrivateSourceAddress" xml:space="preserve"><value>Частный адрес источника</value></data>
+  <data name="ProbeAgain" xml:space="preserve"><value>Повторить проверку</value></data>
+  <data name="ProbeFailed" xml:space="preserve"><value>Проверка не удалась · </value></data>
+  <data name="ProbePath" xml:space="preserve"><value>Проверить путь</value></data>
+  <data name="ProbedAt" xml:space="preserve"><value>Проверено {0}</value></data>
+  <data name="Probing" xml:space="preserve"><value>Проверка {0}/{1}</value></data>
+  <data name="Process" xml:space="preserve"><value>Процесс</value></data>
+  <data name="ProcessName" xml:space="preserve"><value>Имя процесса</value></data>
+  <data name="ProcessPath" xml:space="preserve"><value>Путь процесса</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Протокол</value></data>
+  <data name="Proxy" xml:space="preserve"><value>Прокси</value></data>
+  <data name="ProxyStillActive" xml:space="preserve"><value>Прокси ещё активен</value></data>
+  <data name="PublicKey" xml:space="preserve"><value>Открытый ключ</value></data>
+  <data name="Purple" xml:space="preserve"><value>Фиолетовый</value></data>
+  <data name="PutTheCoreOnStandby" xml:space="preserve"><value>перевёл ядро в режим ожидания</value></data>
+  <data name="QRCode" xml:space="preserve"><value>QR-код</value></data>
+  <data name="QuoteSeparator" xml:space="preserve"><value>» «</value></data>
+  <data name="QuotedListSeparator" xml:space="preserve"><value>», «</value></data>
+  <data name="QuotedName" xml:space="preserve"><value>«{0}»</value></data>
+  <data name="RateSummary" xml:space="preserve"><value>{0}, ↓ {1}, ↑ {2}</value></data>
+  <data name="Raw" xml:space="preserve"><value>Исходный текст</value></data>
+  <data name="ReadFailure" xml:space="preserve"><value>Ошибка чтения: {0}</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>Только чтение</value></data>
+  <data name="Reason" xml:space="preserve"><value>Причина</value></data>
+  <data name="Received" xml:space="preserve"><value>Получено {0}</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>Получено{0} — {1}</value></data>
+  <data name="ReceivedStopping" xml:space="preserve"><value>Получено {0}, остановка</value></data>
+  <data name="RecentConnections" xml:space="preserve"><value>Недавние подключения</value></data>
+  <data name="RecipientDidNotAccept" xml:space="preserve"><value>Получатель не принял</value></data>
+  <data name="RecipientIsViewingAnotherShare" xml:space="preserve"><value>Получатель просматривает другую отправку</value></data>
+  <data name="Recognized" xml:space="preserve"><value>Распознано</value></data>
+  <data name="Recover" xml:space="preserve"><value>Вернуть</value></data>
+  <data name="Redo" xml:space="preserve"><value>Повторить</value></data>
+  <data name="RefersBackToThisGroup" xml:space="preserve"><value>«{0}» снова ссылается на эту группу</value></data>
+  <data name="RegenerateKey" xml:space="preserve"><value>Сменить ключ</value></data>
+  <data name="Regex" xml:space="preserve"><value>Регулярное выражение</value></data>
+  <data name="Reinstall" xml:space="preserve"><value>Переустановить</value></data>
+  <data name="RejectedTunnelAddress" xml:space="preserve"><value>Отклонён адрес туннеля {0} из ответа DNS текущей сети</value></data>
+  <data name="Relay" xml:space="preserve"><value>Ретранслятор</value></data>
+  <data name="RelayPrefix" xml:space="preserve"><value>Через </value></data>
+  <data name="ReloadConfigurationFile" xml:space="preserve"><value>Перечитать файл конфигурации</value></data>
+  <data name="ReloadingConfiguration" xml:space="preserve"><value>Перечитывание конфигурации</value></data>
+  <data name="Remaining" xml:space="preserve"><value>Осталось: {0} из {1}</value></data>
+  <data name="RemainingPrefix" xml:space="preserve"><value>Осталось: </value></data>
+  <data name="RemainingValue" xml:space="preserve"><value>Осталось: {0}</value></data>
+  <data name="Remote" xml:space="preserve"><value>Удалённый</value></data>
+  <data name="RemoteAndLocal" xml:space="preserve"><value>Удалённые и локальные</value></data>
+  <data name="RemoteDesktop" xml:space="preserve"><value>Удалённый рабочий стол</value></data>
+  <data name="RemotePanel" xml:space="preserve"><value>Удалённая панель</value></data>
+  <data name="RemoteURL" xml:space="preserve"><value>Удалённый адрес</value></data>
+  <data name="Remove" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="RemoveAction" xml:space="preserve"><value>Удалить</value></data>
+  <data name="RemoveDuplicates" xml:space="preserve"><value>Убрать дубликаты</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Ошибка удаления</value></data>
+  <data name="RemovePrefix" xml:space="preserve"><value>Удалить </value></data>
+  <data name="RemoveRule" xml:space="preserve"><value>Убрать правило «{0}»</value></data>
+  <data name="Removed" xml:space="preserve"><value>Удалено: {0}</value></data>
+  <data name="Rename" xml:space="preserve"><value>Переименовать…</value></data>
+  <data name="RenameAction" xml:space="preserve"><value>Переименовать</value></data>
+  <data name="RenameConfiguration" xml:space="preserve"><value>Переименовать конфигурацию</value></data>
+  <data name="RenameFailed" xml:space="preserve"><value>Ошибка переименования</value></data>
+  <data name="ReplaceWith" xml:space="preserve"><value>Заменить на</value></data>
+  <data name="RequestTimeout" xml:space="preserve"><value>Истекло время ожидания: {0}</value></data>
+  <data name="Required" xml:space="preserve"><value>Обязательно</value></data>
+  <data name="Reroute" xml:space="preserve"><value>Сменить маршрут</value></data>
+  <data name="RerouteDialog" xml:space="preserve"><value>Сменить маршрут…</value></data>
+  <data name="ReservedBytes" xml:space="preserve"><value>Резервные байты</value></data>
+  <data name="ResolveDomainFirst" xml:space="preserve"><value>Сначала разрешить домен</value></data>
+  <data name="Restart" xml:space="preserve"><value>Изменение вступит в силу после перезапуска Rivulet.</value></data>
+  <data name="Restore" xml:space="preserve"><value>Восстановить</value></data>
+  <data name="RestoreAfterStartFailure" xml:space="preserve"><value>Новая версия не запустилась. Восстановлена прежняя.</value></data>
+  <data name="RestoreContentsFrom" xml:space="preserve"><value>Восстановить содержимое от {0}</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>Не удалось восстановить</value></data>
+  <data name="RestoreFrom" xml:space="preserve"><value>Восстановить «{1}» от {0}</value></data>
+  <data name="RestoreNamed" xml:space="preserve"><value>Вернуть {0}</value></data>
+  <data name="RestoreVersionFailed" xml:space="preserve"><value>Не удалось вернуть прошлую версию. Запустите установщик снова.</value></data>
+  <data name="Restored" xml:space="preserve"><value>Восстановлено</value></data>
+  <data name="RestoredEarlierVersion" xml:space="preserve"><value>Восстановлена ранняя версия</value></data>
+  <data name="Result" xml:space="preserve"><value>Результат</value></data>
+  <data name="Resume" xml:space="preserve"><value>Продолжить +{0}</value></data>
+  <data name="ResumedFollowingProvider" xml:space="preserve"><value>Снова используется конфигурация провайдера</value></data>
+  <data name="RetainedByCore" xml:space="preserve"><value>Хранит ядро</value></data>
+  <data name="RetryTime" xml:space="preserve"><value>Время повтора</value></data>
+  <data name="Retrying" xml:space="preserve"><value>{0}, повтор {1}</value></data>
+  <data name="ReusedSessions" xml:space="preserve"><value>Повторные сеансы</value></data>
+  <data name="Revert" xml:space="preserve"><value>Вернуть</value></data>
+  <data name="RevertPreviousRunFailed" xml:space="preserve"><value>Не удалось отменить системные изменения прошлого запуска</value></data>
+  <data name="RevertedPreviousRun" xml:space="preserve"><value>Отменены системные изменения прошлого запуска</value></data>
+  <data name="RivuletBlue" xml:space="preserve"><value>Синий Rivulet</value></data>
+  <data name="RivuletDisconnected" xml:space="preserve"><value>Rivulet отключён</value></data>
+  <data name="RivuletStarted" xml:space="preserve"><value>Запущен Rivulet {0}</value></data>
+  <data name="Rollback" xml:space="preserve"><value>Откат</value></data>
+  <data name="Rose" xml:space="preserve"><value>Розовый</value></data>
+  <data name="RoundTripTime" xml:space="preserve"><value>Время отклика</value></data>
+  <data name="RouteNotSet" xml:space="preserve"><value>Маршрут не задан</value></data>
+  <data name="RouteTo" xml:space="preserve"><value>Маршрут</value></data>
+  <data name="RoutesMissing" xml:space="preserve"><value>Нет маршрутов</value></data>
+  <data name="RoutesUnchangedForAllConnections" xml:space="preserve"><value>Маршруты всех подключений без изменений ({0})</value></data>
+  <data name="RoutesWithChanges" xml:space="preserve"><value>Подключения со сменой маршрута: {1} из {0}</value></data>
+  <data name="RoutingModeLabel" xml:space="preserve"><value>Режим маршрутизации, </value></data>
+  <data name="RoutingRulesChanged" xml:space="preserve"><value>Правила маршрутизации изменены</value></data>
+  <data name="RoutingSettingsChanged" xml:space="preserve"><value>Параметры маршрутизации изменены</value></data>
+  <data name="RuleFew" xml:space="preserve"><value>{0} правила</value></data>
+  <data name="RuleMatching" xml:space="preserve"><value>Подбор правила</value></data>
+  <data name="RuleNumber" xml:space="preserve"><value>Правило №{0}</value></data>
+  <data name="RuleOne" xml:space="preserve"><value>{0} правило</value></data>
+  <data name="RuleOther" xml:space="preserve"><value>{0} правил</value></data>
+  <data name="RuleSetDirectoryChanged" xml:space="preserve"><value>Каталог наборов правил изменён</value></data>
+  <data name="RuleSetFew" xml:space="preserve"><value> {0} набора правил</value></data>
+  <data name="RuleSetOne" xml:space="preserve"><value> {0} набор правил</value></data>
+  <data name="RuleSetOther" xml:space="preserve"><value> {0} наборов правил</value></data>
+  <data name="RuleSetUpdateFailed" xml:space="preserve"><value>Не удалось обновить набор правил</value></data>
+  <data name="Rules" xml:space="preserve"><value>Правила</value></data>
+  <data name="Running" xml:space="preserve"><value>Работает</value></data>
+  <data name="RunningVersionDiffersFromTheFile" xml:space="preserve"><value>Используемая версия отличается от файла</value></data>
+  <data name="SameCause" xml:space="preserve"><value>Та же причина</value></data>
+  <data name="SampleFew" xml:space="preserve"><value>{0} замера</value></data>
+  <data name="SampleLabel" xml:space="preserve"><value>Пример</value></data>
+  <data name="SampleNotification" xml:space="preserve"><value>Пример уведомления, {0}</value></data>
+  <data name="SampleOne" xml:space="preserve"><value>{0} замер</value></data>
+  <data name="SampleOther" xml:space="preserve"><value>{0} замеров</value></data>
+  <data name="Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="SaveToFile" xml:space="preserve"><value>Сохранить в файл…</value></data>
+  <data name="Saved" xml:space="preserve"><value>Сохранено</value></data>
+  <data name="SavedAs" xml:space="preserve"><value>Сохранено как «{0}»</value></data>
+  <data name="Search" xml:space="preserve"><value>Поиск</value></data>
+  <data name="SearchConnections" xml:space="preserve"><value>Поиск подключений</value></data>
+  <data name="SearchFindings" xml:space="preserve"><value>Поиск в обзоре</value></data>
+  <data name="SearchItems" xml:space="preserve"><value>Поиск: {0}</value></data>
+  <data name="SearchLogs" xml:space="preserve"><value>Поиск в журнале</value></data>
+  <data name="SearchNodes" xml:space="preserve"><value>Поиск узлов</value></data>
+  <data name="Second" xml:space="preserve"><value>с</value></data>
+  <data name="SecondSuffix" xml:space="preserve"><value> с</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} с</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Выделить всё</value></data>
+  <data name="SelectAnEntryType" xml:space="preserve"><value>Выберите тип записей</value></data>
+  <data name="Selected" xml:space="preserve"><value>, выбрано</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="SelectedState" xml:space="preserve"><value>Выбрано</value></data>
+  <data name="Send" xml:space="preserve"><value>Отправить…</value></data>
+  <data name="SendAction" xml:space="preserve"><value>Отправить</value></data>
+  <data name="SendToAnotherApp" xml:space="preserve"><value>Отправить в другое приложение</value></data>
+  <data name="Sent" xml:space="preserve"><value>Отправлено</value></data>
+  <data name="SeparateWithCommas" xml:space="preserve"><value>Разделите запятыми</value></data>
+  <data name="ServiceCatalogUpdateFailedWillRetryLater" xml:space="preserve"><value>Ошибка обновления каталога сервисов. Попытка повторится позже.</value></data>
+  <data name="ServiceFailedToStart" xml:space="preserve"><value>Не удалось запустить службу</value></data>
+  <data name="ServiceFailedToStop" xml:space="preserve"><value>Не удалось остановить службу</value></data>
+  <data name="SetAsDefault" xml:space="preserve"><value>По умолчанию</value></data>
+  <data name="Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="SetupDidNotFinish" xml:space="preserve"><value>Установка не завершена</value></data>
+  <data name="SevenDays" xml:space="preserve"><value>7 дней</value></data>
+  <data name="ShadowedByRule" xml:space="preserve"><value>Перекрыто правилом {0}{1}</value></data>
+  <data name="Share" xml:space="preserve"><value>Поделиться…</value></data>
+  <data name="ShareLink" xml:space="preserve"><value>Ссылка для обмена</value></data>
+  <data name="ShareNamed" xml:space="preserve"><value>Поделиться «{0}»</value></data>
+  <data name="ShareThePassphraseSeparately" xml:space="preserve"><value>Передайте кодовую фразу отдельно</value></data>
+  <data name="ShortMinutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="Show" xml:space="preserve"><value>Показать</value></data>
+  <data name="ShowInFolder" xml:space="preserve"><value>Показать в папке</value></data>
+  <data name="ShowOnlyThis" xml:space="preserve"><value>Показать только это</value></data>
+  <data name="ShowProtocol" xml:space="preserve"><value>Показать протокол</value></data>
+  <data name="Showing" xml:space="preserve"><value>Открыто</value></data>
+  <data name="Sidebar" xml:space="preserve"><value>Боковая панель</value></data>
+  <data name="SignInFailed" xml:space="preserve"><value>Ошибка входа</value></data>
+  <data name="SignalReceived" xml:space="preserve"><value>Получен сигнал</value></data>
+  <data name="SiteIcon" xml:space="preserve"><value>Значок сайта</value></data>
+  <data name="SitesContacted" xml:space="preserve"><value>Посещённые сайты</value></data>
+  <data name="SitesInUseAtTheTime" xml:space="preserve"><value>Сайты в тот момент</value></data>
+  <data name="SitesThatSlowedDown" xml:space="preserve"><value>Замедлились сайты: {0}</value></data>
+  <data name="SitesUsingThisRoute" xml:space="preserve"><value>Сайты на маршруте: {0}</value></data>
+  <data name="SixHours" xml:space="preserve"><value>6 часов</value></data>
+  <data name="Size" xml:space="preserve"><value>Размер</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Пропущено: {0}</value></data>
+  <data name="SkippedCount" xml:space="preserve"><value> · Пропущено: {0}</value></data>
+  <data name="SkippedEntries" xml:space="preserve"><value>Пропущено записей: {0}</value></data>
+  <data name="SkippedLabel" xml:space="preserve"><value>Пропущено</value></data>
+  <data name="SkippedResources" xml:space="preserve"><value>{0} {1} — пропущено: {2} ({3}), {4}</value></data>
+  <data name="SleepNotificationsUnavailableUsingClockInstead" xml:space="preserve"><value>Нет уведомлений о сне. Используются часы.</value></data>
+  <data name="SlowerSites" xml:space="preserve"><value>Замедлившиеся сайты</value></data>
+  <data name="SomeConditionsAreIncomplete" xml:space="preserve"><value>Заполнены не все условия</value></data>
+  <data name="SomeRivuletFilesAreMissingReinstallRivulet" xml:space="preserve"><value>Не хватает файлов Rivulet. Переустановите приложение.</value></data>
+  <data name="Sort" xml:space="preserve"><value>Сортировка</value></data>
+  <data name="SortAndDisplay" xml:space="preserve"><value>Сортировка и вид</value></data>
+  <data name="Source" xml:space="preserve"><value>Источник</value></data>
+  <data name="SourceAddress" xml:space="preserve"><value>Адрес источника</value></data>
+  <data name="SourceIPRange" xml:space="preserve"><value>Диапазон IP источника</value></data>
+  <data name="SourcePair" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="SourcePort" xml:space="preserve"><value>Порт источника</value></data>
+  <data name="SourcePortRange" xml:space="preserve"><value>Диапазон портов источника</value></data>
+  <data name="Start" xml:space="preserve"><value>Запустить</value></data>
+  <data name="StartFailedRecovery" xml:space="preserve"><value>Сбой запуска. Повторите попытку. Если ошибка повторится, переустановите Rivulet.</value></data>
+  <data name="StartService" xml:space="preserve"><value>Запустить службу</value></data>
+  <data name="StartServiceDialog" xml:space="preserve"><value>Запустить службу…</value></data>
+  <data name="StartTime" xml:space="preserve"><value>Начало</value></data>
+  <data name="StartedAt" xml:space="preserve"><value>Начало в {0}</value></data>
+  <data name="Starting" xml:space="preserve"><value>Запуск</value></data>
+  <data name="StartingUpgrade" xml:space="preserve"><value>Запуск обновления</value></data>
+  <data name="StartupConfiguration" xml:space="preserve"><value>Начальная конфигурация</value></data>
+  <data name="Status" xml:space="preserve"><value>Состояние</value></data>
+  <data name="StatusPrefix" xml:space="preserve"><value>Состояние, </value></data>
+  <data name="StillInUseBy" xml:space="preserve"><value>Ещё используется: </value></data>
+  <data name="Stop" xml:space="preserve"><value>Остановить</value></data>
+  <data name="StopFailedRecovery" xml:space="preserve"><value>Сбой остановки. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
+  <data name="StopFollowing" xml:space="preserve"><value>Отписаться</value></data>
+  <data name="StopFollowingAndKeep" xml:space="preserve"><value>Отписаться и оставить «{0}»?</value></data>
+  <data name="StopFollowingDialog" xml:space="preserve"><value>Отписаться…</value></data>
+  <data name="StopProbing" xml:space="preserve"><value>Остановить проверку</value></data>
+  <data name="StopService" xml:space="preserve"><value>Остановить службу</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Остановлено</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Остановка</value></data>
+  <data name="Streaming" xml:space="preserve"><value>Стриминг</value></data>
+  <data name="Subnets" xml:space="preserve"><value>Подсети</value></data>
+  <data name="SubscriptionURL" xml:space="preserve"><value>Адрес подписки</value></data>
+  <data name="SubscriptionURLChanged" xml:space="preserve"><value>Адрес подписки изменён</value></data>
+  <data name="SubscriptionURLNodeLinkOrConfigurationText" xml:space="preserve"><value>Адрес подписки, ссылка на узел или текст конфигурации</value></data>
+  <data name="SubscriptionUpdate" xml:space="preserve"><value>Обновление подписки</value></data>
+  <data name="SubscriptionUpdateFailed" xml:space="preserve"><value>Ошибка обновления подписки: {0}</value></data>
+  <data name="SurgeDomainList" xml:space="preserve"><value>Surge · Список доменов</value></data>
+  <data name="SwitchAfterExistingConnectionsEnd" xml:space="preserve"><value>Переключить после закрытия подключений</value></data>
+  <data name="SwitchAllOf" xml:space="preserve"><value>Переключить целиком: {0}</value></data>
+  <data name="SwitchBackTo" xml:space="preserve"><value>Вернуть {0} на {1}</value></data>
+  <data name="SwitchConfiguration" xml:space="preserve"><value>Смена конфигурации</value></data>
+  <data name="SwitchFailed" xml:space="preserve"><value>Не удалось переключиться</value></data>
+  <data name="SwitchGroupTo" xml:space="preserve"><value>Переключить {0} на {1}</value></data>
+  <data name="SwitchOnly" xml:space="preserve"><value>Переключить только {0}…</value></data>
+  <data name="SwitchOnlySite" xml:space="preserve"><value>Переключить только {0}</value></data>
+  <data name="SwitchTo" xml:space="preserve"><value>Переключить на </value></data>
+  <data name="SwitchWholeGroup" xml:space="preserve"><value>Переключить целиком: {0}</value></data>
+  <data name="SwitchedTo" xml:space="preserve"><value>Стало</value></data>
+  <data name="SwitchedToConfiguration" xml:space="preserve"><value>выбрал конфигурацию «{0}»</value></data>
+  <data name="SwitchedToCustom" xml:space="preserve"><value>Переход на свою конфигурацию</value></data>
+  <data name="SwitchedToPerPacketIO" xml:space="preserve"><value>{0} перешёл на передачу по одному пакету</value></data>
+  <data name="Switching" xml:space="preserve"><value>Переключение</value></data>
+  <data name="SwitchingCaptureMethod" xml:space="preserve"><value>Смена способа перехвата…</value></data>
+  <data name="SwitchingWillUndoChanges" xml:space="preserve"><value>При переключении отменятся изменения ({1}): {0}</value></data>
+  <data name="SystemAndService" xml:space="preserve"><value>Система и служба</value></data>
+  <data name="SystemDefault" xml:space="preserve"><value>Как в системе</value></data>
+  <data name="SystemProxyOptions" xml:space="preserve"><value>Параметры системного прокси…</value></data>
+  <data name="SystemReportedANetworkChange" xml:space="preserve"><value>Система сообщила об изменении сети</value></data>
+  <data name="SystemService" xml:space="preserve"><value>Системная служба</value></data>
+  <data name="SystemTrafficIsNotCaptured" xml:space="preserve"><value>Системный трафик не перехватывается</value></data>
+  <data name="TUNIsOff" xml:space="preserve"><value>TUN выключен</value></data>
+  <data name="TUNStillActive" xml:space="preserve"><value>TUN ещё активен</value></data>
+  <data name="Tags" xml:space="preserve"><value>Метки</value></data>
+  <data name="TailscaleSignInAgain" xml:space="preserve"><value>Снова войдите в Tailscale на этом устройстве</value></data>
+  <data name="Teal" xml:space="preserve"><value>Бирюзовый</value></data>
+  <data name="TemporarilyChanged" xml:space="preserve"><value>временно изменил</value></data>
+  <data name="TemporarilyRemove" xml:space="preserve"><value>Временно убрать </value></data>
+  <data name="TemporarilyRemoved" xml:space="preserve"><value>Временно убрано</value></data>
+  <data name="Temporary" xml:space="preserve"><value>Временно </value></data>
+  <data name="TemporaryLabel" xml:space="preserve"><value>Временно</value></data>
+  <data name="TemporaryRuleUndone" xml:space="preserve"><value>Временное правило отменено</value></data>
+  <data name="TenDays" xml:space="preserve"><value>10 дней</value></data>
+  <data name="Test" xml:space="preserve"><value>Тестирование</value></data>
+  <data name="TestAction" xml:space="preserve"><value>Проверить</value></data>
+  <data name="TestCount" xml:space="preserve"><value>Проверить {0}</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Проверка не удалась</value></data>
+  <data name="TestNodeWithResult" xml:space="preserve"><value>{0}, проверить отдельно, {1}</value></data>
+  <data name="TestPrefix" xml:space="preserve"><value>Проверить </value></data>
+  <data name="TestSeparately" xml:space="preserve"><value>Проверить отдельно · {0}</value></data>
+  <data name="TestSettings" xml:space="preserve"><value>Параметры проверки</value></data>
+  <data name="TestSettingsChanged" xml:space="preserve"><value>Параметры проверки изменены</value></data>
+  <data name="Testing" xml:space="preserve"><value>Проверка</value></data>
+  <data name="TestsAndDiagnostics" xml:space="preserve"><value>Проверки и диагностика</value></data>
+  <data name="TheAppManifestDoesNotEnableNotifications" xml:space="preserve"><value>Уведомления отключены в манифесте приложения</value></data>
+  <data name="TheControlPipeBelongsToAnotherUser" xml:space="preserve"><value>Канал управления принадлежит другому пользователю</value></data>
+  <data name="TheServiceDidNotRespondTryAgain" xml:space="preserve"><value>Служба не ответила. Повторите попытку.</value></data>
+  <data name="TheServiceIsRunningButNotResponding" xml:space="preserve"><value>Служба запущена, но не отвечает. Перезагрузите компьютер. Если это не поможет, переустановите Rivulet.</value></data>
+  <data name="TheStudyPCIsViewingThisDevice" xml:space="preserve"><value>Компьютер в кабинете просматривает это устройство</value></data>
+  <data name="ThereWereSubsequentChanges" xml:space="preserve"><value>Позже внесены другие изменения</value></data>
+  <data name="ThisConfigurationCannotBeUsedTryAgain" xml:space="preserve"><value>Конфигурация не подходит. Повторите попытку или вернитесь и выберите другую.</value></data>
+  <data name="ThisConnection" xml:space="preserve"><value>Это подключение</value></data>
+  <data name="ThisNameIsNotAllowed" xml:space="preserve"><value>Недопустимое имя</value></data>
+  <data name="ThisRuleNoLongerExists" xml:space="preserve"><value>Этого правила больше нет</value></data>
+  <data name="ThisRuleWasEditedElsewhere" xml:space="preserve"><value>Правило изменено в другом месте</value></data>
+  <data name="ThisSignInNotificationHasExpired" xml:space="preserve"><value>Уведомление о входе устарело</value></data>
+  <data name="ThisWiFiNetworkRequiresSignIn" xml:space="preserve"><value>В этой сети Wi-Fi требуется вход</value></data>
+  <data name="ThreeDays" xml:space="preserve"><value>3 дня</value></data>
+  <data name="Time" xml:space="preserve"><value>Время</value></data>
+  <data name="TimeRange" xml:space="preserve"><value>Период</value></data>
+  <data name="TimeToFirstByte" xml:space="preserve"><value>До первого байта</value></data>
+  <data name="TimeToOpen" xml:space="preserve"><value>Время открытия {0}</value></data>
+  <data name="TimedOut" xml:space="preserve"><value>Время ожидания истекло</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Тайм-аут</value></data>
+  <data name="TimesFew" xml:space="preserve"><value>{0} раза</value></data>
+  <data name="TimesOne" xml:space="preserve"><value>{0} раз</value></data>
+  <data name="TimesOther" xml:space="preserve"><value>{0} раз</value></data>
+  <data name="Today" xml:space="preserve"><value>Сегодня</value></data>
+  <data name="TooFewSamples" xml:space="preserve"><value>Мало данных</value></data>
+  <data name="TooFewSamplesToContinueTheAssessment" xml:space="preserve"><value>Недостаточно данных для продолжения анализа</value></data>
+  <data name="TopAppsByTraffic" xml:space="preserve"><value>Приложения по трафику</value></data>
+  <data name="TopSitesByTraffic" xml:space="preserve"><value>Сайты по трафику</value></data>
+  <data name="Total" xml:space="preserve"><value>Всего</value></data>
+  <data name="TotalSuffix" xml:space="preserve"><value> (всего: {0})</value></data>
+  <data name="TotalValue" xml:space="preserve"><value>Всего: {0}</value></data>
+  <data name="Trace" xml:space="preserve"><value>Трассировка</value></data>
+  <data name="TrafficCapture" xml:space="preserve"><value>Перехват трафика</value></data>
+  <data name="TrafficCaptureIsStillOnTryAgain" xml:space="preserve"><value>Перехват не отключён. Повторите попытку.</value></data>
+  <data name="TrafficChart" xml:space="preserve"><value>График трафика</value></data>
+  <data name="TrafficOverHours" xml:space="preserve"><value>Трафик за сутки</value></data>
+  <data name="TrafficPeriod" xml:space="preserve"><value>Период статистики</value></data>
+  <data name="TrafficShareByGroupInTheLast" xml:space="preserve"><value>Доля трафика по группам за 15 минут</value></data>
+  <data name="TrafficShareInTheLastMinutes" xml:space="preserve"><value>Доля трафика за 15 минут</value></data>
+  <data name="TrafficSummary" xml:space="preserve"><value>{0}, {1} {2}, {3} {4}</value></data>
+  <data name="TrafficToday" xml:space="preserve"><value>Трафик за сегодня</value></data>
+  <data name="TwelveHours" xml:space="preserve"><value>12 часов</value></data>
+  <data name="Type" xml:space="preserve"><value>Тип</value></data>
+  <data name="Typical" xml:space="preserve"><value>Обычно</value></data>
+  <data name="TypicalPrefix" xml:space="preserve"><value>Обычно </value></data>
+  <data name="URL" xml:space="preserve"><value>Адрес</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Недоступен</value></data>
+  <data name="Unclassified" xml:space="preserve"><value>Без категории</value></data>
+  <data name="UnderMin" xml:space="preserve"><value>Менее 1 мин</value></data>
+  <data name="UnderMinute" xml:space="preserve"><value>менее 1 мин</value></data>
+  <data name="UndidChanges" xml:space="preserve"><value>отменил изменения ({1}): {0}</value></data>
+  <data name="UndidOverlays" xml:space="preserve"><value>Отменено: {0}</value></data>
+  <data name="Undo" xml:space="preserve"><value>Отменить</value></data>
+  <data name="UndoChanges" xml:space="preserve"><value>Отменить правки</value></data>
+  <data name="UndoConflict" xml:space="preserve"><value>После других изменений отмена невозможна</value></data>
+  <data name="UndoFailed" xml:space="preserve"><value>Ошибка отмены</value></data>
+  <data name="UndoFailure" xml:space="preserve"><value>Ошибка отмены: {0}</value></data>
+  <data name="UndoReroute" xml:space="preserve"><value>Вернуть маршрут</value></data>
+  <data name="UndoThisTemporaryRule" xml:space="preserve"><value>Отменить временное правило</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>Удалить</value></data>
+  <data name="UninstallFailedRecovery" xml:space="preserve"><value>Удаление не завершено. Повторите попытку. Если ошибка повторится, перезагрузите компьютер.</value></data>
+  <data name="UninstallKeepsConfiguration" xml:space="preserve"><value>Подключения закроются. Конфигурация сохранится.</value></data>
+  <data name="UninstallService" xml:space="preserve"><value>Удалить службу…</value></data>
+  <data name="UninstallTheSystemService" xml:space="preserve"><value>Удалить системную службу?</value></data>
+  <data name="Uninstalling" xml:space="preserve"><value>Удаление</value></data>
+  <data name="UnknownControlUser" xml:space="preserve"><value>Локальный пользователь {0} не существует и не может управлять ядром</value></data>
+  <data name="UnknownNetwork" xml:space="preserve"><value>Неизвестная сеть</value></data>
+  <data name="UnknownPath" xml:space="preserve"><value>Путь неизвестен</value></data>
+  <data name="UnknownProcess" xml:space="preserve"><value>Неизвестный процесс</value></data>
+  <data name="UnknownStatus" xml:space="preserve"><value>Состояние неизвестно</value></data>
+  <data name="UnknownType" xml:space="preserve"><value>Неизвестный тип: {0}</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>Нет связи</value></data>
+  <data name="UnreachableDomains" xml:space="preserve"><value>Недоступные домены</value></data>
+  <data name="UnreachableSites" xml:space="preserve"><value>Недоступные сайты</value></data>
+  <data name="UnreadableContents" xml:space="preserve"><value>Не удалось прочитать содержимое</value></data>
+  <data name="UnreadableIgnored" xml:space="preserve"><value>Не удалось прочитать, пропущено</value></data>
+  <data name="UnreadableSelection" xml:space="preserve"><value>Не удалось прочитать сохранённый выбор. Выбрана стандартная конфигурация.</value></data>
+  <data name="UnsafeInstallationFile" xml:space="preserve"><value>Другие пользователи могут менять {0}. Удалите этот объект перед установкой.</value></data>
+  <data name="UnsavedChanges" xml:space="preserve"><value>Есть несохранённые изменения</value></data>
+  <data name="Unsupported" xml:space="preserve"><value>Недоступны</value></data>
+  <data name="Update" xml:space="preserve"><value>Обновить…</value></data>
+  <data name="UpdateAction" xml:space="preserve"><value>Обновить</value></data>
+  <data name="UpdateAll" xml:space="preserve"><value>Обновить все</value></data>
+  <data name="UpdateFailed" xml:space="preserve"><value>Ошибка обновления: {0}</value></data>
+  <data name="UpdateFailure" xml:space="preserve"><value>Сбой обновления</value></data>
+  <data name="UpdateIncomplete" xml:space="preserve"><value>Обновление не завершено</value></data>
+  <data name="UpdateInterval" xml:space="preserve"><value>Интервал обновления</value></data>
+  <data name="UpdateLater" xml:space="preserve"><value>Позже</value></data>
+  <data name="UpdateNow" xml:space="preserve"><value>Обновить сейчас</value></data>
+  <data name="UpdateRivuletToOpenThis" xml:space="preserve"><value>Чтобы открыть, обновите Rivulet</value></data>
+  <data name="UpdateTheseReferencesFirst" xml:space="preserve"><value>Сначала измените эти ссылки</value></data>
+  <data name="UpdateTo" xml:space="preserve"><value>Обновить до {0}</value></data>
+  <data name="Updated" xml:space="preserve"><value>Обновлено</value></data>
+  <data name="UpdatedAt" xml:space="preserve"><value>Обновлено {0}</value></data>
+  <data name="Updating" xml:space="preserve"><value>Обновление</value></data>
+  <data name="UpgradeComplete" xml:space="preserve"><value>Обновление завершено, {0}</value></data>
+  <data name="UpgradeFailedCurrentProcessStillRunning" xml:space="preserve"><value>Сбой обновления. Текущий процесс продолжает работу.</value></data>
+  <data name="UpgradeIncompleteCurrentProcessStillRunning" xml:space="preserve"><value>Обновление не завершено. Текущий процесс продолжает работу.</value></data>
+  <data name="Uptime" xml:space="preserve"><value>Время работы</value></data>
+  <data name="UptimePrefix" xml:space="preserve"><value>Работает </value></data>
+  <data name="Use" xml:space="preserve"><value>Использовать</value></data>
+  <data name="UseAsExitNode" xml:space="preserve"><value>Использовать для выхода</value></data>
+  <data name="UseCurrentWiFi" xml:space="preserve"><value>Текущая сеть Wi-Fi</value></data>
+  <data name="UseFor" xml:space="preserve"><value>Для «{0}»</value></data>
+  <data name="UseSample" xml:space="preserve"><value>Взять пример</value></data>
+  <data name="UseThisConfiguration" xml:space="preserve"><value>Применить конфигурацию</value></data>
+  <data name="UsedByATemporaryChange" xml:space="preserve"><value>Используется временным изменением</value></data>
+  <data name="Username" xml:space="preserve"><value>Имя пользователя</value></data>
+  <data name="UsernameAlreadyTaken" xml:space="preserve"><value>Имя пользователя уже занято</value></data>
+  <data name="UsingCachedRuleSet" xml:space="preserve"><value>Не удалось обновить набор правил. Используется кеш.</value></data>
+  <data name="Value" xml:space="preserve"><value>Значение</value></data>
+  <data name="ValueTotal" xml:space="preserve"><value>{0} (всего: {1})</value></data>
+  <data name="VersionHistory" xml:space="preserve"><value>История версий</value></data>
+  <data name="VersionInfo" xml:space="preserve"><value>Rivulet {0}&#10;Ядро {1}&#10;Windows {2}</value></data>
+  <data name="Versions" xml:space="preserve"><value>Всего версий: {0}</value></data>
+  <data name="VersionsDifferUpdateAndTryAgain" xml:space="preserve"><value>Версии различаются. Обновите приложение и повторите попытку.</value></data>
+  <data name="ViaExitNode" xml:space="preserve"><value>Через выходной узел</value></data>
+  <data name="View" xml:space="preserve"><value>Показать</value></data>
+  <data name="ViewInFullLog" xml:space="preserve"><value>Показать в полном журнале</value></data>
+  <data name="ViewInInsights" xml:space="preserve"><value>Открыть в аналитике</value></data>
+  <data name="ViewInNodes" xml:space="preserve"><value>Показать в узлах</value></data>
+  <data name="ViewObject" xml:space="preserve"><value>Открыть — {0}</value></data>
+  <data name="ViewTrafficForTheWholeDay" xml:space="preserve"><value>Показать трафик за весь день</value></data>
+  <data name="VlessSsHysteria" xml:space="preserve"><value>vless://, ss://, hysteria2://…</value></data>
+  <data name="WaitLimit" xml:space="preserve"><value>Предел ожидания</value></data>
+  <data name="WaitingForApp" xml:space="preserve"><value>Ожидание приложения</value></data>
+  <data name="WaitingForConnectionToCloseFew" xml:space="preserve"><value>Ожидание закрытия: {0} подключения</value></data>
+  <data name="WaitingForConnectionToCloseOne" xml:space="preserve"><value>Ожидание закрытия: {0} подключение</value></data>
+  <data name="WaitingForConnectionToCloseOther" xml:space="preserve"><value>Ожидание закрытия: {0} подключений</value></data>
+  <data name="WaitingForFirstDownload" xml:space="preserve"><value>Ожидание первой загрузки</value></data>
+  <data name="WaitingForPeer" xml:space="preserve"><value>Ожидание пира</value></data>
+  <data name="WaitingForTheRecipient" xml:space="preserve"><value>Ожидание получателя</value></data>
+  <data name="WantsToShareAConfigurationWithYou" xml:space="preserve"><value>{0} предлагает вам конфигурацию</value></data>
+  <data name="WantsToShareWithYou" xml:space="preserve"><value>{0} предлагает вам «{1}»</value></data>
+  <data name="Warning" xml:space="preserve"><value>Предупреждение</value></data>
+  <data name="WhereWouldYouLikeToStart" xml:space="preserve"><value>С чего начать?</value></data>
+  <data name="Whether" xml:space="preserve"><value>Проверка</value></data>
+  <data name="Whose" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="WiFiName" xml:space="preserve"><value>Имя Wi-Fi</value></data>
+  <data name="WillNeverMatch" xml:space="preserve"><value>Не сработает</value></data>
+  <data name="WindowsAllowsNotificationsFromRivulet" xml:space="preserve"><value>Windows разрешает уведомления Rivulet</value></data>
+  <data name="WindowsHasDisabledAllAppNotifications" xml:space="preserve"><value>Windows отключила все уведомления приложений</value></data>
+  <data name="WindowsHasDisabledNotificationsFromRivulet" xml:space="preserve"><value>Windows отключила уведомления Rivulet</value></data>
+  <data name="WindowsSettingsSystemNotifications" xml:space="preserve"><value>Параметры Windows › Система › Уведомления</value></data>
+  <data name="Wired" xml:space="preserve"><value>Проводная</value></data>
+  <data name="WithDetail" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="WriteToFile" xml:space="preserve"><value>Запись в файл</value></data>
+  <data name="WrittenToConfiguration" xml:space="preserve"><value>Записано в конфигурацию</value></data>
+  <data name="Yes" xml:space="preserve"><value>Да</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Вчера</value></data>
+  <data name="YourAdministratorDisabledNotificationsViaGroupPolicy" xml:space="preserve"><value>Администратор отключил уведомления через групповую политику</value></data>
+  <data name="YourSubscriptionExpiresInDays" xml:space="preserve"><value>Подписка истекает через 3 дня</value></data>
+</root>

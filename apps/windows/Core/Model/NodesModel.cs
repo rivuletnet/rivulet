@@ -117,7 +117,7 @@ public sealed class NodesModel(KernelStore store)
         : store.Choices.Where(g => store.Members(g).Contains(tag)).OrderBy(g => g != DeviceShape.Text(store.Summary.Config, "final")).FirstOrDefault();
 
     /// <summary>Why a press on a node chooses nothing.</summary>
-    public string Unchosen(string tag) => (Group ?? store.Groups.FirstOrDefault(g => store.Members(g).Contains(tag))) is not { } group ? "没有分组用它"
+    public string Unchosen(string tag) => (Group ?? store.Groups.FirstOrDefault(g => store.Members(g).Contains(tag))) is not { } group ? L.Get("NotUsedByAnyGroup")
         : Words.Text(TextTable.Message, store.Group(group)?.Kind == GroupKind.Fallback ? "group_picks_fallback" : "group_picks_urltest",
             new Dictionary<string, string> { ["group"] = Nodes.GroupLabel(group) });
 
@@ -163,7 +163,7 @@ public sealed class NodesModel(KernelStore store)
     {
         if (!store.Runs || store.Group(group) is not { Manual: false } g) return null;
         return Words.Join(g.Udp is { } u && u != g.Tcp ? "UDP " + Label(u) : null,
-            g.LastProbeMs is { } at ? Format.Ago(at, Clock.Now) + "探测" : "还没探测", g.InUse ? "在用" : "没在用");
+            g.LastProbeMs is { } at ? L.F("ProbedAt", Format.Ago(at, Clock.Now)) : L.Get("NotTestedYet"), g.InUse ? L.Get("InUseStatus") : L.Get("NotInUse"));
     }
 
     /// <summary>Tests what is listed: the group as a whole, or just the nodes a search left.</summary>
@@ -180,7 +180,7 @@ public sealed class NodesModel(KernelStore store)
         if (scope is NodeScope.Source { Tag: var source } && !store.IsUpdating(source))
         {
             store.SetError(null);
-            if (await store.UpdateSource(source) is { } wrong) store.SetError($"更新订阅失败：{wrong}");
+            if (await store.UpdateSource(source) is { } wrong) store.SetError(L.F("SubscriptionUpdateFailed", wrong));
             Load();
         }
         if (scope is not NodeScope.Provider || _checking) return;

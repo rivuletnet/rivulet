@@ -134,7 +134,7 @@ public sealed partial class Toasts : IDisposable
             if (!notice.Aim.Opens) button.AddArgument(Press, "1");
             toast.AddButton(button);
         }
-        if (notice.Aim.Unwanted is not null) toast.AddButton(new AppNotificationButton("不要了").AddArgument(Aim, aim).AddArgument(Press, "remove"));
+        if (notice.Aim.Unwanted is not null) toast.AddButton(new AppNotificationButton(L.Get("NoLongerNeeded")).AddArgument(Aim, aim).AddArgument(Press, "remove"));
         if (!notice.Sound || !notice.Banner) toast.MuteAudio();
         if (lasts) toast.SetDuration(AppNotificationDuration.Long);
         var built = toast.BuildNotification();

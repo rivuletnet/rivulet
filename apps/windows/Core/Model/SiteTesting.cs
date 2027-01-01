@@ -58,7 +58,7 @@ public sealed class SiteTesting(KernelStore store)
             string opens = Words.Word(probe.TlsHandshake ? "probe.opens" : "probe.connects");
             if (probe.Way?.Response.NowMs is { } ms) opens += " " + Format.Ms(ms);
             if (probe.Way?.Segments is { Count: > 1 } parts)
-                opens += "，" + Words.Text(TextTable.Word, "probe.slowest", new Dictionary<string, string> { ["leg"] = ProblemWords.Leg(parts.MaxBy(p => p.NowMs ?? 0)!.Leg) });
+                opens += L.Get("Comma") + Words.Text(TextTable.Word, "probe.slowest", new Dictionary<string, string> { ["leg"] = ProblemWords.Leg(parts.MaxBy(p => p.NowMs ?? 0)!.Leg) });
             return new(key, host, true, opens, probe.Way);
         }
         // What the node looks up itself does not wait for this side's DNS.
