@@ -1,5 +1,5 @@
 import Foundation
-import RivuletControlBase
+@_exported import RivuletControlBase
 
 /// Something that needs the user, under the mark beside the page title: a short phrase and
 /// the kernel's buttons. Shown only while it lasts; the list is empty when all is well.

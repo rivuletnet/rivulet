@@ -66,7 +66,7 @@ public actor RPCConnection: KernelConnection {
         channel = nil
         sending = nil
         setStatus(.stopped)
-        failAll(sentOnly: false, message: "连接已关闭")
+        failAll(sentOnly: false, message: L("连接已关闭"))
     }
 
     public func subscribe(_ kinds: Set<EventKind>) {
@@ -91,7 +91,7 @@ public actor RPCConnection: KernelConnection {
         do {
             return try JSONDecoder().decode(Response<R>.self, from: data).result
         } catch {
-            throw RpcError(code: -32700, message: "\(method.name) 的返回无法解析：\(error)")
+            throw RpcError(code: -32700, message: L("%@ 的返回无法解析：%@", method.name, error))
         }
     }
 
@@ -116,11 +116,11 @@ public actor RPCConnection: KernelConnection {
                         return message
                     }
                 }
-                throw RpcError(code: ErrorCode.disconnected, message: "与 Rivulet 的连接断开了")
+                throw RpcError(code: ErrorCode.disconnected, message: L("与 Rivulet 的连接断开了"))
             }
             group.addTask {
                 try await Task.sleep(for: timeout)
-                throw RpcError(code: ErrorCode.timeout, message: "\(method.name) 超时")
+                throw RpcError(code: ErrorCode.timeout, message: L("%@ 超时", method.name))
             }
             let first = try await group.next()!
             group.cancelAll()
@@ -130,7 +130,7 @@ public actor RPCConnection: KernelConnection {
         do {
             return try JSONDecoder().decode(Response<R>.self, from: data).result
         } catch {
-            throw RpcError(code: -32700, message: "\(method.name) 的返回无法解析：\(error)")
+            throw RpcError(code: -32700, message: L("%@ 的返回无法解析：%@", method.name, error))
         }
     }
 
@@ -139,7 +139,7 @@ public actor RPCConnection: KernelConnection {
     private func run() async {
         while !Task.isCancelled {
             setStatus(.connecting)
-            var reason = "连接已断开"
+            var reason = L("连接已断开")
             do {
                 let channel = try await transport.open()
                 if Task.isCancelled {
@@ -165,7 +165,7 @@ public actor RPCConnection: KernelConnection {
             channel = nil
             sending = nil
             // Requests already on the wire will never be answered by this connection.
-            failAll(sentOnly: true, message: "与 Rivulet 的连接断开了")
+            failAll(sentOnly: true, message: L("与 Rivulet 的连接断开了"))
             attempts += 1
             setStatus(.retrying(reason: reason))
             try? await Task.sleep(for: retryDelay())
@@ -206,7 +206,7 @@ public actor RPCConnection: KernelConnection {
             do {
                 try await channel.send(frame)
             } catch {
-                if let id { await self?.fail(id, code: ErrorCode.disconnected, message: "与 Rivulet 的连接断开了") }
+                if let id { await self?.fail(id, code: ErrorCode.disconnected, message: L("与 Rivulet 的连接断开了")) }
             }
         }
     }
@@ -221,7 +221,7 @@ public actor RPCConnection: KernelConnection {
 
     private func expire(_ id: Int) {
         guard let p = pending.removeValue(forKey: id) else { return }
-        p.reply.resume(throwing: RpcError(code: ErrorCode.timeout, message: "\(p.method) 超时"))
+        p.reply.resume(throwing: RpcError(code: ErrorCode.timeout, message: L("%@ 超时", p.method)))
     }
 
     private func fail(_ id: Int, code: Int32, message: String) {

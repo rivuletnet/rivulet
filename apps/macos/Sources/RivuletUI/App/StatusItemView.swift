@@ -7,7 +7,7 @@ struct MenuBarPicture: Equatable {
     let look: MenuBarLook
     let down: String
     let up: String
-    var spoken: String { display.showsSpeed ? "\(look.spoken)，下载 \(down)，上传 \(up)" : look.spoken }
+    var spoken: String { display.showsSpeed ? L("%@，下载 %@，上传 %@", look.spoken, down, up) : look.spoken }
 
     @MainActor static func read(_ store: KernelStore, display: MenuBarDisplay, visible: Bool, tick: Double? = nil) -> Self? {
         store.setDemand("menubar", visible && display.showsSpeed)

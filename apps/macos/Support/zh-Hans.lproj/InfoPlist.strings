@@ -1,0 +1,4 @@
+"NSLocationUsageDescription" = "用来读当前 Wi-Fi 的名称，给网络起名字。不读位置。";
+"NSLocationWhenInUseUsageDescription" = "用来读当前 Wi-Fi 的名称，给网络起名字。不读位置。";
+"NSLocalNetworkUsageDescription" = "把配置分享给旁边的设备，或者接收它们分享的配置。";
+"Rivulet 分享的配置" = "Rivulet 分享的配置";

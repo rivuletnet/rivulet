@@ -42,7 +42,7 @@ extension KernelConnection {
     }
 
     public func call<P, R>(_ method: RPCMethod<P, R>, _ params: P, passing fd: Int32, timeout: Duration) async throws -> R {
-        throw RpcError(code: ErrorCode.unsupported, message: "这种连接不能传文件")
+        throw RpcError(code: ErrorCode.unsupported, message: L("这种连接不能传文件"))
     }
 
     public func call<P, R>(_ method: RPCMethod<P, R>, _ params: P, timeout: Duration) async throws -> R {
@@ -103,7 +103,7 @@ public protocol MessageChannel: Sendable {
 
 extension MessageChannel {
     public func send(_ message: Data, passing fd: Int32) async throws {
-        throw RpcError(code: ErrorCode.unsupported, message: "这种连接不能传文件")
+        throw RpcError(code: ErrorCode.unsupported, message: L("这种连接不能传文件"))
     }
 }
 

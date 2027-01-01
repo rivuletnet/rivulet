@@ -7,9 +7,9 @@ public enum MenuBarDisplay: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .icon: "只显示图标"
-        case .iconAndSpeed: "图标和网速"
-        case .speed: "只显示网速"
+        case .icon: L("只显示图标")
+        case .iconAndSpeed: L("图标和网速")
+        case .speed: L("只显示网速")
         }
     }
 
@@ -51,14 +51,14 @@ public struct MenuBarLook: Equatable, Sendable {
 
     /// For VoiceOver: what the icon says beyond its name.
     public var spoken: String {
-        var parts = [connected ? "已连接" : TextTable.text(.word, "io_kind.not connected")]
+        var parts = [connected ? L("已连接") : TextTable.text(.word, "io_kind.not connected")]
         switch mark {
-        case .global: parts.append("全局模式")
-        case .direct: parts.append("直连模式")
+        case .global: parts.append(L("全局模式"))
+        case .direct: parts.append(L("直连模式"))
         case .none: break
         }
-        if attention { parts.append("需要处理") }
-        return parts.joined(separator: "，")
+        if attention { parts.append(L("需要处理")) }
+        return parts.joined(separator: L("，"))
     }
 }
 

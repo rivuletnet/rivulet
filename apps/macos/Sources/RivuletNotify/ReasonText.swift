@@ -78,10 +78,10 @@ public enum ReasonText {
         if key == "route.unsupported" { out["network"] = p.string("network")?.uppercased() }
         if case .object(let scopes)? = p.values["scopes"] {
             let rows = scopes.keys.sorted().map { domain in
-                let servers = scopes[domain]?.arrayValue?.compactMap(\.stringValue).joined(separator: "、") ?? ""
-                return "\(domain == "." ? "默认域" : domain) → \(servers)"
+                let servers = scopes[domain]?.arrayValue?.compactMap(\.stringValue).joined(separator: L("、")) ?? ""
+                return "\(domain == "." ? L("默认域") : domain) → \(servers)"
             }
-            out["scopes"] = rows.isEmpty ? nil : rows.joined(separator: "，")
+            out["scopes"] = rows.isEmpty ? nil : rows.joined(separator: L("，"))
         }
         return out
     }
@@ -97,7 +97,7 @@ public enum ReasonText {
     /// `#4 ads`, `#4`, or the default rule's word without either.
     static func rule(_ p: Params) -> String? {
         guard p.values["rule"] != nil || p.values["rule_name"] != nil else { return nil }
-        guard let i = p.int("rule") else { return p.string("rule_name") ?? "默认" }
+        guard let i = p.int("rule") else { return p.string("rule_name") ?? L("默认") }
         return "#\(i + 1)" + (p.string("rule_name").map { " \($0)" } ?? "")
     }
 
@@ -122,7 +122,7 @@ public enum ReasonText {
         /// A list of strings, joined with `、`.
         func list(_ key: String) -> String? {
             let items = values[key]?.arrayValue?.compactMap(\.stringValue) ?? []
-            return items.isEmpty ? nil : items.joined(separator: "、")
+            return items.isEmpty ? nil : items.joined(separator: L("、"))
         }
 
         /// `5 s`, `1.5 s`, `800 ms`, from `timeout_ms`.

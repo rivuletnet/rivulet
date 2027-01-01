@@ -32,8 +32,8 @@ package final class ShareQuestion {
         let alert = NSAlert()
         alert.messageText = offer.title
         alert.informativeText = offer.body
-        alert.addButton(withTitle: "接收")
-        alert.addButton(withTitle: "不要").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L("接收"))
+        alert.addButton(withTitle: L("不要")).keyEquivalent = "\u{1b}"
         shown = (offer, alert)
         alert.beginSheetModal(for: parent) { [weak self] response in
             guard let self, shown?.offer == offer else { return }

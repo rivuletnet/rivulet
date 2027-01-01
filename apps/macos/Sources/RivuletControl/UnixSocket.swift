@@ -11,17 +11,17 @@ public enum SocketError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .notFound:
-            "Rivulet 没有运行"
+            L("Rivulet 没有运行")
         case .pathTooLong(let path):
-            "socket 路径太长：\(path)"
+            L("socket 路径太长：%@", path)
         case .system(let call, let path, let code):
             switch code {
-            case ECONNREFUSED: "Rivulet 没有运行"
-            case EACCES, EPERM: "无权限：\(path)（control.unix_users）"
-            default: "\(call) \(path) 失败：\(String(cString: strerror(code)))"
+            case ECONNREFUSED: L("Rivulet 没有运行")
+            case EACCES, EPERM: L("无权限：%@（control.unix_users）", path)
+            default: L("%@ %@ 失败：%@", call, path, String(cString: strerror(code)))
             }
         case .messageTooLarge:
-            "收到的消息太大"
+            L("收到的消息太大")
         }
     }
 }

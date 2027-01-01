@@ -60,11 +60,11 @@ public struct ServiceFailure: Equatable, Sendable {
         /// What the administrator's password is for, in the prompt and before it.
         public var purpose: String {
             switch self {
-            case .install, .setUpConfig, .start: "安装系统服务，代理由它运行"
-            case .update: "更新系统服务"
-            case .restart: "重启系统服务"
-            case .uninstall: "卸载 Rivulet"
-            case .takeOver, .stop: "卸载系统服务，配置保留"
+            case .install, .setUpConfig, .start: L("安装系统服务，代理由它运行")
+            case .update: L("更新系统服务")
+            case .restart: L("重启系统服务")
+            case .uninstall: L("卸载 Rivulet")
+            case .takeOver, .stop: L("卸载系统服务，配置保留")
             }
         }
     }
@@ -112,13 +112,13 @@ public struct ServiceFailure: Equatable, Sendable {
     public var text: String {
         if let code, let phrase = ReasonText.phrase(code, params) { return phrase }
         switch step {
-        case .install: return "安装失败"
-        case .update: return "更新失败"
-        case .restart: return "重启失败"
-        case .uninstall: return "卸载失败"
-        case .takeOver: return "卸载命令行服务失败"
-        case .setUpConfig: return "放配置失败"
-        case .stop: return "停止失败"
+        case .install: return L("安装失败")
+        case .update: return L("更新失败")
+        case .restart: return L("重启失败")
+        case .uninstall: return L("卸载失败")
+        case .takeOver: return L("卸载命令行服务失败")
+        case .setUpConfig: return L("放配置失败")
+        case .stop: return L("停止失败")
         case .start: return TextTable.text(.reason, "overlay.start_failed")
         }
     }
@@ -262,7 +262,7 @@ public struct ServiceEnvironment: Sendable {
     /// Runs the bundled kernel's `config check` on a file; nil when it passes.
     public static func runCheck(kernel: String, config: String) -> String? {
         func check(_ file: [String]) -> String? {
-            run(kernel: kernel, ["config", "check"] + file, failure: "配置检查没有通过")
+            run(kernel: kernel, ["config", "check"] + file, failure: L("配置检查没有通过"))
         }
         guard let problem = check([config]) else { return nil }
         // A preview may carry an installed, older kernel, whose command takes the file as an option.
@@ -272,7 +272,7 @@ public struct ServiceEnvironment: Sendable {
     /// Runs the bundled kernel's offline `config convert` on a file; nil when it converts. The
     /// converted text goes nowhere: the kernel converts the file itself when it starts.
     static func runConvert(kernel: String, config: String) -> String? {
-        run(kernel: kernel, ["config", "convert", config], failure: "旧格式配置转换没有通过")
+        run(kernel: kernel, ["config", "convert", config], failure: L("旧格式配置转换没有通过"))
     }
 
     /// Whether the file reads as the legacy layout (`rivulet_config::structure::legacy`).
@@ -310,7 +310,7 @@ public struct ServiceEnvironment: Sendable {
             let hash = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             guard p.terminationStatus == 0, hash.hasPrefix("$argon2") else {
                 let why = String(decoding: problem, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-                return .failure(HashFailure(message: why.isEmpty ? "生成密码哈希失败" : why))
+                return .failure(HashFailure(message: why.isEmpty ? L("生成密码哈希失败") : why))
             }
             return .success(hash)
         }.value
@@ -361,8 +361,8 @@ public struct ServiceEnvironment: Sendable {
         let problem: String?
         switch LoginItem.signing {
         case .signed: problem = nil
-        case .notBundled: problem = "非 App 包"
-        case .unsigned, .adHoc: problem = "临时签名（ad-hoc），系统不接受注册服务"
+        case .notBundled: problem = L("非 App 包")
+        case .unsigned, .adHoc: problem = L("临时签名（ad-hoc），系统不接受注册服务")
         }
         let hasKernel = FileManager.default.isExecutableFile(atPath: kernel)
         let inBundle = Bundle.main.bundleURL.pathExtension == "app"
@@ -574,7 +574,7 @@ public final class ServiceController {
     /// bundle has no kernel (a registry that does not know the job yet is `.off`).
     public var unavailableReason: String {
         guard env.bundledKernel == nil else { return "" }
-        return env.inBundle ? "未带内核（RIVULET_NO_KERNEL=1）" : "非 App 包（swift run）"
+        return env.inBundle ? L("未带内核（RIVULET_NO_KERNEL=1）") : L("非 App 包（swift run）")
     }
 
     /// Whether the service has its configuration file.
@@ -584,12 +584,12 @@ public final class ServiceController {
     public var help: String {
         switch state {
         case .unavailable: unavailableReason
-        case .commandLine: "命令行服务"
-        case .off where adminMode: "安装系统服务（管理员密码）"
+        case .commandLine: L("命令行服务")
+        case .off where adminMode: L("安装系统服务（管理员密码）")
         case .on where adminMode: ""
-        case .off: "注册系统服务"
+        case .off: L("注册系统服务")
         case .awaitingApproval: TextTable.text(.word, "tailscale_state.needs_approval")
-        case .on: "注销系统服务"
+        case .on: L("注销系统服务")
         }
     }
 
@@ -605,7 +605,7 @@ public final class ServiceController {
         failure = nil
         guard env.systemConfigExists() else {
             needsConfig = true
-            message = "没有配置文件"
+            message = L("没有配置文件")
             onNeedsConfig?()
             return
         }
@@ -630,11 +630,11 @@ public final class ServiceController {
             startedAt = Date()
             message = nil
         } catch {
-            message = "注册系统服务失败：\(error.localizedDescription)"
+            message = L("注册系统服务失败：%@", error.localizedDescription)
         }
         refresh()
         if state == .awaitingApproval {
-            message = "等待批准：系统设置 > 通用 > 登录项与扩展"
+            message = L("等待批准：系统设置 > 通用 > 登录项与扩展")
             registry.openApprovalSettings()
         }
     }
@@ -660,7 +660,7 @@ public final class ServiceController {
                 try await registry.unregister()
                 message = nil
             } catch {
-                message = "注销系统服务失败：\(error.localizedDescription)"
+                message = L("注销系统服务失败：%@", error.localizedDescription)
             }
             refresh()
         }
@@ -743,7 +743,7 @@ public final class ServiceController {
         guard state == .commandLine, !busy else { return }
         uninstallWithPassword(.takeOver) { [self] in
             if state == .commandLine {
-                message = "命令行服务未能卸载"
+                message = L("命令行服务未能卸载")
             } else {
                 start()
             }
@@ -772,7 +772,7 @@ public final class ServiceController {
         // An upgrade under way reconnects with the old build first; it is no new mismatch.
         guard upgrade != .running else { return }
         guard restartedFor != build else {
-            message = "换内核后仍是旧版本（\(build)，App 带 \(bundled)）"
+            message = L("换内核后仍是旧版本（%@，App 带 %@）", build, bundled)
             return
         }
         restartedFor = build
@@ -799,7 +799,7 @@ public final class ServiceController {
                     let text = (error as? RpcError).map { ReasonText.text($0.reasonCode, $0.params, message: $0.message) }
                         ?? error.localizedDescription
                     upgrade = .failed(text)
-                    message = "换内核失败 · \(text)"
+                    message = L("换内核失败 · %@", text)
                 }
             }
         }
@@ -825,9 +825,9 @@ public final class ServiceController {
             do {
                 try await registry.unregister()
                 try registry.register()
-                message = "已换成内核 \(bundled)"
+                message = L("已换成内核 %@", bundled)
             } catch {
-                message = "重启服务失败：\(error.localizedDescription)"
+                message = L("重启服务失败：%@", error.localizedDescription)
             }
             refresh()
         }
@@ -844,7 +844,7 @@ public final class ServiceController {
             try registry.register()
             startedAt = Date()
         } catch {
-            message = "注册系统服务失败：\(error.localizedDescription)"
+            message = L("注册系统服务失败：%@", error.localizedDescription)
         }
         refresh()
     }
@@ -1076,7 +1076,7 @@ public final class ServiceController {
     public func setUpConfig(_ source: ConfigSource, name: String? = nil, download: String? = nil) async -> Bool {
         failure = nil
         if let unsafe = env.unsafeConfigAncestor() {
-            message = "\(unsafe) 不归 root 或他人可写，不能放配置（Intel Mac 的 Homebrew 常这样）"
+            message = L("%@ 不归 root 或他人可写，不能放配置（Intel Mac 的 Homebrew 常这样）", unsafe)
             return false
         }
         var installFailure: ServiceError?
@@ -1123,8 +1123,8 @@ public final class ServiceController {
     /// it only has to convert.
     private func configProblem() -> String? {
         let config = ServiceEnvironment.systemConfig
-        if env.isLegacy(config) { return env.convert(config).map { "旧格式配置转换失败：\(Self.explainCheck($0))" } }
-        return env.check(config).map { "配置检查失败：\(Self.explainCheck($0))" }
+        if env.isLegacy(config) { return env.convert(config).map { L("旧格式配置转换失败：%@", Self.explainCheck($0)) } }
+        return env.check(config).map { L("配置检查失败：%@", Self.explainCheck($0)) }
     }
 
     /// The first existing directory on the way to `path` (the path itself included) that is a
@@ -1162,7 +1162,7 @@ public final class ServiceController {
                 let set = match.range(of: #"rule set '([^']+)'"#, options: .regularExpression).map { String(match[$0]).dropFirst(10).dropLast() }
                 var file = match.range(of: #"(/[^:]+): No such"#, options: .regularExpression).map { String(match[$0]).replacingOccurrences(of: ": No such", with: "") } ?? ""
                 if file.hasPrefix(dir + "/") { file = "./" + file.dropFirst(dir.count + 1).replacingOccurrences(of: "./", with: "") }
-                lines.append("缺少\(set.map { "规则集 \($0) 的" } ?? "")文件 \(file)（\(dir)）")
+                lines.append(L("缺少%@文件 %@（%@）", set.map { L("规则集 %@ 的", $0) } ?? "", file, dir))
                 continue
             }
             if !line.hasSuffix("is invalid") && !line.contains(" is invalid (") { lines.append(line) }
@@ -1225,7 +1225,7 @@ public struct AppleScriptAdmin: AdminRunner {
         func quote(_ s: String) -> String {
             "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
-        return "do shell script \(quote(command)) with prompt \(quote(purpose + "。")) with administrator privileges"
+        return "do shell script \(quote(command)) with prompt \(quote(purpose + L("。"))) with administrator privileges"
     }
 
     private nonisolated static func execute(_ source: String) -> Result<Void, ServiceError> {
@@ -1275,7 +1275,7 @@ public enum LoginItem {
 
         init(_ status: SMAppService.Status) {
             enabled = status == .enabled
-            warning = status == .requiresApproval ? "等待批准：系统设置 › 通用 › 登录项与扩展" : nil
+            warning = status == .requiresApproval ? L("等待批准：系统设置 › 通用 › 登录项与扩展") : nil
         }
     }
 
@@ -1306,7 +1306,7 @@ public enum LoginItem {
             if on, state.warning != nil { openSettings() }
             return nil
         } catch {
-            return "\(on ? "打开" : "关闭")失败：\(error.localizedDescription)"
+            return L("%@失败：%@", on ? L("打开") : L("关闭"), error.localizedDescription)
         }
     }
 }

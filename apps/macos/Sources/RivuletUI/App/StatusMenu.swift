@@ -13,15 +13,15 @@ enum StatusMenu {
 
         let state = RunState.of(store)
         var line = state.title
-        if open, let mode = store.runtime?.mode { line += " · \(Labels.mode(mode))模式" }
+        if open, let mode = store.runtime?.mode { line += L(" · %@模式", Labels.mode(mode)) }
         if case .failed(let why) = state { line += " · \(why)" }
-        let header = NSMenuItem(title: "Rivulet：\(line)", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L("Rivulet：%@", line), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
 
         CaptureMenu.add(to: menu, store: store)
         if open, store.runtime != nil {
-            menu.addItem(.sectionHeader(title: "模式"))
+            menu.addItem(.sectionHeader(title: L("模式")))
             let current = store.runtime?.mode
             for mode in store.modes {
                 let item = ClosureMenuItem(Labels.mode(mode)) { store.setMode(mode) }
@@ -40,14 +40,14 @@ enum StatusMenu {
         menu.addItem(.separator())
         if let service = store.service {
             let on = service.isOn
-            let item = ClosureMenuItem("系统服务") { service.set(!on) }
+            let item = ClosureMenuItem(L("系统服务")) { service.set(!on) }
             let control = KernelControl.of(store, state)
             item.state = control == .connecting ? .mixed : on ? .on : .off
             item.isEnabled = control == .start || control == .stop
             item.toolTip = service.help
             menu.addItem(item)
         }
-        let shown = NSMenuItem(title: "菜单栏显示", action: nil, keyEquivalent: "")
+        let shown = NSMenuItem(title: L("菜单栏显示"), action: nil, keyEquivalent: "")
         let choices = NSMenu()
         for display in MenuBarDisplay.allCases {
             let item = ClosureMenuItem(display.title) { settings.menuBarDisplay = display }
@@ -58,8 +58,9 @@ enum StatusMenu {
         menu.addItem(shown)
 
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem("打开 Rivulet") { actions.openMainWindow() })
-        menu.addItem(ClosureMenuItem("设置…") { actions.openSettings() })
+        menu.addItem(ClosureMenuItem(L("打开 Rivulet")) { actions.openMainWindow() })
+        menu.addItem(ClosureMenuItem(L("设置…")) { actions.openSettings() })
+        menu.addItem(ClosureMenuItem(L("使用手册")) { NSWorkspace.shared.open(RivuletLanguage.current.manualURL) })
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(TextTable.text(.message, "quit")) { actions.quit() })
         // Not while the kernel is stopped, starting, or not the app's to stop.

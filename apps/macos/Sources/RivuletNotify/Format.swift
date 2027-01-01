@@ -90,38 +90,38 @@ public enum Format {
     /// `8 分钟前`, `刚刚`.
     public static func ago(_ ms: UInt64, now: Date) -> String {
         let seconds = max(0, now.timeIntervalSince1970 - Double(ms) / 1000)
-        if seconds < 45 { return "刚刚" }
-        if seconds < 3600 { return "\(Int((seconds / 60).rounded())) 分钟前" }
-        if seconds < 86400 { return "\(Int(seconds / 3600)) 小时前" }
-        return "\(Int(seconds / 86400)) 天前"
+        if seconds < 45 { return L("刚刚") }
+        if seconds < 3600 { return L("%@ 分钟前", Int((seconds / 60).rounded())) }
+        if seconds < 86400 { return L("%@ 小时前", Int(seconds / 3600)) }
+        return L("%@ 天前", Int(seconds / 86400))
     }
 
     /// `52 分钟后`, `2 小时后`.
     public static func until(_ ms: UInt64, now: Date) -> String {
-        remaining(ms, now: now) + "后"
+        L("%@后", remaining(ms, now: now))
     }
 
     /// Space-limited countdowns, with the same rounding as the full phrase.
     public static func remaining(_ ms: UInt64, now: Date) -> String {
         let seconds = max(0, Double(ms) / 1000 - now.timeIntervalSince1970)
-        if seconds < 60 { return "不到 1 分钟" }
-        if seconds < 3600 { return "\(Int((seconds / 60).rounded(.up))) 分钟" }
-        return "\(Int(seconds / 3600)) 小时"
+        if seconds < 60 { return L("不到 1 分钟") }
+        if seconds < 3600 { return L("%@ 分钟", Int((seconds / 60).rounded(.up))) }
+        return L("%@ 小时", Int(seconds / 3600))
     }
 
     /// The time between two checks: `6 小时`, `1 天`, `90 分钟`.
     public static func interval(_ ms: UInt64) -> String {
         let minutes = max(1, ms / 60_000)
-        if minutes % 1440 == 0 { return "\(minutes / 1440) 天" }
-        return minutes % 60 == 0 ? "\(minutes / 60) 小时" : "\(minutes) 分钟"
+        if minutes % 1440 == 0 { return L("%@ 天", minutes / 1440) }
+        return minutes % 60 == 0 ? L("%@ 小时", minutes / 60) : L("%@ 分钟", minutes)
     }
 
     /// How long since `ms`: `12 秒`, `3 分钟`, `2 小时 5 分`.
     public static func elapsed(from ms: UInt64, now: Date) -> String {
         let s = Int(max(0, now.timeIntervalSince1970 - Double(ms) / 1000))
-        if s < 60 { return "\(s) 秒" }
-        if s < 3600 { return "\(s / 60) 分钟" }
-        return "\(s / 3600) 小时 \(s % 3600 / 60) 分"
+        if s < 60 { return L("%@ 秒", s) }
+        if s < 3600 { return L("%@ 分钟", s / 60) }
+        return L("%@ 小时 %@ 分", s / 3600, s % 3600 / 60)
     }
 
     /// `2026-11-28`.

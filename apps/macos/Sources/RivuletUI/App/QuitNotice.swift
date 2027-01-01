@@ -7,7 +7,7 @@ import UserNotifications
 /// a notification says so and can stop it.
 enum QuitNotice {
     static let id = "still_running"
-    static let category = (id: id, titles: ["停止"])
+    static let category = (id: id, titles: [L("停止")])
     static let toldKey = "toldStillRunning"
 
     /// Who asked the app to quit.

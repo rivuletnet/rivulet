@@ -128,38 +128,63 @@ private struct AppearanceSettings: View {
     let compact: Bool
     @State private var login = LoginItem.state
     @State private var loginMessage: String?
+
+    private var menuDisplay: some View {
+        Picker(L("菜单栏"), selection: $settings.menuBarDisplay) {
+            Text(L("图标")).tag(MenuBarDisplay.icon)
+            Text(L("图标和网速")).tag(MenuBarDisplay.iconAndSpeed)
+            Text(L("网速")).tag(MenuBarDisplay.speed)
+        }.labelsHidden()
+    }
     private let bundled = Bundle.main.bundleURL.pathExtension == "app"
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text("菜单栏").font(.headline).fixedSize()
+                Text(L("菜单栏")).font(.headline).fixedSize()
                 Spacer(minLength: 0)
-                Picker("菜单栏", selection: $settings.menuBarDisplay) {
-                    Text("图标").tag(MenuBarDisplay.icon)
-                    Text("图标和网速").tag(MenuBarDisplay.iconAndSpeed)
-                    Text("网速").tag(MenuBarDisplay.speed)
+                ViewThatFits(in: .horizontal) {
+                    menuDisplay.pickerStyle(.segmented).fixedSize()
+                    menuDisplay.pickerStyle(.menu)
                 }
-                .labelsHidden().pickerStyle(.segmented).controlSize(compact ? .small : .regular).fixedSize()
+                .controlSize(compact ? .small : .regular)
             }
             .frame(height: compact ? 39 : 48)
             Divider()
             HStack(spacing: 8) {
-                Text("渐变").accessibilityHidden(true)
+                Text(L("语言")).accessibilityHidden(true)
+                Spacer()
+                Picker(L("语言"), selection: $settings.language) {
+                    Text(L("跟随系统")).tag(RivuletLanguage.system)
+                    ForEach(RivuletLanguage.allCases, id: \.self) { language in
+                        Text(language.nativeName).tag(language.rawValue)
+                    }
+                }
+                .labelsHidden().controlSize(.small).fixedSize()
+            }
+            .frame(minHeight: compact ? 36 : 42)
+            if RivuletLanguage.resolve(settings.language) != .current {
+                Text(L("重新打开 Rivulet 后生效"))
+                    .font(.caption).foregroundStyle(Theme.t3)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+            }
+            Divider()
+            HStack(spacing: 8) {
+                Text(L("渐变")).accessibilityHidden(true)
                 Spacer(minLength: 0)
                 WashColors(dot: 16, cell: 26).padding(.trailing, -5)
             }
             .font(.system(size: 13)).frame(height: compact ? 36 : 42)
             Divider()
             HStack(spacing: 8) {
-                Text("明显程度").accessibilityHidden(true)
+                Text(L("明显程度")).accessibilityHidden(true)
                 Spacer(minLength: 24)
                 WashStrength()
             }
             .font(.system(size: 13)).padding(.top, compact ? 10 : 13).padding(.bottom, compact ? 5 : 7)
             Divider()
             HStack(spacing: 6) {
-                Text("登录时打开")
+                Text(L("登录时打开"))
                 if bundled, let warning = loginMessage ?? login.warning {
                     Button { LoginItem.openSettings() } label: {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.reject)
@@ -168,12 +193,12 @@ private struct AppearanceSettings: View {
                     .buttonStyle(.plain).help(warning).accessibilityLabel(warning)
                 }
                 Spacer()
-                Toggle("登录时打开", isOn: Binding(get: { login.enabled }, set: { on in
+                Toggle(L("登录时打开"), isOn: Binding(get: { login.enabled }, set: { on in
                     loginMessage = LoginItem.set(on)
                     login = LoginItem.state
                 }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.small).disabled(!bundled)
-                .help(bundled ? loginMessage ?? login.warning ?? "登录时打开 Rivulet" : "不是从 App 包运行，用不了登录时打开")
+                .help(bundled ? loginMessage ?? login.warning ?? L("登录时打开 Rivulet") : L("不是从 App 包运行，用不了登录时打开"))
             }
             .font(.system(size: 13)).frame(height: compact ? 36 : 42)
         }
@@ -200,13 +225,13 @@ private struct NotificationSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("通知").font(.headline).foregroundStyle(Theme.t1)
+                Text(L("通知")).font(.headline).foregroundStyle(Theme.t1)
                 Spacer()
                 if permission == .notDetermined {
-                    Button("允许…") { ask() }.controlSize(.small)
+                    Button(L("允许…")) { ask() }.controlSize(.small)
                 } else if permission == .denied {
                     NotificationPermissionLabel(status: .denied)
-                    Button("去设置") { NotificationPermission.openSystemSettings() }.controlSize(.small)
+                    Button(L("去设置")) { NotificationPermission.openSystemSettings() }.controlSize(.small)
                 } else if let permission { NotificationPermissionLabel(status: permission) }
             }
             .font(.system(size: 12)).foregroundStyle(Theme.t3).frame(height: compact ? 29 : 35)
@@ -219,7 +244,7 @@ private struct NotificationSettings: View {
             Divider().padding(.vertical, compact ? 4 : 6)
             row(.tellsWhy)
             Divider().padding(.vertical, compact ? 4 : 6)
-            Text("应用消息").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.t3).padding(.vertical, 4)
+            Text(L("应用消息")).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.t3).padding(.vertical, 4)
             let messages = NotificationTopic.messages.filter { updates || $0 != .update }
             ForEach(messages, id: \.self) { item in
                 row(item)
@@ -270,7 +295,7 @@ private struct NotificationSettings: View {
         .onHover { inside in
             if inside { hovering = item } else if hovering == item { hovering = nil }
         }
-        .accessibilityHint("通知示例，\(item.example)")
+        .accessibilityHint(L("通知示例，%@", item.example))
     }
 }
 
@@ -285,7 +310,7 @@ private struct RemoteSettings: View {
                 let controls = PanelBindings(store: store, settings: settings)
                 Toggle(isOn: controls.enabled) {
                     HStack {
-                        Text("远程面板").font(.headline)
+                        Text(L("远程面板")).font(.headline)
                         Spacer()
                         if store.deviceBusy { ProgressView().controlSize(.mini) }
                     }
@@ -293,13 +318,13 @@ private struct RemoteSettings: View {
                 .toggleStyle(.switch).controlSize(.small).frame(height: 36)
                 if let panel = controls.panel {
                     HStack(spacing: 8) {
-                        Picker("监听", selection: controls.localNetwork) {
+                        Picker(L("监听"), selection: controls.localNetwork) {
                             Text(TextTable.text(.objectKind, "device")).tag(false)
                             Text(TextTable.text(.word, "link_path.lan")).tag(true)
                         }
                         .labelsHidden().pickerStyle(.segmented).fixedSize().help(panel.listen)
                         Spacer(minLength: 0)
-                        Text("端口").foregroundStyle(Theme.t3)
+                        Text(L("端口")).foregroundStyle(Theme.t3)
                         PortField(store: store, listener: .panel, port: panel.port)
                             .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
                             .multilineTextAlignment(.center)
@@ -311,8 +336,8 @@ private struct RemoteSettings: View {
                             Link(address.absoluteString, destination: address)
                                 .monospacedDigit().lineLimit(1).truncationMode(.middle).pointerStyle(.link)
                             Spacer(minLength: 0)
-                            Button("拷贝网址", systemImage: "doc.on.doc") { copy([address.absoluteString]) }
-                                .labelStyle(.iconOnly).foregroundStyle(Theme.t3).buttonStyle(.plain).help("拷贝网址")
+                            Button(L("拷贝网址"), systemImage: "doc.on.doc") { copy([address.absoluteString]) }
+                                .labelStyle(.iconOnly).foregroundStyle(Theme.t3).buttonStyle(.plain).help(L("拷贝网址"))
                         }
                         .frame(height: 36)
                     }
@@ -320,9 +345,9 @@ private struct RemoteSettings: View {
                     Button(action: accounts) {
                         let count = DeviceShape.accounts(settings)
                         HStack {
-                            Text("账户")
+                            Text(L("账户"))
                             Spacer()
-                            Text(count == 0 ? "添加账户" : "\(count) 个账户")
+                            Text(count == 0 ? L("添加账户") : L("%@ 个账户", count))
                                 .foregroundStyle(count == 0 ? Theme.accentText : Theme.t3)
                             Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(Theme.t4)
                         }
@@ -331,7 +356,7 @@ private struct RemoteSettings: View {
                     .buttonStyle(OverviewButtonStyle())
                 }
             } else {
-                LabeledContent("远程面板", value: store.status.isOpen || store.reaching ? "读取中" : "没有连上")
+                LabeledContent(L("远程面板"), value: store.status.isOpen || store.reaching ? L("读取中") : L("没有连上"))
                     .frame(height: 39)
             }
             if let error = store.deviceError {
@@ -351,7 +376,7 @@ private struct AppDetails: View {
     let compact: Bool
     let showUpdate: () -> Void
     @State private var copied = false
-    private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "开发版"
+    private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? L("开发版")
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
 
     var body: some View {
@@ -364,7 +389,7 @@ private struct AppDetails: View {
                         Text(version).font(.callout).foregroundStyle(Theme.t3).help(build ?? version)
                     }
                     if let bytes = WindowModel.ownFootprint() {
-                        Text("App 内存  \(Format.bytes(Double(bytes)))").font(.system(size: 12)).foregroundStyle(Theme.t3)
+                        Text(L("App 内存  %@", Format.bytes(Double(bytes)))).font(.system(size: 12)).foregroundStyle(Theme.t3)
                     }
                 }
                 Spacer(minLength: 0)
@@ -380,7 +405,7 @@ private struct AppDetails: View {
             }
             Button {
                 let release = build.map { "\(version) (\($0))" } ?? version
-                copy(["Rivulet \(release)", "内核 \(store.kernelBuild ?? "—")"])
+                copy(["Rivulet \(release)", L("内核 %@", store.kernelBuild ?? "—")])
                 copied = true
             } label: {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
@@ -388,7 +413,7 @@ private struct AppDetails: View {
                     .frame(width: 28, height: 28).contentShape(Rectangle())
             }
             .buttonStyle(OverviewButtonStyle(horizontalInset: 0))
-            .accessibilityLabel("拷贝版本信息").help("拷贝版本信息")
+            .accessibilityLabel(L("拷贝版本信息")).help(L("拷贝版本信息"))
             .task(id: copied) {
                 if copied {
                     try? await Task.sleep(for: .seconds(1.4))
@@ -409,10 +434,10 @@ private struct UpdateButton: View {
     var body: some View {
         Group {
             switch update {
-            case .ready: Button("更新…", action: show)
+            case .ready: Button(L("更新…"), action: show)
             case .found, .incomplete: Button(TextTable.text(.message, "update.download")) { store.fetchUpdate() }
-            case .downloading: Button("取消") { store.cancelUpdate() }
-            case .unknown, .checking, .current, .unchecked: Button("检查更新") { store.checkUpdate() }
+            case .downloading: Button(L("取消")) { store.cancelUpdate() }
+            case .unknown, .checking, .current, .unchecked: Button(L("检查更新")) { store.checkUpdate() }
             }
         }
         .controlSize(.small).disabled(!store.status.isOpen || update == .checking)

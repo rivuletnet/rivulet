@@ -42,7 +42,7 @@ package struct SettingsPreview: View {
                         HStack {
                             Text(topic.title).font(.system(size: 12.5, weight: .semibold))
                             Spacer(minLength: 2)
-                            Text("示例").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(L("示例")).font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         Text(topic.example).font(.system(size: 12)).lineLimit(2)
                     }
@@ -131,16 +131,16 @@ struct RivuletAppIcon: View {
 extension NotificationTopic {
     var example: String {
         switch self {
-        case .nodes: "自动选择组没有可用节点"
-        case .network: "当前 Wi-Fi 需要登录"
-        case .capture: "系统代理已被其他应用修改"
-        case .subscriptions: "订阅将在 3 天后到期"
-        case .ruleSets: "规则集更新失败，正在使用缓存"
-        case .tailscale: "此设备需要重新登录 Tailscale"
-        case .tellsWhy: "连接变慢，耗时主要在建立连接"
-        case .devices: "书房的电脑正在查看这台设备"
-        case .taildrop: "iPhone 发来了一张照片"
-        case .disconnect: "无法连接本机的 Rivulet 内核"
+        case .nodes: L("自动选择组没有可用节点")
+        case .network: L("当前 Wi-Fi 需要登录")
+        case .capture: L("系统代理已被其他应用修改")
+        case .subscriptions: L("订阅将在 3 天后到期")
+        case .ruleSets: L("规则集更新失败，正在使用缓存")
+        case .tailscale: L("此设备需要重新登录 Tailscale")
+        case .tellsWhy: L("连接变慢，耗时主要在建立连接")
+        case .devices: L("书房的电脑正在查看这台设备")
+        case .taildrop: L("iPhone 发来了一张照片")
+        case .disconnect: L("无法连接本机的 Rivulet 内核")
         case .update: UpdateLook.new("0.7.0")
         }
     }

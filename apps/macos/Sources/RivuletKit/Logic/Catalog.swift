@@ -125,9 +125,9 @@ public struct Catalog: Equatable, Sendable {
         case .endpoint: .endpoint
         }
         let role = b["x-rivulet-role"]?.stringValue.flatMap(Role.init(rawValue:)) ?? fallback
-        let title = b["title"]?.stringValue ?? ""
+        let title = b["title"]?.stringValue.map(RivuletLanguage.current.schemaLabel) ?? ""
         return TypeSpec(
-            kind: kind, type: type, title: title.isEmpty ? type : title, description: b["description"]?.stringValue ?? "",
+            kind: kind, type: type, title: title.isEmpty ? type : title, description: b["description"]?.stringValue.map(RivuletLanguage.current.schemaLabel) ?? "",
             role: role, tlsTitle: b["x-rivulet-tls-title"]?.stringValue, server: field("x-rivulet-server"), primary: primary, more: more, order: 0)
     }
 
@@ -147,7 +147,9 @@ public struct Catalog: Equatable, Sendable {
         return props.keys.sorted().filter { $0 == "type" || !Self.single(resolve(props[$0]!)) }.map { name in
             let own = props[name]!
             let rp = resolve(own)
-            func text(_ key: String) -> String? { own[key]?.stringValue ?? rp[key]?.stringValue }
+            func text(_ key: String) -> String? {
+                (own[key]?.stringValue ?? rp[key]?.stringValue).map(RivuletLanguage.current.schemaLabel)
+            }
             return Field(
                 name: name, title: text("title") ?? name, description: text("description") ?? "",
                 required: required.contains(name),

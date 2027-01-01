@@ -19,6 +19,10 @@ public final class AppSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
+    public var language: String {
+        didSet { defaults.set(language, forKey: RivuletLanguage.defaultsKey) }
+    }
+
     public var socketPath: String {
         didSet { defaults.set(socketPath, forKey: Key.socketPath) }
     }
@@ -58,6 +62,8 @@ public final class AppSettings {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        language = defaults.string(forKey: RivuletLanguage.defaultsKey)
+            .flatMap(RivuletLanguage.init(rawValue:))?.rawValue ?? RivuletLanguage.system
         defaults.register(defaults: [
             Key.speedInMenuBar: true, Key.taildropSave: true,
         ].merging(NotificationTopic.allCases.map { ($0.defaultsKey, $0.onByDefault) }) { a, _ in a })

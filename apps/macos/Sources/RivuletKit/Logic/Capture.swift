@@ -47,7 +47,7 @@ public struct CaptureLook: Equatable, Sendable {
     /// The switches that are on: `系统代理`, `TUN`, `系统代理和 TUN`, or `关`.
     public static func label(systemProxy: Bool, tun: Bool) -> String {
         switch (systemProxy, tun) {
-        case (true, true): "系统代理和 TUN"
+        case (true, true): L("系统代理和 TUN")
         case (true, false): TextTable.text(.word, "capture_way.system_proxy")
         case (false, true): "TUN"
         case (false, false): TextTable.text(.word, "switch.off")
@@ -65,20 +65,20 @@ public struct CaptureLook: Equatable, Sendable {
     /// TUN first, as the kernel reports them.
     static func tag(_ s: CaptureStatus, external: Bool) -> String {
         if s.actual.tun != s.desired.tun {
-            guard s.actual.tun != nil else { return "无法读取" }
-            guard s.desired.tun else { return "TUN 未撤下" }
-            guard let tun = s.tun else { return "TUN 未开" }
-            if tun.interfacePresent == false { return "网卡缺失" }
-            if !(tun.routesMissing ?? []).isEmpty { return "路由缺失" }
-            return external ? TextTable.text(.reason, "capture.external_change") : "不一致"
+            guard s.actual.tun != nil else { return L("无法读取") }
+            guard s.desired.tun else { return L("TUN 未撤下") }
+            guard let tun = s.tun else { return L("TUN 未开") }
+            if tun.interfacePresent == false { return L("网卡缺失") }
+            if !(tun.routesMissing ?? []).isEmpty { return L("路由缺失") }
+            return external ? TextTable.text(.reason, "capture.external_change") : L("不一致")
         }
         if s.actual.systemProxy != s.desired.systemProxy {
-            guard s.actual.systemProxy != nil else { return "无法读取" }
-            guard s.desired.systemProxy else { return "代理未撤下" }
+            guard s.actual.systemProxy != nil else { return L("无法读取") }
+            guard s.desired.systemProxy else { return L("代理未撤下") }
             // The proxy settings no longer point at Rivulet: someone else changed them.
             if s.systemProxy?.owned == false || external { return TextTable.text(.reason, "capture.external_change") }
-            return "未生效"
+            return L("未生效")
         }
-        return "不一致"
+        return L("不一致")
     }
 }

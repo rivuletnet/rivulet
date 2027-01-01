@@ -69,6 +69,8 @@ app="build/new/$(basename "$app")"
 rm -rf build/new
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Rivulet" "$app/Contents/MacOS/Rivulet"
+cp -R "$bin/Rivulet_RivuletControlBase.bundle" "$app/Contents/Resources/"
+cp -R Support/*.lproj "$app/Contents/Resources/"
 if [ "${RIVULET_DISTRIBUTION:-}" = 1 ]; then
     strip -S -x "$app/Contents/MacOS/Rivulet"
 fi
