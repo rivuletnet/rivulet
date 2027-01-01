@@ -3,6 +3,8 @@
 //! cargo test --locked -p rivulet-ruler --bin rivulet-ruler \
 //!   --config 'target."cfg(all())".runner="sudo -n --preserve-env=CARGO_TARGET_DIR"' \
 //!   tsubasa::interop -- --ignored --nocapture
+//! For a preverified RIVULET_TSUBASA_SERVER, run only --exact tsubasa::interop::candidate_server
+//! with --ignored --nocapture and require the TSUBASA_INTEROP_OK line as well as exit status 0.
 use super::*;
 use crate::{
     adapter::Rivulet,
@@ -19,6 +21,18 @@ use std::{error::Error, net::SocketAddr};
 use tokio::{net::TcpStream, time::timeout};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+fn client() -> Result<Rivulet> {
+    let root = util::workspace_root();
+    let target = std::env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| "target".into());
+    let client = Rivulet::new(&root, Some(root.join(target).join("debug/rivulet")), false)?;
+    eprintln!(
+        "{} sha256 {}",
+        client.program().version,
+        client.program().sha256
+    );
+    Ok(client)
+}
 
 #[test]
 #[ignore = "downloads pinned Tsubasa releases and needs Linux root and TUN in a disposable VM"]
@@ -37,14 +51,7 @@ fn official_servers() -> Result<()> {
             "e8f24b5ca67adb77c8077b4b294d94bb2d01314bb66eb0179b3b001b8f555644",
         ),
     ];
-    let root = util::workspace_root();
-    let target = std::env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| "target".into());
-    let client = Rivulet::new(&root, Some(root.join(target).join("debug/rivulet")), false)?;
-    eprintln!(
-        "{} sha256 {}",
-        client.program().version,
-        client.program().sha256
-    );
+    let client = client()?;
     for (version, amd64, arm64) in releases {
         let (arch, hash) = match std::env::consts::ARCH {
             "x86_64" => ("amd64", amd64),
@@ -57,22 +64,46 @@ fn official_servers() -> Result<()> {
         );
         let path = fetch::install(dir.path(), "tsubasa-tun", &url, hash)?;
         eprintln!("verified {url} sha256 {hash}");
-        for streams in [false, true] {
-            for setting in [None, Some(false), Some(true)] {
-                eprintln!("v{version} server streams={streams}, client streams={setting:?}");
-                let work = tempfile::tempdir()?;
-                if let Err(error) = check(&path, &client, streams, setting, work.path()) {
-                    for name in ["server.log", "client.log"] {
-                        if let Ok(log) = fs::read_to_string(work.path().join(name)) {
-                            eprintln!("{name}: {log}");
-                        }
-                    }
-                    return Err(error);
-                }
-            }
-        }
+        matrix(&path, &client, &format!("v{version}"))?;
     }
     Ok(())
+}
+
+#[test]
+#[ignore = "needs a verified RIVULET_TSUBASA_SERVER, Linux root and TUN in a disposable VM"]
+fn candidate_server() -> Result<()> {
+    let Some(path) = std::env::var_os("RIVULET_TSUBASA_SERVER") else {
+        // The original --ignored tsubasa::interop invocation runs only pinned releases.
+        eprintln!("skipping candidate: RIVULET_TSUBASA_SERVER is unset");
+        return Ok(());
+    };
+    let path = Path::new(&path);
+    if !path.is_absolute() || !path.is_file() {
+        return Err("RIVULET_TSUBASA_SERVER must be an absolute path to a file".into());
+    }
+    let cases = matrix(path, &client()?, "candidate")?;
+    println!("\nTSUBASA_INTEROP_OK cases={cases}");
+    Ok(())
+}
+
+fn matrix(path: &Path, client: &Rivulet, label: &str) -> Result<usize> {
+    let mut cases = 0;
+    for streams in [false, true] {
+        for setting in [None, Some(false), Some(true)] {
+            eprintln!("{label} server streams={streams}, client streams={setting:?}");
+            let work = tempfile::tempdir()?;
+            if let Err(error) = check(path, client, streams, setting, work.path()) {
+                for name in ["server.log", "client.log"] {
+                    if let Ok(log) = fs::read_to_string(work.path().join(name)) {
+                        eprintln!("{name}: {log}");
+                    }
+                }
+                return Err(error);
+            }
+            cases += 1;
+        }
+    }
+    Ok(cases)
 }
 
 fn check(
