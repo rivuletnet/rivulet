@@ -2438,7 +2438,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-cli"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "clap",
@@ -2488,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-config"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "aho-corasick",
  "base64ct",
@@ -2508,7 +2508,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-conformance"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "hex",
@@ -2540,7 +2540,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-control"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "bytes",
@@ -2566,7 +2566,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-core"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "bytes",
  "futures-core",
@@ -2581,7 +2581,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-dns"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "arc-swap",
  "boring",
@@ -2607,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-doccheck"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "clap",
  "hex",
@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-e2e"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "bytes",
@@ -2648,7 +2648,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-embed"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "futures-util",
  "ipnet",
@@ -2690,7 +2690,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-engine"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "arc-swap",
  "base64ct",
@@ -2736,7 +2736,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-netstack"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "futures-util",
  "mio",
@@ -2753,7 +2753,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-anytls"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "rivulet-core",
@@ -2768,7 +2768,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-http"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "httparse",
  "rivulet-core",
@@ -2781,7 +2781,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-hysteria2"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "bytes",
  "futures-util",
@@ -2799,7 +2799,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-masque"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "http",
  "ipnet",
@@ -2814,7 +2814,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-mixed"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "rivulet-core",
  "rivulet-proto-http",
@@ -2826,7 +2826,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-naive"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "futures-util",
@@ -2842,7 +2842,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-shadowsocks"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "rivulet-core",
@@ -2856,7 +2856,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-snell"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "rivulet-core",
  "rivulet-tls",
@@ -2868,7 +2868,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-socks"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "rivulet-core",
  "rivulet-transport",
@@ -2879,7 +2879,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-tailscale"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "arc-swap",
  "base64ct",
@@ -2917,7 +2917,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-trojan"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "hex",
  "rivulet-core",
@@ -2931,7 +2931,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-trusttunnel"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "boring",
  "h2",
@@ -2947,7 +2947,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-tsubasa"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "futures-util",
  "ipnet",
@@ -2966,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-tuic"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "bytes",
  "futures-util",
@@ -2983,7 +2983,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-vless"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "rivulet-core",
@@ -2998,7 +2998,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-vmess"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "crc32fast",
  "rivulet-core",
@@ -3013,7 +3013,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-proto-wireguard"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "ipnet",
@@ -3033,7 +3033,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-route"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "aho-corasick",
  "arc-swap",
@@ -3052,7 +3052,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-ruler"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "clap",
@@ -3072,7 +3072,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-share"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "libc",
@@ -3089,7 +3089,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-tls"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "argon2",
  "blake2",
@@ -3112,7 +3112,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-transport"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "arc-swap",
  "base64ct",
@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-tun"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "core-foundation",
  "ipnet",
@@ -3164,7 +3164,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-windows"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "socket2",
  "windows-sys 0.61.2",
@@ -3172,7 +3172,7 @@ dependencies = [
 
 [[package]]
 name = "rivulet-wireguard"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64ct",
  "ipnet",

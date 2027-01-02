@@ -9,8 +9,8 @@ By default, only root can control the system service. After installation, prefix
 Download `linux-x86_64.tar.gz` or `linux-arm64.tar.gz` for your processor from the [releases page](https://github.com/rivuletnet/rivulet/releases). Extract it and enter the directory. This example uses the x86_64 build.
 
 ```sh
-tar -xzf Rivulet-0.7.1-linux-x86_64.tar.gz
-cd Rivulet-0.7.1-linux-x86_64
+tar -xzf Rivulet-0.7.2-linux-x86_64.tar.gz
+cd Rivulet-0.7.2-linux-x86_64
 sudo install -m 755 rivulet /usr/local/bin/
 rivulet --version
 ```
