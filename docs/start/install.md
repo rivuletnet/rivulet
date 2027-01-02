@@ -11,6 +11,12 @@ macOS 和 Windows 的安装包目前没有开发者签名，系统可能在首�
 
 由组织管理的电脑可能不允许放行。
 
+## Windows 10 和 Windows 11
+
+从 Rivulet 0.7.2 起，Windows 10 和 Windows 11 共用一个安装包，文件名以 `windows-x86_64-setup.exe` 结尾。
+
+按 `Win + R`，输入 `winver`，查看系统版本和内部版本号。Windows 10 需要 21H2（内部版本 19044）或更高版本。
+
 如果安装时出现 .NET 错误 `0x80131506`，请先安装最新的 Windows 累积更新，重启电脑后重新运行安装程序。
 
 ## 更新

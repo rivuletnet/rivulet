@@ -40,7 +40,7 @@ All four apps run the same kernel and can share one configuration. Each uses nat
 | Platform | Requires | Package |
 | --- | --- | --- |
 | macOS | macOS 27, Apple silicon | [`macos-arm64.dmg`](https://github.com/rivuletnet/rivulet/releases/latest) |
-| Windows | Windows 10 21H2 (build 19044) or later, x64 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
+| [Windows 10 / 11](https://rivuletnet.github.io/rivulet/en/start/install#windows-10-and-windows-11) | Windows 10 21H2 (build 19044) or later, x64 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | Android | Android 12, 64-bit ARM | [`android-arm64.apk`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | iOS | iOS 27 | [built from source](https://rivuletnet.github.io/rivulet/en/start/build) only, for now |
 | Linux | glibc 2.28 | [`linux-x86_64.tar.gz`, `linux-arm64.tar.gz`](https://github.com/rivuletnet/rivulet/releases/latest), with the [command line](https://rivuletnet.github.io/rivulet/en/start/cli) and the [web panel](https://rivuletnet.github.io/rivulet/en/guide/panel) only |

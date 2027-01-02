@@ -11,6 +11,12 @@ The macOS and Windows packages currently lack a developer signature, so your sys
 
 Managed computers may prevent you from making this exception.
 
+## Windows 10 and Windows 11
+
+Starting with Rivulet 0.7.2, Windows 10 and Windows 11 use the same installer. Its filename ends in `windows-x86_64-setup.exe`.
+
+Press `Win + R` and enter `winver` to check your Windows version and build number. Windows 10 requires version 21H2 (build 19044) or later.
+
 If Setup reports .NET error `0x80131506`, install the latest cumulative update for Windows, restart your computer, and run Setup again.
 
 ## Updates
