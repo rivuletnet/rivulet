@@ -4,7 +4,7 @@
 
 macOS · Windows · iOS · Android · Linux
 
-[Скачать](#загрузка-и-установка) · [Руководство](https://rivuletnet.github.io/rivulet/ru/) · [Примеры конфигурации](https://rivuletnet.github.io/rivulet/ru/examples/) · [Архитектура](https://rivuletnet.github.io/rivulet/ru/design) · [简体中文](README.md) · [English](README.en.md)
+[Скачать](#загрузка-и-установка) · [Руководство](https://rivuletnet.github.io/rivulet/ru/) · [Примеры конфигурации](https://rivuletnet.github.io/rivulet/ru/examples/) · [Архитектура](https://rivuletnet.github.io/rivulet/ru/design) · [X (@rivuletdev)](https://x.com/rivuletdev) · [简体中文](README.md) · [English](README.en.md)
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/shots/mac-home-dark.webp"><img src="docs/public/shots/mac-home-light.webp" width="820" alt="Главный экран клиента для macOS"></picture>
