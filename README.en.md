@@ -4,7 +4,7 @@ A cross-platform proxy kernel built in Rust, with native apps.
 
 macOS · Windows · iOS · Android · Linux
 
-[Download](#download) · [Manual](https://rivuletnet.github.io/rivulet/en/) · [Examples](https://rivuletnet.github.io/rivulet/en/examples/) · [Design](https://rivuletnet.github.io/rivulet/en/design) · [中文](README.md) · [Русский](README.ru.md)
+[Download](#download) · [Manual](https://rivuletnet.github.io/rivulet/en/) · [Examples](https://rivuletnet.github.io/rivulet/en/examples/) · [Design](https://rivuletnet.github.io/rivulet/en/design) · [X (@rivuletdev)](https://x.com/rivuletdev) · [中文](README.md) · [Русский](README.ru.md)
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/shots/mac-home-dark.webp"><img src="docs/public/shots/mac-home-light.webp" width="820" alt="The home page on macOS"></picture>

@@ -4,7 +4,7 @@
 
 macOS · Windows · iOS · Android · Linux
 
-[下载](#下载与安装) · [使用手册](https://rivuletnet.github.io/rivulet/) · [配置示例](https://rivuletnet.github.io/rivulet/examples/) · [设计理念](https://rivuletnet.github.io/rivulet/design) · [English](README.en.md) · [Русский](README.ru.md)
+[下载](#下载与安装) · [使用手册](https://rivuletnet.github.io/rivulet/) · [配置示例](https://rivuletnet.github.io/rivulet/examples/) · [设计理念](https://rivuletnet.github.io/rivulet/design) · [X (@rivuletdev)](https://x.com/rivuletdev) · [English](README.en.md) · [Русский](README.ru.md)
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/shots/mac-home-dark.webp"><img src="docs/public/shots/mac-home-light.webp" width="820" alt="macOS 客户端的首页"></picture>
