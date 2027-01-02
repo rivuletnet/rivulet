@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -17,7 +18,8 @@ public sealed class WindowFrame
     public const double BarHeight = 48;
 
     private readonly Window _window;
-    private readonly FrameworkElement _root;
+    private readonly Grid _root;
+    private readonly bool _customBar = AppWindowTitleBar.IsCustomizationSupported();
     private readonly Func<IEnumerable<FrameworkElement>> _controls;
     private readonly Action<double> _beside;
     private readonly Lifetime _life;
@@ -42,14 +44,13 @@ public sealed class WindowFrame
     /// <param name="side">How far down the color reaches beside the page.</param>
     /// <param name="controls">What stands in the title bar and takes clicks.</param>
     /// <param name="beside">Told how wide the window's own buttons are at the right of the bar.</param>
-    public WindowFrame(Window window, FrameworkElement root, string title, Preferences preferences, Lifetime life, WashReach side, Func<IEnumerable<FrameworkElement>> controls, Action<double> beside)
+    public WindowFrame(Window window, Grid root, string title, Preferences preferences, Lifetime life, WashReach side, Func<IEnumerable<FrameworkElement>> controls, Action<double> beside)
     {
         (_window, _root, _controls, _beside, _life) = (window, root, controls, beside, life);
         _contrast = Microsoft.UI.System.ThemeSettings.CreateForWindowId(Its.Id);
         life.Hears<TypedEventHandler<Microsoft.UI.System.ThemeSettings, object>>((_, _) => Dress(Look), on => _contrast.Changed += on, on => _contrast.Changed -= on);
         life.Hears<TypedEventHandler<UISettings, object>>((_, _) => window.DispatcherQueue.TryEnqueue(() => Dress(Look)),
             on => _system.AdvancedEffectsEnabledChanged += on, on => _system.AdvancedEffectsEnabledChanged -= on);
-        life.Hears(Caption, on => Theme.Changed += on, on => Theme.Changed -= on);
         // Its parts are laid out once more while the window goes.
         life.Ends(() => _ended = true);
         Side = new() { Reach = side };
@@ -58,10 +59,16 @@ public sealed class WindowFrame
         Color();
         Ground = new() { Style = Build.Style("Ground"), Child = _wash };
         Bar.Background = Theme.T1.Fade(0).Brush;
-        window.SystemBackdrop = new MicaBackdrop();
+        if (MicaController.IsSupported()) window.SystemBackdrop = new MicaBackdrop();
+        else root.Style = Build.Style("SolidWindow");
         window.Title = title;
-        window.ExtendsContentIntoTitleBar = true;
-        Its.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        if (_customBar)
+        {
+            window.ExtendsContentIntoTitleBar = true;
+            Its.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+            life.Hears(Caption, on => Theme.Changed += on, on => Theme.Changed -= on);
+        }
+        else _beside(0);
         Its.SetIcon(Path.Combine(System.AppContext.BaseDirectory, "Assets", "Rivulet.ico"));
     }
 
@@ -69,9 +76,10 @@ public sealed class WindowFrame
     public void Fill(Preferences.Looks look)
     {
         _window.Content = _root;
-        _window.SetTitleBar(Bar);
+        if (_customBar) _window.SetTitleBar(Bar);
         Dress(look);
         Theme.Start(_root);
+        if (!_customBar) return;
         _root.SizeChanged += (_, _) => Regions();
         Bar.LayoutUpdated += (_, _) => Regions();
     }
@@ -135,7 +143,7 @@ public sealed class WindowFrame
     {
         Lifetime.End(_root);
         _window.SystemBackdrop = null;
-        _window.SetTitleBar(null);
+        if (_customBar) _window.SetTitleBar(null);
         _window.Content = null;
         _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, _window.Close);
     }
@@ -154,6 +162,7 @@ public sealed class WindowFrame
         // A contrast theme is light or dark by itself, whatever is chosen here.
         if (_contrast.HighContrast) look = Tint.IsDark(_system.UIElementColor(UIElementType.Window)) ? Preferences.Looks.Dark : Preferences.Looks.Light;
         _root.RequestedTheme = look switch { Preferences.Looks.Light => ElementTheme.Light, Preferences.Looks.Dark => ElementTheme.Dark, _ => ElementTheme.Default };
+        if (!_customBar) return;
         Its.TitleBar.PreferredTheme = look switch
         {
             Preferences.Looks.Light => TitleBarTheme.Light, Preferences.Looks.Dark => TitleBarTheme.Dark, _ => TitleBarTheme.UseDefaultAppMode,
@@ -173,7 +182,7 @@ public sealed class WindowFrame
     /// <summary>The title bar drags the window except where a control stands on it.</summary>
     public void Regions()
     {
-        if (_ended || _root.XamlRoot is null) return;
+        if (_ended || !_customBar || _root.XamlRoot is null) return;
         double scale = Scale;
         _beside(Its.TitleBar.RightInset / scale);
         var rects = new List<RectInt32>();

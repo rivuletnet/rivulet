@@ -13,7 +13,7 @@ Download the package for your system from the [releases page](https://github.com
 | System | Requirements | Installation |
 | --- | --- | --- |
 | macOS | macOS 27 on Apple silicon | Open the `.dmg` and drag Rivulet to Applications |
-| Windows | 64-bit Windows 11 | Run `setup.exe` and approve the administrator prompt once |
+| Windows | Windows 10 21H2 (build 19044) or later, x64 | Run `setup.exe` and approve the administrator prompt once |
 | Android | Android 12 or later on 64-bit ARM | Open the `.apk` and allow installation when prompted |
 | iPhone and iPad | iOS 27 | Currently available only as a [source build](start/build.md) |
 | Linux and servers | glibc 2.28 or later | See [Command line](start/cli.md) |

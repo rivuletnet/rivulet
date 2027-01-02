@@ -8,7 +8,7 @@ namespace Rivulet.App;
 /// <summary>An app's, a site's or an outbound's icon, all of one size.</summary>
 public sealed partial class LinkIcon : Grid
 {
-    private static readonly Symbol Direct = new("\uE72A"), Refused = new("\uE733");
+    private static readonly Symbol Direct = new("\uE72A"), Refused = new(Symbols.Blocked);
     private readonly AppContext _app;
     private readonly double _size;
     private SiteIcon? _site;

@@ -11,6 +11,8 @@ The macOS and Windows packages currently lack a developer signature, so your sys
 
 Managed computers may prevent you from making this exception.
 
+If Setup reports .NET error `0x80131506`, install the latest cumulative update for Windows, restart your computer, and run Setup again.
+
 ## Updates
 
 Installing a new version replaces the old one and preserves your configuration and settings. Builds with an update source download updates in the background and notify you. You decide when to switch.

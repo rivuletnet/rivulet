@@ -27,7 +27,7 @@ internal static class SampleUpdate
         status.Remove("error");
         status["release"] ??= new JsonObject
         {
-            ["filename"] = "Rivulet-setup.exe", ["minimum_os"] = "Windows 11", ["published"] = 1, ["sha256"] = "", ["size"] = Size, ["version"] = "99.1.0",
+            ["filename"] = "Rivulet-setup.exe", ["minimum_os"] = "Windows 10 21H2 (build 19044)", ["published"] = 1, ["sha256"] = "", ["size"] = Size, ["version"] = "99.1.0",
             ["summary"] = "- 首页的线路图更清楚，慢在哪一段直接标出来\n- 规则可以加注释，也能给几条规则写一个小标题\n- 没在使用的配置也能改节点、分组和规则\n- 修复睡眠醒来后偶尔要等几秒才能上网\n- 修复从通知区域打开时窗口被别的程序挡住",
         };
     }

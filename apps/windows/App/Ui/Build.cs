@@ -1,3 +1,4 @@
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -217,8 +218,9 @@ public static class Build
     public static Flyout Grounded(this Flyout flyout, bool inside = false)
     {
         flyout.ShouldConstrainToRootBounds = inside;
-        flyout.SystemBackdrop = inside ? null : new DesktopAcrylicBackdrop();
-        flyout.FlyoutPresenterStyle = Style(inside ? "InnerFlyout" : "PlainFlyout");
+        bool acrylic = !inside && DesktopAcrylicController.IsSupported();
+        flyout.SystemBackdrop = acrylic ? new DesktopAcrylicBackdrop() : null;
+        flyout.FlyoutPresenterStyle = Style(acrylic ? "PlainFlyout" : "InnerFlyout");
         return flyout;
     }
 

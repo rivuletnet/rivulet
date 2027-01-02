@@ -13,7 +13,7 @@ Rivulet 按规则决定每条连接直连、经过代理还是被拦截。它不
 | 系统 | 要求 | 安装方法 |
 | --- | --- | --- |
 | macOS | macOS 27，Apple 芯片 | 打开 `.dmg`，将 Rivulet 拖到「应用程序」 |
-| Windows | 64 位 Windows 11 | 运行 `setup.exe`，由管理员确认一次 |
+| Windows | Windows 10 21H2（内部版本 19044）及以上，x64 | 运行 `setup.exe`，由管理员确认一次 |
 | Android | Android 12 以上，64 位 ARM | 打开 `.apk`，按系统提示允许安装 |
 | iPhone、iPad | iOS 27 | 目前只能[从源码构建](start/build.md) |
 | Linux、服务器 | glibc 2.28 以上 | 见[命令行](start/cli.md) |
