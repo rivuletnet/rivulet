@@ -8,17 +8,17 @@ Rivulet 按规则决定每条连接直连、经过代理还是被拦截。它不
 
 ## 安装
 
-从[发布页](https://github.com/rivuletnet/rivulet/releases)下载对应的文件。
+从[发布页](https://github.com/rivuletnet/rivulet/releases/latest)下载对应的文件。
 
 | 系统 | 要求 | 安装方法 |
 | --- | --- | --- |
 | macOS | macOS 27，Apple 芯片 | 打开 `.dmg`，将 Rivulet 拖到「应用程序」 |
-| Windows | Windows 10 21H2（内部版本 19044）及以上，x64 | 运行 `setup.exe`，由管理员确认一次 |
+| [Windows 10 / 11](start/install.md#windows-10-和-windows-11) | Windows 10 21H2（内部版本 19044）及以上，x64 | 运行安装包，按提示确认管理员权限 |
 | Android | Android 12 以上，64 位 ARM | 打开 `.apk`，按系统提示允许安装 |
 | iPhone、iPad | iOS 27 | 目前只能[从源码构建](start/build.md) |
 | Linux、服务器 | glibc 2.28 以上 | 见[命令行](start/cli.md) |
 
-macOS 和 Windows 首次打开时会被系统拦下，需要[手动放行](start/install.md#首次打开被系统拦下)。
+macOS 和 Windows 首次打开时可能被系统拦下，需要[手动放行](start/install.md#首次打开被系统拦下)。
 
 客户端和网页面板默认跟随系统语言，支持简体中文、英语和俄语。手动选择的语言只保存在本机，不随配置同步。命令行始终使用英文。
 
