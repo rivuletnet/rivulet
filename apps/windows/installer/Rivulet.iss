@@ -107,6 +107,9 @@ zh.StartService=正在启动服务...
 en.ServiceError=Service installation failed:
 ru.ServiceError=Не удалось установить службу:
 zh.ServiceError=服务没有装好：
+en.RuntimeError=Rivulet could not start (.NET error 0x80131506). Install the latest Windows updates, restart your computer, and run Setup again.
+ru.RuntimeError=Не удалось запустить Rivulet (ошибка .NET 0x80131506). Установите последние обновления Windows, перезагрузите компьютер и повторите установку.
+zh.RuntimeError=Rivulet 无法启动（.NET 错误 0x80131506）。请安装最新的 Windows 更新，重启电脑后重新运行安装程序。
 en.RemoveQuestion=Uninstall Rivulet?
 ru.RemoveQuestion=Удалить Rivulet?
 zh.RemoveQuestion=要卸载 Rivulet 吗？
@@ -176,9 +179,12 @@ Type: files; Name: "{app}\Uninstall\卸载 Rivulet.msg"
 [Code]
 const
   MB_TOPMOST = $40000;
+  // COR_E_EXECUTIONENGINE. Older Windows builds can fail at CLR startup on CET CPUs.
+  RuntimeFailure = -2146233082;
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Rivulet_is1';
 var
   WasOpen: Boolean;
+  RuntimeFailed: Boolean;
   // It is installed already: what the user set up stays, and the pages say so.
   Updating: Boolean;
   AgreementLink: TNewLinkLabel;
@@ -298,6 +304,7 @@ begin
   if not Exec(ExpandConstant('{app}\App\RivuletApp.exe'), '--setup "' + Report + '" ' + ActiveLanguage, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Result := SysErrorMessage(Code)
   else if Code <> 0 then begin
+    RuntimeFailed := Code = RuntimeFailure;
     if LoadStringFromFile(Report, Said) then Result := Trim(UTF8Decode(Said));
     if Result = '' then Result := IntToStr(Code);
   end;
@@ -452,9 +459,25 @@ begin
   AllowSharing(True);
   WizardForm.StatusLabel.Caption := CustomMessage('StartService');
   Error := InstallService;
+  if RuntimeFailed then begin
+    Log(CustomMessage('RuntimeError'));
+    SuppressibleMsgBox(CustomMessage('RuntimeError'), mbError, MB_OK, IDOK);
+    Exit;
+  end;
   // The app is there all the same, and offers to install the service.
   if Error <> '' then SuppressibleMsgBox(CustomMessage('ServiceError') + MessageGap + Error, mbError, MB_OK, IDOK);
   if WasOpen and WizardSilent then OpenApp;
+end;
+
+// Don't offer to open a program that couldn't start, or report success to a silent caller.
+function ShouldSkipPage(Page: Integer): Boolean;
+begin
+  Result := (Page = wpFinished) and RuntimeFailed;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if RuntimeFailed then Result := RuntimeFailure else Result := 0;
 end;
 
 // One question in place of Windows' two: the answer goes with a second run, which asks nothing.
