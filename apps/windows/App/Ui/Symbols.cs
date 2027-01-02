@@ -10,6 +10,9 @@ namespace Rivulet.App;
 /// <summary>Draws icons.</summary>
 public static class Symbols
 {
+    // Segoe MDL2 Assets on Windows 10 uses a different code point for its Blocked2 icon.
+    public static readonly string Blocked = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? "\uE733" : "\uECE4";
+
     public static Geometry Geometry(string data) => (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), data);
 
     public static FrameworkElement View(this Symbol symbol, double size, Tint tint)

@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+import xml.etree.ElementTree as ET
 
 
 class Finish(unittest.TestCase):
@@ -59,6 +60,13 @@ class Finish(unittest.TestCase):
         self.assertEqual(data["artifacts"]["macos-arm64"]["kernel"], {
             "size": kernel.stat().st_size, "sha256": hashlib.sha256(kernel.read_bytes()).hexdigest()
         })
+        # The updater must advertise the same minimum build as setup and the app.
+        windows = Path(__file__).resolve().parents[2] / "apps/windows"
+        setup = (windows / "installer/Rivulet.iss").read_text(encoding="utf-8-sig")
+        minimum, = [line.removeprefix("MinVersion=") for line in setup.splitlines() if line.startswith("MinVersion=")]
+        project = ET.parse(windows / "App/App.csproj")
+        self.assertEqual(project.findtext("PropertyGroup/TargetPlatformMinVersion"), minimum + ".0")
+        self.assertIn(f"(build {minimum.split('.')[-1]})", data["artifacts"]["windows-x86_64"]["minimum_os"])
         for release in data["artifacts"].values():
             name = release["filename"]
             body = (self.out / name).read_bytes()

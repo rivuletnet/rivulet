@@ -24,7 +24,7 @@ DisableWelcomePage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
-MinVersion=10.0.22000
+MinVersion=10.0.19044
 CloseApplications=no
 ; Tells Explorer when the search path changed.
 ChangesEnvironment=yes

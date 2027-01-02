@@ -276,7 +276,7 @@ public sealed partial class FlowCells : Grid, IRow<FlowRow>
 
     private static (string Glyph, Tint Tint) State(FlowOutcome outcome, bool alarm) => outcome switch
     {
-        FlowOutcome.Active => ("\uE91F", Theme.Ok), FlowOutcome.Done => ("\uE73E", Theme.T4), FlowOutcome.Refused => ("\uE733", Theme.Reject), FlowOutcome.FellBack => ("\uE7A7", Theme.T4), _ => ("\uE783", alarm ? Theme.Danger : Theme.T3),
+        FlowOutcome.Active => ("\uE91F", Theme.Ok), FlowOutcome.Done => ("\uE73E", Theme.T4), FlowOutcome.Refused => (Symbols.Blocked, Theme.Reject), FlowOutcome.FellBack => ("\uE7A7", Theme.T4), _ => ("\uE783", alarm ? Theme.Danger : Theme.T3),
     };
 
     public void Show(FlowRow row)

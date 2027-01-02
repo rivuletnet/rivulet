@@ -13,7 +13,7 @@ public sealed class UpdateTests
     }
 
     private static AppRelease Release(string version = "9.1.0") =>
-        new() { Filename = "Rivulet-setup.exe", MinimumOs = "Windows 11", Published = 1, Sha256 = "", Size = 200, Summary = "- 一", Version = version };
+        new() { Filename = "Rivulet-setup.exe", MinimumOs = "Windows 10 21H2 (build 19044)", Published = 1, Sha256 = "", Size = 200, Summary = "- 一", Version = version };
 
     private static AppUpdate Status(UpdatePhase phase, AppRelease? release = null, ulong downloaded = 0, string? error = null, string? path = null) =>
         new() { Daily = true, Downloaded = downloaded, Phase = phase, Release = release, Error = error, Path = path };

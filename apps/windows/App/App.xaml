@@ -32,7 +32,7 @@
                 </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
 
-            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
             <FontFamily x:Key="CodeFont">Consolas, Microsoft YaHei UI</FontFamily>
 
             <!-- The system's subtle button, except that what it holds colors itself and so fades as a whole when disabled. -->
@@ -138,6 +138,11 @@
             <Style x:Key="SideHeading" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
                 <Setter Property="Padding" Value="12,12,18,4" />
                 <Setter Property="MinHeight" Value="0" />
+            </Style>
+
+            <!-- Beneath the translucent layers when the system has no Mica. -->
+            <Style x:Key="SolidWindow" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
             </Style>
 
             <!-- What a page lies on. -->

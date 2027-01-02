@@ -33,7 +33,7 @@ files = {item.name for item in args.out.iterdir()}
 if files != names:
     raise SystemExit(f"unexpected or missing artifacts: {files ^ names}")
 minimum = {"linux-x86_64": "glibc 2.28", "linux-arm64": "glibc 2.28",
-           "windows-x86_64": "Windows 11", "macos-arm64": "macOS 27",
+           "windows-x86_64": "Windows 10 21H2 (build 19044)", "macos-arm64": "macOS 27",
            "android-arm64": "Android 12"}
 artifacts = {}
 lines = []

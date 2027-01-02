@@ -40,7 +40,7 @@ macOS · Windows · iOS · Android · Linux
 | 平台 | 最低要求 | 安装包 |
 | --- | --- | --- |
 | macOS | macOS 27，Apple 芯片 | [`macos-arm64.dmg`](https://github.com/rivuletnet/rivulet/releases/latest) |
-| Windows | 64 位 Windows 11 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
+| Windows | Windows 10 21H2（内部版本 19044）及以上，x64 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | Android | Android 12，64 位 ARM | [`android-arm64.apk`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | iOS | iOS 27 | 目前只能[从源码构建](https://rivuletnet.github.io/rivulet/start/build) |
 | Linux | glibc 2.28 | [`linux-x86_64.tar.gz`、`linux-arm64.tar.gz`](https://github.com/rivuletnet/rivulet/releases/latest)，只有[命令行](https://rivuletnet.github.io/rivulet/start/cli)和[网页面板](https://rivuletnet.github.io/rivulet/guide/panel) |

@@ -40,7 +40,7 @@ macOS · Windows · iOS · Android · Linux
 | Платформа | Минимальные требования | Пакет |
 | --- | --- | --- |
 | macOS | macOS 27, чип Apple | [`macos-arm64.dmg`](https://github.com/rivuletnet/rivulet/releases/latest) |
-| Windows | 64-разрядная Windows 11 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
+| Windows | Windows 10 21H2 (сборка 19044) или новее, x64 | [`windows-x86_64-setup.exe`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | Android | Android 12, 64-разрядный ARM | [`android-arm64.apk`](https://github.com/rivuletnet/rivulet/releases/latest) |
 | iOS | iOS 27 | Пока доступна только [сборка из исходного кода](https://rivuletnet.github.io/rivulet/ru/start/build) |
 | Linux | glibc 2.28 | [`linux-x86_64.tar.gz`, `linux-arm64.tar.gz`](https://github.com/rivuletnet/rivulet/releases/latest), только [командная строка](https://rivuletnet.github.io/rivulet/ru/start/cli) и [веб-панель](https://rivuletnet.github.io/rivulet/ru/guide/panel) |
